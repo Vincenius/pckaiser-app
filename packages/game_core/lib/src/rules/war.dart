@@ -41,9 +41,13 @@ ActiveWar startWar(GameState state, int attackerSlot, int defenderSlot, Rng rng,
   // defender behind the current player has not had this year's income and
   // levy yet. Bring its upkeep forward, or the attacker fights with one
   // turn more. Must run BEFORE `activeWar` is set: wartime taxes are unlike
-  // peacetime ones, and the attacker collected in peace.
+  // peacetime ones, and the attacker collected in peace. Once per year: a
+  // second attacker must not trigger another income and levy.
   final defender = state.realm(defenderSlot);
-  if (humanDuel && !state.isClassic && defenderSlot > state.currentPlayer) {
+  if (humanDuel &&
+      !state.isClassic &&
+      defenderSlot > state.currentPlayer &&
+      defender.earlyUpkeepYear != state.year) {
     runTurnUpkeep(state, defender, rng, events ?? <GameEvent>[]);
     defender.earlyUpkeepYear = state.year;
   }

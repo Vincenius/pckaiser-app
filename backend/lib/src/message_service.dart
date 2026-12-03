@@ -227,8 +227,12 @@ class MessageService {
         targetName: (await _store.player(other))?.displayName ?? '?',
         reason: reason,
         comment: comment.trim(),
-        messageId: messageId,
-        messages: chat.between(me, other).toList(),
+        messageId: messageId ?? open?.messageId,
+        // Messages deleted since the first report stay in evidence.
+        messages: {
+          for (final m in [...?open?.messages, ...chat.between(me, other)])
+            m.id: m,
+        }.values.toList(),
         createdAt: open?.createdAt ?? now,
         log: open?.log,
       );

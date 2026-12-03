@@ -75,7 +75,12 @@ class OnlineGameSession implements LiveGameSession {
     if (view['unchanged'] == true) return false;
     final revision = view['revision'] as int?;
     // A submission of this device may have been answered meanwhile.
-    if (since != null && revision != null && revision <= _revision!) {
+    // Without one, a lower revision is a restored server: take its state, or
+    // this would ask again at once forever.
+    if (since != null &&
+        revision != null &&
+        _revision! > since &&
+        revision <= _revision!) {
       return false;
     }
     if (_pendingAnnexes.isNotEmpty || !accept()) {

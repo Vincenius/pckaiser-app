@@ -6,6 +6,14 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-03 — Review of 1.0.0 against main
+
+Fixed: a second human attacker in the same year gave the defender another
+income and levy (`startWar`). The royal seat could still be moved for 5,000 T
+during the own war (both rulesets). A second report dropped messages deleted
+since the first. A live poll looped without pause when a server came back with
+a lower revision. Hot-seat asked realms outside the war for their new seat.
+
 ## 2026-12-03 — Private messages, reports, admin dashboard (user request)
 
 Private messages in online matches with block and report, an admin dashboard

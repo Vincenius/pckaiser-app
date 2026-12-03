@@ -93,12 +93,20 @@ void main() {
   (int, int) seatOf(gc.GameState state) =>
       (state.realm(5).capitalX, state.realm(5).capitalY);
 
+  /// Lets the controller see a war of realms [a] and [b] that then ends.
+  void fight(GameController controller, int a, int b) {
+    controller.state.activeWar = gc.ActiveWar(attackerSlot: a, defenderSlot: b);
+    controller.stateRefreshed();
+    controller.state.activeWar = null;
+  }
+
   test('hot-seat: the war loser chooses before the paused turn goes on',
       () async {
     final session = await lostSeatSession();
     final controller = GameController(session);
     controller.confirmHandoff();
     var asked = 0;
+    fight(controller, 1, 5);
     controller.askSeatChoice = (slot) async {
       asked++;
       expect(slot, 5);
@@ -126,6 +134,7 @@ void main() {
     session.state.currentPlayer = 1;
     final controller = GameController(session);
     controller.confirmHandoff();
+    fight(controller, 1, 5);
     controller.askSeatChoice = (slot) async {
       controller.confirmHandoff();
       final done = promptSeatChoice(controller, slot);
@@ -141,8 +150,18 @@ void main() {
   test('the own turn asks through the normal prompts', () async {
     final session = await lostSeatSession(twoHumans: false);
     final controller = GameController(session);
+    fight(controller, 1, 5);
     controller.askSeatChoice = (_) async => fail('asked twice');
     await controller.resumeAfterWar();
+  });
+
+  test('a realm outside the war is not asked after it', () async {
+    final session = await lostSeatSession();
+    final controller = GameController(session);
+    fight(controller, 1, 2);
+    controller.askSeatChoice = (_) async => fail('not in this war');
+    await controller.resumeAfterWar();
+    expect(gc.hasOpenSeatChoice(controller.state, 5), isTrue);
   });
 
   testWidgets('the viewer lets the seat be chosen off-turn, or later',

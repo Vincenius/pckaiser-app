@@ -40,6 +40,20 @@ void main() {
         hasLength(1));
   });
 
+  test('a second attacker in the same year brings no second income', () {
+    final state = _game(currentPlayer: 1);
+    startWar(state, 1, 2, Rng(1));
+    state.activeWar = null;
+    state.pendingDecisions.clear();
+    final defender = state.realm(2)..recruitedThisTurn = 30;
+    final treasury = defender.treasury;
+    final events = <GameEvent>[];
+    startWar(state, 1, 2, Rng(2), events: events);
+    expect(events.where((e) => e.type == 'turnUpkeep'), isEmpty);
+    expect(defender.treasury, treasury);
+    expect(defender.recruitedThisTurn, 30);
+  });
+
   test('a defender that already moved gets nothing early', () {
     final state = _game(currentPlayer: 2);
     state.realm(1).recruitedThisTurn = 80;

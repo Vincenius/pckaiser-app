@@ -167,6 +167,20 @@ void main() {
     expect(json, isNot(contains(b.id)));
   });
 
+  test('a second report keeps messages deleted since the first', () async {
+    await send(a, b, 'böse');
+    final id = (await read(b, a)).single['id'] as int;
+    await messages.report(match, b.id, ref(a), reason: 'insult', messageId: id);
+    await moderate((await only())['id'] as String, 'delete_message',
+        messageId: id);
+    await send(a, b, 'noch mal');
+    await messages.report(match, b.id, ref(a), reason: 'threat');
+    final report = await only();
+    expect([for (final m in report['messages'] as List) m['text']],
+        ['böse', 'noch mal']);
+    expect(report['message_id'], id);
+  });
+
   test('a failing notification does not lose the report', () async {
     notifier.fails = true;
     await messages.report(match, b.id, ref(a), reason: 'name');

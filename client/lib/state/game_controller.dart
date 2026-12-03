@@ -656,6 +656,16 @@ class GameController extends ChangeNotifier {
   int? _seatChoiceSlot;
   int? get seatChoiceSlot => _seatChoiceSlot;
 
+  /// Both sides of the latest war; it is gone from the state once it ended.
+  Set<int> _warSides = const {};
+
+  @override
+  void notifyListeners() {
+    final war = state.activeWar;
+    if (war != null) _warSides = {war.attackerSlot, war.defenderSlot};
+    super.notifyListeners();
+  }
+
   /// Hot-seat: a war loser chooses their new seat before the paused turn
   /// goes on, else the next realm could attack a seat they never picked.
   /// The realm at the turn is asked by the normal prompts instead.
@@ -666,6 +676,7 @@ class GameController extends ChangeNotifier {
       for (final d in state.pendingDecisions)
         if (d.type == 'relocateCapital' &&
             d.decidingSlot != state.currentPlayer &&
+            _warSides.contains(d.decidingSlot) &&
             state.dynasty(d.decidingSlot).status == DynastyStatus.human)
           d.decidingSlot,
     ];

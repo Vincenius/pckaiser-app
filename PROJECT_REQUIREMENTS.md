@@ -181,7 +181,7 @@ Unversioned design deviations:
 | Reformation: converting realm not traced (§18.3) | One random AI dynasty converts | Gap in the trace |
 | Demolish clears a field, tile stays yours (§4) | Also Burg/Palast/Hafen; the tile becomes unowned; never the royal seat | A realm must not lose its seat by its own hand |
 | Colony ship claims an empty tile (§9.3) | 700 T and 1 Zug at purchase, 1 Zug to land; the tile gets a free Dorf | Colonies are usable at once |
-| Relocate the capital only when lost, 5,000 T (§6.2) | Any time for 5,000 T; free after a loss. A lost seat is re-seated at once (both rulesets); a human with several seat tiles may then choose for free, once: online out of turn, hot-seat right after a war they fought, else on their turn. Blocked during their own war | Wars need a valid seat; the automatic one may be a bad spot |
+| Relocate the capital only when lost, 5,000 T (§6.2) | Any time outside the own war for 5,000 T; free after a loss. A lost seat is re-seated at once (both rulesets); a human with several seat tiles may then choose for free, once: online out of turn, hot-seat right after a war they fought, else on their turn. Blocked during their own war | Wars need a valid seat; the automatic one may be a bad spot |
 | Merge only realms of the same ruler (§6.2) | Humans: any bordering realm of the same player; the treasury moves too; the acting realm is dissolved | Heirs share one player |
 | No transfer of tiles or units | "Felder übertragen" and "Truppe übertragen", free, not during war | Player request |
 | Children follow the father (§14.2) | With gender-equal succession, a human wife of an AI house's husband keeps her children in her dynasty | Her line would otherwise die out |

@@ -4,7 +4,7 @@ import '../rules/costs.dart';
 import '../rules/economy.dart';
 import '../rules/dynasty.dart';
 import '../rules/events.dart'
-    show closeSeatChoice, hasOpenSeatChoice, seatChoiceBlocked, seatMoveIsFree;
+    show closeSeatChoice, seatChoiceBlocked, seatMoveIsFree;
 import '../rules/offices.dart';
 import '../rules/realm_merge.dart';
 import '../rules/titles.dart' show regenderTitle, switchTitleLadder;
@@ -967,8 +967,7 @@ List<GameEvent> _relocateCapital(
   if (!Building.isSeat(building)) {
     throw ActionException(coreMessage('seatNeedsSeatBuilding'));
   }
-  if (hasOpenSeatChoice(state, realm.slot) &&
-      seatChoiceBlocked(state, realm.slot)) {
+  if (seatChoiceBlocked(state, realm.slot)) {
     throw ActionException(coreMessage('notDuringWar'));
   }
   if (!seatMoveIsFree(state, realm.slot)) {

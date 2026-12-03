@@ -318,6 +318,19 @@ void main() {
       expect((s.realm(1).capitalX, s.realm(1).capitalY), other);
     });
 
+    test('a war blocks the paid move too', () {
+      loseSeat();
+      final s = answer(state);
+      s.currentPlayer = 1;
+      s.realm(1).treasury = 10000;
+      final move = RelocateCapital(slot: 1, x: other.$1, y: other.$2);
+      startWar(s, 2, 1, Rng(1), events: <GameEvent>[]);
+      expect(() => applyAction(s, move, Rng(1)), throwsA(isA<ActionException>()));
+      s.activeWar = null;
+      expect(applyAction(s, move, Rng(1)).state.realm(1).treasury,
+          10000 - relocateCapitalCost);
+    });
+
     test('a timeout during the war still resolves the decision', () {
       loseSeat();
       startWar(state, 2, 1, Rng(1), events: <GameEvent>[]);
