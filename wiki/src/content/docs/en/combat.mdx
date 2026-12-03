@@ -9,12 +9,14 @@ sources:
   - packages/game_core/lib/src/state/constants.dart
 ---
 
+import V from '../../../components/V.astro';
+
 The side that moves attacks. The side standing on the tile defends. Try your battle in the [calculator](/en/calculator/#combat).
 
 ## Combat power
 
 $$
-\text{combat power} = \text{strength} \cdot \text{fortification} \cdot \text{counter} \cdot \text{morale} \cdot \text{luck}
+\text{combat power} = \text{strength} \cdot \text{fortification} \cdot \text{counter} \cdot \text{cavalry} \cdot \text{morale} \cdot \text{luck}
 $$
 
 The game shows you the [strength](/en/troops/#strength).
@@ -39,6 +41,16 @@ The bonus also applies on an enemy castle or palace.
 | Artillery | Troop on a castle or palace | 1.1 |
 
 Both artillery bonuses can apply together.
+
+### Cavalry
+
+| Situation | Factor |
+|---|---|
+| Neither troop stands on a castle or palace | <V k="cavalryOpenFieldFactor" /> |
+| Cavalry is attacked on a castle or palace | <V k="cavalryFortDefenceFactor" /> |
+| Otherwise | 1 |
+
+A city counts as open field. The penalty applies on top of the fortification, also on captured castles and palaces.
 
 ### Morale
 
@@ -80,7 +92,8 @@ The attacker only enters the tile if the defender is destroyed. If several troop
 | Strength | 200 × 0.1 = 20 | 100 × 0.4 = 40 |
 | Counter | × 1.15 | × 1 |
 | Fortification | × 1 | × 1.15 |
-| Combat power | 23 | 46 |
-| Losses | 200 × 46 / 69 = 133 | 100 × 23 / 69 = 33 |
+| Defends the castle | × 1 | × 0.85 |
+| Combat power | 23 | 39.1 |
+| Losses | 200 × 39.1 / 62.1 = 126 | 100 × 23 / 62.1 = 37 |
 
 The cavalry wins and holds the castle.

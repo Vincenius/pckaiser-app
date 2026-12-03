@@ -338,5 +338,59 @@ void main() {
                 '${countered.name} a foregone conclusion ($wins/200)');
       }
     });
+
+    int wins(Troop a, Troop b) => [
+          for (var seed = 0; seed < 1000; seed++)
+            if (clash(a.copy(), b.copy(), seed)['attackerWon'] == true) seed,
+        ].length;
+
+    test('Kavallerie: ×1.05 in the open, on both sides', () {
+      final horse = typed('Reiterei', 100, TroopClass.kavallerie);
+      final guns = typed('Kanonen', 40, TroopClass.artillerie);
+      final foot = typed('Fussvolk', 400, TroopClass.infanterie);
+      // Win rates at equal strength, attacking: 41 % / defending: 41 %.
+      expect(wins(horse, foot), closeTo(410, 50));
+      expect(wins(foot, horse), closeTo(590, 50));
+      // 28 vs 28 strength against its prey: 69 %.
+      expect(wins(typed('Reiterei', 70, TroopClass.kavallerie), guns),
+          closeTo(690, 50));
+    });
+
+    test('Kavallerie: ×0.85 only when attacked on a Burg or Palast', () {
+      final index = state.map.index(openX, openY);
+      final outside = state.map
+          .neighborsOf(openX, openY)
+          .firstWhere((n) => state.map.isLandAt(n.$1, n.$2));
+      state.map.building[state.map.index(outside.$1, outside.$2)] =
+          Building.none;
+      final foot = typed('Fussvolk', 400, TroopClass.infanterie)
+        ..x = outside.$1
+        ..y = outside.$2;
+      final horse = typed('Reiterei', 100, TroopClass.kavallerie);
+      for (final (building, held) in [
+        (Building.burg, 340),
+        (Building.palast, 420),
+      ]) {
+        state.map.building[index] = building;
+        expect(1000 - wins(foot, horse), closeTo(held, 50));
+      }
+    });
+
+    test('Kavallerie storming or sallying from a Burg gets neither factor', () {
+      final outside = state.map
+          .neighborsOf(openX, openY)
+          .firstWhere((n) => state.map.isLandAt(n.$1, n.$2));
+      state.map.building[state.map.index(outside.$1, outside.$2)] =
+          Building.none;
+      state.map.building[state.map.index(openX, openY)] = Building.burg;
+      final horse = typed('Reiterei', 100, TroopClass.kavallerie);
+      final foot = typed('Fussvolk', 400, TroopClass.infanterie);
+      Troop away(Troop t) => t.copy()
+        ..x = outside.$1
+        ..y = outside.$2;
+      // Storming: 1 vs 1.15 × 1.15; sallying: 1.15 vs 1.15.
+      expect(wins(away(horse), foot), closeTo(222, 50));
+      expect(wins(horse, away(foot)), closeTo(500, 50));
+    });
   });
 }

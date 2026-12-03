@@ -9,12 +9,14 @@ sources:
   - packages/game_core/lib/src/state/constants.dart
 ---
 
+import V from '../../components/V.astro';
+
 Wer zieht, greift an. Wer auf dem Feld steht, verteidigt. Rechne deinen Kampf im [Rechner](/calculator/#kampf) nach.
 
 ## Kampfkraft
 
 $$
-\text{Kampfkraft} = \text{Stärke} \cdot \text{Befestigung} \cdot \text{Konter} \cdot \text{Moral} \cdot \text{Glück}
+\text{Kampfkraft} = \text{Stärke} \cdot \text{Befestigung} \cdot \text{Konter} \cdot \text{Kavallerie} \cdot \text{Moral} \cdot \text{Glück}
 $$
 
 Die [Stärke](/troops/#stärke) siehst du im Spiel.
@@ -39,6 +41,16 @@ Der Bonus gilt auch auf einer feindlichen Burg oder einem feindlichen Palast.
 | Artillerie | Truppe auf Burg oder Palast | 1,1 |
 
 Beide Boni der Artillerie können zusammen gelten.
+
+### Kavallerie
+
+| Lage | Faktor |
+|---|---|
+| Keine der beiden Truppen steht auf Burg oder Palast | <V k="cavalryOpenFieldFactor" /> |
+| Kavallerie wird auf Burg oder Palast angegriffen | <V k="cavalryFortDefenceFactor" /> |
+| Sonst | 1 |
+
+Eine Stadt zählt als offenes Feld. Der Malus gilt zusätzlich zur Befestigung, auch auf eroberten Burgen und Palästen.
 
 ### Kampfmoral
 
@@ -80,7 +92,8 @@ Der Angreifer rückt nur auf das Feld, wenn der Verteidiger vernichtet ist. Steh
 | Stärke | 200 × 0,1 = 20 | 100 × 0,4 = 40 |
 | Konter | × 1,15 | × 1 |
 | Befestigung | × 1 | × 1,15 |
-| Kampfkraft | 23 | 46 |
-| Verluste | 200 × 46 / 69 = 133 | 100 × 23 / 69 = 33 |
+| Verteidigt die Burg | × 1 | × 0,85 |
+| Kampfkraft | 23 | 39,1 |
+| Verluste | 200 × 39,1 / 62,1 = 126 | 100 × 23 / 62,1 = 37 |
 
 Die Kavallerie gewinnt und hält die Burg.

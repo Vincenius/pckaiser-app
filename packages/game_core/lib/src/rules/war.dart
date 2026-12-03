@@ -388,12 +388,17 @@ bool handWarRoundOver(GameState state, int slot) {
 }
 
 /// `[DESIGNED]` war-round movement allowance (§11.2 / §27): each unit gets
-/// the owner's normal movement roll per war round.
+/// the owner's normal movement roll per war round, Kavallerie
+/// [cavalryWarMoves] more (modern).
 void _rollWarMoves(GameState state, ActiveWar war, Rng rng) {
   for (final slot in [war.attackerSlot, war.defenderSlot]) {
     final realm = state.realm(slot);
     war.movesLeft[slot] = [
-      for (final _ in realm.troops) rollRealmMovement(state, realm, rng),
+      for (final troop in realm.troops)
+        rollRealmMovement(state, realm, rng) +
+            (!state.isClassic && troop.troopClass == TroopClass.kavallerie
+                ? cavalryWarMoves
+                : 0),
     ];
   }
 }
@@ -431,6 +436,8 @@ double moraleFactor(GameState state, int slot, {required bool defending}) {
 ///  - Schere-Stein-Papier, ×1.15 against the countered class:
 ///    Infanterie schlägt Kavallerie, Kavallerie schlägt Artillerie,
 ///    Artillerie schlägt Infanterie;
+///  - Kavallerie: ×[cavalryOpenFieldFactor] while neither unit stands on a
+///    Burg or Palast, ×[cavalryFortDefenceFactor] when attacked on one;
 ///  - MORALE `[DESIGNED 2026-08-24, user request]`: a well-loved ruler's
 ///    men fight harder — `1 + (popularity − 50)/50 × bonus`, above 50 only
 ///    and larger for the side holding the tile ([moraleFactor]);
@@ -536,6 +543,12 @@ List<GameEvent> resolveCombat(
     return factor;
   }
 
+  double cavalryFactor(Troop t, Troop enemy, {required bool defending}) {
+    if (t.troopClass != TroopClass.kavallerie) return 1.0;
+    if (defending && fortified(t)) return cavalryFortDefenceFactor;
+    return fortified(t) || fortified(enemy) ? 1.0 : cavalryOpenFieldFactor;
+  }
+
   final moraleA = moraleFactor(state, slotA, defending: false);
   final moraleB = moraleFactor(state, slotB, defending: true);
 
@@ -545,11 +558,13 @@ List<GameEvent> resolveCombat(
   final effA = troopStrength(a) *
       fortFactor(a, b) *
       attackFactor(a, b) *
+      cavalryFactor(a, b, defending: false) *
       moraleA *
       fortuneA;
   final effB = troopStrength(b) *
       fortFactor(b, a) *
       attackFactor(b, a) *
+      cavalryFactor(b, a, defending: true) *
       moraleB *
       fortuneB;
   final aWins = effA >= effB;

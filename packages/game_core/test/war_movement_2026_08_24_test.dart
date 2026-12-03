@@ -14,9 +14,13 @@ import 'package:test/test.dart';
 
 /// A war-ready two-realm game (mirrors cleanup_2026_07_14's setUp), already
 /// in the rounds phase with slot 1 attacking the AI slot 2.
-GameState warAtRounds({int troopsForOne = 1, int troopsForTwo = 1}) {
+GameState warAtRounds({
+    int troopsForOne = 1,
+    int troopsForTwo = 1,
+    Ruleset ruleset = Ruleset.modern}) {
   var state = startGame(
           newGame(GameSetup(
+              ruleset: ruleset,
             humans: [
               HumanPlayerSetup(
                   founderName: 'Anna', gender: 1, countrySlot: 1, dorfName: 'A'),
@@ -363,6 +367,47 @@ void main() {
           reason: 'shipped onto the enemy seat — before this the AI had no '
               'notion of harbors and sat on its own coast all war');
       expect(at(s, 1, 0), (0, 1), reason: 'the home guard holds the seat');
+    });
+
+    test('the home guard is another unit nearby before Kavallerie', () {
+      for (final ruleset in Ruleset.values) {
+        final s = warAtRounds(troopsForOne: 2, ruleset: ruleset);
+        paint(s, [
+          '............',
+          '111111112222',
+        ]);
+        station(s, 1, 0, 0, 1, cx: 0, cy: 1);
+        station(s, 1, 1, 3, 1);
+        station(s, 2, 0, 11, 1, cx: 11, cy: 1);
+        s.realm(1).troops[0].troopClass = TroopClass.kavallerie;
+        s.dynasty(1).status = DynastyStatus.ai;
+        s.dynasty(1).humanPlayer = null;
+        setMoves(s, 1, 0, 4);
+        setMoves(s, 1, 1, 4);
+
+        runAiWarMovement(s, 1, Rng(s.rngSeed), []);
+
+        final classic = ruleset == Ruleset.classic;
+        expect(at(s, 1, 0), classic ? (0, 1) : (4, 1), reason: '$ruleset');
+        expect(at(s, 1, 1), classic ? (7, 1) : (0, 1), reason: '$ruleset');
+      }
+    });
+
+    test('Kavallerie gets extra Züge per war round, modern only', () {
+      for (final ruleset in Ruleset.values) {
+        final s = warAtRounds(troopsForOne: 2, ruleset: ruleset);
+        s.realm(1).troops[0].troopClass = TroopClass.kavallerie;
+        var horse = 0, foot = 0;
+        for (var seed = 0; seed < 300; seed++) {
+          final copy = s.copy();
+          endWarRound(copy, Rng(seed), []);
+          horse += copy.activeWar!.movesLeft[1]![0];
+          foot += copy.activeWar!.movesLeft[1]![1];
+        }
+        expect((horse - foot) / 300,
+            closeTo(ruleset == Ruleset.classic ? 0 : cavalryWarMoves, 0.5),
+            reason: '$ruleset');
+      }
     });
 
     test('an AI defender picks the intruder it can actually march to', () {

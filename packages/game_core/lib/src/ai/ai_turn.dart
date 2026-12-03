@@ -667,7 +667,7 @@ void _repositionTroops(
   final homeGuard =
       realm.troops.any((t) => t.x == realm.capitalX && t.y == realm.capitalY)
           ? null
-          : _nearestToCapital(realm);
+          : _pickHomeGuard(state, realm);
   if (homeGuard != null) {
     _act(
         state,
@@ -695,14 +695,21 @@ void _repositionTroops(
 double _armyStrength(Realm realm) =>
     realm.troops.fold(0.0, (a, t) => a + troopStrength(t));
 
-/// The unit nearest the realm's capital (Manhattan distance), or null when
-/// the realm has no troops. Used to pick the home guard.
-Troop? _nearestToCapital(Realm realm) {
+/// How many tiles farther from the seat another unit may stand and still be
+/// preferred over Kavallerie as home guard (about one round's march).
+const int _cavalryGuardPenalty = 5;
+
+/// The home guard: the unit nearest the realm's capital (Manhattan
+/// distance), or null when the realm has no troops. Modern passes over
+/// Kavallerie for another unit nearby, because it defends walls badly.
+Troop? _pickHomeGuard(GameState state, Realm realm) {
   Troop? best;
   var bestD = 1 << 30;
   for (final troop in realm.troops) {
-    final d =
-        (troop.x - realm.capitalX).abs() + (troop.y - realm.capitalY).abs();
+    var d = (troop.x - realm.capitalX).abs() + (troop.y - realm.capitalY).abs();
+    if (!state.isClassic && troop.troopClass == TroopClass.kavallerie) {
+      d += _cavalryGuardPenalty;
+    }
     if (d < bestD) {
       bestD = d;
       best = troop;
@@ -800,7 +807,7 @@ void runAiWarMovement(
   final realm = state.realm(slot);
 
   // `[DESIGNED]` A real AI side always keeps a HOME GUARD on its base: the
-  // unit nearest the capital is reserved and marches back onto the seat tile
+  // unit nearest the capital ([_pickHomeGuard]) is reserved and marches back onto the seat tile
   // instead of out, so the realm is never left wholly undefended (the player
   // always has a defender to fight ON the AI's base — a lone-unit realm's
   // only troop IS the guard, so a one-army AI can't be beaten by simply
@@ -815,7 +822,7 @@ void runAiWarMovement(
           !(state.isClassic &&
               slot == war.attackerSlot &&
               realm.troops.length == 1)
-      ? _nearestToCapital(realm)
+      ? _pickHomeGuard(state, realm)
       : null;
 
   for (var i = 0; i < realm.troops.length; i++) {

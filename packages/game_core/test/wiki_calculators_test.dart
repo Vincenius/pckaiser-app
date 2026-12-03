@@ -14,8 +14,8 @@ void main() {
       'defenderPopularity': 50, 'defenderTile': 6,
     });
     expect(result['attackerWinPercent'], 0);
-    expect(range(result['attackerLosses'])['average'], closeTo(133, 2));
-    expect(range(result['defenderLosses'])['average'], closeTo(33, 2));
+    expect(range(result['attackerLosses'])['average'], closeTo(126, 2));
+    expect(range(result['defenderLosses'])['average'], closeTo(37, 2));
   });
 
   test('popularity: balanced food, 6 % surplus, 120 % taxes', () {

@@ -206,6 +206,15 @@ const int taxPopularityHighStep = 10;
 const double combatAttackPopularityBonus = 0.12;
 const double combatDefencePopularityBonus = 0.20;
 
+/// `[DESIGNED 2026-12-03, user request]` Kavallerie is the raider: faster
+/// in war and a little stronger in the open, but poor at holding walls. It
+/// reaches an enemy seat sooner and has a harder time keeping it.
+/// The open-field factor stays well below the ×1.15 counter so Infanterie
+/// keeps beating Kavallerie; the wall factor roughly cancels a Burg (+15 %).
+const int cavalryWarMoves = 2;
+const double cavalryOpenFieldFactor = 1.05;
+const double cavalryFortDefenceFactor = 0.85;
+
 /// ZÜGE (§6.3 movement roll — the per-turn action budget that pays for
 /// cultivating, claiming, building and steering colony ships, and per unit
 /// for a war round): the roll is

@@ -6,6 +6,13 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-03 — Kavallerie as raider (user request, modern only)
+
++2 Züge per war round, ×1.05 in the open (neither unit on Burg/Palast),
+×0.85 when attacked on a Burg/Palast. ×1.10 in the open was rejected: at
+equal strength Infanterie would win only 54 % against its counter target.
+The AI's home guard prefers other units within 5 tiles over Kavallerie.
+
 ## 2026-12-03 — Classic and modern ruleset (user request)
 
 Local setup offers "Regelwerk": modern (default, unchanged) or classic (the
