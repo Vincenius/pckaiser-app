@@ -27,6 +27,9 @@ String popularityTier(int value) => switch (value) {
   _ => tr('game.popularityTierVeryHigh'),
 };
 
+/// Below this popularity the UI warns the player.
+const int lowPopularityLimit = 30;
+
 /// Turn-start status report (the original's §21.1 "Sie sind am Zug!"
 /// screen): income/expenses of the upkeep, food stock, population,
 /// popularity with tier text, and the buildable fields of this round.
@@ -89,7 +92,7 @@ Future<void> showTurnReport(
         ),
       );
 
-  final lowPopularity = realm.popularity < 30;
+  final lowPopularity = realm.popularity < lowPopularityLimit;
   await showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(

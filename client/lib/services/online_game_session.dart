@@ -135,15 +135,26 @@ class OnlineGameSession implements GameSession {
   /// Re-fetches the match (poll path while waiting). Skipped while
   /// unflushed settlement taps exist — ingesting the server state would
   /// visually revert the optimistic picks (the flush resyncs anyway).
-  Future<void> refresh() async {
-    if (_pendingAnnexes.isNotEmpty) return;
-    _ingest(await api.match(matchId, playerId));
+  /// Returns the fetched view, or null when it was not applied.
+  Future<Map<String, dynamic>?> refresh() async {
+    if (_pendingAnnexes.isNotEmpty || _submitting > 0) return null;
+    final before = _submissions;
+    final view = await api.match(matchId, playerId);
+    // An action sent meanwhile: this answer may predate it.
+    if (_submissions != before) return null;
+    _ingest(view);
+    return view;
   }
+
+  int _submissions = 0;
+  int _submitting = 0;
 
   Future<Map<String, dynamic>> _submit({
     Map<String, dynamic>? action,
     bool endTurn = false,
   }) async {
+    _submissions++;
+    _submitting++;
     try {
       final view = endTurn
           ? await api.endTurn(matchId: matchId, playerId: playerId)
@@ -163,6 +174,8 @@ class OnlineGameSession implements GameSession {
       // like any rejected action instead of dropping an uncaught ApiError
       // (an offline "Zug beenden" used to silently look like a no-op).
       throw ActionException(e.message);
+    } finally {
+      _submitting--;
     }
   }
 

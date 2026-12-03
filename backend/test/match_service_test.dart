@@ -549,40 +549,17 @@ void main() {
           GameState.fromJson((handed['state'] as Map).cast<String, dynamic>());
       expect(handedState.activeWar!.round, 0, reason: 'same round');
 
-      // Berta's round end advances the round — the initiative ALTERNATES
-      // (engine rule 2026-07-19): the defender opens the odd rounds, so
-      // round 1 awaits Berta again.
+      // Berta's round end advances the round; Anna opens every round
+      // (engine rule 2026-12-03).
       final advanced = await service.submit(
         matchId: match.id,
         playerId: b.id,
         actionJson: WarEndRound(slot: 2).toJson(),
       );
-      expect(advanced['awaited_player_id'], b.id,
-          reason: 'the defender has the initiative in odd rounds');
+      expect(advanced['awaited_player_id'], a.id);
       final advancedState = GameState.fromJson(
           (advanced['state'] as Map).cast<String, dynamic>());
       expect(advancedState.activeWar!.round, 1);
-
-      // Round 1 mirrors round 0 with the sides swapped: Berta hands over,
-      // Anna's round end advances to round 2 (Anna opens again).
-      final handedBack = await service.submit(
-        matchId: match.id,
-        playerId: b.id,
-        actionJson: WarEndRound(slot: 2).toJson(),
-      );
-      expect(handedBack['awaited_player_id'], a.id);
-      final round2 = await service.submit(
-        matchId: match.id,
-        playerId: a.id,
-        actionJson: WarEndRound(slot: 1).toJson(),
-      );
-      expect(round2['awaited_player_id'], a.id,
-          reason: 'the attacker has the initiative in even rounds');
-      expect(
-          GameState.fromJson((round2['state'] as Map).cast<String, dynamic>())
-              .activeWar!
-              .round,
-          2);
     });
 
     test('human-vs-AI war runs on the full turn clock, not the war clock',
@@ -1341,12 +1318,8 @@ void main() {
       var st = GameState.fromJson((await store.match(match.id))!.stateJson!);
       expect(st.activeWar!.autoSlots, contains(2));
 
-      // Berta takes command back — accepted OUT OF TURN: the war's raw
-      // `actingSlot` never actually left her (round 2 opens with the
-      // defender per the per-round alternation, `endWarRound`'s
-      // `_firstHumanSide`/`warRoundOrder`) — nobody was awaiting her only
-      // because she was delegated. The instant she un-delegates, that
-      // becomes a real await instead of the autopilot quietly playing it.
+      // Berta takes command back — accepted OUT OF TURN: Anna opens the new
+      // round, and her round end now awaits Berta instead of the autopilot.
       await service.submit(
         matchId: match.id,
         playerId: b.id,
@@ -1354,6 +1327,11 @@ void main() {
       );
       st = GameState.fromJson((await store.match(match.id))!.stateJson!);
       expect(st.activeWar!.autoSlots, isEmpty);
+      await service.submit(
+        matchId: match.id,
+        playerId: a.id,
+        actionJson: WarEndRound(slot: 1).toJson(),
+      );
       final afterResume = await service.view(match.id, b.id);
       expect(afterResume['state'], isNotNull,
           reason: 'the war is still running, not auto-resolved');

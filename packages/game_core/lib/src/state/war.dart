@@ -166,10 +166,8 @@ class ActiveWar {
   /// null when nobody holds it.
   int? heldCapitalSlot;
 
-  /// The side whose interactive war input is awaited right now. The
-  /// round's initiative alternates (`warRoundOrder`: attacker opens even
-  /// rounds, defender odd ones); in a human-vs-human war the opening
-  /// side's round end HANDS OVER to the other side instead of advancing
+  /// The side whose interactive war input is awaited right now. In
+  /// a human-vs-human war the attacker opens every round and their round end HANDS OVER to the other side instead of advancing
   /// the round (see `endWarRoundFor`). Null when no human fights — AI
   /// sides never await input. Read through `warActingSlot`, which also
   /// covers pre-HvH saves.

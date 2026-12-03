@@ -46,6 +46,17 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The session's state was replaced from outside (online poll).
+  void stateRefreshed() {
+    final slot = warPrepSlot;
+    final selected = selectedWarUnit;
+    if (selected != null &&
+        (slot == null || selected >= state.realm(slot).troops.length)) {
+      selectedWarUnit = null;
+    }
+    notifyListeners();
+  }
+
   /// All realm slots the seated player currently controls, including
   /// [currentSlot] — one per realm they hold.
   Set<int> get ownedSlots => humanControlledSlots(state, currentSlot);

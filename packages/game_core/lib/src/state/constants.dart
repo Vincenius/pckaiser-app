@@ -253,3 +253,8 @@ const int movementPopularityDivisor = 20;
 /// Both the player's march and the AI's use it (`marchWarUnit`), so the
 /// two sides pick their routes by the same yardstick.
 const int warSeaRouteAdvantage = 5;
+
+/// `[DESIGNED 2026-12-03]` Chance in percent per year that a married couple
+/// has a child. Raised from the original 25 when commoner spouses stopped
+/// inheriting, so that houses do not die out by bad luck.
+const int birthChancePercent = 33;

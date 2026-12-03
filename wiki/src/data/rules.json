@@ -62,6 +62,7 @@
   "plunderKillsPerStrength": 5,
   "bankruptcyGraceTurns": 3,
   "uprisingPopularity": 20,
+  "birthChancePercent": 33,
   "guardCap": 50,
   "guardCost": 100,
   "economySpyCost": 200,

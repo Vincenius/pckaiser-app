@@ -309,12 +309,18 @@ void _maybeDisease(GameState state, Rng rng, List<GameEvent> events) {
   }
 
   // Every person in the game dies with probability 1/2 — except the last
-  // member of a dynasty (mercy rule, see doc comment).
+  // possible heir of a dynasty (mercy rule, see doc comment).
   for (final personId in List.of(state.persons.keys)) {
     final person = state.persons[personId];
     if (person == null) continue; // removed by an earlier succession chain
     if (!state.isClassic &&
-        state.dynasty(person.dynasty).memberIds.length <= 1) {
+        !dyn.isBarredCommoner(state, person) &&
+        state
+                .dynasty(person.dynasty)
+                .memberIds
+                .where((id) => !dyn.isBarredCommoner(state, state.persons[id]!))
+                .length <=
+            1) {
       continue;
     }
     if (rng.nextInt(2) == 0) {

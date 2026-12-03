@@ -60,6 +60,7 @@ Map<String, Object?> wikiData() => {
       'plunderKillsPerStrength': plunderKillsPerStrength,
       'bankruptcyGraceTurns': bankruptcyGraceTurns,
       'uprisingPopularity': uprisingPopularity,
+      'birthChancePercent': birthChancePercent,
       'guardCap': guardCap,
       'guardCost': guardCost,
       'economySpyCost': economySpyCost,

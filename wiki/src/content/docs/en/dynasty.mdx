@@ -9,6 +9,8 @@ sources:
   - packages/game_core/lib/src/setup/new_game.dart
 ---
 
+import V from '../../../components/V.astro';
+
 ## Age and death
 
 At the end of your turn each member gets 1 year older. Then the game rolls:
@@ -33,18 +35,18 @@ Both must be unmarried and 14 or older, of different gender and the same religio
 
 - A computer says yes 25% of the time. A person decides for themselves.
 - Each family member may propose once per turn.
-- Commoners always say yes and then belong to your dynasty.
+- Commoners always say yes and then belong to your dynasty. They cannot inherit or remarry.
 - Unmarried members aged 15 or older propose on their own with a chance of 25% per year if there is a suitable partner.
 
 ## Children
 
-Each married couple has a 25% chance of a child per year. It belongs to the father's dynasty.
+Each married couple has a <V k="birthChancePercent" />% chance of a child per year. It belongs to the father's dynasty.
 
 With equal succession there is an exception: if only the mother's dynasty is played by a person, the child belongs to her dynasty.
 
 ## Succession
 
-When a ruler dies, the first person on the list who exists inherits:
+When a ruler dies, the first person on the list who exists inherits. Commoners who married in are skipped. Children of the marriage can inherit. In running games this applies to marriages from 1.0.0 on.
 
 | Equal (default) | Men first |
 |---|---|
@@ -56,7 +58,7 @@ When a ruler dies, the first person on the list who exists inherits:
 
 "First member" means the order in which people joined the dynasty. For a married female ruler only children of her own dynasty count, and with "men first" no children count. After her husband's death all her children count.
 
-If you keep the realm and the dynasty has at least 2 members, you may then choose another one.
+If you keep the realm and the dynasty has at least 2 possible heirs, you may then choose another one.
 
 - If the heir belongs to another house, the realm goes to that house.
 - If there are no heirs, a random other ruler gets everything.

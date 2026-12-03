@@ -616,8 +616,11 @@ class _WarPanelState extends State<WarPanel> {
     // held through the enemy's full response round (the first round end
     // merely ARMS it, war.heldCapitalSlot).
     final occupier = gc.capitalOccupier(state, war);
+    // The opener of a both-human round only passes on: the opponent still
+    // moves before the round end that seals the capture.
     final sealsNextRoundEnd =
         occupier != null &&
+        !gc.willHandOverRound(state, slot) &&
         (war.heldCapitalSlot == occupier ||
             state.realm(war.opponentOf(occupier)).troops.isEmpty);
     // Both seats occupied while the ENEMY armed first (2026-08-26): the
@@ -1390,14 +1393,7 @@ class _WarPanelState extends State<WarPanel> {
           _actionItem(
             theme,
             icon: Icons.skip_next,
-            // In a both-human war the side that opens the round hands over to
-            // the other; only the second side's tap really ends the round.
-            // Read the engine's predicate so the label tracks the alternating
-            // initiative (and delegation) instead of a stale attacker-first
-            // assumption.
-            label: gc.willHandOverRound(state, slot)
-                ? tr('war.handOver')
-                : tr('war.endRound'),
+            label: tr('war.endRound'),
             emphasized: true,
             onTap: () async {
               final List<gc.GameEvent> events;

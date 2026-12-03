@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flame/game.dart' show GameWidget;
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart' as gc;
@@ -6,11 +8,16 @@ import '../game/map_game.dart';
 import '../game/realm_palette.dart';
 import '../l10n/labels.dart';
 import '../l10n/strings.dart';
+import '../services/api_client.dart';
 import '../services/game_session.dart';
 import '../state/game_controller.dart';
+import '../widgets/connection_error.dart';
 import '../widgets/decisions.dart' show promptSeatChoice;
 import '../widgets/menus.dart';
 import '../widgets/war_panel.dart';
+
+/// What the viewer shows about the running match.
+typedef ViewerStatus = ({String? waitingFor, String? warStatus, bool yourTurn});
 
 /// Read-only view of the seat's realm(s) while it is another player's turn
 /// in an online match: the Flame map with pan/zoom plus the Info menu
@@ -26,6 +33,8 @@ class MapViewerScreen extends StatefulWidget {
     this.waitingFor,
     this.warStatus,
     this.chooseSeat = false,
+    this.focusSlot,
+    this.poll,
   });
 
   /// Holds the seat's visible game state (already filtered by the
@@ -45,6 +54,13 @@ class MapViewerScreen extends StatefulWidget {
   /// Opened to choose a new royal seat for [viewerSlot]; closes afterwards.
   final bool chooseSeat;
 
+  /// Realm the map opens on; the viewed realm by default.
+  final int? focusSlot;
+
+  /// Refreshes [session] from the server. Null = nothing new was applied;
+  /// throws [ApiError] when the server cannot be reached.
+  final Future<ViewerStatus?> Function()? poll;
+
   @override
   State<MapViewerScreen> createState() => _MapViewerScreenState();
 }
@@ -56,12 +72,47 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
   );
   late final MapGame _game = MapGame(
     initial: _controller.visibleState,
-    focusSlot: widget.viewerSlot,
+    focusSlot: widget.focusSlot ?? widget.viewerSlot,
   );
+
+  late ViewerStatus _status = (
+    waitingFor: widget.waitingFor,
+    warStatus: widget.warStatus,
+    yourTurn: false,
+  );
+  ApiError? _error;
+  Timer? _timer;
+  bool _polling = false;
+
+  Future<void> _poll() async {
+    final poll = widget.poll;
+    // An armed pick works on the state it was started with.
+    if (poll == null ||
+        _polling ||
+        _controller.busy ||
+        _controller.tilePickActive) {
+      return;
+    }
+    _polling = true;
+    try {
+      final status = await poll();
+      if (!mounted) return;
+      _error = null;
+      if (status != null) _status = status;
+      _controller.stateRefreshed();
+    } on ApiError catch (e) {
+      if (mounted) setState(() => _error = e);
+    } finally {
+      _polling = false;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    if (widget.poll != null) {
+      _timer = Timer.periodic(const Duration(seconds: 10), (_) => _poll());
+    }
     // The viewer is not fully static: during a WAR PREPARATION the seat
     // may select own units and set their stance (the panel below) — the
     // controller then notifies, and the selection ring must follow.
@@ -118,6 +169,7 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
 
   @override
   void dispose() {
+    _timer?.cancel();
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
     super.dispose();
@@ -137,9 +189,9 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(tr('setup.mapTitle', {'year': _controller.state.year})),
-            if (widget.waitingFor != null && widget.warStatus == null)
+            if (_status.waitingFor != null && _status.warStatus == null)
               Text(
-                widget.waitingFor!,
+                _status.waitingFor!,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
           ],
@@ -148,11 +200,24 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            if (widget.warStatus != null)
+            if (_error != null) ConnectionErrorTile(error: _error!, compact: true),
+            if (_status.yourTurn)
+              Material(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                child: ListTile(
+                  leading: const Icon(Icons.play_circle),
+                  title: Text(tr('onlineYourTurn')),
+                  trailing: FilledButton(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    child: Text(tr('online.playTurn')),
+                  ),
+                ),
+              ),
+            if (_status.warStatus != null)
               ListTile(
                 dense: true,
                 leading: const Icon(Icons.gavel),
-                title: Text(widget.warStatus!),
+                title: Text(_status.warStatus!),
               ),
             Expanded(child: GameWidget(game: _game)),
             if (_controller.tilePickActive)

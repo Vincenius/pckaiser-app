@@ -76,7 +76,7 @@ void runDynastyPhase(
     if (person.spouseId != null) {
       // Births fire once per couple — processed from the husband's side
       // (single-parent phantom children are handled below).
-      if (person.isMale && rng.nextInt(4) == 0) {
+      if (person.isMale && _birthDue(state, rng)) {
         _birth(state, person, state.persons[person.spouseId!], rng, events);
       }
       continue;
@@ -87,6 +87,7 @@ void runDynastyPhase(
     // `marriageConsent` sits the loop out — an interim auto-match would
     // invalidate the pending answer (online bug "accepted but rejected",
     // 2026-07-06).
+    if (isBarredCommoner(state, person)) continue;
     if (person.age > 14 &&
         rng.nextInt(4) == 0 &&
         !awaitingMarriageConsent(state, person.id)) {
@@ -127,6 +128,17 @@ bool memberOfRulingHouse(GameState state, Realm realm, Person person) {
   return ruler != null && person.dynasty == ruler.dynasty;
 }
 
+/// [DESIGNED] Modern: a commoner married into a house neither inherits nor
+/// remarries. Otherwise a fresh commoner spouse every turn would make a
+/// house nearly immune to assassins.
+bool isBarredCommoner(GameState state, Person person) =>
+    person.commoner && !state.isClassic;
+
+/// Classic (§15.3) keeps the original 25 %.
+bool _birthDue(GameState state, Rng rng) => state.isClassic
+    ? rng.nextInt(4) == 0
+    : rng.nextInt(100) < birthChancePercent;
+
 /// Whether [personId] sits on either side of a pending `marriageConsent`.
 /// Such a person is off the market until the answer lands: an interim
 /// marriage (annual loop, commoner, second proposal) would silently
@@ -139,10 +151,12 @@ bool awaitingMarriageConsent(GameState state, int personId) =>
 
 /// §14.1 static marriage eligibility between two persons: both unmarried,
 /// opposite gender, both ≥ 14, age gap < 10, different dynasty, same
-/// religion. The ONE gate shared by the action validation, the annual
+/// religion, neither a barred commoner. The ONE gate shared by the action validation, the annual
 /// loop's candidate scan and the client's partner pickers. A pending
 /// consent is a separate, transient block ([awaitingMarriageConsent]).
 bool marriageEligible(GameState state, Person a, Person b) =>
+    !isBarredCommoner(state, a) &&
+    !isBarredCommoner(state, b) &&
     a.spouseId == null &&
     b.spouseId == null &&
     a.gender != b.gender &&
@@ -249,6 +263,7 @@ Person createCommonerSpouse(GameState state, Person person, Rng rng) {
     age: age,
     dynasty: person.dynasty,
     gender: gender,
+    commoner: true,
   );
   state.persons[spouse.id] = spouse;
   dynasty.memberIds.add(spouse.id);
@@ -521,14 +536,19 @@ void handleDeath(
     }
     // A human dynasty picks from a menu — the priority heir is provisional
     // until the decision is resolved (non-blocking).
-    if (dynasty.status == DynastyStatus.human && dynasty.memberIds.length > 1) {
+    final candidateIds = [
+      for (final id in dynasty.memberIds)
+        if (state.persons[id] case final p? when !isBarredCommoner(state, p))
+          id,
+    ];
+    if (dynasty.status == DynastyStatus.human && candidateIds.length > 1) {
       state.pendingDecisions.add(PendingDecision(
         id: 'heir-${deceased.id}-${state.year}',
         type: 'heirChoice',
         decidingSlot: deceased.dynasty,
         payload: {
           'deceasedName': deceased.name,
-          'candidateIds': List.of(dynasty.memberIds),
+          'candidateIds': candidateIds,
           'provisionalHeirId': heir.id,
           'slots': ruledSlots,
         },
@@ -537,7 +557,7 @@ void handleDeath(
     return;
   }
 
-  // No members remain: everything passes to a random other living ruler.
+  // No eligible heir remains: everything passes to a random other living ruler.
   final livingRulers = <int>{
     for (final realm in state.realms)
       if (realm.rulerId != null && realm.rulerId != deceased.id) realm.rulerId!,
@@ -604,6 +624,8 @@ void handleDeath(
 /// are dropped: the eldest child (any gender) inherits first, then the
 /// eldest member, then the spouse — so a daughter inherits ahead of a
 /// distant male relative.
+///
+/// Barred commoners ([isBarredCommoner]) are skipped at every step.
 Person? _chooseHeirByPriority(
     GameState state, Person deceased, Dynasty dynasty, Rng? rng) {
   Person? firstAlive(Iterable<int> ids, {bool? male}) {
@@ -613,12 +635,18 @@ Person? _chooseHeirByPriority(
       // the subject is skipped explicitly — nobody inherits from themself.
       if (id == deceased.id) continue;
       final p = state.persons[id];
-      if (p != null && (male == null || p.isMale == male)) return p;
+      if (p != null &&
+          !isBarredCommoner(state, p) &&
+          (male == null || p.isMale == male)) {
+        return p;
+      }
     }
     return null;
   }
 
   final spouse = state.person(deceased.spouseId);
+  final heirSpouse =
+      spouse != null && isBarredCommoner(state, spouse) ? null : spouse;
   // §14.2 (patrilineal): the couple's shared children list hangs on the
   // HUSBAND (the original clears the wife's pointer at the wedding). The
   // clone keeps the mother-child links for the family display, but
@@ -647,10 +675,10 @@ Person? _chooseHeirByPriority(
     children = deceased.childrenIds;
   }
   final heir = state.genderEqualSuccession
-      ? firstAlive(children) ?? firstAlive(dynasty.memberIds) ?? spouse
+      ? firstAlive(children) ?? firstAlive(dynasty.memberIds) ?? heirSpouse
       : firstAlive(children, male: true) ??
           firstAlive(dynasty.memberIds, male: true) ??
-          spouse ??
+          heirSpouse ??
           firstAlive(children) ??
           firstAlive(dynasty.memberIds);
   if (heir != null) return heir;
@@ -659,7 +687,9 @@ Person? _chooseHeirByPriority(
   if (rng == null) return null;
   final candidates = [
     for (final id in dynasty.memberIds)
-      if (id != deceased.id) id,
+      if (id != deceased.id &&
+          !isBarredCommoner(state, state.persons[id]!))
+        id,
   ];
   if (candidates.isEmpty) return null;
   return state.persons[candidates[rng.nextInt(candidates.length)]];

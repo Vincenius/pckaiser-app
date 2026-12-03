@@ -8,6 +8,7 @@ class Person {
     required this.dynasty,
     required this.gender,
     this.spouseId,
+    this.commoner = false,
     List<int>? childrenIds,
   }) : childrenIds = childrenIds ?? [];
 
@@ -18,6 +19,7 @@ class Person {
         dynasty: json['dynasty'] as int,
         gender: json['gender'] as int,
         spouseId: json['spouseId'] as int?,
+        commoner: json['commoner'] as bool? ?? false,
         // toList(): `cast` alone is a write-through view of (or even the
         // same object as) the source list — toJson emits the live list, so
         // a fromJson(toJson()) clone would mutate the original's children.
@@ -36,6 +38,10 @@ class Person {
 
   int? spouseId;
 
+  /// Married in from the common folk (see `isBarredCommoner`). False for
+  /// commoners of saves from before 2026-12-03, who keep their rights.
+  final bool commoner;
+
   /// Created lazily in the original; insertion order matters for succession.
   final List<int> childrenIds;
 
@@ -48,6 +54,7 @@ class Person {
         dynasty: dynasty,
         gender: gender,
         spouseId: spouseId,
+        commoner: commoner,
         childrenIds: List.of(childrenIds),
       );
 
@@ -58,6 +65,7 @@ class Person {
         'dynasty': dynasty,
         'gender': gender,
         'spouseId': spouseId,
+        if (commoner) 'commoner': true,
         'childrenIds': childrenIds,
       };
 }

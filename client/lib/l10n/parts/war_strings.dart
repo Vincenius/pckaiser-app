@@ -156,7 +156,6 @@ const Map<String, String> warDe = {
   'war.peaceTooltip':
       'Frieden wünschen. Stimmen beide Seiten zu, endet der Krieg ohne '
       'Gebietsänderungen',
-  'war.handOver': 'Übergeben',
   'war.endRound': 'Runde beenden',
   'war.roundReportTitle': 'Rundenbericht',
 
@@ -420,7 +419,6 @@ const Map<String, String> warEn = {
   'war.peaceTooltip':
       'Wish for peace. If both sides agree, the war ends without territorial '
       'changes',
-  'war.handOver': 'Hand over',
   'war.endRound': 'End round',
   'war.roundReportTitle': 'Round report',
 

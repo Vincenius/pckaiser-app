@@ -68,7 +68,8 @@ const Map<String, String> tutorialDe = {
   // {menu} = tr('misc') — the "Dynastie"/"Dynasty" bottom menu.
   'tut.dynastyBody':
       'Unter „{menu}" verwaltest du dein Herrscherhaus: Heirate in fremde '
-      'Häuser ein oder bürgerlich. Ohne Erben stirbt deine Dynastie aus und '
+      'Häuser ein oder bürgerlich. Bürgerliche Ehepartner erben nicht, gemeinsame Kinder '
+      'schon. Ohne Erben stirbt deine Dynastie aus und '
       'das Spiel ist für dich verloren. Der „Stammbaum" zeigt dein Haus mit '
       'Krone und Thronfolger. Die Kurfürsten wählen den Kaiser; Titel '
       'steigen mit der Größe deines Reichs.',
@@ -161,7 +162,8 @@ const Map<String, String> tutorialEn = {
       'from both.',
   'tut.dynastyBody':
       'Under "{menu}" you manage your ruling house: marry into foreign '
-      'houses or marry a commoner. Without an heir your dynasty dies out and '
+      'houses or marry a commoner. Commoner spouses do not inherit, but your '
+      'children do. Without an heir your dynasty dies out and '
       'the game is lost for you. The "Family tree" shows your house with its '
       'crown and heir. The Electors choose the Kaiser; titles rise with the '
       'size of your realm.',

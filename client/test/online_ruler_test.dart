@@ -89,19 +89,19 @@ void main() {
   testWidgets('every realm of a player names its own ruler', (tester) async {
     final state = game();
     await show(tester, state: state, slots: [5, 6]);
-    for (final (i, slot) in [5, 6].indexed) {
+    for (final slot in [5, 6]) {
       final realm = state.realm(slot);
       final title = titleName(realm.titleClass);
       final name = state.person(realm.rulerId)!.name;
-      final turn = tr('online.turnNumber', {'n': i + 1});
-      expect(find.text('$title $name · $turn'), findsOneWidget);
+      expect(find.textContaining('$title $name'), findsOneWidget);
     }
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a realm without ruler shows only its turn', (tester) async {
+  testWidgets('a realm without ruler shows none', (tester) async {
     await show(tester, state: game()..realm(5).rulerId = null);
-    expect(find.text(tr('online.turnNumber', {'n': 1})), findsOneWidget);
+    expect(find.textContaining('Berta'), findsOneWidget);
+    expect(find.textContaining('null'), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 

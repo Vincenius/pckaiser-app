@@ -714,6 +714,7 @@ class _PersonCard extends StatelessWidget {
     if (state.kurfuerstenIds.contains(person.id)) {
       return tr('menus.legendElector');
     }
+    if (person.commoner) return tr('menus.commonerTag');
     return person.spouseId == null ? tr('menus.single') : tr('menus.married');
   }
 }

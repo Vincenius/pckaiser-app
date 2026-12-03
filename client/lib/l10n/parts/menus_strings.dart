@@ -141,7 +141,7 @@ const Map<String, String> menusDe = {
   'menus.marryCommoner': 'Bürgerlich heiraten',
   'menus.marryCommonerSubtitleClassic':
       'Eine Person aus dem Volk fragen',
-  'menus.marryCommonerSubtitle': 'Eine Person aus dem Volk heiraten',
+  'menus.marryCommonerSubtitle': 'Eine Person aus dem Volk heiraten. Sie kann nicht erben.',
   'menus.plunderTreasury': 'Staatskasse plündern',
   'menus.kaiserPot': '{amount} T im Kronschatz',
   'menus.sultanPot': '{amount} T im Sultansschatz',
@@ -373,7 +373,7 @@ const Map<String, String> menusEn = {
   'menus.marryCommoner': 'Marry a commoner',
   'menus.marryCommonerSubtitleClassic':
       'Ask someone of the common folk',
-  'menus.marryCommonerSubtitle': 'Wed someone of the common folk',
+  'menus.marryCommonerSubtitle': 'Wed someone of the common folk. They cannot inherit.',
   'menus.plunderTreasury': 'Plunder the state coffers',
   'menus.kaiserPot': '{amount} T in the crown treasure',
   'menus.sultanPot': "{amount} T in the Sultan's treasure",

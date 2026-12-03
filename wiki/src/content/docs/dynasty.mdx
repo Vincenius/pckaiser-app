@@ -9,6 +9,8 @@ sources:
   - packages/game_core/lib/src/setup/new_game.dart
 ---
 
+import V from '../../components/V.astro';
+
 ## Alter und Tod
 
 Am Ende deines Zuges wird jedes Mitglied 1 Jahr älter. Dann würfelt das Spiel:
@@ -33,18 +35,18 @@ Beide müssen unverheiratet und ab 14 sein, verschiedenes Geschlecht und dieselb
 
 - Ein Computer sagt zu 25 % ja. Ein Mensch entscheidet selbst.
 - Jede Person darf einmal pro Zug einen Antrag machen.
-- Bürgerliche sagen immer ja und gehören danach zu deiner Dynastie.
+- Bürgerliche sagen immer ja und gehören danach zu deiner Dynastie. Sie können nicht erben und nicht erneut heiraten.
 - Unverheiratete ab 15 stellen zu 25 % pro Jahr selbst einen Antrag, wenn es jemand Passendes gibt.
 
 ## Kinder
 
-Jedes Ehepaar bekommt pro Jahr mit 25 % ein Kind. Es gehört zur Dynastie des Vaters.
+Jedes Ehepaar bekommt pro Jahr mit <V k="birthChancePercent" /> % ein Kind. Es gehört zur Dynastie des Vaters.
 
 Mit gleichberechtigter Erbfolge gilt eine Ausnahme: Ist nur die Mutter aus einer Dynastie, die ein Mensch spielt, gehört das Kind zu ihrer Dynastie.
 
 ## Erbfolge
 
-Stirbt ein Herrscher, erbt die erste Person, die es gibt:
+Stirbt ein Herrscher, erbt die erste Person, die es gibt. Wer bürgerlich eingeheiratet hat, wird übersprungen. Kinder aus der Ehe können erben. In laufenden Spielen gilt das für Ehen ab 1.0.0.
 
 | Gleichberechtigt (Standard) | Männer zuerst |
 |---|---|
@@ -56,7 +58,7 @@ Stirbt ein Herrscher, erbt die erste Person, die es gibt:
 
 „Erstes Mitglied“ meint die Reihenfolge, in der Personen zur Dynastie kamen. Bei einer verheirateten Herrscherin zählen nur Kinder ihrer eigenen Dynastie, bei „Männer zuerst“ gar keine Kinder. Nach dem Tod ihres Mannes zählen alle ihre Kinder.
 
-Bleibt das Reich bei dir und hat die Dynastie mindestens 2 Mitglieder, darfst du danach ein anderes wählen.
+Bleibt das Reich bei dir und hat die Dynastie mindestens 2 mögliche Erben, darfst du danach einen anderen wählen.
 
 - Gehört der Erbe zu einem anderen Haus, geht das Reich an dieses Haus.
 - Gibt es keine Erben, bekommt ein zufälliger anderer Herrscher alles.

@@ -2033,6 +2033,7 @@ String _spouseLine(gc.GameState state, gc.Person p) {
 bool _marriageable(gc.GameState state, gc.Person p) =>
     p.spouseId == null &&
     p.age >= 14 &&
+    !gc.isBarredCommoner(state, p) &&
     !gc.awaitingMarriageConsent(state, p.id);
 
 /// Step 1 of "Heirat vorschlagen" (§14.1): pick the own dynasty member.

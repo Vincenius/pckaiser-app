@@ -33,6 +33,10 @@ const Map<String, String> whatsnewDe = {
   'whatsnew.1_0_0.9':
       'Verlierst du deinen Königssitz, bekommst du sofort einen vorläufigen '
       'und darfst ihn gratis verlegen',
+  'whatsnew.1_0_0.10':
+      'Online: mehr Übersicht, während andere am Zug sind',
+  'whatsnew.1_0_0.11':
+      'Bürgerliche Ehepartner erben nicht mehr. Dafür kommen mehr Kinder',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
       'Neu: die PCKaiser-Weltmeisterschaft, eine Partie im Jahr für bis zu '
@@ -93,6 +97,10 @@ const Map<String, String> whatsnewEn = {
   'whatsnew.1_0_0.9':
       'If you lose your royal seat, you get a provisional one at once and may '
       'move it for free',
+  'whatsnew.1_0_0.10':
+      'Online: a clearer overview while others take their turns',
+  'whatsnew.1_0_0.11':
+      'Commoner spouses no longer inherit. In return, more children are born',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
       'New: the PCKaiser World Championship, one game a year for up to 16 '

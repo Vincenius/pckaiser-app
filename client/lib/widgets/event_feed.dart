@@ -566,7 +566,11 @@ class _EventFeedSheetState extends State<_EventFeedSheet> {
                             ),
                           ),
                           for (final e in byYear[year]!)
-                            _eventRow(theme, e, slot, humanSlots),
+                            EventRow(
+                              event: e,
+                              mine: {slot},
+                              humanSlots: humanSlots,
+                            ),
                         ],
                         const SizedBox(height: 12),
                       ],
@@ -577,23 +581,38 @@ class _EventFeedSheetState extends State<_EventFeedSheet> {
       ),
     );
   }
+}
 
-  /// One feed line: type icon (colored for drama), the description, bold
-  /// text when the event concerns the seated player's realm, and a small
-  /// person badge highlighting events of OTHER human players (so real
-  /// rivals' moves stand out from the AI's bookkeeping, especially online).
-  Widget _eventRow(
-    ThemeData theme,
-    gc.GameEvent e,
-    int slot,
-    Set<int> humanSlots,
-  ) {
-    final (icon, color) = _eventStyle(e);
-    final mine = e.slot == slot;
-    final otherHuman = !mine && e.slot >= 1 && humanSlots.contains(e.slot);
+/// One feed line: type icon (colored for drama), the description, bold
+/// text when the event concerns one of [mine], and a small person badge
+/// highlighting events of OTHER human players (so real rivals' moves stand
+/// out from the AI's bookkeeping, especially online).
+class EventRow extends StatelessWidget {
+  const EventRow({
+    super.key,
+    required this.event,
+    required this.mine,
+    required this.humanSlots,
+    this.sideBar = true,
+  });
+
+  final gc.GameEvent event;
+  final Set<int> mine;
+  final Set<int> humanSlots;
+
+  /// Marks other human players with a bar too; off inside cards.
+  final bool sideBar;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final (icon, color) = _eventStyle(event);
+    final isMine = mine.contains(event.slot);
+    final otherHuman =
+        !isMine && event.slot >= 1 && humanSlots.contains(event.slot);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      decoration: otherHuman
+      decoration: otherHuman && sideBar
           ? BoxDecoration(
               border: Border(
                 left: BorderSide(color: theme.colorScheme.primary, width: 3),
@@ -611,9 +630,9 @@ class _EventFeedSheetState extends State<_EventFeedSheet> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              describeEvent(e),
+              describeEvent(event),
               style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: (mine || otherHuman) ? FontWeight.w600 : null,
+                fontWeight: (isMine || otherHuman) ? FontWeight.w600 : null,
               ),
             ),
           ),
@@ -630,6 +649,58 @@ class _EventFeedSheetState extends State<_EventFeedSheet> {
       ),
     );
   }
+}
+
+/// The [limit] most important events since the last turn of the player
+/// holding [mine], oldest first. News about the own realms outranks news
+/// about other players, and those outrank the computer realms.
+List<gc.GameEvent> importantEvents(
+  gc.GameState state,
+  Set<int> mine, {
+  required int limit,
+}) {
+  // A player with several realms plays them one after another: the latest
+  // end of turn counts.
+  var baseline = 0;
+  for (final slot in mine) {
+    final seen = state.recapBaselines[slot] ?? 0;
+    if (seen > baseline) baseline = seen;
+  }
+  int rank(gc.GameEvent e) {
+    final sides = _warSides(e);
+    final involved = {
+      e.slot,
+      ?sides?.$1,
+      ?sides?.$2,
+      ?(e.payload['targetSlot'] as int?),
+    };
+    final own = involved.any(mine.contains);
+    final human = involved.any(
+      (s) =>
+          s >= 1 &&
+          s <= state.realmCount &&
+          state.dynasty(s).status == gc.DynastyStatus.human,
+    );
+    final big = mine.any((s) => _isHeadline(e, s) || _popupWorthy(e, s));
+    return (big ? 4 : 0) + (own ? 2 : 0) + (human ? 1 : 0);
+  }
+
+  final fresh = <(int, gc.GameEvent)>[];
+  for (var i = 0; i < state.events.length; i++) {
+    final e = state.events[i];
+    if (state.prunedEventCount + i < baseline) continue;
+    if (!mine.any(e.visibleTo)) continue;
+    if (_warDetailTypes.contains(e.type)) continue;
+    if (!mine.any((s) => _isRelevant(e, s))) continue;
+    fresh.add((i, e));
+  }
+  // Equal rank: the newest first.
+  fresh.sort((a, b) {
+    final byRank = rank(b.$2).compareTo(rank(a.$2));
+    return byRank != 0 ? byRank : b.$1.compareTo(a.$1);
+  });
+  final top = fresh.take(limit).toList()..sort((a, b) => a.$1.compareTo(b.$1));
+  return [for (final (_, e) in top) e];
 }
 
 /// Routine map management by other players — noise in the recap.

@@ -6,6 +6,42 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-03 — Commoners no longer inherit, birth chance 33 % (user request)
+
+Modern only. A commoner married in became an ordinary member and inherited, so
+marrying a new one after every death kept a house alive. `Person.commoner` now
+bars them from the heir chain, the heir choice and remarriage
+(`isBarredCommoner`); unmarked commoners of older saves keep their rights.
+Simulated: AI worlds barely change (9 extinct houses per game before, 10 to 11
+after); without assassins a simulated player family lost its realm by bad luck
+within 50 years in 5 % of runs at 25 % births, 1 % at 33 %. The plague spares the last possible heir instead
+of the last member. Assassins stay allowed in years 1000–1009 (user decision).
+
+## 2026-12-03 — No turn report for combatants outside their turn (user report)
+
+`showRecapAndDecisions` knew only the war rounds; a combatant entering during
+the preparation or settlement got the full turn-start sequence, again for every
+attack. They now only get their decisions. Both rulesets, local and online.
+
+## 2026-12-03 — Online waiting view (user request)
+
+No status card while a match runs: the turn order highlights the awaited realm
+(with the time left) and the own rows count the turns before them, from
+`state.currentPlayer` (a war or decision can await someone else meanwhile).
+Over six rows the list starts shortened. Below it: own realms and the five
+most important events since the last turn (`importantEvents`). Play/map button
+pinned to the bottom; a player row opens the map there. The map viewer polls
+every 10 s (paused during a tile pick); `OnlineGameSession.refresh` drops an
+answer overtaken by an own action. War status and start moved to the war card.
+
+## 2026-12-03 — One "Runde beenden" per player and war round (user request)
+
+The alternating opener (2026-07-19) made the side that ended a round open the
+next one, so it had to end twice in a row ("Runde beenden", then "Übergeben").
+Two live humans now go attacker, defender, attacker, … (`_firstHumanSide`);
+both buttons read "Runde beenden". Computer-played sides keep `warRoundOrder`.
+Trade-off: the attacker's first-move edge between humans is back.
+
 ## 2026-12-03 — Ruler in the online player list (user request)
 
 Each row of the match screen shows title and ruler, read from the state per

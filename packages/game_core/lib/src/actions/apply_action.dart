@@ -1079,7 +1079,9 @@ List<GameEvent> _marryCommoner(
   if (person == null || !memberOfRulingHouse(state, realm, person)) {
     throw ActionException(coreMessage('notYourDynasty'));
   }
-  if (person.spouseId != null || person.age < 14) {
+  if (person.spouseId != null ||
+      person.age < 14 ||
+      isBarredCommoner(state, person)) {
     throw ActionException(coreMessage('noSuitablePartner'));
   }
   // No commoner sidestep while a royal answer is pending (see

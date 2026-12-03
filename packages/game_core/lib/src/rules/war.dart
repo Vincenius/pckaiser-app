@@ -308,9 +308,9 @@ bool canStartWarNow(GameState state, int slot) {
 /// initiative alternates — the attacker opens the even rounds (round 0,
 /// the declaration round, as in the original), the defender the odd ones.
 /// Before, the attacker moved first in every one of the 20 rounds, which
-/// summed to a real edge in human-vs-human wars (and decided the both-
-/// occupy-capitals tie). ONE definition used by the round handover, the
-/// acting-slot rolls, the AI movement order and the capital tie-break.
+/// summed to a real edge (and decided the both-occupy-capitals tie). Since
+/// 2026-12-03 this orders only the COMPUTER-played sides: two live humans
+/// always go attacker, then defender ([_firstHumanSide]).
 /// Classic: the attacker opens every round.
 List<int> warRoundOrder(ActiveWar war,
         {Ruleset ruleset = Ruleset.modern}) =>
@@ -318,10 +318,13 @@ List<int> warRoundOrder(ActiveWar war,
     ? [war.attackerSlot, war.defenderSlot]
     : [war.defenderSlot, war.attackerSlot];
 
-/// The first human war side in THIS round's initiative order
-/// ([warRoundOrder]), or null in a pure AI (or fully delegated) war.
+/// The human war side that opens every round: the attacker, or the only
+/// human side. Null in a pure AI (or fully delegated) war. Fixed rather than
+/// alternating (2026-12-03, user request): an alternating opener made the
+/// side that ended a round also open the next one, so it had to end its
+/// moves twice in a row.
 int? _firstHumanSide(GameState state, ActiveWar war) {
-  for (final slot in warRoundOrder(war, ruleset: state.ruleset)) {
+  for (final slot in [war.attackerSlot, war.defenderSlot]) {
     if (warSideIsHuman(state, war, slot)) return slot;
   }
   return null;
@@ -331,9 +334,8 @@ int? _firstHumanSide(GameState state, ActiveWar war) {
 /// the rounds begin — the answer the preparation window shows next to the
 /// agreed start ("{realm} zieht zuerst"), so a player who booked an
 /// appointment knows whether the opening move is theirs. It is exactly
-/// what [beginWarRounds] will pick: the first LIVE side in the current
-/// round's initiative order ([warRoundOrder]) — the attacker opens, unless
-/// they handed their side to the autopilot. Null when no side is played
+/// what [beginWarRounds] will pick: the first LIVE side — the
+/// attacker opens, unless they handed their side to the autopilot. Null when no side is played
 /// live (the war then fast-forwards without anyone moving).
 ///
 /// Valid during the preparation window as well as mid-war; it reads the
@@ -381,10 +383,7 @@ int? warActingSlot(GameState state) {
 /// Whether [slot] ending its war-round half right now would HAND OVER to
 /// the other side instead of ending the round — true only in a both-human
 /// war whose one per-round handover has not happened yet. The pure
-/// predicate behind [handWarRoundOver]; the war panel labels its end-round
-/// button ("hand over" vs "end round") off it, so the label can never
-/// contradict what the tap does (including on delegated sides, where
-/// [warSideIsHuman] is false and the round simply ends).
+/// predicate behind [handWarRoundOver].
 bool willHandOverRound(GameState state, int slot) {
   final war = state.activeWar;
   if (war == null || war.phase != WarPhase.rounds) return false;
@@ -1302,9 +1301,6 @@ void endWarRound(GameState state, Rng rng, List<GameEvent> events) {
       troop.plunderedThisRound = false;
     }
   }
-  // Every new round starts with the first human side in the NEW round's
-  // initiative order — the round counter was just advanced, so
-  // [warRoundOrder] already reflects the alternation.
   war.actingSlot = _firstHumanSide(state, war);
   war.roundHandedOver = false;
   _rollWarMoves(state, war, rng);

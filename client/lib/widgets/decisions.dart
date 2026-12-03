@@ -22,24 +22,27 @@ import 'war_report.dart';
 /// showing them every round was the reported online-war annoyance. The
 /// recap baseline already advances per war round (server + controller), so
 /// the report holds only the latest round, never the whole war.
+///
+/// Before the rounds and in the settlement a combatant only gets their
+/// decisions: it is not their turn, and every further attack would repeat
+/// the whole sequence (user report 2026-12-03). The rest keeps until then,
+/// as the recap baseline stays put.
 Future<void> showRecapAndDecisions(
   BuildContext context,
   GameController controller,
   int slot,
 ) async {
   final war = controller.state.activeWar;
-  final inWar =
-      war != null &&
-      war.phase == gc.WarPhase.rounds &&
-      (war.attackerSlot == slot || war.defenderSlot == slot);
-  if (inWar) {
-    await showWarReport(
-      context,
-      roundReportEvents(war, controller.recapFor(slot)),
-      viewerSlot: slot,
-      title: tr('dec.roundReport'),
-    );
-    if (!context.mounted) return;
+  if (war != null && war.isParticipant(slot)) {
+    if (war.phase == gc.WarPhase.rounds) {
+      await showWarReport(
+        context,
+        roundReportEvents(war, controller.recapFor(slot)),
+        viewerSlot: slot,
+        title: tr('dec.roundReport'),
+      );
+      if (!context.mounted) return;
+    }
     // A round may have resolved a ruler capture: surface its coercion
     // choices now rather than deferring them to a non-war turn.
     await promptDecisionsFor(context, controller, slot);

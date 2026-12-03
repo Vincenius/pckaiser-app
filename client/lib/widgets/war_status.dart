@@ -40,9 +40,21 @@ String? warStatusLine(Map? war, {String? awaitedName}) {
 
 /// The public figures of a running war. Army strength stays hidden.
 class WarStatusCard extends StatelessWidget {
-  const WarStatusCard({super.key, required this.war, required this.playerOf});
+  const WarStatusCard({
+    super.key,
+    required this.war,
+    required this.playerOf,
+    this.statusLine,
+    this.startLine,
+  });
 
   final Map war;
+
+  /// What happens right now ([warStatusLine]).
+  final String? statusLine;
+
+  /// When a war in preparation begins.
+  final String? startLine;
 
   /// Name of the player ruling a realm; null for a computer realm.
   final String? Function(int slot) playerOf;
@@ -85,6 +97,11 @@ class WarStatusCard extends StatelessWidget {
                     }),
               style: theme.textTheme.titleMedium,
             ),
+            for (final line in [?statusLine, ?startLine])
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(line),
+              ),
             side('attackerSlot', 'online.warAttacker', 'attackerMenLost'),
             side('defenderSlot', 'online.warDefender', 'defenderMenLost'),
           ],
