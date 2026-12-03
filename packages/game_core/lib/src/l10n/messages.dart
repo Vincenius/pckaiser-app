@@ -34,6 +34,7 @@ const Map<String, Map<String, String>> _messages = {
     'shipAlreadyThere': 'Da liegt das Schiff doch schon !',
     'shipTooFar': 'So weit kommt das Schiff nicht mehr — die Fahrt kostet '
         '{distance} Züge !',
+    'modernRulesOnly': 'Das gibt es nur im modernen Regelwerk !',
     'shipMustBeAdjacent': 'Das Schiff muß direkt neben dem Feld liegen !',
     'colonizeFreeLandOnly': 'Kolonisiert wird ein freies Landfeld !',
     'villageNeedsName': 'Das Dorf braucht einen Namen !',
@@ -126,6 +127,7 @@ const Map<String, Map<String, String>> _messages = {
     'notYourWarEnemy': 'Das gehört nicht deinem Kriegsgegner !',
     'noTroopsOnTile': 'Keine Truppen auf diesem Feld !',
     'armyAlreadyPlundered': 'Diese Armee hat diese Runde schon geplündert !',
+    'sideAlreadyPlundered': 'Sie haben diese Runde schon geplündert !',
     'onlyVictorClaims': 'Nur der Sieger stellt Ansprüche !',
     'notYourEnemy': 'Das gehört nicht deinem Feind !',
     'claimTooMuch': 'So viel steht dir nicht zu !',
@@ -157,6 +159,7 @@ const Map<String, Map<String, String>> _messages = {
     'shipAlreadyThere': 'The ship is already there!',
     'shipTooFar': 'The ship cannot sail that far — the voyage costs '
         '{distance} moves!',
+    'modernRulesOnly': 'Only the modern rules have this!',
     'shipMustBeAdjacent': 'The ship must lie right next to that tile!',
     'colonizeFreeLandOnly': 'Only a free land tile can be colonized!',
     'villageNeedsName': 'The village needs a name!',
@@ -246,6 +249,7 @@ const Map<String, Map<String, String>> _messages = {
     'notYourWarEnemy': 'That does not belong to your war enemy!',
     'noTroopsOnTile': 'No troops on this tile!',
     'armyAlreadyPlundered': 'This army has already plundered this round!',
+    'sideAlreadyPlundered': 'You have already plundered this round!',
     'onlyVictorClaims': 'Only the victor makes claims!',
     'notYourEnemy': 'That does not belong to your enemy!',
     'claimTooMuch': 'You are not entitled to that much!',

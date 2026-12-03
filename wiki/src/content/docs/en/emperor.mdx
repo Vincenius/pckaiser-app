@@ -1,9 +1,11 @@
 ---
 title: Kaiser and Sultan
 description: Electors, election and benefits.
-summary: "Seven Electors choose the Kaiser. He gets the tribute of the others."
+summary: "Seven Electors choose the Kaiser. He gets the tribute of the other Christians."
 keywords: "emperor, crown, bribe, throne, office"
 sources:
+  - packages/game_core/lib/src/rules/war.dart
+  - packages/game_core/lib/src/rules/realm_merge.dart
   - packages/game_core/lib/src/rules/offices.dart
   - packages/game_core/lib/src/rules/economy.dart
   - packages/game_core/lib/src/data/tables.dart
@@ -19,19 +21,21 @@ There are 7 seats. Each year the game fills free seats with the ruler who has th
 
 From <V k="firstWarYear" year />, when the throne is empty:
 
-1. The two candidates with the highest title reach the final. Candidates are Electors with a realm and everyone who could become an Elector. If there is only one, he becomes Kaiser at once.
+1. The two candidates with the highest title reach the final, ties are drawn by lot. Candidates are Electors with a realm and everyone who could become an Elector. If there is only one, he becomes Kaiser at once.
 2. Both may give money to Electors. A computer spends at most half its Taler.
-3. The Electors vote. Finalists vote for themselves. A computer votes for whoever gave it more, otherwise by lot.
+3. The Electors vote. Finalists who are Electors vote for themselves. A computer votes for whoever gave it more, otherwise by lot. This also applies to a person whose time runs out.
 4. The higher number of votes wins. On a tie the throne stays empty for a year.
 
 ## Sultan
 
-The election works the same way. Muslim rulers who are men and 14 or older vote and run.
+The election works the same way. Muslim rulers who are men and 14 or older vote and run. With exactly two, each votes for himself and the throne stays empty.
 
 ## Benefits
 
 - The state treasury is yours. You empty it yourself, at no cost in moves.
-- You pay no [tribute](/en/economy/#tribute).
+- You pay no [tribute](/en/economy/#tribute) into your own treasury.
+
+Both offices last for life. A Kaiser can also lose his in [war](/en/war-end/#captured-ruler) or by giving away his last realm.
 
 ## Epithet
 

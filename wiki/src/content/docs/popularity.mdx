@@ -16,13 +16,13 @@ sources:
 
 import V from '../../components/V.astro';
 
-Beliebtheit reicht von 0 bis 100. Du beginnst mit 50. Zu Beginn deines Zuges ändert sie sich in drei Schritten: erst Essen, dann Balance, dann Steuern.
+Beliebtheit reicht von 0 bis 100. Du beginnst mit 50, noch vor dem ersten Essen. Zu Beginn deines Zuges ändert sie sich in drei Schritten: erst Essen, dann Balance, dann Steuern.
 
 Rechne es mit deinen Zahlen im [Rechner](/calculator/#beliebtheit) nach.
 
 ## 1. Essen
 
-Der Überschuss $S$ vergleicht deinen Vorrat mit deinen Einwohnern. Die neue Ernte zählt mit.
+Der Überschuss $S$ vergleicht deinen Vorrat mit deinen Einwohnern. Der Vorrat zählt nach der Ernte und vor dem Essen, die Einwohner vor dem Wachstum.
 
 $$
 S = \frac{\text{Vorrat} - \text{Einwohner}}{\text{Einwohner}} \cdot 100, \quad \text{begrenzt auf } {-30} \text{ bis } 15
@@ -34,7 +34,7 @@ $$
 \text{Ziel} = \begin{cases} 50 + 50 \cdot S / 15 & S \ge 0 \\ 50 + 50 \cdot S / 30 & S < 0 \end{cases}
 $$
 
-Kriegsmüdigkeit kann das Ziel senken. Deine Beliebtheit geht ein Viertel des Weges zum Ziel, mindestens 1 und höchstens <V k="foodSatisfactionStepCap" /> Punkte. $S$ und das Ziel verlieren ihre Nachkommastellen, der Schritt wird gerundet.
+Kriegsmüdigkeit kann das Ziel senken. Deine Beliebtheit geht ein Viertel des Weges zum Ziel, mindestens 1 und höchstens <V k="foodSatisfactionStepCap" /> Punkte. $S$ und der Bruch in der Zielformel verlieren ihre Nachkommastellen. Der Schritt wird gerundet.
 
 | Überschuss | Ziel |
 |---|---|
@@ -44,7 +44,7 @@ Kriegsmüdigkeit kann das Ziel senken. Deine Beliebtheit geht ein Viertel des We
 
 ## 2. Balance von Korn und Vieh
 
-Du hast Korn und Vieh im Vorrat:
+Du hast Korn und Vieh im Vorrat, gezählt nach der Ernte und vor dem Essen:
 
 - Keines ist mehr als doppelt so viel wie das andere: +1 bis +3.
 - Sonst: −1 bis −3.
@@ -59,7 +59,7 @@ Fehlt eines ganz, ändert sich nichts.
 | 100 % | keine |
 | unter 100 % | +1 je volle <V k="taxPopularityStep" /> Punkte |
 
-Niedrige Steuern helfen nicht, solange du Krieg führst oder kriegsmüde bist.
+Niedrige Steuern helfen nicht, solange du kriegsmüde bist.
 
 ## Entscheidungen
 
@@ -73,7 +73,7 @@ Liegt deine Beliebtheit schon unter der Grenze, ändert sich nichts.
 
 ## Kriegsmüdigkeit
 
-Jeder Krieg, den du erklärst, erhöht sie um 1. Ein Angriff auf dich zählt nicht. Nach <V k="wearinessDecayYears" /> Jahren ohne Krieg in Folge sinkt sie um 1. Ein Jahr, in dem du dich verteidigst, unterbricht die Zählung.
+Jeder Krieg, den du erklärst, erhöht sie um 1. Ein Angriff auf dich zählt nicht. Je <V k="wearinessDecayYears" /> Jahre ohne Krieg in Folge senken sie um 1. Ein Jahr, in dem du dich verteidigst, unterbricht die Zählung. Umsturz und neue Dynastie setzen sie auf 0.
 
 Sie begrenzt, wie weit Essen und Balance deine Beliebtheit heben:
 
@@ -97,8 +97,8 @@ Liegst du darüber, zieht dich der Schritt „Essen“ nach unten.
 | Umsturz | 50 |
 | Bauernaufstand | <V k="peasantRevoltVentedPopularity" /> |
 | Neue Dynastie | 50 |
-| Reich mit höchstens 1 Einwohner | 50 |
-| [Reiche zusammengelegt](/transfers/) | Schnitt, gewichtet nach Einwohnern |
+| Reich mit höchstens 1 Einwohner | 50, danach Steuern |
+| [Reiche zusammengelegt](/transfers/) | Schnitt, gewichtet nach Einwohnern; ohne Einwohner im Zielreich 50 |
 
 ## Beispiel
 

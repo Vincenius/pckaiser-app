@@ -2405,6 +2405,19 @@ void main() {
           reason: 'an unvalidated online settings payload must not crash');
     });
 
+    test('online games are modern, even if a client asks for classic',
+        () async {
+      final a = await service.registerPlayer(displayName: 'Solo');
+      final match = await createStarted(
+        a.id,
+        MatchSettings.fromJson({'seed': 42, 'ruleset': 'classic'}),
+        setupFor('Solo', 1),
+      );
+      final state =
+          GameState.fromJson((await store.match(match.id))!.stateJson!);
+      expect(state.ruleset, Ruleset.modern);
+    });
+
     test(
         'map size and realm count reach the game state (out of range → '
         'clamped, never a 500)', () async {

@@ -4,6 +4,8 @@ description: Earthquakes, plagues and fixed events.
 summary: "Earthquakes and plagues strike at random, from 1010 at the earliest."
 keywords: "disease, sickness, janissaries, cholera"
 sources:
+  - packages/game_core/lib/src/rules/realm_merge.dart
+  - packages/game_core/lib/src/rules/troops.dart
   - packages/game_core/lib/src/rules/events.dart
   - packages/game_core/lib/src/rules/protection.dart
   - packages/game_core/lib/src/state/troop.dart
@@ -35,7 +37,7 @@ $$
 | up to 5/3 of the limit | 5% |
 | more | 100% |
 
-Each person dies with 50%, except the last of a dynasty. All realms with more than 10 inhabitants lose inhabitants at random.
+Each person dies with 50%, except the last of a dynasty. All realms with more than 10 inhabitants lose inhabitants, quarters and garrison at random.
 
 ## Reformation
 
@@ -43,7 +45,7 @@ In the [chosen year](/en/religion/) a random computer dynasty becomes Protestant
 
 ## Ottomans
 
-In the [chosen year](/en/religion/) a random computer realm becomes Muslim and gets the Janissaries: infantry of quality 10. Their number is twice the average army, at least 200 and at most 1,000. They disband if the realm passes to another house.
+In the [chosen year](/en/religion/) a random computer realm becomes Muslim and gets the Janissaries: infantry of quality 10. Their number is twice the average regular army, at least 200 and at most 1,000. They disband if the realm passes to another house or is merged into another realm.
 
 ## New rulers
 

@@ -285,7 +285,9 @@ _ReportEntry? _entryFor(gc.GameEvent event, int viewerSlot) {
       final name = buildingName(building, empty: tr('war.bareTile'));
       final victim = realmName(p['victim'] as int? ?? 0);
       final details = <String>[
-        if (p['destroyed'] == true)
+        if (p['destroyed'] == true && p['lost'] == true)
+          tr('war.plunderFieldLost')
+        else if (p['destroyed'] == true)
           tr('war.plunderDevastated',
               {'years': p['recoversIn'] ?? gc.fieldDevastationYears}),
         if ((p['loot'] as int? ?? 0) > 0)

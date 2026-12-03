@@ -93,6 +93,9 @@ void runDynastyPhase(
       final candidate = findMarriageCandidate(state, person, rng);
       if (candidate != null) {
         proposeMarriage(state, person, candidate, rng, events);
+      } else if (state.isClassic) {
+        // §14.3: no candidate → 50 % "phantom birth".
+        if (rng.nextInt(2) == 0) _birth(state, person, null, rng, events);
       } else if (dynasty.status != DynastyStatus.human) {
         // [DEVIATION] The original's 50% "phantom birth" fallback (§14.3 /
         // §15.3: a single-parent child when no royal partner exists) was

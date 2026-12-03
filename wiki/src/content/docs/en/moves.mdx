@@ -36,7 +36,7 @@ Each building costs 1 move plus Taler.
 | <Tile building={7} /> Palace | <V k="buildingCost" i={7} /> | <V k="buildingValue" i={7} /> |
 | <Tile building={8} /> Harbor | <V k="buildingCost" i={8} /> | <V k="buildingValue" i={8} /> |
 
-The tile must be yours, or free and next to your land. Free land becomes yours when you build on it. A harbor needs water next to your land.
+The tile must be empty. It is already yours, or it is free and touches one of your tiles (a harbor counts). Free land becomes yours when you build on it. A harbor needs free water that touches your land. Another harbor is not enough.
 
 ## Other actions
 
@@ -49,9 +49,9 @@ The tile must be yours, or free and next to your land. Free land becomes yours w
 | Move troops in peace | 0 | 0 |
 | Relocate the royal seat | 0 | <V k="relocateCapitalCost" /> |
 
-After demolishing, the tile no longer belongs to you. A colony ship is used up when it founds a village.
+After demolishing, the tile no longer belongs to you. You buy a colony ship at your own harbor. It founds on free, empty land right next to it and is then used up.
 
-The seat must stand on a town, castle or palace. The move is free if the old seat is lost or stands on any other tile.
+The seat must stand on a town, castle or palace. Relocating is free if the old seat is lost or stands on any other tile.
 
 ## Example
 

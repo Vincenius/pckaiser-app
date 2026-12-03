@@ -2,13 +2,15 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_core/game_core.dart' show cityNames, countryNames;
+import 'package:game_core/game_core.dart'
+    show Ruleset, cityNames, countryNames;
 import 'package:pckaiser/main.dart';
 import 'package:pckaiser/screens/online_setup_screen.dart';
 import 'package:pckaiser/screens/setup_screen.dart';
 import 'package:pckaiser/services/save_service.dart';
 import 'package:pckaiser/widgets/empire_card.dart';
 import 'package:pckaiser/widgets/room_card.dart';
+import 'package:pckaiser/widgets/ruleset_picker.dart';
 
 void main() {
   testWidgets('the app builds and shows the home screen', (tester) async {
@@ -47,6 +49,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Stärke der KI-Gegner'), findsOneWidget);
     expect(find.text('Frauen können überall herrschen'), findsOneWidget);
+  });
+
+  testWidgets('classic rules can be picked, modern is the default', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('saves');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    await tester.pumpWidget(
+      MaterialApp(home: SetupScreen(saves: SaveService(dir))),
+    );
+    RulesetPicker picker() =>
+        tester.widget<RulesetPicker>(find.byType(RulesetPicker));
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Klassisch'),
+      200,
+      scrollable: scrollable,
+    );
+    expect(picker().value, Ruleset.modern);
+    await tester.ensureVisible(find.text('Klassisch'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Klassisch'));
+    await tester.pumpAndSettle();
+    expect(picker().value, Ruleset.classic);
+
+    // Classic starts with the original succession.
+    await tester.scrollUntilVisible(
+      find.text('Erweiterte Optionen'),
+      200,
+      scrollable: scrollable,
+    );
+    await tester.tap(find.text('Erweiterte Optionen'));
+    await tester.pumpAndSettle();
+    final women = find.widgetWithText(
+      SwitchListTile,
+      'Frauen können überall herrschen',
+    );
+    await tester.scrollUntilVisible(women, 200, scrollable: scrollable);
+    expect(tester.widget<SwitchListTile>(women).value, isFalse);
   });
 
   testWidgets('the online host setup is a full screen with match settings', (

@@ -139,7 +139,9 @@ Future<void> showTurnReport(
               ),
             // The office holder's pot waits for the explicit "Staatskasse
             // plündern" action (Dynastie-Menü) — remind them here.
-            if (state.kaiserId != null &&
+            // Classic pays it out automatically.
+            if (!state.isClassic &&
+                state.kaiserId != null &&
                 realm.rulerId == state.kaiserId &&
                 state.kaiserPot > 0)
               row(
@@ -147,7 +149,8 @@ Future<void> showTurnReport(
                 tr('game.kaiserPotLine', {'amount': state.kaiserPot}),
                 color: Colors.amber.shade800,
               ),
-            if (state.sultanId != null &&
+            if (!state.isClassic &&
+                state.sultanId != null &&
                 realm.rulerId == state.sultanId &&
                 state.sultanPot > 0)
               row(

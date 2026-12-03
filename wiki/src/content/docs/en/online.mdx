@@ -4,6 +4,7 @@ description: Official matches, timers and ranking.
 summary: "Official matches start on their own. Once a year there is a world championship."
 keywords: "multiplayer, lobby, tournament, time limit"
 sources:
+  - backend/lib/src/match_service.dart
   - backend/lib/src/match_templates.dart
   - backend/lib/src/championship.dart
 ---
@@ -16,7 +17,13 @@ sources:
 | Seats | 4 | 6 | 10 |
 | Starts at the latest | 24 h after player 3 | 24 h after player 4 | 24 h after player 6 |
 | Time per turn | 12 h | 24 h | 24 h |
-| Time per war round | 5 min | 10 min | 10 min |
+| Time per war round when two people play themselves | 5 min | 10 min | 10 min |
+
+Your first move in such a war gets double time. Against the computer the time per turn applies.
+
+If time runs out, your turn ends without actions. In war the computer plays the round. Whoever has not moved at all in a war between people is played by the computer until it ends and can take over again.
+
+After 3 missed turns in a row the first player on the list may remove someone. If the number of players drops below the limit before the start, the 24-hour timer ends.
 
 A full match starts at once. The computer plays free realms.
 
@@ -25,13 +32,13 @@ A full match starts at once. The computer plays free realms.
 - Start: each year on 1 November, 18:00 German time.
 - Sign-up: during the 30 days before.
 - Up to 16 players on the large map with 30 realms.
-- 24 h per turn, 10 min per war round.
+- 24 h per turn, 10 min per war round as above.
 - Whoever misses 3 turns in a row is out.
 
 ### Ranking
 
 1. The winner.
-2. Those who still rule land at the end.
-3. All who dropped out, last to leave first.
+2. Those who still rule land at the end, sorted by tiles.
+3. All who dropped out, last to leave first. At the same moment the tiles held before count.
 
 If no person wins, whoever lasted longest is first.

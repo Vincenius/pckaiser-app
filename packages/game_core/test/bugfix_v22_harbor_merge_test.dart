@@ -112,9 +112,8 @@ void main() {
     int bonus(int titleClass) {
       final state = scenario(bridge: true);
       state.realm(1).titleClass = titleClass;
-      final before = state.realm(2).movementPoints;
       mergeRealms(state, 2, 1, Rng(5), []);
-      return state.realm(2).movementPoints - before;
+      return state.realm(2).bonusMovementPoints;
     }
 
     expect(bonus(13), bonus(1));

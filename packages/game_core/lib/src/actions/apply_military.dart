@@ -50,11 +50,13 @@ int militarismPopularityCost(Realm realm, int cost,
 /// The people resent levies — recruiting or hiring [men] costs
 /// 1 + men/200 popularity.
 void _levyPopularityCost(GameState state, Realm realm, int men) {
+  if (state.isClassic) return;
   militarismPopularityCost(realm, 1 + men ~/ 200);
 }
 
 /// Per-turn levy limit for regulars (see [levyLimit]) — Söldner exempt.
-void _requireLevy(Realm realm, int men) {
+void _requireLevy(GameState state, Realm realm, int men) {
+  if (state.isClassic) return;
   final left = levyLeft(realm);
   if (men > left) {
     throw ActionException(left <= 0
@@ -74,7 +76,7 @@ List<GameEvent> applyRecruitTroops(
   if (realm.armySize + action.men > realm.troopCapacity) {
     throw ActionException(coreMessage('notEnoughQuarters'));
   }
-  _requireLevy(realm, action.men);
+  _requireLevy(state, realm, action.men);
   final cost = recruitCost(action.men, action.troopClass);
   if (realm.treasury < cost) {
     throw ActionException(coreMessage('notEnoughTaler', {'cost': cost}));
@@ -163,7 +165,7 @@ List<GameEvent> applyReinforceTroop(
     if (realm.armySize + action.men > realm.troopCapacity) {
       throw ActionException(coreMessage('notEnoughQuarters'));
     }
-    _requireLevy(realm, action.men);
+    _requireLevy(state, realm, action.men);
   }
   final cost = reinforceCost(troop, action.men);
   if (realm.treasury < cost) {
@@ -178,7 +180,9 @@ List<GameEvent> applyReinforceTroop(
   _levyPopularityCost(state, realm, action.men);
   troop.men += action.men;
   // New recruits dilute the trained quality toward regular (1).
-  if (troop.garrisonCounted && troop.quality > TroopQuality.regular) {
+  if (!state.isClassic &&
+      troop.garrisonCounted &&
+      troop.quality > TroopQuality.regular) {
     troop.quality =
         ((oldMen * troop.quality + action.men * TroopQuality.regular) /
                 troop.men)
@@ -205,7 +209,7 @@ List<GameEvent> applyDrillTroop(
   if (troop.quality >= Troop.drillCap) {
     throw ActionException(coreMessage('troopFullyDrilled'));
   }
-  final cost = drillCost(troop);
+  final cost = drillCost(troop, ruleset: state.ruleset);
   if (realm.treasury < cost) {
     throw ActionException(coreMessage('notEnoughTaler', {'cost': cost}));
   }
@@ -218,6 +222,7 @@ List<GameEvent> applyDrillTroop(
 /// plus the class surcharge.
 List<GameEvent> applyTrainTroop(
     GameState state, Realm realm, TrainTroop action) {
+  if (state.isClassic) throw ActionException(coreMessage('modernRulesOnly'));
   _requireNotAtWar(state, realm);
   final troop = unitAt(realm, action.unitIndex);
   // Garrison-counted = the realm's own regulars (drilled quality stays
@@ -388,7 +393,7 @@ String? declareWarBlocker(GameState state, Realm realm, int targetSlot) {
   // Human-vs-human wars are allowed: war input alternates between the two
   // human sides (war.actingSlot, hot-seat handoff locally, the war clock
   // online).
-  // [DEVIATION] Wars only against realms with a shared border.
+  // Wars only against realms with a shared border (original, §6.2).
   if (!state.map.realmNeighbors(realm.slot).contains(targetSlot)) {
     return coreMessage('noSharedBorder');
   }
@@ -416,9 +421,11 @@ List<GameEvent> applyDeclareWar(
   // now face revolt. `[DESIGNED 2026-07-06, user feedback]`; the traced
   // original had no direct war penalty at all (§8.4), wars hurt only via
   // food satisfaction.
-  militarismPopularityCost(realm, 5 * (realm.recentWars + 1),
-      floor: warPopularityFloor);
-  realm.recentWars++;
+  if (!state.isClassic) {
+    militarismPopularityCost(realm, 5 * (realm.recentWars + 1),
+        floor: warPopularityFloor);
+    realm.recentWars++;
+  }
   events.add(GameEvent(
     year: state.year,
     slot: realm.slot,
@@ -454,6 +461,11 @@ ActiveWar _warFor(GameState state, int slot, {WarPhase? phase}) {
   return war;
 }
 
+/// Whose harbors [slot] may embark from in war: its own, in the modern
+/// rules the enemy's too.
+Set<int> warHarborOwners(GameState state, int slot, int enemySlot) =>
+    state.isClassic ? {slot} : {slot, enemySlot};
+
 /// The §11.2 per-step passability rule, shared by [applyWarMove]'s
 /// validation and [applyWarMarch]'s step planning (ONE definition — a
 /// planner that used its own copy could drift and plan a rejected step):
@@ -469,7 +481,8 @@ String? warStepBlocker(
   if (!map.inBounds(nx, ny)) return coreMessage('impassable');
   if (map.isWaterAt(nx, ny)) {
     final harborOwner = map.ownerAt(nx, ny);
-    final embarking = (harborOwner == slot || harborOwner == enemySlot) &&
+    final embarking = warHarborOwners(state, slot, enemySlot)
+            .contains(harborOwner) &&
         map.buildingAt(nx, ny) == Building.hafen;
     if (!embarking && !map.isWaterAt(x, y)) {
       return coreMessage('embarkViaHarborOnly');
@@ -533,7 +546,8 @@ List<GameEvent> applyWarMove(
   troop.y = ny;
   map.troopMarker[map.index(nx, ny)] = 1;
 
-  // Ruler capture (§11.2) does NOT trigger here: stepping onto the
+  captureRulerOnArrival(state, realm.slot, nx, ny, rng, events);
+  // Modern ruler capture (§11.2) does NOT trigger here: stepping onto the
   // enemy capital arms the capture, but the occupier must HOLD the tile
   // through the enemy's full response round — `endWarRound` resolves it
   // and opens the claim settlement.
@@ -655,7 +669,7 @@ WarMarchOutcome marchWarUnit(GameState state, Realm realm, ActiveWar war,
     // third realm's coast is no destination.
     if (warOwners.contains(map.ownerAt(tx, ty))) {
       final embark = warSeaEmbark(map, troop.x, troop.y, tx, ty,
-          harborOwners: {slot, enemySlot}, field: field);
+          harborOwners: warHarborOwners(state, slot, enemySlot), field: field);
       // Walking wins whenever it can still finish the job: the voyage
       // costs the unit's WHOLE round however short the crossing, so it
       // only pays off when the land march could not arrive anyway and the
@@ -802,7 +816,7 @@ List<GameEvent> applyWarNavalTransport(
   final map = state.map;
   final enemySlot = war.opponentOf(realm.slot);
   if (!map.canNavalTransport(realm.slot, troop.x, troop.y, action.x, action.y,
-      harborOwners: {realm.slot, enemySlot})) {
+      harborOwners: warHarborOwners(state, realm.slot, enemySlot))) {
     throw ActionException(coreMessage('noSeaRouteToTarget'));
   }
   final tileOwner = map.ownerAt(action.x, action.y);
@@ -837,6 +851,7 @@ List<GameEvent> applyWarNavalTransport(
   troop.x = action.x;
   troop.y = action.y;
   map.troopMarker[map.index(action.x, action.y)] = 1;
+  captureRulerOnArrival(state, realm.slot, action.x, action.y, rng, events);
   // Like applyWarMove, landing on the enemy capital only ARMS the capture;
   // endWarRound resolves it if the unit holds the tile through the round.
   return events;
@@ -859,6 +874,12 @@ List<GameEvent> applyWarPlunder(
     if (unit == null || troopStrength(t) > troopStrength(unit)) unit = t;
   }
   unit!.plunderedThisRound = true;
+  // Classic (§11.5): once per SIDE and round.
+  if (state.isClassic) {
+    for (final t in realm.troops) {
+      t.plunderedThisRound = true;
+    }
+  }
   // The carrying unit also bounds the haul: loot, kills and razed
   // quarters scale with ITS strength (see plunderTile, 2026-07-19).
   return plunderTile(state, realm.slot, action.x, action.y, unit, rng);
@@ -1052,7 +1073,8 @@ List<GameEvent> applyOrderAssassination(
   // One attempt per target realm per round — otherwise several orders
   // against the same realm merge into a single squad and the
   // [maxAgentsPerMission] cap means nothing.
-  if (realm.assassinatedThisTurnSlots.contains(action.targetSlot)) {
+  if (!state.isClassic &&
+      realm.assassinatedThisTurnSlots.contains(action.targetSlot)) {
     throw ActionException(coreMessage('assassinsAlreadySent'));
   }
   final cost = action.agents * assassinCost;

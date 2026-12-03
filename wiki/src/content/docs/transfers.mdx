@@ -4,6 +4,7 @@ description: Geld, Felder, Truppen und Reiche übertragen.
 summary: "Du kannst Geld, Felder, Truppen und ganze Reiche abgeben."
 keywords: "Geschenk, schenken, Bündnis, verbünden, Diplomatie, Handel"
 sources:
+  - packages/game_core/lib/src/rules/troops.dart
   - packages/game_core/lib/src/rules/realm_merge.dart
   - packages/game_core/lib/src/actions/apply_action.dart
 ---
@@ -12,15 +13,17 @@ Diese Aktionen kosten keinen Zug. Außer Geld schicken sind sie gesperrt, solang
 
 | Aktion | Wirkung |
 |---|---|
-| Geld schicken | Taler gehen an ein anderes Reich |
+| Geld schicken | Taler gehen an ein anderes Reich, auch ein eigenes |
 | Feld übertragen | Feld und Ort wechseln; Besatzung des Ortes ist verloren; nicht mit dem Königssitz oder mit Truppen oder Schiffen darauf |
-| Truppe übertragen | Mann ohne freies Quartier beim Empfänger gehen verloren; Söldner brauchen keins |
+| Truppe übertragen | Mann ohne freies Quartier beim Empfänger gehen verloren; Söldner brauchen keins; nicht mit Janitscharen |
 | Reich übertragen | alles geht an einen anderen Herrscher, du gibst das Reich ab |
-| Reiche zusammenlegen | zwei eigene Reiche mit gemeinsamer Grenze werden eins |
+| Reiche zusammenlegen | zwei eigene Reiche mit gemeinsamer Grenze werden eins; das Reich, das du gerade spielst, geht im gewählten auf |
 
 ## Reiche zusammenlegen und übertragen
 
-Alles geht in das Zielreich über. Die Beliebtheit wird der Schnitt, gewichtet nach Einwohnern. Das Zielreich bekommt einmalig Züge: Titelstufe des aufgelösten Reichs + 0 bis 5.
+Felder und Reiche gehen nur an Reiche, die du nicht selbst spielst.
+
+Alles geht in das Zielreich über, nur Janitscharen lösen sich auf. Die Beliebtheit wird der gerundete Schnitt, gewichtet nach Einwohnern. Die Kriegsmüdigkeit des Zielreichs bleibt. Beim nächsten Zug bekommt es einmalig mehr [Züge](/moves/): Titelstufe des aufgelösten Reichs + 0 bis 5.
 
 Ritter hat Stufe 1, König 8, Scheich 9, Kalif 12.
 

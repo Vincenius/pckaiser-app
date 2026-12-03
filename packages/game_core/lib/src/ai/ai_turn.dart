@@ -1,3 +1,5 @@
+import '../classic/classic_ai.dart';
+import '../classic/classic_rules.dart';
 import 'dart:math' as math;
 
 import '../actions/apply_action.dart';
@@ -17,6 +19,7 @@ import 'ai_tuning.dart';
 import '../state/constants.dart';
 import '../state/dynasty.dart';
 import '../state/game_event.dart';
+import '../state/ai_difficulty.dart';
 import '../state/game_state.dart';
 import '../state/realm.dart';
 import '../state/troop.dart';
@@ -107,9 +110,11 @@ void _runAiTurnInPlace(
   // engine/AI bug and must surface, not be swallowed.
   var warFlag = false;
   while (realm.movementPoints > 0) {
-    final action = _pickBuildAction(state, realm, rng, tuning);
+    final action = state.isClassic
+        ? pickClassicBuildAction(state, realm, rng, tuning)
+        : _pickBuildAction(state, realm, rng, tuning);
     if (action == null) {
-      warFlag = _isBoxedIn(state, realm); // §20.4 — no room, not no money
+      warFlag = state.isClassic || _isBoxedIn(state, realm); // §20.4 — no room, not no money
       break;
     }
     _act(state, action, rng, events);
@@ -117,6 +122,9 @@ void _runAiTurnInPlace(
 
   // §20.5 Reinforce, drill (schwer only), guards, ships.
   _reinforce(state, realm, rng, events, tuning);
+  if (state.isClassic && classicAiBuildUpYears.contains(state.year)) {
+    _reinforce(state, realm, rng, events, tuning);
+  }
   _drillTroops(state, realm, rng, events, tuning);
   _adjustGuardsTowardTarget(state, realm, rng, events);
   _investInShips(state, realm, rng, events);
@@ -125,7 +133,7 @@ void _runAiTurnInPlace(
   // units in peace, so armies sat frozen on their muster tile for
   // centuries. Now they drift between the frontier and the rear each turn,
   // so the map shows them maneuvering (relocation is free, §6.3).
-  _repositionTroops(state, realm, rng, events);
+  if (!state.isClassic) _repositionTroops(state, realm, rng, events);
 
   // (§20.6 marriage/heir upkeep runs in the shared dynasty phase.)
 
@@ -158,15 +166,16 @@ void _runAiTurnInPlace(
   // The declaration penalty escalates with war weariness (−5 × (recentWars
   // + 1), floored below the strife line) — demand a matching mood cushion
   // so a serial-warring AI never talks itself into a §19.1 revolt.
-  final warMoodOk = realm.popularity >= 50 + 5 * realm.recentWars;
+  final warMoodOk =
+      state.isClassic || realm.popularity >= 50 + 5 * realm.recentWars;
   // At least two units: the war movement reserves the unit nearest the
   // capital as a home guard that never marches out (2026-07-27 it holds
   // the seat even as the ONLY unit) — a lone-army declaration would start
   // a war the AI cannot prosecute: its single unit sits at home while the
   // defender farms plunder and occupation score unopposed.
-  if (realm.troops.length >= 2 &&
+  if (realm.troops.length >= (state.isClassic ? 1 : 2) &&
       (warFlag || tuning.warChance > 0 && rng.nextInt(tuning.warChance) == 0) &&
-      rng.nextInt(3) == 0 &&
+      rng.nextInt(state.isClassic ? classicAiWarGate : 3) == 0 &&
       warMoodOk &&
       warDeclarationBlocker(state, realm) == null) {
     // A boxed-in AI (warFlag) wars to break out even without a clear
@@ -255,6 +264,24 @@ PlayerAction? _pickBuildAction(
     if (free != null) return fieldBuild(free);
   }
 
+  // Before the Dorf: both need the same kind of tile, so a village always
+  // took it and no AI ever raised a Burg or Palast (fixed 2026-12-03).
+  // Burg / Palast at ≈ 1/burgChance per loop pass (mittel: the original
+  // 1/20; schwer checks far more often, leicht barely ever).
+  if (realm.treasury >= 5000 && rng.nextInt(tuning.burgChance) == 0) {
+    final spot = findBuildSpot();
+    if (spot != null) {
+      return Build(slot: slot, x: spot.$1, y: spot.$2, building: Building.burg);
+    }
+  }
+  if (realm.treasury >= 10000 && rng.nextInt(tuning.burgChance) == 0) {
+    final spot = findBuildSpot();
+    if (spot != null) {
+      return Build(
+          slot: slot, x: spot.$1, y: spot.$2, building: Building.palast);
+    }
+  }
+
   // Found a Dorf.
   if (realm.treasury >= 1000) {
     final spot = findBuildSpot();
@@ -286,22 +313,6 @@ PlayerAction? _pickBuildAction(
     if (spot != null) {
       return Build(
           slot: slot, x: spot.$1, y: spot.$2, building: Building.hafen);
-    }
-  }
-
-  // Burg / Palast at ≈ 1/burgChance per loop pass (mittel: the original
-  // 1/20; schwer checks far more often, leicht barely ever).
-  if (realm.treasury >= 5000 && rng.nextInt(tuning.burgChance) == 0) {
-    final spot = findBuildSpot();
-    if (spot != null) {
-      return Build(slot: slot, x: spot.$1, y: spot.$2, building: Building.burg);
-    }
-  }
-  if (realm.treasury >= 10000 && rng.nextInt(tuning.burgChance) == 0) {
-    final spot = findBuildSpot();
-    if (spot != null) {
-      return Build(
-          slot: slot, x: spot.$1, y: spot.$2, building: Building.palast);
     }
   }
 
@@ -393,7 +404,7 @@ void _reinforce(GameState state, Realm realm, Rng rng, List<GameEvent> events,
       final men = math.min(
           math.min(
               math.max(1, (rng.nextInt(free) + 1) ~/ tuning.reinforceDivisor),
-              levyLeft(realm)),
+              levyLeft(realm, ruleset: state.ruleset)),
           math.min(free, realm.treasury ~/ recruitCostPerMan));
       if (men > 0) {
         _act(
@@ -412,10 +423,10 @@ void _reinforce(GameState state, Realm realm, Rng rng, List<GameEvent> events,
   for (var i = 0; i < realm.troops.length; i++) {
     final freeNow = realm.troopCapacity - realm.armySize;
     if (freeNow <= 0) break;
-    if (levyLeft(realm) <= 0) break;
+    if (levyLeft(realm, ruleset: state.ruleset) <= 0) break;
     if (!realm.troops[i].garrisonCounted) continue;
     final wanted = (rng.nextInt(freeNow) + 1) ~/ tuning.reinforceDivisor;
-    final men = math.min(math.min(wanted, levyLeft(realm)),
+    final men = math.min(math.min(wanted, levyLeft(realm, ruleset: state.ruleset)),
         math.min(freeNow, realm.treasury ~/ recruitCostPerMan));
     if (men <= 0) continue;
     _act(state, ReinforceTroop(slot: realm.slot, unitIndex: i, men: men), rng,
@@ -445,7 +456,7 @@ void _reinforcePlanned(GameState state, Realm realm, Rng rng,
     // This iteration's levy-capped step toward the target: the levy limit
     // paces the buildup, so even a rich schwer AI reaches its capacity
     // target over several years, not in one turn.
-    final step = math.min(target - realm.armySize, levyLeft(realm));
+    final step = math.min(target - realm.armySize, levyLeft(realm, ruleset: state.ruleset));
     if (step <= 0 || budget < recruitCostPerMan) return;
     final regulars = [
       for (var i = 0; i < realm.troops.length; i++)
@@ -510,7 +521,7 @@ void _drillTroops(GameState state, Realm realm, Rng rng, List<GameEvent> events,
           troop.quality >= Troop.drillCap) {
         continue;
       }
-      final cost = drillCost(troop);
+      final cost = drillCost(troop, ruleset: state.ruleset);
       if (cost < bestCost) {
         bestCost = cost;
         index = i;
@@ -528,7 +539,7 @@ void _drillTroops(GameState state, Realm realm, Rng rng, List<GameEvent> events,
 void _adjustGuardsTowardTarget(
     GameState state, Realm realm, Rng rng, List<GameEvent> events) {
   if (realm.treasury < 200) return;
-  final target = math.min(guardCap, rng.nextInt(realm.treasury ~/ 200 + 1));
+  final target = math.min(guardCap, rng.nextInt(realm.treasury ~/ 200 + (state.isClassic ? 0 : 1)));
   var delta = target - realm.guardLevel;
   if (delta > 0) {
     delta = math.min(delta, realm.treasury ~/ guardCost);
@@ -541,7 +552,8 @@ void _adjustGuardsTowardTarget(
 void _investInShips(
     GameState state, Realm realm, Rng rng, List<GameEvent> events) {
   if (realm.investedThisTurn) return;
-  final amount = math.min(shipInvestmentCap(realm), realm.treasury ~/ 2);
+  final purse = state.isClassic ? realm.treasury : realm.treasury ~/ 2;
+  final amount = math.min(shipInvestmentCap(realm), purse);
   if (amount <= 0) return;
   _act(state, InvestShips(slot: realm.slot, amount: amount), rng, events);
 }
@@ -577,7 +589,9 @@ int? _pickWarTarget(GameState state, int slot, Rng rng, AiTuning tuning,
   // §20.4's escape valve) still takes what it can get.
   final rested = [
     for (final other in adjacent)
-      if (state.realm(other).lastDefendedYear < state.year - 1) other,
+      if (state.isClassic ||
+          state.realm(other).lastDefendedYear < state.year - 1)
+        other,
   ];
   final targets =
       rested.isNotEmpty ? rested : (desperate ? adjacent : const <int>[]);
@@ -709,6 +723,8 @@ void _maybeAssassinate(GameState state, Realm realm, Rng rng,
   if (state.year < 1010) return;
   if (state.activeWar != null) return;
   if (tuning.assassinChance <= 0) return; // leicht: never
+  // The original script sends no assassins; only Schwer goes beyond it.
+  if (state.isClassic && state.aiDifficulty != AiDifficulty.schwer) return;
   if (rng.nextInt(tuning.assassinChance) != 0) return; // rare
   // Keep a war chest — only act with comfortable reserves.
   if (realm.treasury < 12 * assassinCost) return;
@@ -792,7 +808,11 @@ void runAiWarMovement(
   // has no troops left — a troopless enemy cannot take the seat, so the
   // guard is free to join the counter-march.
   final Troop? homeGuard = state.dynasty(slot).status == DynastyStatus.ai &&
-          state.realm(war.opponentOf(slot)).troops.isNotEmpty
+          state.realm(war.opponentOf(slot)).troops.isNotEmpty &&
+          // A classic AI may attack with its only unit.
+          !(state.isClassic &&
+              slot == war.attackerSlot &&
+              realm.troops.length == 1)
       ? _nearestToCapital(realm)
       : null;
 
@@ -954,7 +974,7 @@ void _skipTrooplessWarSides(GameState state, Rng rng, List<GameEvent> events) {
 void endWarRoundWithAi(GameState state, Rng rng, List<GameEvent> events) {
   final war = state.activeWar;
   if (war == null || war.phase != WarPhase.rounds) return;
-  for (final slot in warRoundOrder(war)) {
+  for (final slot in warRoundOrder(war, ruleset: state.ruleset)) {
     // Delegated human sides (war.autoSlots) are autopiloted like AI sides.
     if (!warSideIsHuman(state, war, slot)) {
       runAiWarMovement(state, slot, rng, events);

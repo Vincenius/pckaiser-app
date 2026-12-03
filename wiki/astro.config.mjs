@@ -42,7 +42,7 @@ export default defineConfig({
 			customCss: ['katex/dist/katex.min.css', './src/styles/wiki.css'],
 			plugins: [starlightLinksValidator()],
 			sidebar: [
-				group('Einstieg', 'Getting started', ['start', 'faq', 'calculator']),
+				group('Einstieg', 'Getting started', ['start', 'faq', 'calculator', 'rulesets']),
 				group('Grundlagen', 'Basics', ['turn', 'map', 'visibility']),
 				group('Reich', 'Realm', ['popularity', 'moves', 'food', 'economy', 'titles', 'religion']),
 				group('Krieg', 'War', ['troops', 'war', 'combat', 'war-end', 'plunder']),

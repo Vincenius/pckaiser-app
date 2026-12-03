@@ -64,11 +64,12 @@ $$
 \text{own losses} = \text{own men} \cdot \frac{\text{enemy combat power}}{\text{combat power of both}}
 $$
 
-- If fewer than 5 men remain, the troop is destroyed.
+- Losses are rounded.
+- If fewer than 5 men remain, the troop is destroyed, even if it won.
 - If both would be destroyed, 1 man of the stronger side survives.
 - The higher combat power wins. The attacker wins a tie.
 
-The attacker only enters the tile if the defender is destroyed. If several troops stand there, it fights them one after another.
+The attacker only enters the tile if the defender is destroyed. If several troops stand there, it fights them one after another until a defender survives. An attack costs 1 move, however many stand there. With moves left it may attack again.
 
 ## Example
 

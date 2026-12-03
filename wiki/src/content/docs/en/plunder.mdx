@@ -4,6 +4,7 @@ description: What a troop can plunder in war.
 summary: "In war each troop may plunder once per round. Stronger troops take more."
 keywords: "loot, raid, devastate"
 sources:
+  - packages/game_core/lib/src/ai/ai_turn.dart
   - packages/game_core/lib/src/rules/war.dart
   - packages/game_core/lib/src/rules/troops.dart
   - packages/game_core/lib/src/actions/apply_military.dart
@@ -11,16 +12,16 @@ sources:
 
 import V from '../../../components/V.astro';
 
-Each troop may plunder once per round. It stands on an enemy tile with a building and has at least [strength](/en/troops/#strength) <V k="minPlunderStrength" />. If several stand there, the strongest plunders.
+Each troop may plunder once per round. It stands on an enemy tile with a building and has at least [strength](/en/troops/#strength) <V k="minPlunderStrength" />. If several stand there, they plunder one after another, strongest first. This costs no move. The computer does not plunder.
 
-All values are random from 0 up to this limit:
+Fields are always devastated. All other values are random from 0 up to this limit:
 
 | Target | Effect |
 |---|---|
-| Grain field, pasture | Devastated: no yield this year and the next 2 |
+| Grain field, pasture | Devastated: no yield until the end of the second year after |
 | Village, market, town | Taler: the smaller of <V k="plunderLootPerStrength" /> × strength and the inhabitants |
 | | Deaths: the smaller of <V k="plunderKillsPerStrength" /> × strength and half the inhabitants |
-| | Quarters: the smaller of <V k="plunderKillsPerStrength" /> × strength and the free quarters |
+| | Quarters destroyed: the smaller of <V k="plunderKillsPerStrength" /> × strength and the free quarters |
 | Castle, palace, harbor | Taler: the smaller of <V k="plunderLootPerStrength" /> × strength and the enemy's Taler |
 
 Only at a castle, palace or harbor does the enemy lose the Taler from their treasury.

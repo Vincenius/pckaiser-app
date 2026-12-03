@@ -40,13 +40,13 @@ The rest, $a$, carry out the mission. If $a = 0$ it fails. If spying fails and s
 | Army and inhabitants | $100 \cdot 21 / (60 - a)$ |
 | Bodyguard | $100 \cdot 6 / (60 - a)$ |
 | Military | $30 + 4a$, at most 90 |
-| Assassination | $6 + 2a$, at most $60 - G/5$ |
+| Assassination | $6 + 2a$, at most $60 - \lfloor G/5 \rfloor$ |
 
-All chances stop at 100. Numbers are off by up to 10%. Military spying also shows the position and class of troops.
+All chances stop at 100. Numbers are off by up to 10%. Military spying shows the army, the bodyguard and each troop with its men, class and position.
 
 ## Assassination
 
-One attempt per turn and target realm is allowed. It is decided at the end of the target's next turn.
+One attempt per turn and target realm is allowed. It is decided at the end of the target's next turn. The bodyguard and ruler at that moment count.
 
 If it succeeds, the ruler dies and nobody learns who ordered it. If it fails, everyone does.
 

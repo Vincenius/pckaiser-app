@@ -1,3 +1,4 @@
+import '../classic/classic_rules.dart';
 import 'dart:math' as math;
 
 import '../actions/player_action.dart' show ActionException;
@@ -10,6 +11,7 @@ import '../state/game_state.dart';
 import '../state/pending_decision.dart';
 import '../state/person.dart';
 import '../state/realm.dart';
+import '../state/ruleset.dart';
 import '../state/troop.dart';
 import '../state/war.dart';
 import 'dynasty.dart' as dyn;
@@ -17,6 +19,7 @@ import 'events.dart' show ensureRealmSeat;
 import 'movement.dart';
 import 'population.dart' show cutGarrisonTroops;
 import 'titles.dart' show switchTitleLadder;
+import 'titles.dart' show regenderTitle;
 import 'troops.dart';
 import 'victory.dart';
 
@@ -77,6 +80,8 @@ ActiveWar startWar(GameState state, int attackerSlot, int defenderSlot, Rng rng,
   // (popularity penalty, `recentWars`). A war the same year against the
   // very same opponent is still blocked — by the truce below.
   state.realm(attackerSlot).warThisYear = true;
+  // Classic: the year's war is spent for both sides.
+  if (state.isClassic) state.realm(defenderSlot).warThisYear = true;
   // Both sides count as "at war this year" for the weariness decay; only
   // the ATTACKED side earns the AI's recovery grace (`lastDefendedYear`) —
   // an aggressor must not be able to shield itself from AI attack by
@@ -144,9 +149,12 @@ int? truceUntil(GameState state, int slot, int otherSlot) {
 /// winter draw, settled claim) goes through this — a path that just nulled
 /// `activeWar` would silently skip the truce.
 void _clearWar(GameState state, ActiveWar war) {
-  final until = state.year + truceYears;
-  for (final slot in [war.attackerSlot, war.defenderSlot]) {
-    state.realm(slot).truceUntilYear[war.opponentOf(slot)] = until;
+  // The classic rules know no truce.
+  if (!state.isClassic) {
+    final until = state.year + truceYears;
+    for (final slot in [war.attackerSlot, war.defenderSlot]) {
+      state.realm(slot).truceUntilYear[war.opponentOf(slot)] = until;
+    }
   }
   state.activeWar = null;
 }
@@ -280,14 +288,17 @@ bool canStartWarNow(GameState state, int slot) {
 /// summed to a real edge in human-vs-human wars (and decided the both-
 /// occupy-capitals tie). ONE definition used by the round handover, the
 /// acting-slot rolls, the AI movement order and the capital tie-break.
-List<int> warRoundOrder(ActiveWar war) => war.round.isEven
+/// Classic: the attacker opens every round.
+List<int> warRoundOrder(ActiveWar war,
+        {Ruleset ruleset = Ruleset.modern}) =>
+    ruleset == Ruleset.classic || war.round.isEven
     ? [war.attackerSlot, war.defenderSlot]
     : [war.defenderSlot, war.attackerSlot];
 
 /// The first human war side in THIS round's initiative order
 /// ([warRoundOrder]), or null in a pure AI (or fully delegated) war.
 int? _firstHumanSide(GameState state, ActiveWar war) {
-  for (final slot in warRoundOrder(war)) {
+  for (final slot in warRoundOrder(war, ruleset: state.ruleset)) {
     if (warSideIsHuman(state, war, slot)) return slot;
   }
   return null;
@@ -382,7 +393,7 @@ void _rollWarMoves(GameState state, ActiveWar war, Rng rng) {
   for (final slot in [war.attackerSlot, war.defenderSlot]) {
     final realm = state.realm(slot);
     war.movesLeft[slot] = [
-      for (final _ in realm.troops) rollMovementPoints(realm.popularity, rng),
+      for (final _ in realm.troops) rollRealmMovement(state, realm, rng),
     ];
   }
 }
@@ -394,6 +405,7 @@ void _rollWarMoves(GameState state, ActiveWar war, Rng rng) {
 /// [combatDefencePopularityBonus]. See the constants for the why and the
 /// sizing; exposed so the client can show the same number it fights with.
 double moraleFactor(GameState state, int slot, {required bool defending}) {
+  if (state.isClassic) return 1.0;
   final above = state.realm(slot).popularity - 50;
   if (above <= 0) return 1.0;
   final bonus =
@@ -436,6 +448,62 @@ double moraleFactor(GameState state, int slot, {required bool defending}) {
 /// it), side B the unit already standing there — every call site passes
 /// them that way round, and [moraleFactor] gives B the defender's share.
 List<GameEvent> resolveCombat(
+    GameState state, int slotA, Troop a, int slotB, Troop b, Rng rng) {
+  final int lossesA;
+  final int lossesB;
+  final bool aWins;
+  if (state.isClassic) {
+    (lossesA, lossesB) = classicCombatLosses(state, a, b, rng);
+    // The original names no winner; for the report the side with fewer
+    // losses won, a tie means the defender held.
+    aWins = lossesA < a.men && lossesB > lossesA;
+  } else {
+    (lossesA, lossesB, aWins) = _modernCombat(state, slotA, a, slotB, b, rng);
+  }
+
+  final destroyedA = lossesA >= a.men;
+  final destroyedB = lossesB >= b.men;
+  _applyLosses(state, slotA, a, lossesA);
+  _applyLosses(state, slotB, b, lossesB);
+
+  // Running war tally for the end-of-war overview (events are transient);
+  // the winner's tally also feeds the war score (`warScoreBattleBonus`).
+  final war = state.activeWar;
+  if (war != null && war.isParticipant(slotA) && war.isParticipant(slotB)) {
+    war.battles++;
+    war.attackerMenLost += slotA == war.attackerSlot ? lossesA : lossesB;
+    war.defenderMenLost += slotA == war.attackerSlot ? lossesB : lossesA;
+    final winnerSlot = aWins ? slotA : slotB;
+    winnerSlot == war.attackerSlot
+        ? war.attackerBattlesWon++
+        : war.defenderBattlesWon++;
+  }
+
+  return [
+    GameEvent(
+      year: state.year,
+      slot: slotA,
+      type: 'battle',
+      visibility: EventVisibility.public,
+      payload: {
+        'attackerUnit': a.name,
+        'defenderUnit': b.name,
+        'attackerLosses': lossesA,
+        'defenderLosses': lossesB,
+        'defenderSlot': slotB,
+        'attackerWon': aWins,
+        'attackerDestroyed': destroyedA,
+        'defenderDestroyed': destroyedB,
+        'x': b.x,
+        'y': b.y,
+      },
+    ),
+  ];
+}
+
+/// The modern casualty formula, see [resolveCombat]: losses of A and B and
+/// whether A won.
+(int, int, bool) _modernCombat(
     GameState state, int slotA, Troop a, int slotB, Troop b, Rng rng) {
   bool fortified(Troop t) => switch (state.map.buildingAt(t.x, t.y)) {
         Building.burg || Building.palast => true,
@@ -506,45 +574,7 @@ List<GameEvent> resolveCombat(
       lossesB = b.men - 1;
     }
   }
-
-  final destroyedA = lossesA >= a.men;
-  final destroyedB = lossesB >= b.men;
-  _applyLosses(state, slotA, a, lossesA);
-  _applyLosses(state, slotB, b, lossesB);
-
-  // Running war tally for the end-of-war overview (events are transient);
-  // the winner's tally also feeds the war score (`warScoreBattleBonus`).
-  final war = state.activeWar;
-  if (war != null && war.isParticipant(slotA) && war.isParticipant(slotB)) {
-    war.battles++;
-    war.attackerMenLost += slotA == war.attackerSlot ? lossesA : lossesB;
-    war.defenderMenLost += slotA == war.attackerSlot ? lossesB : lossesA;
-    final winnerSlot = aWins ? slotA : slotB;
-    winnerSlot == war.attackerSlot
-        ? war.attackerBattlesWon++
-        : war.defenderBattlesWon++;
-  }
-
-  return [
-    GameEvent(
-      year: state.year,
-      slot: slotA,
-      type: 'battle',
-      visibility: EventVisibility.public,
-      payload: {
-        'attackerUnit': a.name,
-        'defenderUnit': b.name,
-        'attackerLosses': lossesA,
-        'defenderLosses': lossesB,
-        'defenderSlot': slotB,
-        'attackerWon': aWins,
-        'attackerDestroyed': destroyedA,
-        'defenderDestroyed': destroyedB,
-        'x': b.x,
-        'y': b.y,
-      },
-    ),
-  ];
+  return (lossesA, lossesB, aWins);
 }
 
 void _applyLosses(GameState state, int slot, Troop troop, int losses) {
@@ -1142,7 +1172,8 @@ void endWarRound(GameState state, Rng rng, List<GameEvent> events) {
   // seat tile (transfers only happen at settlement; plunder never touches
   // Stadt/Burg/Palast ownership), so the occupation check below always
   // finds two valid seats — no per-round re-repair needed.
-  final captor = capitalOccupier(state, war);
+  // Classic captures resolve on arrival ([captureRulerOnArrival]).
+  final captor = state.isClassic ? null : capitalOccupier(state, war);
   if (captor != null &&
       (captor == war.heldCapitalSlot ||
           state.realm(war.opponentOf(captor)).troops.isEmpty)) {
@@ -1175,7 +1206,13 @@ void endWarRound(GameState state, Rng rng, List<GameEvent> events) {
   // Mutual peace takes precedence over winter: a peace BOTH sides agreed
   // to on the last round is still the negotiated white peace they were
   // promised (status quo ante) — not winter's score arbitration.
-  if (war.attackerWantsPeace && war.defenderWantsPeace) {
+  final peace = war.attackerWantsPeace && war.defenderWantsPeace;
+  // Classic: even an agreed peace is settled on points (§11.2).
+  if (peace && state.isClassic) {
+    resolveWarEnd(state, rng, events);
+    return;
+  }
+  if (peace) {
     events.add(GameEvent(
       year: state.year,
       slot: 0,
@@ -1283,7 +1320,9 @@ bool _aiWantsPeace(GameState state, ActiveWar war, int slot) {
 
   // AI defender: home AND the war is decided.
   final attacker = state.realm(war.attackerSlot);
-  final decided = warScore(state, war.attackerSlot) >= warDecidedScore ||
+  final decidedScore =
+      state.isClassic ? classicWarDecidedScore : warDecidedScore;
+  final decided = warScore(state, war.attackerSlot) >= decidedScore ||
       realm.troops.length > 2 * attacker.troops.length ||
       attacker.troops.isEmpty;
   return allHome && decided;
@@ -1320,6 +1359,7 @@ int warScore(GameState state, int slot) {
   final war = state.activeWar;
   if (war == null) return 0;
   final enemySlot = war.opponentOf(slot);
+  if (state.isClassic) return classicWarScore(state, slot, enemySlot);
   final realm = state.realm(slot);
   final enemy = state.realm(enemySlot);
 
@@ -1369,8 +1409,10 @@ void resolveWarEnd(GameState state, Rng rng, List<GameEvent> events) {
   final winnerSlot =
       scoreAttacker > scoreDefender ? war.attackerSlot : war.defenderSlot;
   final loserSlot = war.opponentOf(winnerSlot);
-  final claim = _cappedClaim(state, winnerSlot, loserSlot,
-      math.max(scoreAttacker, scoreDefender), rng);
+  final score = math.max(scoreAttacker, scoreDefender);
+  final claim = state.isClassic
+      ? score
+      : _cappedClaim(state, winnerSlot, loserSlot, score, rng);
 
   events.add(GameEvent(
     year: state.year,
@@ -1384,6 +1426,19 @@ void resolveWarEnd(GameState state, Rng rng, List<GameEvent> events) {
     },
   ));
 
+  if (state.isClassic && _isClassicDecisive(state, loserSlot, claim)) {
+    for (final troop in state.realm(winnerSlot).troops) {
+      if (state.map.ownerAt(troop.x, troop.y) == loserSlot) {
+        transferTile(state, troop.x, troop.y, winnerSlot, events);
+      }
+    }
+    ensureRealmSeat(state, loserSlot, rng, events);
+    _returnTroops(state, war, events);
+    _clearWar(state, war);
+    _surfaceMidTurnWin(state, winnerSlot, events);
+    return;
+  }
+
   // Victory → claim settlement: the winner chooses which tiles to take
   // (humans tap, AIs auto-settle).
   war.phase = WarPhase.settlement;
@@ -1395,13 +1450,83 @@ void resolveWarEnd(GameState state, Rng rng, List<GameEvent> events) {
   }
 }
 
+/// Classic decisive victory (§11.2): the claim reaches the share of the
+/// loser's territory value that converts every occupied tile.
+bool _isClassicDecisive(GameState state, int loserSlot, int claim) {
+  var value = 0;
+  for (var i = 0; i < state.map.owner.length; i++) {
+    if (state.map.owner[i] == loserSlot) {
+      value += Building.value[state.map.building[i]];
+    }
+  }
+  return claim >= (value * classicDecisiveShare).round();
+}
+
+/// Classic ruler capture (§11.2): a unit of [captorSlot] that reaches the
+/// enemy capital ([x],[y]) ends the war at once. The captor takes over the
+/// loser's whole slot (§19 aliasing), then coercion follows (§12). No-op in
+/// the modern rules and on any other tile.
+void captureRulerOnArrival(GameState state, int captorSlot, int x, int y,
+    Rng rng, List<GameEvent> events) {
+  final war = state.activeWar;
+  if (!state.isClassic || war == null) return;
+  final loserSlot = war.opponentOf(captorSlot);
+  final loser = state.realm(loserSlot);
+  if (x != loser.capitalX ||
+      y != loser.capitalY ||
+      state.map.ownerAt(x, y) != loserSlot) {
+    return;
+  }
+  final capturedRuler = state.person(loser.rulerId);
+  final loserWasHuman = state.dynasty(loserSlot).status == DynastyStatus.human;
+  events.add(GameEvent(
+    year: state.year,
+    slot: captorSlot,
+    type: 'rulerCaptured',
+    visibility: EventVisibility.public,
+    payload: {
+      'loserSlot': loserSlot,
+      'ruler': capturedRuler?.name,
+      'loserHuman': loserWasHuman,
+    },
+  ));
+  events.add(GameEvent(
+    year: state.year,
+    slot: captorSlot,
+    type: 'warWon',
+    visibility: EventVisibility.public,
+    payload: {
+      'conquered': true,
+      'loserSlot': loserSlot,
+      'summary': war.summary(),
+    },
+  ));
+
+  loser.rulerId = state.realm(captorSlot).rulerId;
+  dyn.alignSlotControl(state, loserSlot, loser.rulerId);
+  regenderTitle(state, loser);
+  // After the control flip, which would record 'realmInherited'.
+  if (loserWasHuman) state.humanLossReason = 'rulerCaptured';
+  // §17.2: a ruler without land loses the elector's seat.
+  if (capturedRuler != null &&
+      !state.realms.any((r) => r.rulerId == capturedRuler.id)) {
+    state.kurfuerstenIds.remove(capturedRuler.id);
+  }
+  _returnTroops(state, war, events);
+  _clearWar(state, war);
+  if (capturedRuler != null) {
+    runCoercion(state, captorSlot, capturedRuler, rng, events);
+  }
+  _surfaceMidTurnWin(state, captorSlot, events);
+}
+
 /// What a loser tile costs against the settlement claim. Bare land
 /// (building value 0) costs 100 T like a Kornfeld — were it free, any
 /// limited victory could strip the loser of every reachable empty tile
 /// without spending the claim.
 int settlementTileValue(GameState state, int building) {
   final value = Building.value[building];
-  if (value == 0) return 100;
+  if (value == 0 && !state.isClassic) return 100;
   return value;
 }
 
@@ -1540,7 +1665,10 @@ void finishSettlement(GameState state, Rng rng, List<GameEvent> events) {
   final loserSlot = war.opponentOf(winnerSlot);
   if (war.remainingClaim > 0) {
     final loser = state.realm(loserSlot);
-    final paid = math.max(0, math.min(war.remainingClaim, loser.treasury));
+    // Classic: the payment may push the loser into debt.
+    final paid = state.isClassic
+        ? war.remainingClaim
+        : math.max(0, math.min(war.remainingClaim, loser.treasury));
     loser.treasury -= paid;
     state.realm(winnerSlot).treasury += paid;
     events.add(GameEvent(
@@ -1727,6 +1855,10 @@ String? warPlunderBlocker(GameState state, int slot, int x, int y) {
   }
   if (map.ownerAt(x, y) == slot) return 'plunderOwnLand';
   if (map.ownerAt(x, y) != war.opponentOf(slot)) return 'notYourWarEnemy';
+  if (state.isClassic &&
+      state.realm(slot).troops.any((t) => t.plunderedThisRound)) {
+    return 'sideAlreadyPlundered';
+  }
   Troop? unit;
   for (final t in state.realm(slot).troops) {
     if (t.x != x || t.y != y || t.plunderedThisRound) continue;
@@ -1737,7 +1869,7 @@ String? warPlunderBlocker(GameState state, int slot, int x, int y) {
     final anyHere = state.realm(slot).troops.any((t) => t.x == x && t.y == y);
     return anyHere ? 'armyAlreadyPlundered' : 'noTroopsOnTile';
   }
-  if (troopStrength(unit) < minPlunderStrength) return 'troopTooWeakToPlunder';
+  if (!state.isClassic && troopStrength(unit) < minPlunderStrength) return 'troopTooWeakToPlunder';
   return null;
 }
 
@@ -1762,14 +1894,20 @@ List<GameEvent> plunderTile(
     throw ActionException(coreMessage('nothingHere'));
   }
   final strength = troopStrength(unit);
-  if (strength < minPlunderStrength) {
+  if (!state.isClassic && strength < minPlunderStrength) {
     throw ActionException(coreMessage('troopTooWeakToPlunder'));
   }
   final plunderer = state.realm(plundererSlot);
   final victim = state.realm(victimSlot);
   final events = <GameEvent>[];
-  final lootCap = (strength * plunderLootPerStrength).round();
-  final killCap = (strength * plunderKillsPerStrength).round();
+  // Classic hauls (§11.5) do not depend on the army's size.
+  const unlimited = 1 << 40;
+  final lootCap = state.isClassic
+      ? unlimited
+      : (strength * plunderLootPerStrength).round();
+  final killCap = state.isClassic
+      ? unlimited
+      : (strength * plunderKillsPerStrength).round();
 
   // Result numbers for the event payload (the client's battle report).
   var loot = 0;
@@ -1777,6 +1915,14 @@ List<GameEvent> plunderTile(
   var devastated = false;
 
   switch (building) {
+    case Building.kornfeld || Building.weide when state.isClassic:
+      // §11.5: the field is gone and the tile falls to nobody.
+      map.building[map.index(x, y)] = Building.none;
+      map.owner[map.index(x, y)] = World.niemand;
+      victim.tileCount[building]--;
+      devastated = true;
+      // A makeshift seat may have stood here.
+      ensureRealmSeat(state, victimSlot, rng, events, allowDecision: false);
     case Building.kornfeld || Building.weide:
       map.devastatedUntil[map.index(x, y)] = state.year + fieldDevastationYears;
       devastated = true;
@@ -1835,7 +1981,9 @@ List<GameEvent> plunderTile(
       // Key kept as 'destroyed' for older readers; since 2026-07-19 it
       // means "field devastated" (recovers in 'recoversIn' years).
       'destroyed': devastated,
-      if (devastated) 'recoversIn': fieldDevastationYears,
+      if (devastated && !state.isClassic) 'recoversIn': fieldDevastationYears,
+      // Classic: the field is gone for good.
+      if (devastated && state.isClassic) 'lost': true,
     },
   ));
   return events;

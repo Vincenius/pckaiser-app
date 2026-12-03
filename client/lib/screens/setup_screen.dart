@@ -5,6 +5,7 @@ import '../l10n/strings.dart';
 import '../services/save_service.dart';
 import '../widgets/advanced_options.dart';
 import '../widgets/empire_card.dart';
+import '../widgets/ruleset_picker.dart';
 import 'game_screen.dart';
 
 class _PlayerDraft {
@@ -50,6 +51,7 @@ class _SetupScreenState extends State<SetupScreen> {
   bool _genderEqualSuccession = true;
   bool _suggestChildNames = true;
   AiDifficulty _aiDifficulty = AiDifficulty.mittel;
+  Ruleset _ruleset = Ruleset.modern;
   MapSize _mapSize = MapSize.gross;
   int _realmCount = MapSize.gross.defaultRealmCount;
 
@@ -192,6 +194,7 @@ class _SetupScreenState extends State<SetupScreen> {
       genderEqualSuccession: _genderEqualSuccession,
       suggestChildNames: _suggestChildNames,
       aiDifficulty: _aiDifficulty,
+      ruleset: _ruleset,
       mapSize: _mapSize,
       realmCount: _realmCount,
       seed: DateTime.now().microsecondsSinceEpoch & 0xFFFFFFFF,
@@ -248,6 +251,16 @@ class _SetupScreenState extends State<SetupScreen> {
               icon: const Icon(Icons.person_add),
               label: Text(tr('setup.addPlayer')),
             ),
+          const SizedBox(height: 24),
+          RulesetPicker(
+            value: _ruleset,
+            // Each ruleset brings its own succession default; the switch
+            // below stays free to change.
+            onChanged: (v) => setState(() {
+              _ruleset = v;
+              _genderEqualSuccession = v == Ruleset.modern;
+            }),
+          ),
           const SizedBox(height: 24),
           AdvancedOptionsCard(
             reformation: _reformation,

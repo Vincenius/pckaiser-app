@@ -1,3 +1,4 @@
+import '../classic/classic_rules.dart';
 import 'dart:math' as math;
 
 import '../rng/rng.dart';
@@ -59,7 +60,9 @@ int fuzz(int value, Rng rng) => (value * (0.9 + rng.nextReal() * 0.2)).round();
 /// rich AI's 50 guards wiped ~70% of missions outright, so sending more
 /// agents barely helped and espionage was effectively unplayable.
 int _caughtAgents(GameState state, int defenseRoll, int agents, Rng rng) =>
-    math.min(math.min(defenseRoll, agents), rng.nextInt(agents + 1));
+    state.isClassic
+        ? math.min(defenseRoll, agents)
+        : math.min(math.min(defenseRoll, agents), rng.nextInt(agents + 1));
 
 /// §13.1/§13.2 economy intel mission. Writes an [IntelReport] on success.
 List<GameEvent> runEconomyMission(
@@ -117,8 +120,10 @@ List<GameEvent> runMilitaryMission(
   // Rung 2 of the ladder: 34 % with a lone survivor, ~50 % with ten,
   // topping out at [militaryIntelMaxChance] from ~15 agents on.
   final success = survivors > 0 &&
-      rng.nextInt(100) <
-          math.min(militaryIntelMaxChance, 30 + 4 * survivors);
+      (state.isClassic
+          ? classicMissionSucceeds(survivors, rng)
+          : rng.nextInt(100) <
+              math.min(militaryIntelMaxChance, 30 + 4 * survivors));
   if (!success) {
     return [_missionFailed(state, spy, target, 'military', caught)];
   }
@@ -163,8 +168,11 @@ GameEvent _missionFailed(
       slot: spy.slot,
       type: 'missionFailed',
       visibility:
-          caught > 0 ? EventVisibility.participants : EventVisibility.owner,
-      participants: caught > 0 ? [spy.slot, target.slot] : const [],
+          caught > 0 && !state.isClassic
+              ? EventVisibility.participants
+              : EventVisibility.owner,
+      participants:
+          caught > 0 && !state.isClassic ? [spy.slot, target.slot] : const [],
       payload: {'targetSlot': target.slot, 'kind': kind, 'caught': caught},
     );
 
@@ -193,10 +201,13 @@ void resolveAssassinations(
     // scales with the survivors, but every attempt stays a gamble:
     // ~11 % for five knifemen, ~53 % for a full squad at an open court,
     // ~36 % once 50 Leibwachen stand in the way `[DESIGNED]`.
-    final success = survivors > 0 &&
-        rng.nextInt(100) <
-            math.min(assassinationCeiling(target.guardLevel),
-                6 + 2 * survivors);
+    // Classic (§13.3) rolls even when every agent was caught.
+    final success = state.isClassic
+        ? classicMissionSucceeds(survivors, rng)
+        : survivors > 0 &&
+            rng.nextInt(100) <
+                math.min(assassinationCeiling(target.guardLevel),
+                    6 + 2 * survivors);
 
     if (success) {
       events.add(GameEvent(
@@ -244,7 +255,9 @@ void resolveAssassinations(
 void queueAssassination(
     GameState state, int sponsorSlot, int targetSlot, int agents) {
   for (final order in state.assassinationOrders) {
-    if (order.sponsorSlot == sponsorSlot && order.targetSlot == targetSlot) {
+    if (!state.isClassic &&
+        order.sponsorSlot == sponsorSlot &&
+        order.targetSlot == targetSlot) {
       order.count += agents;
       return;
     }

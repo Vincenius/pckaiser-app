@@ -103,7 +103,16 @@ Future<void> showTileActionSheet(
   // price on apply, so the two can never silently drift.
   int costOf(int b) => gc.Building.cost[b]!;
 
-  if (buildable || expandable) {
+  // Classic: claiming land is a step (and a Zug) of its own.
+  final classic = state.isClassic;
+  if (classic && expandable) {
+    act(
+      tr('game.claimTile'),
+      tr('game.claimTileCost'),
+      gc.ClaimTile(slot: slot, x: x, y: y),
+    );
+  }
+  if (buildable || (expandable && !classic)) {
     if (terrain == gc.Terrain.ebene && money >= costOf(gc.Building.kornfeld)) {
       act(
         buildingName(gc.Building.kornfeld),
@@ -111,7 +120,8 @@ Future<void> showTileActionSheet(
         gc.Build(slot: slot, x: x, y: y, building: gc.Building.kornfeld),
       );
     }
-    if (money >= costOf(gc.Building.weide)) {
+    if (gc.fieldFitsTerrain(state, gc.Building.weide, terrain) &&
+        money >= costOf(gc.Building.weide)) {
       act(
         buildingName(gc.Building.weide),
         '${costOf(gc.Building.weide)} T',
@@ -235,8 +245,8 @@ Future<void> showTileActionSheet(
           enabled: hasMoves,
           onTap: () async {
             Navigator.pop(context);
-            final name = await _askTownName(context);
-            if (name == null || name.isEmpty) return;
+            final name = await _askColonyName(context, state);
+            if (name == null) return;
             // Founding rolls the starting population — randomized
             // actions clear the undo stack (PROJECT_REQUIREMENTS).
             await run(
@@ -541,8 +551,8 @@ Future<bool> _steerShip(
 
   // Accept the pick; name dialog and founding continue asynchronously.
   () async {
-    final name = await _askTownName(context);
-    if (name == null || name.isEmpty) return;
+    final name = await _askColonyName(context, controller.state);
+    if (name == null) return;
     try {
       if (distance > 0) {
         await controller.applyIrreversible(
@@ -565,6 +575,17 @@ Future<bool> _steerShip(
     }
   }();
   return true;
+}
+
+/// Name of the village a colony ship founds, null when cancelled. Classic
+/// colonies are bare land and need none.
+Future<String?> _askColonyName(
+  BuildContext context,
+  gc.GameState state,
+) async {
+  if (state.isClassic) return '';
+  final name = await _askTownName(context);
+  return name == null || name.isEmpty ? null : name;
 }
 
 Future<String?> _askTownName(BuildContext context) {

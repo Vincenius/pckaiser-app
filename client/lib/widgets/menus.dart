@@ -79,7 +79,8 @@ void showCommerceMenu(BuildContext context, GameController controller) {
       child: _menuList(
         sheetContext,
         children: [
-          ListTile(
+          if (!state.isClassic)
+            ListTile(
             title: Text(tr('menus.taxesTitle', {'rate': realm.taxRate})),
             subtitle: Text(tr('menus.taxesSubtitle')),
             onTap: () {
@@ -470,7 +471,12 @@ void _investSheet(BuildContext context, GameController controller) {
     context,
     title: tr('investShips'),
     max: cap < realm.treasury ? cap : realm.treasury,
-    detail: (amount) => tr('menus.investDetail', {'amount': amount}),
+    detail: (amount) => tr(
+      controller.state.isClassic
+          ? 'menus.investDetailClassic'
+          : 'menus.investDetail',
+      {'amount': amount},
+    ),
     onSubmit: (amount) => _tryAction(
       context,
       controller,
@@ -487,7 +493,7 @@ void showMilitaryMenu(BuildContext context, GameController controller) {
   final realm = controller.currentRealm;
   final state = controller.state;
   final freeCapacity = realm.troopCapacity - realm.armySize;
-  final levyLeft = gc.levyLeft(realm);
+  final levyLeft = gc.levyLeft(realm, ruleset: state.ruleset);
   // No recruiting/hiring while at war (engine gate, mirrored).
   final atWar = state.activeWar?.isParticipant(slot) ?? false;
 
@@ -508,7 +514,9 @@ void showMilitaryMenu(BuildContext context, GameController controller) {
             subtitle: Text(
               atWar
                   ? tr('menus.notMidWar')
-                  : tr('menus.recruitSubtitle', {
+                  : tr(state.isClassic
+                      ? 'menus.recruitSubtitleClassic'
+                      : 'menus.recruitSubtitle', {
                       'cost': gc.recruitCostPerMan,
                       'capacity': freeCapacity,
                       'levy': levyLeft,
@@ -677,7 +685,10 @@ void _recruitSheet(
         // 5 T per man plus the one-time class surcharge — the slider only
         // offers what the quarters, the treasury and this year's levy
         // limit can carry.
-        final levyLeft = gc.levyLeft(realm);
+        final levyLeft = gc.levyLeft(
+          realm,
+          ruleset: controller.state.ruleset,
+        );
         final maxMen = [
           realm.troopCapacity - realm.armySize,
           levyLeft,
@@ -733,7 +744,7 @@ void _recruitSheet(
                   if (maxMen < 1)
                     ListTile(
                       title: Text(
-                        levyLeft < 1
+                        levyLeft < 1 && !controller.state.isClassic
                             ? tr('menus.levyExhausted')
                             : tr('menus.notEnoughTaler'),
                       ),
@@ -863,7 +874,10 @@ void showTroopActions(
         final capacity = realm.troopCapacity - realm.armySize;
         // Regulars are capped by quarters AND this year's levy limit;
         // Söldner (hired abroad) by the treasury alone.
-        final levyLeft = gc.levyLeft(realm);
+        final levyLeft = gc.levyLeft(
+          realm,
+          ruleset: controller.state.ruleset,
+        );
         final maxReinforce = soeldner
             ? affordable
             : [capacity, affordable, levyLeft].reduce(math.min);
@@ -1072,7 +1086,8 @@ void showTroopActions(
                   );
                 },
               ),
-              ListTile(
+              if (!controller.state.isClassic)
+                ListTile(
                 leading: const Icon(Icons.send),
                 title: Text(tr('menus.transferTroop')),
                 // Janitscharen serve the house the Ottoman arrival
@@ -1132,7 +1147,10 @@ void showTroopActions(
                       : troop.quality >= gc.Troop.drillCap
                       ? tr('menus.fullyDrilled', {'quality': troop.quality})
                       : tr('menus.drillDetail', {
-                          'cost': gc.drillCost(troop),
+                          'cost': gc.drillCost(
+                            troop,
+                            ruleset: controller.state.ruleset,
+                          ),
                           'from': troop.quality,
                           'to': troop.quality + 1,
                         }),
@@ -1143,7 +1161,10 @@ void showTroopActions(
                     !soeldner &&
                     !atWar &&
                     troop.quality < gc.Troop.drillCap &&
-                    realm.treasury >= gc.drillCost(troop),
+                    realm.treasury >= gc.drillCost(
+                            troop,
+                            ruleset: controller.state.ruleset,
+                          ),
                 // The sheet stays open: drilling is repeatable and the
                 // ListenableBuilder refreshes quality/cost in place.
                 onTap: () => _tryAction(
@@ -1153,7 +1174,8 @@ void showTroopActions(
                   undoable: true,
                 ),
               ),
-              ListTile(
+              if (!controller.state.isClassic)
+                ListTile(
                 leading: const Icon(Icons.military_tech),
                 title: Text(tr('menus.retrainTroop')),
                 subtitle: Text(
@@ -1618,7 +1640,10 @@ void _assassinSheet(BuildContext context, GameController controller) {
         tr('menus.agentsDetail', {'cost': agents * gc.assassinCost}),
     // One attempt per realm per round (engine gate) — a realm already
     // targeted this turn cannot be picked again.
-    disabledSlots: controller.currentRealm.assassinatedThisTurnSlots.toSet(),
+    // (the classic rules know no such limit).
+    disabledSlots: controller.state.isClassic
+        ? const {}
+        : controller.currentRealm.assassinatedThisTurnSlots.toSet(),
     disabledNote: tr('menus.assassinAlready'),
     onSubmit: (target, agents) async {
       final sure = await showDialog<bool>(
@@ -1697,7 +1722,7 @@ void showMiscMenu(BuildContext context, GameController controller) {
     (p) =>
         gc.memberOfRulingHouse(state, realm, p) &&
         _marriageable(state, p) &&
-        !realm.proposedThisTurnIds.contains(p.id),
+        (state.isClassic || !realm.proposedThisTurnIds.contains(p.id)),
   );
   final String? marriageBlocked = !hasProposer
       ? tr('menus.nobodyMarriageable')
@@ -1755,7 +1780,12 @@ void showMiscMenu(BuildContext context, GameController controller) {
             leading: const Icon(Icons.favorite),
             title: Text(tr('menus.marryCommoner')),
             subtitle: Text(
-              commonerBlocked ?? tr('menus.marryCommonerSubtitle'),
+              commonerBlocked ??
+                  tr(
+                    state.isClassic
+                        ? 'menus.marryCommonerSubtitleClassic'
+                        : 'menus.marryCommonerSubtitle',
+                  ),
             ),
             enabled: commonerBlocked == null,
             onTap: () {
@@ -1767,8 +1797,11 @@ void showMiscMenu(BuildContext context, GameController controller) {
           // gottgegebene Recht of every Kaiser/Sultan. A ruler can hold
           // BOTH offices (a Kaiser whose dynasty converted to Islam may
           // win the Sultan election) — then both pots are theirs.
-          if ((state.kaiserId != null && realm.rulerId == state.kaiserId) ||
-              (state.sultanId != null && realm.rulerId == state.sultanId))
+          // (Classic pays it out automatically.)
+          if (!state.isClassic &&
+              ((state.kaiserId != null && realm.rulerId == state.kaiserId) ||
+                  (state.sultanId != null &&
+                      realm.rulerId == state.sultanId)))
             ListTile(
               leading: const Icon(Icons.account_balance_wallet),
               title: Text(tr('menus.plunderTreasury')),
@@ -1797,7 +1830,9 @@ void showMiscMenu(BuildContext context, GameController controller) {
                 );
               },
             ),
-          ListTile(
+          // Classic: only a lost seat may move.
+          if (!state.isClassic || capitalLost)
+            ListTile(
             leading: const Icon(Icons.location_city),
             title: Text(tr('menus.relocateSeat')),
             subtitle: Text(
@@ -1829,7 +1864,7 @@ void showMiscMenu(BuildContext context, GameController controller) {
                 trailing: Text(
                   tr('menus.religionCost', {
                     'cost': gc.religionChangeCost(religion),
-                    'pop': gc.religionChangePopularityCost,
+                    'pop': gc.religionChangePopularity(state),
                   }),
                 ),
                 enabled: realm.treasury >= gc.religionChangeCost(religion),
@@ -1844,7 +1879,7 @@ void showMiscMenu(BuildContext context, GameController controller) {
                         tr('menus.religionConfirmBody', {
                           'faith': tr(nameKey),
                           'cost': gc.religionChangeCost(religion),
-                          'pop': gc.religionChangePopularityCost,
+                          'pop': gc.religionChangePopularity(state),
                         }),
                       ),
                       actions: [
@@ -2017,7 +2052,7 @@ void _showMarriageProposers(BuildContext context, GameController controller) {
     for (final p in state.persons.values)
       if (gc.memberOfRulingHouse(state, realm, p) &&
           _marriageable(state, p) &&
-          !realm.proposedThisTurnIds.contains(p.id))
+          (state.isClassic || !realm.proposedThisTurnIds.contains(p.id)))
         p,
   ];
   if (proposers.isEmpty) {

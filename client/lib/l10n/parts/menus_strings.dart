@@ -30,9 +30,13 @@ const Map<String, String> menusDe = {
       'Nur eigene Felder können übertragen werden',
   'menus.notMidWar': 'Nicht mitten im Krieg !',
   'menus.yields': 'bringt {amount} T',
+  'menus.investDetailClassic':
+      'Einsatz {amount} T — der Ertrag kommt sofort',
   'menus.investDetail':
       'Einsatz {amount} T — der Ertrag kehrt nächste Runde zurück',
   // --- Military ---
+  'menus.recruitSubtitleClassic':
+      '{cost} T pro Mann — freie Kapazität: {capacity}',
   'menus.recruitSubtitle':
       '{cost} T pro Mann — freie Kapazität: {capacity} — '
       'Aushebung dieses Jahr: {levy}',
@@ -136,6 +140,8 @@ const Map<String, String> menusDe = {
   'menus.dynastySubtitle':
       '{n} Mitglieder — fremde Dynastien über Info → Dynastien',
   'menus.marryCommoner': 'Bürgerlich heiraten',
+  'menus.marryCommonerSubtitleClassic':
+      'Eine Person aus dem Volk fragen',
   'menus.marryCommonerSubtitle': 'Eine Person aus dem Volk heiraten',
   'menus.plunderTreasury': 'Staatskasse plündern',
   'menus.kaiserPot': '{amount} T im Kronschatz',
@@ -264,8 +270,12 @@ const Map<String, String> menusEn = {
       'Only your own tiles can be transferred',
   'menus.notMidWar': 'Not in the midst of war!',
   'menus.yields': 'yields {amount} T',
+  'menus.investDetailClassic':
+      'Stake {amount} T — the returns arrive at once',
   'menus.investDetail': 'Stake {amount} T — the returns arrive next turn',
   // --- Military ---
+  'menus.recruitSubtitleClassic':
+      '{cost} T per man — free capacity: {capacity}',
   'menus.recruitSubtitle':
       '{cost} T per man — free capacity: {capacity} — levy this year: {levy}',
   'menus.soeldnerSubtitle': '{cost} T per man (plus wages)',
@@ -363,6 +373,8 @@ const Map<String, String> menusEn = {
   'menus.dynastySubtitle':
       '{n} members — foreign dynasties under Info → Dynasties',
   'menus.marryCommoner': 'Marry a commoner',
+  'menus.marryCommonerSubtitleClassic':
+      'Ask someone of the common folk',
   'menus.marryCommonerSubtitle': 'Wed someone of the common folk',
   'menus.plunderTreasury': 'Plunder the state coffers',
   'menus.kaiserPot': '{amount} T in the crown treasure',

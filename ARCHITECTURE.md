@@ -183,7 +183,9 @@ signed up (`backend/lib/src/championship.dart`).
 
 ## Versioning & compatibility
 
-**Every game always plays under the latest rules** — there is no per-game ruleset version to pin or migrate. A rule or balance change ships in a new **app version**; local saves adopt the new behavior on load, and online matches require every seat to run the same app version before they may take their turn.
+A game's rules are chosen by `GameState.ruleset` (additive field, default `modern`; classic is frozen, see PROJECT_REQUIREMENTS.md "Rulesets"). The server always builds modern games.
+
+**Every game always plays under the latest rules of its ruleset** — there is no per-game ruleset version to pin or migrate. A rule or balance change ships in a new **app version**; local saves adopt the new behavior on load, and online matches require every seat to run the same app version before they may take their turn.
 
 - **`schemaVersion`** (`game_core/src/state/versioning.dart`) — the JSON *shape* that travels inside every `GameState`. Additive changes (new field + `fromJson` default) never bump it; incompatible reshapes bump it and add a `schemaMigrations` step. `GameState.fromJson` migrates old documents on every load path. Newer-than-supported documents throw `UnsupportedSchemaVersionException` → shown as "update the app".
 - **`appVersion`** (`game_core/src/state/versioning.dart`, mirrored in each `pubspec.yaml`) — the single build version shared by client and server. The client sends it with every online turn submission; the server rejects a build that differs from its own (HTTP **426**), and the match view flags `update_required` so the client blocks the turn before it starts. `GET /version` advertises the server's `app_version`.

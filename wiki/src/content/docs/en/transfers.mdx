@@ -4,6 +4,7 @@ description: Transfer money, tiles, troops and realms.
 summary: "You can give away money, tiles, troops and whole realms."
 keywords: "gift, alliance, diplomacy, trade"
 sources:
+  - packages/game_core/lib/src/rules/troops.dart
   - packages/game_core/lib/src/rules/realm_merge.dart
   - packages/game_core/lib/src/actions/apply_action.dart
 ---
@@ -12,15 +13,17 @@ These actions cost no moves. Except for sending money, they are locked while eit
 
 | Action | Effect |
 |---|---|
-| Send money | Taler go to another realm |
+| Send money | Taler go to another realm, also one of your own |
 | Transfer a tile | Tile and settlement change owner; the settlement's garrison is lost; not the royal seat or a tile with troops or ships |
-| Transfer a troop | Men without free quarters at the recipient are lost; Söldner need none |
+| Transfer a troop | Men without free quarters at the recipient are lost; Söldner need none; not Janissaries |
 | Transfer a realm | everything goes to another ruler, you give up the realm |
-| Merge realms | two of your realms with a shared border become one |
+| Merge realms | two of your realms with a shared border become one; the realm you are playing is absorbed by the one you pick |
 
 ## Merging and transferring realms
 
-Everything moves to the target realm. Popularity becomes the average, weighted by inhabitants. The target gets moves once: title rank of the dissolved realm + 0 to 5.
+Tiles and realms only go to realms you do not play yourself.
+
+Everything moves to the target realm, only Janissaries disband. Popularity becomes the rounded average, weighted by inhabitants. The target's war weariness stays. On its next turn it gets extra [moves](/en/moves/) once: title rank of the dissolved realm + 0 to 5.
 
 A Knight has rank 1, a King 8, a Sheikh 9, a Caliph 12.
 

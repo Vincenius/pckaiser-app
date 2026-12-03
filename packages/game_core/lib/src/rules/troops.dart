@@ -1,9 +1,11 @@
+import '../classic/classic_rules.dart';
 import 'dart:math' as math;
 
 import '../rng/rng.dart';
 import '../state/game_event.dart';
 import '../state/game_state.dart';
 import '../state/realm.dart';
+import '../state/ruleset.dart';
 import '../state/troop.dart';
 
 /// Per-man combat power (§10.1) for a class/quality pair: `(3 × class +
@@ -47,7 +49,10 @@ int reinforceCost(Troop troop, int men) =>
 
 /// Cost of one drill step for [troop] (§10.2 `[DESIGNED]`): scales with
 /// the current level — `5 × men × quality`.
-int drillCost(Troop troop) => recruitCostPerMan * troop.men * troop.quality;
+int drillCost(Troop troop, {Ruleset ruleset = Ruleset.modern}) =>
+    ruleset == Ruleset.classic
+        ? classicDrillCostPerMan * troop.men
+        : recruitCostPerMan * troop.men * troop.quality;
 
 /// Cost of retraining [troop] to [troopClass]: 5 T/man plus the class
 /// surcharge.
@@ -80,8 +85,12 @@ int levyLimit(Realm realm) => math.max(100, realm.population ~/ 10);
 
 /// Regulars this year's levy still allows — the ONE definition shared by
 /// the action gate, the AI's pacing and the client's sliders/labels.
-int levyLeft(Realm realm) =>
-    math.max(0, levyLimit(realm) - realm.recruitedThisTurn);
+/// Classic only knows the free quarters.
+int levyLeft(Realm realm, {Ruleset ruleset = Ruleset.modern}) => math.max(
+    0,
+    ruleset == Ruleset.classic
+        ? realm.troopCapacity - realm.armySize
+        : levyLimit(realm) - realm.recruitedThisTurn);
 
 /// One-time surcharge on creating a regular unit of this class (§10.1):
 /// Kavallerie +500, Artillerie +1,000.

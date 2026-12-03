@@ -4,6 +4,7 @@ description: Punkte, Königssitz, Frieden und Beute.
 summary: "Halte den feindlichen Königssitz oder sammle mehr Punkte bis zum Winter."
 keywords: "Hauptstadt, Kapitulation, Sieg, Niederlage, Eroberung, Annexion, Siegpunkte"
 sources:
+  - packages/game_core/lib/src/ai/ai_turn.dart
   - packages/game_core/lib/src/rules/war.dart
   - packages/game_core/lib/src/rules/victory.dart
   - packages/game_core/lib/src/actions/apply_military.dart
@@ -12,7 +13,7 @@ sources:
 
 import V from '../../components/V.astro';
 
-Ein Krieg endet durch Eroberung des Königssitzes, Frieden oder Winter.
+Ein Krieg endet durch Eroberung des Königssitzes, Frieden oder Winter. Am Rundenende prüft das Spiel in dieser Reihenfolge.
 
 ## Kriegspunkte
 
@@ -33,16 +34,16 @@ Stehen beide auf dem Königssitz des anderen, zählt, wer zuerst da war. In ders
 | Du besetzt | Ergebnis |
 |---|---|
 | Königssitz und jede Stadt, Burg und jeden Palast | Du bekommst das ganze Reich mit Vorräten und Talern |
-| nur den Königssitz | Du bekommst einen [Anspruch](#anspruch), mindestens den Wert des Königssitzes |
+| den Königssitz, aber nicht alle anderen | Du bekommst einen [Anspruch](#anspruch), mindestens den Wert des Königssitzes |
 
 ## Frieden
 
 Wünschen beide in derselben Runde Frieden, endet der Krieg ohne Gewinner. Land wechselt nicht den Besitzer. Bereits Geplündertes bleibt weg.
 
-Der Computer stimmt zu, wenn alle seine Truppen auf ihrer Startposition stehen. Als Verteidiger muss zusätzlich eines davon gelten:
+Der Computer (auch wenn er für einen Menschen spielt) stimmt zu, wenn alle seine Truppen auf ihrer Startposition stehen. Als Verteidiger muss zusätzlich eines davon gelten:
 
 - Der Angreifer hat mindestens <V k="warDecidedScore" /> Punkte.
-- Der Computer hat mehr als doppelt so viele Truppen.
+- Der Computer hat mehr als doppelt so viele Einheiten. Die Mannzahl ist egal.
 - Der Angreifer hat keine Truppen mehr.
 
 ## Winter
@@ -55,14 +56,16 @@ Der Sieger bezahlt mit dem Anspruch Felder des Verlierers.
 
 | Alle Felder des Verlierers zusammen sind wert | Anspruch |
 |---|---|
-| unter <V k="smallRealmValue" /> | alles |
+| unter <V k="smallRealmValue" /> | der volle Wert |
 | <V k="smallRealmValue" /> oder mehr | Punkte, höchstens <V k="warClaimShareMin" /> bis <V k="warClaimShareMax" /> % des Werts (gewürfelt) |
 
 Ist diese Obergrenze kleiner als das billigste Feld an deiner Grenze, reicht der Anspruch für dieses Feld, sofern deine Punkte dafür genügen.
 
 Leeres Land kostet 100, alles andere seinen [Wert](/moves/#was-ein-gebäude-kostet). Ein Feld muss an dein Land grenzen. Den Rest des Anspruchs bekommst du 1:1 in Talern, soweit der Verlierer sie hat.
 
-Danach kehren alle Truppen an ihre Startposition zurück.
+Nach jedem Krieg kehren alle Truppen an ihre Startposition zurück. Ist das Feld verloren, gehen sie zum Königssitz.
+
+Der Computer und der Knopf für die automatische Übernahme gehen von deiner Grenze aus nach außen und überspringen zu teure Felder.
 
 ## Beute je Feld
 
@@ -83,22 +86,24 @@ $$
 | Palast | 3 | 2 |
 | Hafen | 0 | 6 |
 
-Der Königssitz zählt doppelt. Schulden übernimmst du nicht. Einwohner eines Ortes gehören danach dir, seine Besatzung ist verloren.
+Der Anteil wird für jedes Feld neu berechnet und abgerundet. Das Gewicht des Königssitzes zählt doppelt. Schulden übernimmst du nicht. Einwohner eines Ortes gehören danach dir, so viele reguläre Soldaten, wie dort in Quartier lagen, gehen dem Verlierer verloren.
 
 ## Gefangener Herrscher
 
 Nach der Eroberung des Königssitzes darf der Sieger:
 
-- bei anderer Religion: den Gefangenen zum Übertritt zwingen. Lehnt er ab, stirbt er. Ein Computer lehnt zu 50 % ab.
+- bei anderer Religion: den Gefangenen zum Übertritt zwingen. Seine ganze Dynastie wechselt dann die [Religion](/religion/). Lehnt er ab, stirbt er. Ein Computer lehnt zu 50 % ab, ein Mensch entscheidet selbst.
 - bei gleicher Religion: eine Gefangene heiraten. Der Sieger muss ein Mann sein, beide unverheiratet, ab 14 und weniger als 10 Jahre auseinander.
 - einen Kaiser absetzen.
 - einem Kurfürsten den Sitz nehmen.
+
+Ein Computer nutzt alles, was möglich ist.
 
 Wer sein letztes Feld verliert, scheidet aus.
 
 ## Beispiel
 
-Runde 20 ist vorbei. Du stehst auf einer Burg und auf einem Dorf und hast 4 Kämpfe gewonnen. Das Land des Gegners ist 40.000 wert.
+Runde 20 ist vorbei. Du stehst auf einer Burg (nicht dem Königssitz) und auf einem Dorf, beide an deiner Grenze, und hast 4 Kämpfe gewonnen. Das Land des Gegners ist 40.000 wert, und er hat weniger Punkte.
 
 1. Punkte: 5.000 + 1.000 + 4 × 250 = 7.000.
 2. Obergrenze: 50 bis 80 % von 40.000, also 20.000 bis 32.000. Dein Anspruch bleibt bei 7.000.

@@ -15,7 +15,7 @@ $$
 \text{Arbeit} = \frac{\text{Einwohner} - \text{reguläre Truppen}}{10 \cdot \text{Felder}}
 $$
 
-Arbeit liegt immer zwischen 0,5 und 2.
+Arbeit liegt zwischen 0,5 und 2. Ohne Felder gibt es keine Ernte.
 
 | Feld | Ertrag pro Zug |
 |---|---|
@@ -28,7 +28,7 @@ Volle Arbeit hast du ab 20 Einwohnern je Feld, die keine Soldaten sind.
 
 ## Essen und Lager
 
-Jeder Einwohner isst pro Zug 1 Einheit, erst Korn, dann Vieh. Du kannst Vorräte für höchstens <V k="storeCapYears" /> Jahre lagern. Der Rest verdirbt.
+Jeder Einwohner isst pro Zug 1 Einheit, erst Korn, dann Vieh. Du kannst Vorräte für höchstens <V k="storeCapYears" /> Jahre lagern. Der Rest verdirbt, bei Korn und Vieh zum gleichen Anteil.
 
 ## Wachstum
 
@@ -43,13 +43,21 @@ $$
 \text{Einwohner} \cdot \frac{g}{82}
 $$
 
-Dein Volk wächst nur so weit, wie das Essen reicht. Die Grenze ist der kleinere Wert aus deinem Vorrat und 90 % der erwarteten Ernte. Erwartet werden 27 je Kornfeld und 24,5 je Weide, jeweils mal Arbeit.
+Dein Volk wächst nur so weit, wie das Essen reicht. Die Grenze ist der kleinere Wert aus deinem Vorrat und 90 % der erwarteten Ernte. Erwartet werden 27 je Kornfeld und 24,5 je Weide, jeweils mal Arbeit. Der Vorrat zählt nach der Ernte und vor dem Essen.
 
-Quartiere für Truppen ändern sich um ein Viertel der neuen Einwohner.
+$g$ ist eine ganze Zahl und beim Wachsen höchstens:
+
+$$
+\left\lfloor \frac{(\text{Grenze} - \text{Einwohner}) \cdot 82}{\text{Einwohner}} \right\rfloor
+$$
+
+Die Änderung je Ort wird gerundet. Die Grenze bremst nur, sie lässt dein Volk nicht schrumpfen.
+
+Quartiere ändern sich um ein Viertel davon, ohne Nachkommastellen. Zu Jahresbeginn sinken sie auf die Einwohnerzahl des Ortes, falls sie höher sind. Überzählige Soldaten gehen verloren.
 
 ## Hunger
 
-Schrumpft dein Volk, desertieren reguläre Soldaten: ein Viertel der verlorenen Einwohner. Höchstens <V k="famineDesertionCapPercent" /> % deiner Armee gehen pro Zug, und <V k="famineArmyFloor" /> Mann bleiben verschont.
+Schrumpft dein Volk, desertieren reguläre Soldaten: ein Viertel der verlorenen Einwohner, abgerundet. Höchstens <V k="famineDesertionCapPercent" /> % deiner Armee gehen pro Zug, und <V k="famineArmyFloor" /> Mann bleiben verschont.
 
 ## Orte
 
@@ -63,9 +71,9 @@ Ein Markt oder eine Stadt wird nicht zurückgestuft. Ein neues Dorf hat 75 bis 1
 
 ## Beispiel
 
-600 Einwohner, 100 reguläre Soldaten, 20 Kornfelder, 10 Weiden.
+Leeres Lager, ein Ort, 600 Einwohner, 100 reguläre Soldaten, 20 Kornfelder, 10 Weiden.
 
 1. Arbeit: (600 − 100) / (10 × 30) = 1,67.
 2. Korn: 20 × 1,67 × (20 bis 34) = 667 bis 1.133.
 3. Vieh: 10 × 1,67 × (20 bis 29) = 333 bis 483.
-4. Dein Volk isst 600. Es bleiben mindestens 400.
+4. Dein Volk wächst auf 607 bis 673 und isst dann genauso viel. Es bleiben mindestens 327.

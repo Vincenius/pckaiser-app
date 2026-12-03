@@ -75,6 +75,11 @@ TurnResult completeTurn(GameState state, Rng rng) {
   final events = <GameEvent>[];
   // Whatever AI action phase was parked on this turn is over now.
   next.aiTurnActed = false;
+  final officesBefore = (
+    next.kaiserId,
+    next.sultanId,
+    next.kurfuerstenIds.length,
+  );
 
   // End-of-turn for the active slot (§6.1 step 3): dynasty events,
   // pending assassinations, elimination checks.
@@ -115,6 +120,15 @@ TurnResult completeTurn(GameState state, Rng rng) {
     next.events.addAll(events);
     _pruneEvents(next);
     return TurnResult(next, events);
+  }
+
+  // Classic (§15.4): an office that fell vacant this turn is refilled at
+  // once, not in the next year's office phase.
+  if (next.isClassic &&
+      (officesBefore.$1 != null && next.kaiserId == null ||
+          officesBefore.$2 != null && next.sultanId == null ||
+          next.kurfuerstenIds.length < officesBefore.$3)) {
+    runOfficePhase(next, rng, events);
   }
 
   final previous = next.currentPlayer;
@@ -194,10 +208,15 @@ void _beginTurn(GameState state, Rng rng, List<GameEvent> events) {
   _resolveShipReturns(state, realm, events);
 
   final food = runFoodAndPopulation(state, realm, rng, events);
+  // Classic: the office holder collects automatically (§17.5); modern
+  // makes it a deliberate action.
+  if (state.isClassic) events.addAll(collectCrownPots(state, realm));
   final economy = runEconomy(state, realm, rng);
   checkTitlePromotion(state, realm, events); // §16.2: every turn
 
-  realm.movementPoints = rollMovementPoints(realm.popularity, rng);
+  realm.movementPoints =
+      rollRealmMovement(state, realm, rng) + realm.bonusMovementPoints;
+  realm.bonusMovementPoints = 0;
   realm.soldGrainThisTurn = false;
   realm.soldCattleThisTurn = false;
   realm.investedThisTurn = false;

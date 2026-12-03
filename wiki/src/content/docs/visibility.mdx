@@ -4,6 +4,8 @@ description: Was du über andere Reiche weißt.
 summary: "Land und Titel sieht jeder. Geld, Truppen und Beliebtheit bleiben geheim."
 keywords: "geheim, versteckt, Gegner sehen"
 sources:
+  - packages/game_core/lib/src/rules/espionage.dart
+  - packages/game_core/lib/src/rules/offices.dart
   - packages/game_core/lib/src/visibility/visible_state.dart
 ---
 
@@ -16,6 +18,8 @@ sources:
 | Kaiser, Sultan, Kurfürsten | Leibwache |
 | Inhalt der Staatskassen | Bestechung und Stimmen bei Wahlen |
 
-Über [Spionage](/espionage/) erfährst du geheime Werte mit bis zu 10 % Abweichung.
+[Spionage](/espionage/) zeigt Taler, Vorräte, Einwohner, Armee, Leibwache und Truppen. Zahlen weichen um bis zu 10 % ab. Anzahl, Art und Ort der Truppen sind genau.
+
+Öffentliche Meldungen verraten einzelne Werte, etwa Verluste in Kämpfen oder Schulden bei Bankrott. Ein Kurfürst sieht, wie viel Geld ihm angeboten wurde.
 
 Im Krieg sehen beide Gegner Ort, Namen und Art der feindlichen Truppen. Mannzahl und Qualität bleiben geheim.

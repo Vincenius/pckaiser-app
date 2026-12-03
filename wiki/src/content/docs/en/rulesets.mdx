@@ -1,0 +1,72 @@
+---
+title: Classic or modern
+description: The two rulesets and their differences.
+summary: "Modern is the default and applies online. Classic follows the original."
+keywords: "ruleset, original, classic, modern, old rules, differences"
+sources:
+  - packages/game_core/lib/src/classic/classic_rules.dart
+  - packages/game_core/lib/src/classic/classic_population.dart
+  - packages/game_core/lib/src/classic/classic_ai.dart
+  - packages/game_core/lib/src/state/ruleset.dart
+---
+
+You choose the ruleset when you create a local game. It stays fixed after that. All other pages describe the modern rules.
+
+## Realm
+
+| Topic | Classic |
+|---|---|
+| Moves | title rank + 0 to 5, Muslims count as the Christian title of equal rank |
+| Land | claim it first (1 move), then build (1 move) |
+| Pasture | on mountains only |
+| Demolishing | the tile stays yours |
+| Harbor | may also touch one of your harbors |
+| Colony | the ship claims a bare tile without a village |
+| Royal seat | you move it only after losing it |
+| Taxes | fixed rate, inhabitants × 1 to 2 |
+| Tribute | 10 % of your treasury, even without a Kaiser; the office holder gets the money without an action |
+| Trade ships | return at once |
+| Harvest | factor per field rounded to 1 or 2 |
+| Stores | do not spoil |
+| Growth | depends on the stores, fields set no limit |
+| Famine | up to about 37 % fewer inhabitants, no limit on lost soldiers |
+| Popularity | new value = old value × (100 + surplus %) / 82, at most +5 %; then ±1 to 3 for grain and cattle |
+| Change of religion | −70 popularity, down to 0 |
+| Giving | money only, no tiles, troops or realms |
+
+## Army and war
+
+| Topic | Classic |
+|---|---|
+| Levy | limited by quarters only, costs no popularity |
+| Drilling | 5 T per man on each level, recruits do not lower the level |
+| Retraining | does not exist |
+| Losses | strength × tile defense × 0 to 2 %; nobody dies on open ground |
+| Defense | mountain, village, harbor, palace 1 each; market, city 2; castle 3; a mountain adds to it |
+| Declaring war | costs no popularity, no truce afterwards; attacker and defender have both used their war of the year |
+| Order | the attacker opens each round |
+| Royal seat reached | the war ends at once, you rule the whole realm |
+| Score | per troop: average strength × own strength × tile value, +3000 on the royal seat |
+| Peace | is scored like winter |
+| Spoils | from 40 % of the realm's value you get the occupied tiles, below that you choose; bare tiles are free |
+| Unspent score | the loser pays it in Taler, even into debt |
+| Plunder | once per side and round, no limit; fields are destroyed and belong to nobody |
+| Harbors | in war only your own |
+
+## Dynasty and dangers
+
+| Topic | Classic |
+|---|---|
+| First 10 years | no protection, earthquakes from 1000 |
+| Marriage | any number of proposals; commoners accept in 25 % of cases |
+| Children | possible without a partner |
+| Spies | guards can catch all of them; success against troops 15 / (50 − agents left) |
+| Assassination | same formula, even with nobody left; any number of squads per round |
+| New faith | only after the event year |
+| Offices | vacant offices are filled at the end of the turn |
+| Plague | possible above 150 persons, certain above 250; the last of a dynasty can die too |
+| Janissaries | 1000 men of quality 50, may strike players if no AI is left |
+| Bankruptcy | at once |
+| Peasant revolt | does not exist |
+
+The Medium AI sends no assassins and attacks a neighbor with a single troop.

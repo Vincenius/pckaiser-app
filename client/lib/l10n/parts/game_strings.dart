@@ -56,6 +56,10 @@ const Map<String, String> gameDe = {
   'game.buyShip': 'Schiff kaufen',
   'game.noMovesLeft': 'Du hast keine Züge mehr !',
   'game.notEnoughTaler': 'Du hast nicht genügend Taler !',
+  'game.claimTile':
+      'Feld beanspruchen',
+  'game.claimTileCost':
+      '1 Zug',
   'game.buyShipHint':
       'Das Schiff geht hier im Hafen vor Anker — tippe es '
       'danach an, um es zu steuern',
@@ -198,6 +202,10 @@ const Map<String, String> gameEn = {
   'game.buyShip': 'Buy ship',
   'game.noMovesLeft': 'You have no moves left!',
   'game.notEnoughTaler': 'You do not have enough Taler!',
+  'game.claimTile':
+      'Claim this tile',
+  'game.claimTileCost':
+      '1 move',
   'game.buyShipHint':
       'The ship drops anchor here in the harbor — tap it '
       'afterwards to steer it',

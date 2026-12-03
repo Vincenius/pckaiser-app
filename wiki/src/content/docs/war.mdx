@@ -18,7 +18,7 @@ import V from '../../components/V.astro';
 - Ab dem Jahr, das ihr vor dem Spiel festlegt (Standard <V k="firstWarYear" year />).
 - Einmal pro Jahr. Ein Angriff auf dich zählt nicht.
 - Du hast eine Truppe und grenzt an das Ziel.
-- Kein anderer Krieg läuft.
+- Im ganzen Spiel läuft kein anderer Krieg.
 - Dein Herrscher regiert das Ziel nicht selbst.
 - Kein Waffenstillstand: Nach einem Krieg herrscht zwischen beiden Frieden für den Rest des Jahres und <V k="truceYears" /> weiteres Jahr.
 
@@ -28,24 +28,27 @@ Die Erklärung kostet [Beliebtheit](/popularity/#entscheidungen).
 
 Ein Krieg dauert höchstens 20 Runden. Danach beendet ihn der [Winter](/war-end/#winter).
 
-In ungeraden Runden zieht der Angreifer zuerst, in geraden der Verteidiger. Jede Truppe würfelt pro Runde eigene [Züge](/moves/), mit derselben Formel wie beim Bauen.
+Ein Mensch zieht immer vor dem Computer. Bei zwei Menschen oder zwei Computern zieht in ungeraden Runden der Angreifer zuerst, in geraden der Verteidiger. Jede Truppe würfelt pro Runde eigene [Züge](/moves/), mit derselben Formel wie beim Bauen.
 
 ## Bewegung
 
 - 1 Zug je Feld über eigenes, feindliches oder freies Land.
 - Land anderer Reiche ist gesperrt.
 - Marschierst du auf eine feindliche Truppe, kommt es zum [Kampf](/combat/).
-- Der Weg führt um andere feindliche Truppen herum, wenn das gleich lang ist.
+- Der Weg führt um andere feindliche Truppen herum, wenn der Umweg je besetztem Feld weniger als 4 Felder länger ist.
+- Ist ein Landfeld nicht erreichbar, geht die Truppe zum nächsten erreichbaren Feld.
 
 ## Übers Meer
 
-Eine Truppe neben einem eigenen oder feindlichen Hafen kann zu einer Küste am selben Gewässer fahren. Das kostet ihre ganze Runde. Verteidiger an der Küste bekämpft sie bei der Landung. Verliert sie, bleibt sie an ihrer Küste.
+Eine Truppe neben einem eigenen oder feindlichen Hafen kann zu einer eigenen, feindlichen oder freien Küste am selben Gewässer fahren. Sie braucht dafür 1 Zug und verliert alle übrigen. Verteidiger an der Küste bekämpft sie bei der Landung. Überlebt ein Verteidiger, bleibt sie dort, wo sie eingestiegen ist.
+
+Sie kann auch selbst auf das Hafenfeld ziehen und dann für 1 Zug je Feld übers Wasser fahren.
 
 Beim Marsch nimmt sie von selbst das Schiff, wenn sie zu Fuß nicht in dieser Runde ankommt und der Landweg mehr als 5 Felder länger ist als der Weg zum Hafen. Gibt es keinen Landweg, nimmt sie immer das Schiff.
 
 ## Krieg zwischen zwei Menschen
 
-Vor der ersten Runde wählen beide: selbst spielen oder den Computer spielen lassen. Online könnt ihr Startzeiten vorschlagen. Die früheste gemeinsame Zeit gilt.
+Vor der ersten Runde wählen beide: selbst spielen oder den Computer spielen lassen. Online könnt ihr Startzeiten vorschlagen. Die früheste gemeinsame Zeit gilt. Spielt nur einer selbst, gilt dessen Zeit, und er darf sofort starten. Ohne gemeinsame Zeit beginnt der Krieg nach der Zeit für einen Zug. Wer bis dahin nicht antwortet, wird vom Computer gespielt.
 
 Spielt der Computer für dich, folgt jede Truppe ihrem Befehl:
 
@@ -54,4 +57,4 @@ Spielt der Computer für dich, folgt jede Truppe ihrem Befehl:
 | Angreifen | marschiert zum feindlichen Königssitz oder zu deinem Zielfeld |
 | Halten | geht zurück zur Startposition; greift erst an, wenn der Feind keine Truppen mehr hat |
 
-Zu Kriegsbeginn greifen die Truppen des Angreifers an, die des Verteidigers halten.
+Zu Kriegsbeginn greifen die Truppen des Angreifers an, die des Verteidigers halten. Ältere Befehle überschreibt der Kriegsbeginn, ein gewähltes Zielfeld bleibt.

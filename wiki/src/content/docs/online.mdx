@@ -4,6 +4,7 @@ description: Offizielle Partien, Zeiten und Rangliste.
 summary: "Offizielle Partien starten von selbst. Einmal im Jahr ist Weltmeisterschaft."
 keywords: "Mehrspieler, Multiplayer, Lobby, Turnier, WM, Zeitlimit"
 sources:
+  - backend/lib/src/match_service.dart
   - backend/lib/src/match_templates.dart
   - backend/lib/src/championship.dart
 ---
@@ -16,7 +17,13 @@ sources:
 | Plätze | 4 | 6 | 10 |
 | Startet spätestens | 24 h nach Spieler 3 | 24 h nach Spieler 4 | 24 h nach Spieler 6 |
 | Zeit pro Zug | 12 h | 24 h | 24 h |
-| Zeit pro Kriegsrunde | 5 min | 10 min | 10 min |
+| Zeit pro Kriegsrunde, wenn zwei Menschen selbst spielen | 5 min | 10 min | 10 min |
+
+Dein erster Zug in so einem Krieg hat doppelte Zeit. Gegen den Computer gilt die Zeit pro Zug.
+
+Läuft die Zeit ab, endet dein Zug ohne Aktion. Im Krieg spielt der Computer die Runde. Wer in einem Krieg zwischen Menschen noch gar nicht gezogen hat, wird bis Kriegsende vom Computer gespielt und kann wieder übernehmen.
+
+Nach 3 verpassten Zügen in Folge darf der erste Spieler der Liste jemanden entfernen. Fällt die Zahl der Spieler vor dem Start unter die Grenze, endet die 24-Stunden-Frist.
 
 Ist die Partie voll, startet sie sofort. Freie Reiche spielt der Computer.
 
@@ -25,13 +32,13 @@ Ist die Partie voll, startet sie sofort. Freie Reiche spielt der Computer.
 - Start: jedes Jahr am 1. November, 18 Uhr deutscher Zeit.
 - Anmeldung: in den 30 Tagen davor.
 - Bis zu 16 Spieler auf der großen Karte mit 30 Reichen.
-- 24 h pro Zug, 10 min pro Kriegsrunde.
+- 24 h pro Zug, 10 min pro Kriegsrunde wie oben.
 - Wer 3 Züge in Folge verpasst, scheidet aus.
 
 ### Rangliste
 
 1. Der Sieger.
-2. Wer am Ende noch Land regiert.
-3. Alle Ausgeschiedenen, zuletzt Ausgeschiedene zuerst.
+2. Wer am Ende noch Land regiert, sortiert nach Feldern.
+3. Alle Ausgeschiedenen, zuletzt Ausgeschiedene zuerst. Bei gleichem Zeitpunkt zählen die Felder davor.
 
 Gewinnt kein Mensch, liegt vorn, wer am längsten dabei war.

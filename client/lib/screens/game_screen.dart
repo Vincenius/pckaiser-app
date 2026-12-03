@@ -505,7 +505,10 @@ class _GameScreenState extends State<GameScreen> {
     for (var y = y0; y <= y1; y++) {
       for (var x = x0; x <= x1; x++) {
         final owner = map.ownerAt(x, y);
-        if ((owner == slot || owner == gc.World.niemand) &&
+        // Classic: only owned land can be built on.
+        if ((owner == slot ||
+                (owner == gc.World.niemand &&
+                    !controller.visibleState.isClassic)) &&
             gc.Terrain.isLand(map.terrainAt(x, y)) &&
             map.buildingAt(x, y) == gc.Building.none) {
           candidates.add(map.index(x, y));

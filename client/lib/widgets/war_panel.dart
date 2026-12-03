@@ -655,7 +655,11 @@ class _WarPanelState extends State<WarPanel> {
         _banner(
           theme,
           Icons.flag_outlined,
-          tr('war.objectiveBanner'),
+          tr(
+            state.isClassic
+                ? 'war.objectiveBannerClassic'
+                : 'war.objectiveBanner',
+          ),
           background: theme.colorScheme.surface,
           foreground: theme.colorScheme.onSurfaceVariant,
         ),
@@ -1295,7 +1299,11 @@ class _WarPanelState extends State<WarPanel> {
                 : tr('war.peaceAction'),
             tooltip: war.wantsPeace(slot)
                 ? tr('war.withdrawPeaceTooltip')
-                : tr('war.peaceTooltip'),
+                : tr(
+                    state.isClassic
+                        ? 'war.peaceTooltipClassic'
+                        : 'war.peaceTooltip',
+                  ),
             onTap: () async {
               try {
                 await controller.applyWarAction(

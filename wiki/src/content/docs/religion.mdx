@@ -4,6 +4,7 @@ description: Wechsel der Religion und die Folgen.
 summary: "Ein Wechsel kostet Geld und Beliebtheit und löst manche Ehen auf."
 keywords: "Glaube, Christ, Islam, Konvertieren, Protestant"
 sources:
+  - backend/lib/src/match_templates.dart
   - packages/game_core/lib/src/rules/costs.dart
   - packages/game_core/lib/src/actions/apply_action.dart
   - packages/game_core/lib/src/rules/titles.dart
@@ -18,11 +19,13 @@ import V from '../../components/V.astro';
 | Evangelisch | 500 Taler | Jahr der Reformation |
 | Moslemisch | 1.000 Taler | Jahr der Osmanen |
 
-Beide Jahre legt ihr vor dem Spiel fest, frühestens <V k="minEventYear" year />.
+Beide Jahre legt ihr vor dem Spiel fest, frühestens <V k="minEventYear" year />. In offiziellen Partien sind es 1020 und 1040.
 
 ## Folgen eines Wechsels
 
 - Bis zu <V k="religionChangePopularityCost" /> [Beliebtheit](/popularity/#entscheidungen) weniger in jedem Reich deines Herrschers.
 - Ehen mit Dynastien einer anderen Religion enden.
 - Wechsel zum Islam: Deine Dynastie verliert ihre Kurfürstensitze.
-- Wechsel zum oder vom Islam: Der [Titel](/titles/) beginnt von vorn.
+- Wechsel zum oder vom Islam: Der [Titel](/titles/) beginnt von vorn. Im nächsten Zug steigst du wieder auf, soweit dein Ansehen reicht.
+
+Nur die Dynastie dieses Reichs wechselt, und nur sein Titel beginnt von vorn.

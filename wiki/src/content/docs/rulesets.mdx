@@ -1,0 +1,72 @@
+---
+title: Klassisch oder modern
+description: Die zwei Regelwerke und ihre Unterschiede.
+summary: "Modern ist Standard und gilt online. Klassisch folgt dem Original."
+keywords: "Regelwerk, Original, klassisch, modern, alte Regeln, Unterschiede"
+sources:
+  - packages/game_core/lib/src/classic/classic_rules.dart
+  - packages/game_core/lib/src/classic/classic_population.dart
+  - packages/game_core/lib/src/classic/classic_ai.dart
+  - packages/game_core/lib/src/state/ruleset.dart
+---
+
+Du wählst das Regelwerk, wenn du ein lokales Spiel erstellst. Danach bleibt es fest. Alle anderen Seiten beschreiben die modernen Regeln.
+
+## Reich
+
+| Thema | Klassisch |
+|---|---|
+| Züge | Titelstufe + 0 bis 5, Muslime zählen wie der gleich hohe christliche Titel |
+| Land | erst beanspruchen (1 Zug), dann bebauen (1 Zug) |
+| Weide | nur auf Bergen |
+| Abriss | das Feld bleibt deins |
+| Hafen | darf auch an einem eigenen Hafen liegen |
+| Kolonie | das Schiff beansprucht ein leeres Feld ohne Dorf |
+| Königssitz | du verlegst ihn erst, wenn er verloren ist |
+| Steuern | fester Satz, Einwohner × 1 bis 2 |
+| Abgabe | 10 % deiner Kasse, auch ohne Kaiser; das Geld geht dem Amtsinhaber ohne Aktion zu |
+| Handelsschiffe | kommen sofort zurück |
+| Ernte | Faktor je Feld gerundet auf 1 oder 2 |
+| Vorräte | verderben nicht |
+| Wachstum | hängt am Vorrat, ohne Grenze durch die Felder |
+| Hungersnot | bis etwa 37 % weniger Einwohner, Soldaten ohne Grenze |
+| Beliebtheit | neuer Wert = alter Wert × (100 + Überschuss %) / 82, höchstens +5 %; danach ±1 bis 3 für Korn und Vieh |
+| Religionswechsel | −70 Beliebtheit, bis 0 |
+| Schenken | nur Geld, keine Felder, Truppen oder Reiche |
+
+## Armee und Krieg
+
+| Thema | Klassisch |
+|---|---|
+| Aushebung | nur die Quartiere begrenzen sie, kein Verlust an Beliebtheit |
+| Ausbilden | 5 T je Mann auf jeder Stufe, neue Rekruten senken die Stufe nicht |
+| Umrüsten | gibt es nicht |
+| Verluste | Stärke × Verteidigung des Feldes × 0 bis 2 %; auf freiem Feld stirbt niemand |
+| Verteidigung | Berg, Dorf, Hafen, Palast je 1; Markt, Stadt 2; Burg 3; Berg kommt dazu |
+| Kriegserklärung | kostet keine Beliebtheit, kein Waffenstillstand danach; Angreifer und Verteidiger haben ihren Krieg des Jahres geführt |
+| Reihenfolge | der Angreifer beginnt jede Runde |
+| Königssitz erreicht | der Krieg endet sofort, du regierst das ganze Reich |
+| Punkte | je Truppe: mittlere Stärke × eigene Stärke × Feldwert, +3000 auf dem Königssitz |
+| Friede | zählt nach Punkten wie der Winter |
+| Beute | ab 40 % des Reichswerts fallen dir die besetzten Felder zu, sonst wählst du aus; leere Felder kosten nichts |
+| Rest der Punkte | zahlt der Verlierer in Talern, auch mit Schulden |
+| Plündern | einmal je Seite und Runde, ohne Grenze; Felder werden zerstört und gehören niemandem |
+| Häfen | im Krieg nur die eigenen |
+
+## Dynastie und Gefahren
+
+| Thema | Klassisch |
+|---|---|
+| Erste 10 Jahre | kein Schutz, Erdbeben ab 1000 |
+| Heirat | beliebig viele Anträge; Bürgerliche sagen in 25 % der Fälle ja |
+| Kinder | auch ohne Partner möglich |
+| Spione | Wachen fangen bis zu alle; Erfolg gegen Truppen 15 / (50 − übrige Agenten) |
+| Attentat | gleiche Formel, auch wenn keiner übrig ist; beliebig viele Trupps je Runde |
+| Neuer Glaube | erst nach dem Ereignisjahr |
+| Ämter | freie Ämter werden am Ende des Zuges besetzt |
+| Seuche | über 150 Personen möglich, über 250 sicher; auch der Letzte einer Dynastie kann sterben |
+| Janitscharen | 1000 Mann mit Qualität 50, treffen notfalls auch Spieler |
+| Bankrott | sofort |
+| Bauernaufstand | gibt es nicht |
+
+Die KI auf Mittel verübt keine Attentate und greift einen Nachbarn schon mit einer Truppe an.

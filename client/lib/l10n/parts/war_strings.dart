@@ -91,6 +91,8 @@ const Map<String, String> warDe = {
       'den Krieg ohne Gebietsänderungen.',
   'war.peaceWishSentBanner':
       'Friedenswunsch geäußert — der Gegner muss zustimmen.',
+  'war.objectiveBannerClassic':
+      'Ziel: Erreiche den gegnerischen Königssitz (Fahne), dann gehört dir das ganze Reich. Ab Runde 20 beendet der Winter den Krieg.',
   'war.objectiveBanner':
       'Ziel: Erobere den gegnerischen Königssitz (Fahne) und halte ihn '
       'eine volle Runde — ab Runde 20 beendet der Winter den Krieg.',
@@ -142,6 +144,8 @@ const Map<String, String> warDe = {
   'war.withdrawPeace': 'Zurückziehen',
   'war.peaceAction': 'Frieden',
   'war.withdrawPeaceTooltip': 'Friedenswunsch zurückziehen',
+  'war.peaceTooltipClassic':
+      'Frieden wünschen. Stimmen beide Seiten zu, entscheiden die Punkte über die Beute',
   'war.peaceTooltip':
       'Frieden wünschen — stimmen beide Seiten zu, endet der Krieg ohne '
       'Gebietsänderungen',
@@ -202,6 +206,8 @@ const Map<String, String> warDe = {
   'war.battleAt': 'Schlacht bei ({x}, {y})',
   'war.bareTile': 'Feld',
   'war.plunderEntryTitle': 'Plünderung: {building} von {victim}',
+  'war.plunderFieldLost':
+      'Das Feld ist zerstört und gehört niemandem mehr.',
   'war.plunderDevastated':
       'Das Feld ist verwüstet und liegt {years} Jahre brach.',
   'war.plunderLoot': '{loot} Taler erbeutet.',
@@ -353,6 +359,8 @@ const Map<String, String> warEn = {
       'without territorial changes.',
   'war.peaceWishSentBanner':
       'Peace wish declared — the enemy must consent.',
+  'war.objectiveBannerClassic':
+      'Objective: Reach the enemy royal seat (flag) and the whole realm is yours. From round 20 winter ends the war.',
   'war.objectiveBanner':
       'Objective: Conquer the enemy royal seat (flag) and hold it for a '
       'full round — from round 20 winter ends the war.',
@@ -403,6 +411,8 @@ const Map<String, String> warEn = {
   'war.withdrawPeace': 'Withdraw',
   'war.peaceAction': 'Peace',
   'war.withdrawPeaceTooltip': 'Withdraw the peace wish',
+  'war.peaceTooltipClassic':
+      'Wish for peace. If both sides agree, the score decides the spoils',
   'war.peaceTooltip':
       'Wish for peace — if both sides agree, the war ends without '
       'territorial changes',
@@ -463,6 +473,8 @@ const Map<String, String> warEn = {
   'war.battleAt': 'Battle at ({x}, {y})',
   'war.bareTile': 'Bare field',
   'war.plunderEntryTitle': 'Plunder: {building} of {victim}',
+  'war.plunderFieldLost':
+      'The field is destroyed and belongs to nobody.',
   'war.plunderDevastated':
       'The field is devastated and lies fallow for {years} years.',
   'war.plunderLoot': '{loot} Taler looted.',

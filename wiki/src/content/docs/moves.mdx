@@ -36,7 +36,7 @@ Jeder Bau kostet 1 Zug und Taler.
 | <Tile building={7} /> Palast | <V k="buildingCost" i={7} /> | <V k="buildingValue" i={7} /> |
 | <Tile building={8} /> Hafen | <V k="buildingCost" i={8} /> | <V k="buildingValue" i={8} /> |
 
-Das Feld muss dir gehören oder frei sein und an dein Land grenzen. Freies Land wird beim Bau deins. Ein Hafen braucht Wasser neben deinem Land.
+Das Feld muss leer sein. Es gehört dir schon, oder es ist frei und grenzt an eines deiner Felder (auch an einen Hafen). Freies Land wird beim Bau deins. Ein Hafen braucht freies Wasser, das an dein Land grenzt. Ein anderer Hafen reicht nicht.
 
 ## Weitere Aktionen
 
@@ -49,7 +49,7 @@ Das Feld muss dir gehören oder frei sein und an dein Land grenzen. Freies Land 
 | Truppen im Frieden versetzen | 0 | 0 |
 | Königssitz verlegen | 0 | <V k="relocateCapitalCost" /> |
 
-Nach dem Abreißen gehört dir das Feld nicht mehr. Ein Siedlerschiff ist nach der Gründung weg.
+Nach dem Abreißen gehört dir das Feld nicht mehr. Ein Siedlerschiff kaufst du am eigenen Hafen. Es gründet auf freiem, leerem Land direkt daneben und ist danach weg.
 
 Der Königssitz darf nur auf Stadt, Burg oder Palast stehen. Der Umzug ist gratis, wenn der alte Sitz verloren ist oder auf einem anderen Feld steht.
 

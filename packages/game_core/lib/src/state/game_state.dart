@@ -7,6 +7,7 @@ import 'game_event.dart';
 import 'pending_decision.dart';
 import 'person.dart';
 import 'realm.dart';
+import 'ruleset.dart';
 import 'versioning.dart';
 import 'war.dart';
 import 'world_map.dart';
@@ -24,6 +25,7 @@ class GameState {
     this.genderEqualSuccession = false,
     this.suggestChildNames = true,
     this.aiDifficulty = AiDifficulty.mittel,
+    this.ruleset = Ruleset.modern,
     this.grainPrice = 0,
     this.cattlePrice = 0,
     this.kaiserId,
@@ -79,6 +81,8 @@ class GameState {
         suggestChildNames: json['suggestChildNames'] as bool? ?? true,
         // Additive — old saves play the pre-difficulty AI (= mittel).
         aiDifficulty: AiDifficulty.fromName(json['aiDifficulty'] as String?),
+        // Additive — old saves were played by the modern rules.
+        ruleset: Ruleset.fromName(json['ruleset'] as String?),
         grainPrice: (json['grainPrice'] as num? ?? 0).toDouble(),
         cattlePrice: (json['cattlePrice'] as num? ?? 0).toDouble(),
         kaiserId: json['kaiserId'] as int?,
@@ -159,8 +163,8 @@ class GameState {
   /// JSON shape version (see versioning.dart). Bumped only on
   /// incompatible reshapes; additions never bump it. Old documents are
   /// migrated in [GameState.fromJson]. Gameplay rules are NOT versioned —
-  /// every game always plays the latest rules (a rule change ships as a new
-  /// app version; see versioning.dart `appVersion`).
+  /// every game always plays the latest rules of its [ruleset] (a rule change
+  /// ships as a new app version; see versioning.dart `appVersion`).
   final int schemaVersion;
 
   /// Starts at 999; becomes 1000 at the first round (§1).
@@ -196,6 +200,12 @@ class GameState {
   /// `ai/ai_tuning.dart`), never the rules. Old saves default to
   /// [AiDifficulty.mittel] — exactly the pre-difficulty behaviour.
   final AiDifficulty aiDifficulty;
+
+  /// Which rules this game is played by (chosen at setup). Online games
+  /// and old saves are always [Ruleset.modern].
+  final Ruleset ruleset;
+
+  bool get isClassic => ruleset == Ruleset.classic;
 
   /// Global market prices, rolled once per year (§9.1).
   double grainPrice;
@@ -335,6 +345,7 @@ class GameState {
         genderEqualSuccession: genderEqualSuccession,
         suggestChildNames: suggestChildNames,
         aiDifficulty: aiDifficulty,
+        ruleset: ruleset,
         grainPrice: grainPrice,
         cattlePrice: cattlePrice,
         kaiserId: kaiserId,
@@ -372,6 +383,7 @@ class GameState {
         'genderEqualSuccession': genderEqualSuccession,
         'suggestChildNames': suggestChildNames,
         'aiDifficulty': aiDifficulty.name,
+        'ruleset': ruleset.name,
         'grainPrice': grainPrice,
         'cattlePrice': cattlePrice,
         'kaiserId': kaiserId,

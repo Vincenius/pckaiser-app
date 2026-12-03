@@ -1,3 +1,4 @@
+import '../classic/classic_population.dart';
 import 'dart:math' as math;
 
 import '../rng/rng.dart';
@@ -89,9 +90,10 @@ FoodReport runFoodAndPopulation(
       town.population = 0;
     }
     realm.popularity = 50;
-    _runTownTransitions(state, realm, events);
+    runTownTransitions(state, realm, events);
     return report;
   }
+  if (state.isClassic) return runClassicFood(state, realm, rng, events);
 
   // §8.1 Food production. [DEVIATION 2026-07-14, user report] The original
   // rounded the labour efficiency to a whole factor (e ∈ {1, 2}), so
@@ -234,7 +236,7 @@ FoodReport runFoodAndPopulation(
   }
 
   // §8.3 Town transitions.
-  _runTownTransitions(state, realm, events);
+  runTownTransitions(state, realm, events);
 
   // §8.4 update 2 — balance nudge, after town growth & famine.
   // [DESIGNED 2026-08-13, user report] The ratio test also punished a realm
@@ -258,15 +260,7 @@ FoodReport runFoodAndPopulation(
   realm.popularity = math.min(
       realm.popularity, math.max(warWearinessCeiling(realm), beforeNudge));
 
-  // Consumption [INTERPRETATION]: each inhabitant eats 1 food per turn
-  // (§8.1). The spec implies it through S = stock − population but never
-  // states the stock write-back; we consume grain first, then livestock,
-  // so the sale screen's "Überschuß" shows what is genuinely left over.
-  var toEat = realm.population;
-  final grainEaten = math.min(realm.grainHarvest, toEat);
-  realm.grainHarvest -= grainEaten;
-  toEat -= grainEaten;
-  realm.livestockHarvest = math.max(0, realm.livestockHarvest - toEat);
+  consumeFood(realm);
 
   // [DESIGNED 2026-07-14] Spoilage: the stores keep at most
   // [storeCapYears] years' worth of food. The stock is the famine buffer
@@ -284,9 +278,21 @@ FoodReport runFoodAndPopulation(
   return report;
 }
 
+/// Consumption [INTERPRETATION]: each inhabitant eats 1 food per turn
+/// (§8.1). The spec implies it through S = stock − population but never
+/// states the stock write-back; we consume grain first, then livestock,
+/// so the sale screen's "Überschuß" shows what is genuinely left over.
+void consumeFood(Realm realm) {
+  var toEat = realm.population;
+  final grainEaten = math.min(realm.grainHarvest, toEat);
+  realm.grainHarvest -= grainEaten;
+  toEat -= grainEaten;
+  realm.livestockHarvest = math.max(0, realm.livestockHarvest - toEat);
+}
+
 /// §8.3 town transitions: Marktrecht at 500, Stadtrecht at 1000, death
 /// below 5 inhabitants (tile reverts to Kornfeld/Weide by terrain).
-void _runTownTransitions(GameState state, Realm realm, List<GameEvent> events) {
+void runTownTransitions(GameState state, Realm realm, List<GameEvent> events) {
   final map = state.map;
   for (var i = realm.towns.length - 1; i >= 0; i--) {
     final town = realm.towns[i];

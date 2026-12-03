@@ -1,6 +1,7 @@
 import '../l10n/messages.dart';
 import '../rng/rng.dart';
 import '../rules/costs.dart';
+import '../rules/economy.dart';
 import '../rules/dynasty.dart';
 import '../rules/offices.dart';
 import '../rules/realm_merge.dart';
@@ -116,6 +117,11 @@ void _requireMovementPoint(Realm realm) {
   if (realm.movementPoints < 1) {
     throw ActionException(coreMessage('noMovesLeft'));
   }
+}
+
+/// Rejects an action that only exists in the modern ruleset.
+void _requireModern(GameState state) {
+  if (state.isClassic) throw ActionException(coreMessage('modernRulesOnly'));
 }
 
 void _requireFunds(Realm realm, int cost) {
@@ -241,7 +247,7 @@ List<GameEvent> _colonizeShip(
       map.buildingAt(action.x, action.y) != Building.none) {
     throw ActionException(coreMessage('tileAlreadyOwned'));
   }
-  if (action.townName.trim().isEmpty) {
+  if (!state.isClassic && action.townName.trim().isEmpty) {
     throw ActionException(coreMessage('villageNeedsName'));
   }
   _requireMovementPoint(realm);
@@ -249,6 +255,18 @@ List<GameEvent> _colonizeShip(
   realm.movementPoints--;
   realm.ships.remove(ship);
   map.owner[map.index(action.x, action.y)] = realm.slot;
+  final colonized = GameEvent(
+    year: state.year,
+    slot: realm.slot,
+    type: 'shipColonized',
+    visibility: EventVisibility.public,
+    payload: {'x': action.x, 'y': action.y},
+  );
+  // Classic (§9.3): the ship claims the bare tile only.
+  if (state.isClassic) {
+    realm.tileCount[Building.none]++;
+    return [colonized];
+  }
   map.building[map.index(action.x, action.y)] = Building.dorf;
   realm.tileCount[Building.dorf]++;
 
@@ -266,13 +284,7 @@ List<GameEvent> _colonizeShip(
   realm.troopCapacity += town.troopCapacity;
 
   return [
-    GameEvent(
-      year: state.year,
-      slot: realm.slot,
-      type: 'shipColonized',
-      visibility: EventVisibility.public,
-      payload: {'x': action.x, 'y': action.y},
-    ),
+    colonized,
     GameEvent(
       year: state.year,
       slot: realm.slot,
@@ -310,8 +322,12 @@ List<GameEvent> _build(GameState state, Realm realm, Build action, Rng rng) {
   // along the coast with no land contact at all.
   final hafenOnCoast = building == Building.hafen &&
       owner == World.niemand &&
-      map.bordersSlotLand(action.x, action.y, realm.slot);
-  final claimOnBuild = building != Building.hafen &&
+      (state.isClassic
+          ? map.bordersSlot(action.x, action.y, realm.slot)
+          : map.bordersSlotLand(action.x, action.y, realm.slot));
+  // Classic: claiming is a step (and a Zug) of its own (§4).
+  final claimOnBuild = !state.isClassic &&
+      building != Building.hafen &&
       owner == World.niemand &&
       Terrain.isLand(terrain) &&
       map.bordersSlot(action.x, action.y, realm.slot);
@@ -323,9 +339,9 @@ List<GameEvent> _build(GameState state, Realm realm, Build action, Rng rng) {
   }
 
   final terrainOk = switch (building) {
-    Building.kornfeld => terrain == Terrain.ebene,
-    // [DEVIATION] Weide on Ebene too — original restricts it to Berg.
-    Building.weide => terrain == Terrain.berg || terrain == Terrain.ebene,
+    Building.kornfeld ||
+    Building.weide =>
+      fieldFitsTerrain(state, building, terrain),
     Building.dorf ||
     Building.burg ||
     Building.palast =>
@@ -389,6 +405,16 @@ List<GameEvent> _build(GameState state, Realm realm, Build action, Rng rng) {
   return events;
 }
 
+/// Whether the field [building] (Kornfeld/Weide) may lie on [terrain]:
+/// Kornfeld on Ebene; Weide on Berg, in the modern rules on Ebene too.
+bool fieldFitsTerrain(GameState state, int building, int terrain) =>
+    switch (building) {
+      Building.kornfeld => terrain == Terrain.ebene,
+      Building.weide => terrain == Terrain.berg ||
+          !state.isClassic && terrain == Terrain.ebene,
+      _ => false,
+    };
+
 /// Drag-select batch cultivation ([BuildFields]): lay a Kornfeld or Weide
 /// on every listed tile that can take it, best-effort. Wrong-terrain tiles
 /// (Kornfeld off Ebene) and tiles the treasury / remaining Züge can no
@@ -440,16 +466,13 @@ bool _tryBuildField(GameState state, Realm realm, int x, int y, int building) {
   final terrain = map.terrainAt(x, y);
   // Same claim-on-build rule as _build: an unowned land tile bordering own
   // territory is claimed as part of the cultivation.
-  final claimOnBuild = owner == World.niemand &&
+  final claimOnBuild = !state.isClassic &&
+      owner == World.niemand &&
       Terrain.isLand(terrain) &&
       map.bordersSlot(x, y, realm.slot);
   if (owner != realm.slot && !claimOnBuild) return false;
   if (map.buildingAt(x, y) != Building.none) return false;
-  final terrainOk = switch (building) {
-    Building.kornfeld => terrain == Terrain.ebene,
-    Building.weide => terrain == Terrain.berg || terrain == Terrain.ebene,
-    _ => false,
-  };
+  final terrainOk = fieldFitsTerrain(state, building, terrain);
   if (!terrainOk) return false;
   final cost = Building.cost[building]!;
   if (realm.movementPoints < 1 || realm.treasury < cost) return false;
@@ -487,9 +510,7 @@ List<({int x, int y})> planFieldCultivation(
   final map = state.map;
   final realm = state.realm(slot);
   final cost = Building.cost[building]!;
-  bool terrainOk(int t) => building == Building.kornfeld
-      ? t == Terrain.ebene
-      : t == Terrain.berg || t == Terrain.ebene;
+  bool terrainOk(int t) => fieldFitsTerrain(state, building, t);
   // Candidates: empty tiles of a valid terrain that are own or claimable
   // (unowned land) — everything else can never build and never carries a
   // claim chain either.
@@ -499,7 +520,8 @@ List<({int x, int y})> planFieldCultivation(
           i < map.terrain.length &&
           map.building[i] == Building.none &&
           terrainOk(map.terrain[i]) &&
-          (map.owner[i] == slot || map.owner[i] == World.niemand))
+          (map.owner[i] == slot ||
+              !state.isClassic && map.owner[i] == World.niemand))
         i,
   };
   if (sel.isEmpty) return const [];
@@ -559,7 +581,12 @@ List<GameEvent> _demolish(GameState state, Realm realm, Demolish action) {
   realm.treasury -= cost;
   final idx = map.index(action.x, action.y);
   map.building[idx] = Building.none;
-  map.owner[idx] = World.niemand;
+  // Classic only clears the building; water cannot be owned without one.
+  if (state.isClassic && map.isLandAt(action.x, action.y)) {
+    realm.tileCount[Building.none]++;
+  } else {
+    map.owner[idx] = World.niemand;
+  }
   // Clearing the tile also lifts any lingering war devastation — a field
   // built fresh here later must not inherit the razed field's fallow timer
   // (a rebuilt Kornfeld/Weide would otherwise yield nothing for years).
@@ -755,6 +782,19 @@ List<GameEvent> _investShips(
     returned = action.amount - (rng.nextInt(action.amount) + 1); // loss
   }
   realm.investedThisTurn = true;
+  // Classic (§9.2): the ships are back at once.
+  if (state.isClassic) {
+    realm.treasury += returned;
+    return [
+      GameEvent(
+        year: state.year,
+        slot: realm.slot,
+        type: 'shipsReturned',
+        visibility: EventVisibility.owner,
+        payload: {'invested': action.amount, 'returned': returned},
+      ),
+    ];
+  }
   realm.pendingShipReturns.add(PendingShipReturn(
     invested: action.amount,
     returned: returned,
@@ -778,6 +818,7 @@ List<GameEvent> _investShips(
 /// an AI/free realm takes delivery at its capital immediately.
 List<GameEvent> applyTransferTroop(
     GameState state, Realm realm, TransferTroop action, Rng rng) {
+  _requireModern(state);
   // Mid-war gate on BOTH sides (identical to `_transferRealm` and
   // `_transferTile`): a bystander must not be able to funnel fresh units
   // into a running duel.
@@ -920,6 +961,8 @@ List<GameEvent> _relocateCapital(
   final lost = map.ownerAt(realm.capitalX, realm.capitalY) != realm.slot ||
       !Building.isSeat(map.buildingAt(realm.capitalX, realm.capitalY));
   if (!lost) {
+    // Classic: only a lost seat may move (§6.2).
+    _requireModern(state);
     _requireFunds(realm, relocateCapitalCost);
     realm.treasury -= relocateCapitalCost;
   }
@@ -952,29 +995,9 @@ List<GameEvent> _collectTribute(
   if (!isKaiser && !isSultan) {
     throw ActionException(coreMessage('onlyKaiserOrSultan'));
   }
-  // Every pot the ruler is entitled to: a Kaiser whose dynasty converted
-  // to Islam keeps the crown and may win the Sultan election too — a
-  // dual-office holder must be able to empty both (picking only the
-  // Kaiser pot stranded the Sultan pot forever and crashed the AI's
-  // turn-start collection when the Kaiser pot happened to be empty).
-  final events = <GameEvent>[];
-  void collect(String office, int amount, void Function() clear) {
-    if (amount <= 0) return;
-    realm.treasury += amount;
-    clear();
-    events.add(GameEvent(
-      year: state.year,
-      slot: realm.slot,
-      type: 'tributeCollected',
-      // The pot totals are public information (visibleStateFor keeps
-      // them), so the collection is too.
-      visibility: EventVisibility.public,
-      payload: {'amount': amount, 'office': office},
-    ));
-  }
-
-  if (isKaiser) collect('kaiser', state.kaiserPot, () => state.kaiserPot = 0);
-  if (isSultan) collect('sultan', state.sultanPot, () => state.sultanPot = 0);
+  // Classic collects it automatically at the start of the turn.
+  _requireModern(state);
+  final events = collectCrownPots(state, realm);
   if (events.isEmpty) {
     throw ActionException(coreMessage('stateTreasuryEmpty'));
   }
@@ -989,6 +1012,7 @@ List<GameEvent> _collectTribute(
 /// event, the Handel menu and the turn report already surface the rate and
 /// its effect.
 List<GameEvent> _setTaxRate(GameState state, Realm realm, SetTaxRate action) {
+  _requireModern(state);
   if (action.rate < taxRateMin || action.rate > taxRateMax) {
     throw ActionException(coreMessage('taxRateOutOfRange',
         {'min': taxRateMin, 'max': taxRateMax}));
@@ -1003,7 +1027,8 @@ List<GameEvent> _setTaxRate(GameState state, Realm realm, SetTaxRate action) {
 /// every marriageable member may propose each round.
 List<GameEvent> _proposeMarriage(
     GameState state, Realm realm, ProposeMarriage action, Rng rng) {
-  if (realm.proposedThisTurnIds.contains(action.proposerId)) {
+  if (!state.isClassic &&
+      realm.proposedThisTurnIds.contains(action.proposerId)) {
     throw ActionException(coreMessage('alreadyProposedThisTurn'));
   }
   final proposer = state.persons[action.proposerId];
@@ -1051,6 +1076,18 @@ List<GameEvent> _marryCommoner(
   // _proposeMarriage) — it would invalidate the pending consent.
   if (awaitingMarriageConsent(state, person.id)) {
     throw ActionException(coreMessage('awaitingAnswer'));
+  }
+  // Classic (§14.1): a commoner accepts as rarely as anybody, 25 %.
+  if (state.isClassic && rng.nextInt(4) != 0) {
+    return [
+      GameEvent(
+        year: state.year,
+        slot: realm.slot,
+        type: 'marriageRejected',
+        visibility: EventVisibility.owner,
+        payload: {'proposerId': person.id},
+      ),
+    ];
   }
   final events = <GameEvent>[];
   // Shared with the AI annual fallback (§14.3) so both stay in lock-step.
@@ -1341,11 +1378,15 @@ List<GameEvent> _resolveDecision(
     case 'electorVote':
       final election = state.activeElection;
       final electorId = payload['electorId'] as int;
-      final finalistId = choice['finalistId'] as int?;
+      var finalistId = choice['finalistId'] as int?;
       if (election == null || election.office.name != payload['office']) {
         break; // election already over — stale decision, no-op
       }
-      if (finalistId == null || !election.finalistIds.contains(finalistId)) {
+      // No answer at all (turn timeout, kick, leave): vote like an AI
+      // elector. Rejecting it kept the decision open forever and froze the
+      // online match.
+      finalistId ??= defaultElectorVote(election, electorId, rng);
+      if (!election.finalistIds.contains(finalistId)) {
         throw ActionException(coreMessage('voteForCandidate'));
       }
       election.votes[electorId] = finalistId;
@@ -1404,7 +1445,8 @@ List<GameEvent> _changeReligion(
   var popularityLost = 0;
   for (final r in state.realms) {
     if (r.rulerId == realm.rulerId) {
-      final lost = militarismPopularityCost(r, religionChangePopularityCost);
+      final lost = militarismPopularityCost(r, religionChangePopularity(state),
+          floor: state.isClassic ? 0 : militarismPopularityFloor);
       if (lost > popularityLost) popularityLost = lost;
     }
   }

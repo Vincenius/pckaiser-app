@@ -4,6 +4,8 @@ description: Erdbeben, Seuchen und feste Ereignisse.
 summary: "Erdbeben und Seuchen treffen zufällig, frühestens 1010."
 keywords: "Pest, Krankheit, Unglück, Janitscharen, Cholera"
 sources:
+  - packages/game_core/lib/src/rules/realm_merge.dart
+  - packages/game_core/lib/src/rules/troops.dart
   - packages/game_core/lib/src/rules/events.dart
   - packages/game_core/lib/src/rules/protection.dart
   - packages/game_core/lib/src/state/troop.dart
@@ -35,7 +37,7 @@ $$
 | bis 5/3 der Grenze | 5 % |
 | mehr | 100 % |
 
-Jede Person stirbt mit 50 %, außer der letzten einer Dynastie. Alle Reiche mit mehr als 10 Einwohnern verlieren zufällig Einwohner.
+Jede Person stirbt mit 50 %, außer der letzten einer Dynastie. Alle Reiche mit mehr als 10 Einwohnern verlieren zufällig Einwohner, Quartiere und Besatzung.
 
 ## Reformation
 
@@ -43,7 +45,7 @@ Im [gewählten Jahr](/religion/) wird eine zufällige Computer-Dynastie evangeli
 
 ## Osmanen
 
-Im [gewählten Jahr](/religion/) wird ein zufälliges Computer-Reich muslimisch und bekommt die Janitscharen: Infanterie mit Qualität 10. Ihre Zahl ist das Doppelte der durchschnittlichen Armee, mindestens 200 und höchstens 1.000. Sie lösen sich auf, wenn das Reich an ein anderes Haus geht.
+Im [gewählten Jahr](/religion/) wird ein zufälliges Computer-Reich muslimisch und bekommt die Janitscharen: Infanterie mit Qualität 10. Ihre Zahl ist das Doppelte der durchschnittlichen regulären Armee, mindestens 200 und höchstens 1.000. Sie lösen sich auf, wenn das Reich an ein anderes Haus geht oder in einem anderen aufgeht.
 
 ## Neue Herrscher
 

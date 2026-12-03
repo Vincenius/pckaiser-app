@@ -24,6 +24,16 @@ const Map<String, String> setupDe = {
       '"{name}". Neues Spiel darüber speichern ?',
   'setup.overwrite': 'Überschreiben',
   // Advanced options card (local + online setup)
+  'setup.rulesetLabel':
+      'Regelwerk',
+  'setup.rulesetModern':
+      'Modern',
+  'setup.rulesetClassic':
+      'Klassisch',
+  'setup.rulesetModernDesc':
+      'Die überarbeiteten Regeln. Auch Online-Spiele laufen damit.',
+  'setup.rulesetClassicDesc':
+      'Regeln und Berechnungen wie im Original. Verliert dein Herrscher den Königssitz, ist das ganze Reich verloren, und es gibt keinen Schutz in den ersten zehn Jahren.',
   'setup.advancedOptions': 'Erweiterte Optionen',
   'setup.advancedOptionsSubtitle':
       'Kartengröße, Ereignis-Jahre, KI-Stärke, Regeln',
@@ -110,6 +120,16 @@ const Map<String, String> setupEn = {
       'Save the new game over it?',
   'setup.overwrite': 'Overwrite',
   // Advanced options card (local + online setup)
+  'setup.rulesetLabel':
+      'Rules',
+  'setup.rulesetModern':
+      'Modern',
+  'setup.rulesetClassic':
+      'Classic',
+  'setup.rulesetModernDesc':
+      'The revised rules. Online games use them too.',
+  'setup.rulesetClassicDesc':
+      'Rules and calculations as in the original. Lose the royal seat and the whole realm is gone, and the first ten years are not protected.',
   'setup.advancedOptions': 'Advanced options',
   'setup.advancedOptionsSubtitle':
       'Map size, event years, AI strength, rules',

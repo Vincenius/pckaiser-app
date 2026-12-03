@@ -5,6 +5,7 @@
 /// drift apart.
 library;
 
+import '../classic/classic_rules.dart';
 import '../state/constants.dart';
 import '../state/game_state.dart';
 import '../state/realm.dart';
@@ -35,7 +36,16 @@ int religionChangeCost(int religion) => switch (religion) {
 /// itself: the Reformation/Ottoman event fires in the round where
 /// `year == eventYear` and its announcement invites the conversion.
 bool religionAvailable(GameState state, int religion) => switch (religion) {
-      Religion.evangelisch => state.year >= state.reformationYear,
-      Religion.moslemisch => state.year >= state.ottomanYear,
+      Religion.evangelisch => _eraReached(state, state.reformationYear),
+      Religion.moslemisch => _eraReached(state, state.ottomanYear),
       _ => true,
     };
+
+/// Classic (§15.2): a faith only spreads AFTER its event year.
+bool _eraReached(GameState state, int eventYear) =>
+    state.isClassic ? state.year > eventYear : state.year >= eventYear;
+
+/// Popularity a religion change costs under the game's ruleset.
+int religionChangePopularity(GameState state) => state.isClassic
+    ? classicReligionChangePopularityCost
+    : religionChangePopularityCost;

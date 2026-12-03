@@ -1,9 +1,11 @@
 ---
 title: Kaiser und Sultan
 description: Kurfürsten, Wahl und Vorteile.
-summary: "Sieben Kurfürsten wählen den Kaiser. Er bekommt den Tribut der anderen."
+summary: "Sieben Kurfürsten wählen den Kaiser. Er bekommt den Tribut der anderen Christen."
 keywords: "Krone, Wahl, Bestechung, Amt, Thron"
 sources:
+  - packages/game_core/lib/src/rules/war.dart
+  - packages/game_core/lib/src/rules/realm_merge.dart
   - packages/game_core/lib/src/rules/offices.dart
   - packages/game_core/lib/src/rules/economy.dart
   - packages/game_core/lib/src/data/tables.dart
@@ -19,19 +21,21 @@ Es gibt 7 Sitze. Jedes Jahr füllt das Spiel freie Sitze mit dem Herrscher, der 
 
 Ab <V k="firstWarYear" year />, wenn der Thron leer ist:
 
-1. Die zwei Kandidaten mit dem höchsten Titel kommen ins Finale. Kandidaten sind Kurfürsten mit Reich und alle, die Kurfürst werden könnten. Gibt es nur einen, wird er sofort Kaiser.
+1. Die zwei Kandidaten mit dem höchsten Titel kommen ins Finale, bei Gleichstand per Los. Kandidaten sind Kurfürsten mit Reich und alle, die Kurfürst werden könnten. Gibt es nur einen, wird er sofort Kaiser.
 2. Beide dürfen Kurfürsten Geld schenken. Ein Computer gibt höchstens die Hälfte seiner Taler aus.
-3. Die Kurfürsten stimmen ab. Finalisten wählen sich selbst. Ein Computer wählt, wer ihm mehr gab, sonst per Los.
+3. Die Kurfürsten stimmen ab. Finalisten, die selbst Kurfürst sind, wählen sich selbst. Ein Computer wählt, wer ihm mehr gab, sonst per Los. Das gilt auch für einen Menschen, dessen Zeit abläuft.
 4. Wer mehr Stimmen hat, gewinnt. Bei Gleichstand bleibt der Thron ein Jahr leer.
 
 ## Sultan
 
-Die Wahl läuft genauso. Wählen und antreten dürfen muslimische Herrscher, die Männer und ab 14 sind.
+Die Wahl läuft genauso. Wählen und antreten dürfen muslimische Herrscher, die Männer und ab 14 sind. Bei genau zwei wählt jeder sich selbst, der Thron bleibt leer.
 
 ## Vorteile
 
 - Die Staatskasse gehört dir. Du leerst sie selbst, das kostet keinen Zug.
-- Du zahlst keinen [Tribut](/economy/#tribut).
+- Du zahlst keinen [Tribut](/economy/#tribut) in deine eigene Kasse.
+
+Beide Ämter gelten auf Lebenszeit. Ein Kaiser kann seins auch im [Krieg](/war-end/#gefangener-herrscher) oder durch Abgabe seines letzten Reichs verlieren.
 
 ## Beiname
 

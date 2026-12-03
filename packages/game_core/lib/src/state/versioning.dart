@@ -1,7 +1,8 @@
 /// Save/state compatibility (ARCHITECTURE.md "Versioning & compatibility").
 ///
-/// Every game always plays under the LATEST rules — there is no per-game
-/// "ruleset version" to pin or migrate. A balance or rule change ships in
+/// Every game always plays under the LATEST rules of its `Ruleset` (classic
+/// is frozen, modern evolves) — there is no per-game "ruleset version" to
+/// pin or migrate. A balance or rule change ships in
 /// a new APP version; local saves simply adopt the new behavior on load,
 /// and online matches require every seat to run the same app version
 /// before they may take their turn (the server rejects a stale client —

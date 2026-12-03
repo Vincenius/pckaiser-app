@@ -15,7 +15,7 @@ $$
 \text{labor} = \frac{\text{inhabitants} - \text{regular troops}}{10 \cdot \text{fields}}
 $$
 
-Labor always lies between 0.5 and 2.
+Labor lies between 0.5 and 2. Without fields there is no harvest.
 
 | Field | Yield per turn |
 |---|---|
@@ -28,7 +28,7 @@ You reach full labor at 20 inhabitants per field who are not soldiers.
 
 ## Food and storage
 
-Each inhabitant eats 1 unit per turn, grain first, then livestock. You can store food for at most <V k="storeCapYears" /> years. The rest spoils.
+Each inhabitant eats 1 unit per turn, grain first, then livestock. You can store food for at most <V k="storeCapYears" /> years. The rest spoils, grain and livestock by the same share.
 
 ## Growth
 
@@ -43,13 +43,21 @@ $$
 \text{inhabitants} \cdot \frac{g}{82}
 $$
 
-Your people only grow as far as the food allows. The limit is the smaller of your stock and 90% of the expected harvest. The game expects 27 per grain field and 24.5 per pasture, each times labor.
+Your people only grow as far as the food allows. The limit is the smaller of your stock and 90% of the expected harvest. The game expects 27 per grain field and 24.5 per pasture, each times labor. The stock counts after the harvest and before eating.
 
-Quarters for troops change by a quarter of the new inhabitants.
+$g$ is a whole number and, when growing, at most:
+
+$$
+\left\lfloor \frac{(\text{limit} - \text{inhabitants}) \cdot 82}{\text{inhabitants}} \right\rfloor
+$$
+
+The change per settlement is rounded. The limit only slows growth, it never shrinks your people.
+
+Quarters change by a quarter of that, decimals dropped. At the start of a year they drop to the settlement's inhabitants if they are higher. Surplus soldiers are lost.
 
 ## Famine
 
-If your people shrink, regular soldiers desert: a quarter of the inhabitants lost. At most <V k="famineDesertionCapPercent" />% of your army leaves per turn, and <V k="famineArmyFloor" /> men are spared.
+If your people shrink, regular soldiers desert: a quarter of the inhabitants lost, rounded down. At most <V k="famineDesertionCapPercent" />% of your army leaves per turn, and <V k="famineArmyFloor" /> men are spared.
 
 ## Settlements
 
@@ -63,9 +71,9 @@ A market or town is never downgraded. A new village has 75 to 124 inhabitants an
 
 ## Example
 
-600 inhabitants, 100 regular soldiers, 20 grain fields, 10 pastures.
+Empty stores, one settlement, 600 inhabitants, 100 regular soldiers, 20 grain fields, 10 pastures.
 
 1. Labor: (600 − 100) / (10 × 30) = 1.67.
 2. Grain: 20 × 1.67 × (20 to 34) = 667 to 1,133.
 3. Livestock: 10 × 1.67 × (20 to 29) = 333 to 483.
-4. Your people eat 600. At least 400 is left.
+4. Your people grow to 607 to 673 and then eat that much. At least 327 is left.

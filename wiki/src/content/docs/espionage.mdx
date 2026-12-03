@@ -40,13 +40,13 @@ Der Rest, $a$, führt den Auftrag aus. Bei $a = 0$ scheitert er. Scheitert eine 
 | Armee und Einwohner | $100 \cdot 21 / (60 - a)$ |
 | Leibwache | $100 \cdot 6 / (60 - a)$ |
 | Militär | $30 + 4a$, höchstens 90 |
-| Attentat | $6 + 2a$, höchstens $60 - L/5$ |
+| Attentat | $6 + 2a$, höchstens $60 - \lfloor L/5 \rfloor$ |
 
-Alle Chancen enden bei 100. Zahlen weichen um bis zu 10 % ab. Militärspionage zeigt auch Ort und Art der Truppen.
+Alle Chancen enden bei 100. Zahlen weichen um bis zu 10 % ab. Militärspionage zeigt Armee, Leibwache und jede Truppe mit Mannzahl, Art und Ort.
 
 ## Attentat
 
-Pro Zug und Zielreich ist ein Attentat erlaubt. Es entscheidet sich am Ende des nächsten Zuges des Ziels.
+Pro Zug und Zielreich ist ein Attentat erlaubt. Es entscheidet sich am Ende des nächsten Zuges des Ziels. Es zählen die Leibwache und der Herrscher zu diesem Zeitpunkt.
 
 Gelingt es, stirbt der Herrscher und niemand erfährt den Auftraggeber. Scheitert es, erfahren ihn alle.
 

@@ -1,3 +1,4 @@
+import '../classic/classic_rules.dart';
 import 'dart:math' as math;
 
 import '../data/tables.dart';
@@ -11,6 +12,7 @@ import '../state/person.dart';
 import '../state/realm.dart';
 import '../state/town.dart';
 import '../state/troop.dart';
+import 'costs.dart' show religionAvailable;
 import 'dynasty.dart' as dyn;
 import 'population.dart' show cutGarrisonTroops, removeArmyMen;
 import 'protection.dart';
@@ -38,11 +40,13 @@ void runWorldEvents(GameState state, Rng rng, List<GameEvent> events) {
 /// §18.1 earthquake — 10% per round, radius 10 (Manhattan), 50% per tile.
 /// Never before [firstEarthquakeYear] (grace period, [DEVIATION]).
 void _maybeEarthquake(GameState state, Rng rng, List<GameEvent> events) {
-  if (state.year < firstEarthquakeYear) return;
+  if (!state.isClassic && state.year < firstEarthquakeYear) return;
   if (rng.nextInt(10) != 0) return;
   final map = state.map;
-  final ex = rng.nextInt(map.width);
-  final ey = rng.nextInt(map.height);
+  // Classic (§18.1) never picks the last column or row.
+  final edge = state.isClassic ? 1 : 0;
+  final ex = rng.nextInt(map.width - edge);
+  final ey = rng.nextInt(map.height - edge);
   final affected = <int>{};
 
   for (var y = math.max(0, ey - 10);
@@ -255,9 +259,10 @@ int diseaseThreshold(GameState state) {
 void _maybeDisease(GameState state, Rng rng, List<GameEvent> events) {
   if (newPlayerProtectionActive(state)) return;
   final personCount = state.persons.length;
-  final low = diseaseThreshold(state);
+  final low = state.isClassic ? classicDiseaseLow : diseaseThreshold(state);
+  final high = state.isClassic ? classicDiseaseHigh : low * 5 ~/ 3;
   if (personCount <= low) return;
-  if (personCount <= low * 5 ~/ 3 && rng.nextInt(20) != 0) return;
+  if (personCount <= high && rng.nextInt(20) != 0) return;
 
   const diseases = ['Pest', 'Cholera', 'Typhus', 'Ruhr'];
   final disease = diseases[rng.nextInt(4)];
@@ -287,7 +292,10 @@ void _maybeDisease(GameState state, Rng rng, List<GameEvent> events) {
   for (final personId in List.of(state.persons.keys)) {
     final person = state.persons[personId];
     if (person == null) continue; // removed by an earlier succession chain
-    if (state.dynasty(person.dynasty).memberIds.length <= 1) continue;
+    if (!state.isClassic &&
+        state.dynasty(person.dynasty).memberIds.length <= 1) {
+      continue;
+    }
     if (rng.nextInt(2) == 0) {
       events.add(GameEvent(
         year: state.year,
@@ -350,8 +358,15 @@ void _maybeOttomanInvasion(GameState state, Rng rng, List<GameEvent> events) {
           state.realm(d.index).towns.isNotEmpty)
         d.index,
   ];
-  if (aiSlots.isEmpty) return;
-  final slot = aiSlots[rng.nextInt(aiSlots.length)];
+  // Classic: without an AI realm the horde falls on a human one.
+  final candidates = aiSlots.isEmpty && state.isClassic
+      ? [
+          for (final r in state.realms)
+            if (!r.isVacant && r.towns.isNotEmpty) r.slot,
+        ]
+      : aiSlots;
+  if (candidates.isEmpty) return;
+  final slot = candidates[rng.nextInt(candidates.length)];
   final realm = state.realm(slot);
   final dynasty = state.dynasty(slot);
   final ruler = state.person(realm.rulerId);
@@ -382,7 +397,9 @@ void _maybeOttomanInvasion(GameState state, Rng rng, List<GameEvent> events) {
       if (!r.isVacant && r.towns.isNotEmpty) r,
   ];
   final totalArmy = living.fold(0, (sum, r) => sum + r.armySize);
-  final men = (2 * totalArmy ~/ living.length).clamp(200, 1000);
+  final men = state.isClassic
+      ? classicJanissaries
+      : (2 * totalArmy ~/ living.length).clamp(200, 1000);
   town.population += men;
   town.troopCapacity += men;
   town.garrison += men;
@@ -393,9 +410,11 @@ void _maybeOttomanInvasion(GameState state, Rng rng, List<GameEvent> events) {
     name: 'Die Janitscharen',
     men: men,
     troopClass: TroopClass.infanterie,
-    quality: TroopQuality.janitscharenGuard,
+    quality: state.isClassic
+        ? TroopQuality.janitscharen
+        : TroopQuality.janitscharenGuard,
     garrisonCounted: true,
-    janissary: true,
+    janissary: !state.isClassic,
     x: town.x,
     y: town.y,
   ));
@@ -497,9 +516,9 @@ Person foundReplacementDynasty(
   // year itself, matching the ChangeReligion gate: the faith exists the
   // moment its event is announced.
   final int religion;
-  if (state.year < state.reformationYear) {
+  if (!religionAvailable(state, Religion.evangelisch)) {
     religion = Religion.katholisch;
-  } else if (state.year < state.ottomanYear) {
+  } else if (!religionAvailable(state, Religion.moslemisch)) {
     religion = rng.nextInt(2);
   } else {
     religion = rng.nextInt(3);
@@ -627,7 +646,7 @@ void runEliminationChecks(
   // (No early return: the realm keeps its ruler, so the §19.2 debt check
   // below still applies this turn — the revolt's looting can even be what
   // tips it over.)
-  if (realm.popularity < 20) _peasantRevolt(state, realm, events);
+  if (!state.isClassic && realm.popularity < 20) _peasantRevolt(state, realm, events);
 
   // §19.2 bankruptcy.
   const thresholds = [
@@ -652,7 +671,7 @@ void runEliminationChecks(
   // with an owner-visible warning each turn. Only sustained deep debt
   // triggers the §19.2 seizure + replacement dynasty.
   realm.debtTurns++;
-  if (realm.debtTurns < bankruptcyGraceTurns) {
+  if (!state.isClassic && realm.debtTurns < bankruptcyGraceTurns) {
     events.add(GameEvent(
       year: state.year,
       slot: slot,
@@ -709,7 +728,8 @@ void runEliminationChecks(
   }
 
   final wasHuman = dynasty.status == DynastyStatus.human;
-  foundReplacementDynasty(state, slot, rng, events);
+  foundReplacementDynasty(state, slot, rng, events,
+      treasury: state.isClassic ? debt ~/ 2 : null);
   if (wasHuman) state.humanLossReason = 'bankruptcy';
   // A seizure that took the realm's LAST tiles leaves the fresh founder
   // landless — vacate immediately (no-op when land remains).

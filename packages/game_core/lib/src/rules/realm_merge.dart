@@ -96,7 +96,11 @@ void mergeRealms(GameState state, int targetSlot, int sourceSlot, Rng rng,
   // vacate the source slot. The vacated slot is no longer a human
   // seat — a captured-then-merged slot would otherwise keep counting as a
   // human player (handoffs, decision routing) forever.
-  target.movementPoints += baseTitleClass(source.titleClass) + rng.nextInt(6);
+  target.bonusMovementPoints +=
+      source.bonusMovementPoints +
+          baseTitleClass(source.titleClass) +
+          rng.nextInt(6);
+  source.bonusMovementPoints = 0;
   source.rulerId = null;
   sourceDynasty.status = DynastyStatus.ai;
   sourceDynasty.humanPlayer = null;
@@ -163,6 +167,8 @@ void transferRealm(GameState state, int targetSlot, int sourceSlot, Rng rng,
 /// never via transfer). [DESIGNED] No adjacency gate: the handover is a
 /// political act, not a territorial one.
 List<int> transferableSlots(GameState state, int slot) {
+  // Handing over land is a modern rule.
+  if (state.isClassic) return const [];
   final rulerId = state.realm(slot).rulerId;
   if (rulerId == null) return const [];
   final dynasty = state.dynasty(slot);
@@ -210,7 +216,8 @@ List<int> mergeableSlots(GameState state, int slot) {
   final neighbors = state.map.realmNeighbors(slot);
 
   bool sameController(Realm other) {
-    if (dynasty.status == DynastyStatus.human) {
+    // Classic: one RULER must hold both realms (§6.2).
+    if (!state.isClassic && dynasty.status == DynastyStatus.human) {
       final otherDynasty = state.dynasty(other.slot);
       return otherDynasty.status == DynastyStatus.human &&
           otherDynasty.humanPlayer == dynasty.humanPlayer;

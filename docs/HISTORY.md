@@ -6,6 +6,24 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-03 — Classic and modern ruleset (user request)
+
+Local setup offers "Regelwerk": modern (default, unchanged) or classic (the
+original rules). Online is always modern; the server ignores what a client
+sends. Classic was rebuilt from ORIGINAL_GAME.md with the first commits
+(db23035) as a reference and is frozen from now on. Details, shared parts
+and reading choices: PROJECT_REQUIREMENTS.md "Rulesets". The third audit
+also found: the original claims land as a separate Zug, the pots fill during
+a vacancy, and a decisive victory or an agreed peace is settled on points.
+
+## 2026-12-03 — Deviation table audited against the code
+
+Compared `game_core` with ORIGINAL_GAME.md (user request, docs only).
+Added the missing rows and corrected stale ones: earthquakes from 1010 (not
+1005), drilling cost and cap 99 (not 10), battle casualties, AI recovery
+grace, "Mittel = faithful". The shared-border rule for wars is NOT a
+deviation (§6.2).
+
 ## 2026-12-03 — Rules wiki (user request)
 
 Bilingual static rules site in `wiki/` (Astro Starlight), served at
@@ -17,6 +35,13 @@ which the user confirmed as intended (comment corrected, code unchanged).
 Same day, usability round: page summaries, search keywords, beginner page,
 FAQ, calculators running the compiled engine, map tiles, and wiki links in
 the app (About screen, turn report, war report).
+
+An audit of all wiki pages against the code found three engine bugs, fixed
+the same day: an unanswered elector vote (timeout, kick, leave) threw and
+froze the online match, it now votes like an AI elector; the AI never built
+a Burg or Palast because a Dorf always took the tile, it now rolls for them
+first (balance_sim, 40 worlds: unchanged within noise); the merge bonus was
+overwritten by the next roll, it now waits in `Realm.bonusMovementPoints`.
 
 ## 2026-10-26 — PCKaiser-Weltmeisterschaft (user request, v0.3.0)
 

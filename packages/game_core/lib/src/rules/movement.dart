@@ -2,7 +2,10 @@ import 'dart:math' as math;
 
 import '../rng/rng.dart';
 import '../state/constants.dart';
+import '../state/game_state.dart';
+import '../state/realm.dart';
 import '../state/world_map.dart';
+import 'titles.dart' show christianEquivalentClass;
 
 /// Movement-point roll — the realm's Züge for the turn (and, per unit, for
 /// a war round): `max(minimum, popularity ~/ divisor) + random(6)`.
@@ -14,6 +17,12 @@ import '../state/world_map.dart';
 int rollMovementPoints(int popularity, Rng rng) =>
     math.max(movementPointsMinimum, popularity ~/ movementPopularityDivisor) +
     rng.nextInt(6);
+
+/// The movement roll of [realm] under the game's ruleset. Classic (§6.3):
+/// title class + random(6).
+int rollRealmMovement(GameState state, Realm realm, Rng rng) => state.isClassic
+    ? christianEquivalentClass(realm.titleClass) + rng.nextInt(6)
+    : rollMovementPoints(realm.popularity, rng);
 
 /// A single-source route search over the war-march land graph, computed
 /// once and then queried — `[DESIGNED 2026-08-24, user request]` THE

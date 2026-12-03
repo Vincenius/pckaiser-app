@@ -931,6 +931,8 @@ class MatchService {
       genderEqualSuccession: match.settings.genderEqualSuccession,
       suggestChildNames: match.settings.suggestChildNames,
       aiDifficulty: AiDifficulty.fromName(match.settings.aiDifficulty),
+      // Online is always modern, whatever a client sends.
+      ruleset: Ruleset.modern,
       mapSize: MapSize.fromName(match.settings.mapSize),
       realmCount: realmCountFor(match.settings),
       seed: match.settings.seed,

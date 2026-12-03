@@ -1,5 +1,7 @@
+import '../classic/classic_rules.dart';
 import '../rng/rng.dart';
 import '../state/constants.dart';
+import '../state/game_event.dart';
 import '../state/game_state.dart';
 import '../state/realm.dart';
 
@@ -31,7 +33,8 @@ EconomyReport runEconomy(GameState state, Realm realm, Rng rng) {
   // less (down to 0 at 0%).
   if (realm.population > 0) {
     final base = rng.nextInt(realm.population) + realm.population;
-    report.tax = base * realm.taxRate ~/ taxRateDefault;
+    final rate = state.isClassic ? taxRateDefault : realm.taxRate;
+    report.tax = base * rate ~/ taxRateDefault;
     realm.treasury += report.tax;
   }
   realm.lastTax = report.tax;
@@ -41,7 +44,9 @@ EconomyReport runEconomy(GameState state, Realm realm, Rng rng) {
   // withheld while at war or war-weary (user rule: taxes may not outweigh
   // a war's popularity cost), so a warring realm's mood still sinks even
   // with low taxes.
-  report.taxPopularity = _taxPopularityEffect(state, realm);
+  if (!state.isClassic) {
+    report.taxPopularity = _taxPopularityEffect(state, realm);
+  }
 
   final isKaiser = state.kaiserId != null && realm.rulerId == state.kaiserId;
   final isSultan = state.sultanId != null && realm.rulerId == state.sultanId;
@@ -60,9 +65,12 @@ EconomyReport runEconomy(GameState state, Realm realm, Rng rng) {
     final muslim = state.dynasty(realm.slot).religion == Religion.moslemisch;
     final officeFilled =
         muslim ? state.sultanId != null : state.kaiserId != null;
-    final paysTribute = officeFilled && (muslim ? !isSultan : !isKaiser);
+    // Classic: the pots fill while the throne is vacant, too.
+    final paysTribute = (state.isClassic || officeFilled) &&
+        (muslim ? !isSultan : !isKaiser);
     if (paysTribute) {
-      report.tribute = realm.treasury ~/ 20;
+      report.tribute =
+          realm.treasury ~/ (state.isClassic ? classicTributeDivisor : 20);
       realm.treasury -= report.tribute;
       if (muslim) {
         state.sultanPot += report.tribute;
@@ -89,6 +97,34 @@ EconomyReport runEconomy(GameState state, Realm realm, Rng rng) {
   realm.treasury -= report.wages;
 
   return report;
+}
+
+/// Pays every crown pot [realm]'s ruler is entitled to (§17.5) into their
+/// treasury; empty when there is nothing to collect. A Kaiser whose dynasty
+/// converted to Islam may also win the Sultan election, so one ruler can
+/// hold both pots.
+List<GameEvent> collectCrownPots(GameState state, Realm realm) {
+  final isKaiser = state.kaiserId != null && realm.rulerId == state.kaiserId;
+  final isSultan = state.sultanId != null && realm.rulerId == state.sultanId;
+  final events = <GameEvent>[];
+  void collect(String office, int amount, void Function() clear) {
+    if (amount <= 0) return;
+    realm.treasury += amount;
+    clear();
+    events.add(GameEvent(
+      year: state.year,
+      slot: realm.slot,
+      type: 'tributeCollected',
+      // The pot totals are public information (visibleStateFor keeps
+      // them), so the collection is too.
+      visibility: EventVisibility.public,
+      payload: {'amount': amount, 'office': office},
+    ));
+  }
+
+  if (isKaiser) collect('kaiser', state.kaiserPot, () => state.kaiserPot = 0);
+  if (isSultan) collect('sultan', state.sultanPot, () => state.sultanPot = 0);
+  return events;
 }
 
 /// The per-turn popularity reaction to [Realm.taxRate] (§7.1 tuning):

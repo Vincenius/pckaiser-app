@@ -4,6 +4,8 @@ description: What you know about other realms.
 summary: "Everyone sees land and titles. Money, troops and popularity stay secret."
 keywords: "secret, hidden, see enemy"
 sources:
+  - packages/game_core/lib/src/rules/espionage.dart
+  - packages/game_core/lib/src/rules/offices.dart
   - packages/game_core/lib/src/visibility/visible_state.dart
 ---
 
@@ -11,11 +13,13 @@ sources:
 |---|---|
 | Land and buildings | Taler and stocks |
 | Titles, religion, people | Popularity and tax rate |
-| Names and size of settlements | Inhabitants and garrisons |
+| Names and tier of settlements | Inhabitants and garrisons |
 | Market prices | Troops and ships |
 | Kaiser, Sultan, Electors | Bodyguard |
 | Contents of the state treasuries | Bribes and votes in elections |
 
-[Espionage](/en/espionage/) reveals secret values that are off by up to 10%.
+[Espionage](/en/espionage/) shows Taler, stocks, inhabitants, army, bodyguard and troops. Numbers are off by up to 10%. The number, class and position of troops are exact.
+
+Public messages reveal single values, such as battle losses or the debt in a bankruptcy. An Elector sees how much money they were offered.
 
 In a war both sides see the position, name and class of enemy troops. Their men and quality stay secret.

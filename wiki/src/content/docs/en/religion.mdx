@@ -4,6 +4,7 @@ description: Changing religion and what follows.
 summary: "A change costs money and popularity and ends some marriages."
 keywords: "faith, Islam, convert, Christian"
 sources:
+  - backend/lib/src/match_templates.dart
   - packages/game_core/lib/src/rules/costs.dart
   - packages/game_core/lib/src/actions/apply_action.dart
   - packages/game_core/lib/src/rules/titles.dart
@@ -18,11 +19,13 @@ import V from '../../../components/V.astro';
 | Protestant | 500 Taler | year of the Reformation |
 | Muslim | 1,000 Taler | year of the Ottomans |
 
-You choose both years before the game, <V k="minEventYear" year /> at the earliest.
+You choose both years before the game, <V k="minEventYear" year /> at the earliest. In official matches they are 1020 and 1040.
 
 ## Effects of a change
 
 - Up to <V k="religionChangePopularityCost" /> [popularity](/en/popularity/#decisions) lost in each realm your ruler holds.
 - Marriages with dynasties of another religion end.
 - Converting to Islam: your dynasty loses its Elector seats.
-- Converting to or from Islam: your [title](/en/titles/) starts over.
+- Converting to or from Islam: your [title](/en/titles/) starts over. Next turn you rise again as far as your prestige allows.
+
+Only this realm's dynasty converts, and only its title starts over.

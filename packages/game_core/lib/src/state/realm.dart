@@ -27,6 +27,7 @@ class Realm {
     this.popularity = 50,
     this.taxRate = taxRateDefault,
     this.movementPoints = 0,
+    this.bonusMovementPoints = 0,
     this.lastTax = 0,
     this.lastTribute = 0,
     this.soldGrainThisTurn = false,
@@ -85,6 +86,8 @@ class Realm {
         // Additive field — older saves keep the original tax rate (100%).
         taxRate: json['taxRate'] as int? ?? taxRateDefault,
         movementPoints: json['movementPoints'] as int? ?? 0,
+        // Additive field (2026-12-03) — older saves have no bonus waiting.
+        bonusMovementPoints: json['bonusMovementPoints'] as int? ?? 0,
         lastTax: json['lastTax'] as int? ?? 0,
         lastTribute: json['lastTribute'] as int? ?? 0,
         soldGrainThisTurn: json['soldGrainThisTurn'] as bool? ?? false,
@@ -208,6 +211,11 @@ class Realm {
   /// Re-rolled per turn by title class (§6.3).
   int movementPoints;
 
+  /// One-off Züge (§6.2 merge bonus) waiting to be added to the next roll:
+  /// the absorbing realm never acts before its roll, so adding them to
+  /// [movementPoints] directly lost them every time.
+  int bonusMovementPoints;
+
   int lastTax;
   int lastTribute;
 
@@ -322,6 +330,7 @@ class Realm {
         popularity: popularity,
         taxRate: taxRate,
         movementPoints: movementPoints,
+        bonusMovementPoints: bonusMovementPoints,
         lastTax: lastTax,
         lastTribute: lastTribute,
         soldGrainThisTurn: soldGrainThisTurn,
@@ -366,6 +375,7 @@ class Realm {
         'popularity': popularity,
         'taxRate': taxRate,
         'movementPoints': movementPoints,
+        'bonusMovementPoints': bonusMovementPoints,
         'lastTax': lastTax,
         'lastTribute': lastTribute,
         'soldGrainThisTurn': soldGrainThisTurn,

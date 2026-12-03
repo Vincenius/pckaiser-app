@@ -8,6 +8,7 @@ import '../state/game_state.dart';
 import '../state/map_size.dart';
 import '../state/person.dart';
 import '../state/realm.dart';
+import '../state/ruleset.dart';
 import '../state/town.dart';
 import '../state/world_map.dart';
 
@@ -60,6 +61,7 @@ class GameSetup {
     this.genderEqualSuccession = true,
     this.suggestChildNames = true,
     this.aiDifficulty = AiDifficulty.mittel,
+    this.ruleset = Ruleset.modern,
     this.mapSize = MapSize.gross,
     int? realmCount,
   }) : realmCount = realmCount ?? mapSize.defaultRealmCount {
@@ -117,6 +119,9 @@ class GameSetup {
 
   /// How strongly the AI opponents play. See [GameState.aiDifficulty].
   final AiDifficulty aiDifficulty;
+
+  /// Which rules the game is played by. See [GameState.ruleset].
+  final Ruleset ruleset;
 }
 
 /// Creates a fresh game world (ORIGINAL_GAME.md §5): random map,
@@ -208,7 +213,9 @@ GameState newGame(GameSetup setup) {
       rulerId: founder.id,
     );
     _placeStartingCross(map, realm, rng,
-        dorfName: dorfName, componentSize: componentSize);
+        dorfName: dorfName,
+        componentSize: componentSize,
+        allowIslands: setup.ruleset == Ruleset.classic);
     realms.add(realm);
   }
 
@@ -220,6 +227,7 @@ GameState newGame(GameSetup setup) {
     genderEqualSuccession: setup.genderEqualSuccession,
     suggestChildNames: setup.suggestChildNames,
     aiDifficulty: setup.aiDifficulty,
+    ruleset: setup.ruleset,
     persons: persons,
     nextPersonId: nextPersonId,
     currentPlayer: 1,
@@ -292,14 +300,17 @@ void _placeStartingCross(
   Rng rng, {
   required String dorfName,
   required List<int> componentSize,
+  required bool allowIslands,
 }) {
   var largestComponent = 0;
   for (final s in componentSize) {
     if (s > largestComponent) largestComponent = s;
   }
-  final minComponent = largestComponent < _minStartComponent
-      ? largestComponent
-      : _minStartComponent;
+  final minComponent = allowIslands
+      ? 0
+      : largestComponent < _minStartComponent
+          ? largestComponent
+          : _minStartComponent;
 
   int x, y;
   var attempts = 0;

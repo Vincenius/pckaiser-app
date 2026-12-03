@@ -6,9 +6,12 @@ import '../state/game_state.dart';
 /// realms too. Deliberate assassinations still resolve normally, and wars
 /// are gated to year ≥ 1010 anyway (§11.1).
 ///
+/// The classic ruleset has no such protection.
+///
 /// Consulted by the dynasty/death modules (Phase 3) and the elimination
 /// checks (Phase 4).
-bool newPlayerProtectionActive(GameState state) => state.year <= 1009;
+bool newPlayerProtectionActive(GameState state) =>
+    !state.isClassic && state.year <= 1009;
 
 /// War declarations are forbidden before this year
 /// ("Kriege sind erst ab dem Jahr 1010 erlaubt !", §11.1).

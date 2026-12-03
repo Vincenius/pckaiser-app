@@ -223,6 +223,17 @@ void maybeStartElection(
   );
 }
 
+/// The vote of an elector who does not choose: whoever bribed more, a coin
+/// flip when equal. Shared by AI electors and unanswered human votes.
+int defaultElectorVote(ActiveElection election, int electorId, Rng rng) {
+  final a = election.finalistIds[0];
+  final b = election.finalistIds.length > 1 ? election.finalistIds[1] : a;
+  final bribeA = election.bribeFor(electorId, a);
+  final bribeB = election.bribeFor(electorId, b);
+  if (bribeA != bribeB) return bribeA > bribeB ? a : b;
+  return rng.nextInt(2) == 0 ? a : b;
+}
+
 /// Advances the bribery → vote → tally state machine. AI participants act
 /// immediately; human participants get pending decisions, and this
 /// function is re-entered when they resolve.
@@ -260,7 +271,7 @@ void advanceElection(GameState state, Rng rng, List<GameEvent> events) {
     // in expectation handed out nearly the whole treasury per election and
     // wrecked AI economies — the clone caps the campaign budget at half
     // the treasury and draws from what remains of it.
-    var budget = realm.treasury ~/ 2;
+    var budget = state.isClassic ? realm.treasury : realm.treasury ~/ 2;
     for (var guard = 0; guard < 1000; guard++) {
       if (budget <= 0) break;
       final amount = rng.nextInt(budget);
@@ -308,16 +319,7 @@ void advanceElection(GameState state, Rng rng, List<GameEvent> events) {
       }
       continue; // other electors may still vote meanwhile
     }
-    // AI elector: whoever bribed more; equal → coin flip.
-    final a = election.finalistIds[0];
-    final b = election.finalistIds.length > 1 ? election.finalistIds[1] : a;
-    final bribeA = election.bribeFor(electorId, a);
-    final bribeB = election.bribeFor(electorId, b);
-    election.votes[electorId] = bribeA > bribeB
-        ? a
-        : bribeB > bribeA
-            ? b
-            : (rng.nextInt(2) == 0 ? a : b);
+    election.votes[electorId] = defaultElectorVote(election, electorId, rng);
   }
   if (election.votes.length < election.electorIds.length) return;
 
