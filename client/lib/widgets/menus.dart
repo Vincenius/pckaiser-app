@@ -489,13 +489,16 @@ void _investSheet(BuildContext context, GameController controller) {
 
 /// The Militär sheet — opened directly from the bottom action bar.
 void showMilitaryMenu(BuildContext context, GameController controller) {
-  final slot = controller.currentSlot;
-  final realm = controller.currentRealm;
+  final slot = controller.militarySlot;
+  final realm = controller.militaryRealm;
   final state = controller.state;
   final freeCapacity = realm.troopCapacity - realm.armySize;
   final levyLeft = gc.levyLeft(realm, ruleset: state.ruleset);
-  // No recruiting/hiring while at war (engine gate, mirrored).
-  final atWar = state.activeWar?.isParticipant(slot) ?? false;
+  // No recruiting/hiring while at war, except to mobilize before the first
+  // round (engine gate, mirrored).
+  final atWar =
+      (state.activeWar?.isParticipant(slot) ?? false) &&
+      !gc.mayMobilize(state, slot);
 
   // The §11.1 war gates — the engine's own blocker, so the disabled
   // button shows exactly the reason a tap would fail with.
@@ -559,7 +562,7 @@ void showMilitaryMenu(BuildContext context, GameController controller) {
                     context,
                     title: tr('hireSoeldner'),
                     max:
-                        controller.currentRealm.treasury ~/
+                        controller.militaryRealm.treasury ~/
                         gc.soeldnerCostPerMan,
                     detail: (men) =>
                         tr('menus.costs', {'cost': gc.soeldnerCost(men)}),
@@ -613,7 +616,7 @@ void _stationSheet(
   GameController controller, {
   required void Function(int x, int y) onPicked,
 }) {
-  final realm = controller.currentRealm;
+  final realm = controller.militaryRealm;
   showModalBottomSheet<void>(
     context: context,
     builder: (sheetContext) => SafeArea(
@@ -651,7 +654,7 @@ void _stationSheet(
                 hint: tr('menus.pickTileHint'),
                 onPick: (x, y) async {
                   if (controller.state.map.ownerAt(x, y) !=
-                      controller.currentSlot) {
+                      controller.militarySlot) {
                     _toast(context, tr('menus.stationOwnTerritory'));
                     return false;
                   }
@@ -673,8 +676,8 @@ void _recruitSheet(
   int x,
   int y,
 ) {
-  final slot = controller.currentSlot;
-  final realm = controller.currentRealm;
+  final slot = controller.militarySlot;
+  final realm = controller.militaryRealm;
   var troopClass = gc.TroopClass.infanterie;
   final nameController = TextEditingController(text: tr('menus.recruitsName'));
   showModalBottomSheet<void>(
@@ -792,7 +795,7 @@ void _recruitSheet(
 
 /// "Truppen(l)iste": overview of all own units — tap to inspect/edit.
 void _showTroopList(BuildContext context, GameController controller) {
-  final realm = controller.currentRealm;
+  final realm = controller.militaryRealm;
   showModalBottomSheet<void>(
     context: context,
     builder: (sheetContext) => SafeArea(
@@ -848,7 +851,7 @@ void showTroopActions(
   // The screen's context — onPick of the move tile fires long after the
   // sheet (and its builder context) is gone.
   final screenContext = context;
-  final slot = controller.currentSlot;
+  final slot = controller.militarySlot;
   showModalBottomSheet<void>(
     context: context,
     // Rebuilt on every controller change: drilling keeps the sheet open
@@ -857,7 +860,7 @@ void showTroopActions(
     builder: (sheetContext) => ListenableBuilder(
       listenable: controller,
       builder: (sheetContext, _) {
-        final realm = controller.currentRealm;
+        final realm = controller.militaryRealm;
         if (index >= realm.troops.length) {
           // The unit is gone (e.g. undone recruit) — nothing to show.
           return const SafeArea(child: SizedBox(height: 80));
@@ -885,7 +888,8 @@ void showTroopActions(
         // keyed to the troop list) — mirror the engine gate so the options
         // grey out (the gate covers reinforcing as well).
         final atWar = controller.state.activeWar?.isParticipant(slot) ?? false;
-        final reinforceBlocked = atWar;
+        final armingBlocked =
+            atWar && !gc.mayMobilize(controller.state, slot);
         final mergeTargets = [
           for (var i = 0; i < realm.troops.length; i++)
             if (i != index && gc.canMergeTroops(realm.troops[i], troop)) i,
@@ -1107,11 +1111,11 @@ void showTroopActions(
                 leading: const Icon(Icons.group_add),
                 title: Text(tr('menus.reinforceTroop')),
                 subtitle: Text(
-                  reinforceBlocked
+                  armingBlocked
                       ? tr('menus.notMidWar')
                       : tr('menus.costPerMan', {'cost': costPerMan}),
                 ),
-                enabled: !reinforceBlocked && maxReinforce > 0,
+                enabled: !armingBlocked && maxReinforce > 0,
                 onTap: () {
                   Navigator.pop(sheetContext);
                   _amountSheet(
@@ -1142,7 +1146,7 @@ void showTroopActions(
                 subtitle: Text(
                   soeldner
                       ? tr('menus.soeldnerNoDrill')
-                      : atWar
+                      : armingBlocked
                       ? tr('menus.notMidWar')
                       : troop.quality >= gc.Troop.drillCap
                       ? tr('menus.fullyDrilled', {'quality': troop.quality})
@@ -1159,7 +1163,7 @@ void showTroopActions(
                 // shifts the others up and causes accidental taps.
                 enabled:
                     !soeldner &&
-                    !atWar &&
+                    !armingBlocked &&
                     troop.quality < gc.Troop.drillCap &&
                     realm.treasury >= gc.drillCost(
                             troop,
@@ -1181,13 +1185,13 @@ void showTroopActions(
                 subtitle: Text(
                   soeldner
                       ? tr('menus.soeldnerNoRetrain')
-                      : atWar
+                      : armingBlocked
                       ? tr('menus.notMidWar')
                       : tr('menus.retrainSubtitle', {
                           'cost': gc.recruitCostPerMan,
                         }),
                 ),
-                enabled: !soeldner && !atWar,
+                enabled: !soeldner && !armingBlocked,
                 onTap: () {
                   Navigator.pop(sheetContext);
                   _trainSheet(context, controller, index);
@@ -1280,8 +1284,8 @@ void showTroopActions(
 /// "Truppe umrüsten": retrain to another class — 5 T/man plus
 /// the class surcharge; the new strength is shown per option.
 void _trainSheet(BuildContext context, GameController controller, int index) {
-  final slot = controller.currentSlot;
-  final realm = controller.currentRealm;
+  final slot = controller.militarySlot;
+  final realm = controller.militaryRealm;
   final troop = realm.troops[index];
   showModalBottomSheet<void>(
     context: context,

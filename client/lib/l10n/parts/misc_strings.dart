@@ -15,6 +15,9 @@ const Map<String, String> miscDe = {
   'dec.warDeclarationTitle': 'Kriegserklärung !',
   'dec.warPlanYouDeclared': 'Du hast {realm} den Krieg erklärt.',
   'dec.warPlanEnemyDeclared': '{realm} hat dir den Krieg erklärt !',
+  'dec.warPlanMobilize':
+      '\n\nBis zum Kriegsbeginn kannst du außerdem Truppen ausheben.',
+  'dec.warPlanLater': 'Erst mobilmachen',
   'dec.warPlanBody':
       '{declaration} Willst du deine Truppen selbst befehligen?\n\n'
       'Bei „Nein" übernimmt der Computer diesen Krieg: deine Truppen '
@@ -119,6 +122,9 @@ const Map<String, String> miscEn = {
   'dec.warDeclarationTitle': 'Declaration of war!',
   'dec.warPlanYouDeclared': 'You have declared war on {realm}.',
   'dec.warPlanEnemyDeclared': '{realm} has declared war on you!',
+  'dec.warPlanMobilize':
+      '\n\nUntil the war begins you can also raise troops.',
+  'dec.warPlanLater': 'Mobilize first',
   'dec.warPlanBody':
       '{declaration} Do you want to command your troops yourself?\n\n'
       'If you choose "No", the computer takes over this war: your troops '

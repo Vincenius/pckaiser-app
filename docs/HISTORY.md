@@ -6,6 +6,14 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-03 — Fair start of human wars (user request, modern only)
+
+The earlier seat in the turn order fought with one turn of income and levy
+more. Now both sides mobilize in the preparation window, and a defender still
+to move gets its turn upkeep at the declaration. Rejected: wars at year end
+(whoever already moved cannot react), wars at the attacker's next turn (the
+defender may get the extra turn), random turn order, flat defence bonus.
+
 ## 2026-12-03 — Kavallerie as raider (user request, modern only)
 
 +2 Züge per war round, ×1.05 in the open (neither unit on Burg/Palast),

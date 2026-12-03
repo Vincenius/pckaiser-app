@@ -67,7 +67,7 @@ void _requireLevy(GameState state, Realm realm, int men) {
 
 List<GameEvent> applyRecruitTroops(
     GameState state, Realm realm, RecruitTroops action, Rng rng) {
-  _requireNotAtWar(state, realm);
+  _requireMobilizable(state, realm);
   if (action.men <= 0) throw ActionException(coreMessage('notPossible'));
   if (action.troopClass < TroopClass.infanterie ||
       action.troopClass > TroopClass.artillerie) {
@@ -96,6 +96,7 @@ List<GameEvent> applyRecruitTroops(
     garrisonCounted: true,
     x: px,
     y: py,
+    stance: _startingStance(state, realm),
   ));
   state.map.troopMarker[state.map.index(px, py)] = 1;
   return [
@@ -121,7 +122,7 @@ List<GameEvent> applyRecruitTroops(
 
 List<GameEvent> applyHireSoeldner(
     GameState state, Realm realm, HireSoeldner action) {
-  _requireNotAtWar(state, realm);
+  _requireMobilizable(state, realm);
   if (action.men <= 0) throw ActionException(coreMessage('notPossible'));
   final cost = soeldnerCost(action.men);
   if (realm.treasury < cost) {
@@ -140,6 +141,7 @@ List<GameEvent> applyHireSoeldner(
     garrisonCounted: false,
     x: px,
     y: py,
+    stance: _startingStance(state, realm),
   ));
   state.map.troopMarker[state.map.index(px, py)] = 1;
   return [
@@ -155,7 +157,7 @@ List<GameEvent> applyHireSoeldner(
 
 List<GameEvent> applyReinforceTroop(
     GameState state, Realm realm, ReinforceTroop action, Rng rng) {
-  _requireNotAtWar(state, realm);
+  _requireMobilizable(state, realm);
   final troop = unitAt(realm, action.unitIndex);
   if (action.men <= 0) throw ActionException(coreMessage('notPossible'));
   // Söldner ignore garrison capacity and the levy; the price split lives
@@ -199,7 +201,7 @@ List<GameEvent> applyReinforceTroop(
 /// Reinforcing with new recruits dilutes quality back toward regular (1).
 List<GameEvent> applyDrillTroop(
     GameState state, Realm realm, DrillTroop action) {
-  _requireNotAtWar(state, realm);
+  _requireMobilizable(state, realm);
   final troop = unitAt(realm, action.unitIndex);
   // Söldner (and event units) are not garrison-counted — only the realm's
   // own regulars drill, whatever quality they have reached.
@@ -223,7 +225,7 @@ List<GameEvent> applyDrillTroop(
 List<GameEvent> applyTrainTroop(
     GameState state, Realm realm, TrainTroop action) {
   if (state.isClassic) throw ActionException(coreMessage('modernRulesOnly'));
-  _requireNotAtWar(state, realm);
+  _requireMobilizable(state, realm);
   final troop = unitAt(realm, action.unitIndex);
   // Garrison-counted = the realm's own regulars (drilled quality stays
   // retrainable); Söldner/event units are excluded.
@@ -309,6 +311,30 @@ void _requireNotAtWar(GameState state, Realm realm) {
   }
 }
 
+/// Like [_requireNotAtWar], but open during the preparation window: the
+/// war's lists are only keyed to the troops once the rounds begin. Covers
+/// exactly the [isMobilization] actions.
+void _requireMobilizable(GameState state, Realm realm) {
+  if (!mayMobilize(state, realm.slot)) _requireNotAtWar(state, realm);
+}
+
+/// The actions open to both sides during the preparation window
+/// ([mayMobilize]) — the server accepts them out of turn.
+bool isMobilization(PlayerAction action) =>
+    action is RecruitTroops ||
+    action is HireSoeldner ||
+    action is ReinforceTroop ||
+    action is DrillTroop ||
+    action is TrainTroop ||
+    action is MoveTroop;
+
+/// A unit raised by the attacker during the preparation gets the same
+/// starting orders `startWar` gave the rest of its army.
+int _startingStance(GameState state, Realm realm) =>
+    state.activeWar?.attackerSlot == realm.slot
+        ? TroopStance.attack
+        : TroopStance.holdPosition;
+
 List<GameEvent> applyMergeTroops(
     GameState state, Realm realm, MergeTroops action) {
   _requireNotAtWar(state, realm);
@@ -337,7 +363,7 @@ List<GameEvent> applyDisbandTroop(
 }
 
 List<GameEvent> applyMoveTroop(GameState state, Realm realm, MoveTroop action) {
-  _requireNotAtWar(state, realm);
+  _requireMobilizable(state, realm);
   final troop = unitAt(realm, action.unitIndex);
   final map = state.map;
   if (!map.inBounds(action.x, action.y) ||

@@ -6,6 +6,7 @@ keywords: "win condition, round, order, beginner protection"
 sources:
   - packages/game_core/lib/src/rules/events.dart
   - packages/game_core/lib/src/turn/turn_pipeline.dart
+  - packages/game_core/lib/src/turn/turn_upkeep.dart
   - packages/game_core/lib/src/rules/protection.dart
   - packages/game_core/lib/src/rules/victory.dart
   - packages/game_core/lib/src/setup/new_game.dart
@@ -29,6 +30,8 @@ A year is over when every realm has taken one turn. Realms move in a fixed order
 3. [Taxes, tribute, harbors and wages](/en/economy/).
 4. Your [title](/en/titles/) is checked.
 5. Your [moves](/en/moves/) are rolled.
+
+If another player declares war on you first, this runs [at the declaration](/en/war/#war-between-two-people).
 
 ## At the end of your turn
 

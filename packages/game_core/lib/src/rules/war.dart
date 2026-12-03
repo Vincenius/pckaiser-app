@@ -14,6 +14,7 @@ import '../state/realm.dart';
 import '../state/ruleset.dart';
 import '../state/troop.dart';
 import '../state/war.dart';
+import '../turn/turn_upkeep.dart';
 import 'dynasty.dart' as dyn;
 import 'events.dart' show ensureRealmSeat;
 import 'movement.dart';
@@ -36,6 +37,19 @@ ActiveWar startWar(GameState state, int attackerSlot, int defenderSlot, Rng rng,
   for (final slot in [attackerSlot, defenderSlot]) {
     ensureRealmSeat(state, slot, rng, events ?? <GameEvent>[],
         allowDecision: false);
+  }
+  final humanDuel =
+      state.dynasty(attackerSlot).status == DynastyStatus.human &&
+          state.dynasty(defenderSlot).status == DynastyStatus.human;
+  // `[DESIGNED 2026-12-03, user request]` Realms move in slot order, so a
+  // defender behind the current player has not had this year's income and
+  // levy yet. Bring its upkeep forward, or the attacker fights with one
+  // turn more. Must run BEFORE `activeWar` is set: wartime taxes are unlike
+  // peacetime ones, and the attacker collected in peace.
+  final defender = state.realm(defenderSlot);
+  if (humanDuel && !state.isClassic && defenderSlot > state.currentPlayer) {
+    runTurnUpkeep(state, defender, rng, events ?? <GameEvent>[]);
+    defender.earlyUpkeepYear = state.year;
   }
   for (final slot in [attackerSlot, defenderSlot]) {
     final realm = state.realm(slot);
@@ -61,13 +75,7 @@ ActiveWar startWar(GameState state, int attackerSlot, int defenderSlot, Rng rng,
     attackerSlot: attackerSlot,
     defenderSlot: defenderSlot,
   );
-  for (final slot in [attackerSlot, defenderSlot]) {
-    final realm = state.realm(slot);
-    war.snapshots[slot] = [
-      for (final t in realm.troops)
-        UnitSnapshot(name: t.name, x: t.x, y: t.y, unitId: t.id),
-    ];
-  }
+  _snapshotUnits(state, war);
   state.activeWar = war;
   // §11.1: the ATTACKER is locked into one war per year. `[DESIGNED
   // 2026-08-08, user feedback]` Until now the defender's flag was set too,
@@ -99,8 +107,7 @@ ActiveWar startWar(GameState state, int attackerSlot, int defenderSlot, Rng rng,
   // the deadline = the scheduled start, else the turn-timer fallback;
   // nobody live → at once). Any other constellation starts the rounds
   // immediately.
-  if (state.dynasty(attackerSlot).status == DynastyStatus.human &&
-      state.dynasty(defenderSlot).status == DynastyStatus.human) {
+  if (humanDuel) {
     war.phase = WarPhase.preparation;
     for (final (slot, role) in [
       (attackerSlot, 'attacker'),
@@ -159,6 +166,28 @@ void _clearWar(GameState state, ActiveWar war) {
   state.activeWar = null;
 }
 
+/// Records where every unit of both sides stands — where it returns to
+/// after the war.
+void _snapshotUnits(GameState state, ActiveWar war) {
+  for (final slot in [war.attackerSlot, war.defenderSlot]) {
+    war.snapshots[slot] = [
+      for (final t in state.realm(slot).troops)
+        UnitSnapshot(name: t.name, x: t.x, y: t.y, unitId: t.id),
+    ];
+  }
+}
+
+/// Whether [slot] may mobilize: raise, train and relocate troops in the
+/// preparation window of its own war. `[DESIGNED 2026-12-03, user request]`
+/// Without it only the attacker could arm right before the war.
+bool mayMobilize(GameState state, int slot) {
+  final war = state.activeWar;
+  return war != null &&
+      !state.isClassic &&
+      war.phase == WarPhase.preparation &&
+      war.isParticipant(slot);
+}
+
 /// Ends the preparation phase: rolls the first round's movement allowance
 /// and hands the input to the first (non-delegated) human side. No-op
 /// outside the preparation phase.
@@ -166,6 +195,7 @@ void beginWarRounds(GameState state, Rng rng) {
   final war = state.activeWar;
   if (war == null || war.phase != WarPhase.preparation) return;
   war.phase = WarPhase.rounds;
+  _snapshotUnits(state, war); // mobilization changed the armies
   war.actingSlot = _firstHumanSide(state, war);
   war.roundHandedOver = false;
   _rollWarMoves(state, war, rng);

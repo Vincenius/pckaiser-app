@@ -47,6 +47,11 @@ const Map<String, String> warDe = {
   'war.enemyStillChoosing': 'Wartet auf {realm}',
   // Die ausführliche Erklärung steckt hinter dem ⓘ des Panels, damit die
   // Leiste über der Karte schlank bleibt (2026-08-13, Nutzerwunsch).
+  'war.mobilize': 'Mobilmachen',
+  'war.prepHelpMobilize':
+      '\n\n• Mobilmachen: Bis zum Kriegsbeginn dürfen beide Seiten Truppen '
+      'ausheben, verstärken, ausbilden und auf eigenes Land verlegen. Preise '
+      'und Rekrutenlimit bleiben gleich.',
   'war.prepHelpTooltip': 'Erklärung',
   'war.prepHelpBody':
       '• Führung: „Selbst führen" — du befiehlst jede Kriegsrunde selbst. '
@@ -316,6 +321,11 @@ const Map<String, String> warEn = {
       'Then the war begins at the end of the preparation window — or '
       'earlier, if your opponent starts it.',
   'war.enemyStillChoosing': 'Waiting for {realm}',
+  'war.mobilize': 'Mobilize',
+  'war.prepHelpMobilize':
+      '\n\n• Mobilize: until the war begins both sides may recruit, '
+      'reinforce, train and move troops on their own land. Prices and the '
+      'levy limit stay the same.',
   'war.prepHelpTooltip': 'Explanation',
   'war.prepHelpBody':
       '• Command: "Command myself" — you give the orders every war round. '

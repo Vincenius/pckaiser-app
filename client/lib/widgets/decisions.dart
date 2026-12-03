@@ -104,19 +104,24 @@ bool _partOfWar(gc.ActiveWar war, gc.GameEvent event) {
 Future<void> promptDecisionsFor(
   BuildContext context,
   GameController controller,
-  int slot,
-) async {
+  int slot, {
+  Set<String>? postponed,
+}) async {
+  // Decisions put off in this run ("decide later") — still pending, but
+  // asking again at once would trap the player in the dialog.
+  final skip = postponed ?? <String>{};
   while (true) {
     if (!context.mounted) return;
     final decisions = controller.state.pendingDecisions
         .where(
           (d) =>
-              d.decidingSlot == slot ||
-              _sameHumanPlayer(controller.state, d.decidingSlot, slot),
+              !skip.contains(d.id) &&
+              (d.decidingSlot == slot ||
+                  _sameHumanPlayer(controller.state, d.decidingSlot, slot)),
         )
         .toList();
     if (decisions.isEmpty) return;
-    await _promptDecision(context, controller, decisions.first);
+    await _promptDecision(context, controller, decisions.first, skip);
   }
 }
 
@@ -156,6 +161,7 @@ Future<void> _promptDecision(
   BuildContext context,
   GameController controller,
   gc.PendingDecision decision,
+  Set<String> postponed,
 ) async {
   final state = controller.state;
   final p = decision.payload;
@@ -290,7 +296,10 @@ Future<void> _promptDecision(
       final opponent = realmName(
         (attackerRole ? p['defenderSlot'] : p['attackerSlot']) as int? ?? 0,
       );
-      final live = await _yesNo(
+      // Answering can start the war at once, and mobilizing ends there: let
+      // the player arm first.
+      final canMobilize = gc.mayMobilize(state, decision.decidingSlot);
+      final live = await _yesNoLater(
         context,
         attackerRole
             ? tr('dec.warDeclaredTitle')
@@ -299,8 +308,13 @@ Future<void> _promptDecision(
           'declaration': attackerRole
               ? tr('dec.warPlanYouDeclared', {'realm': opponent})
               : tr('dec.warPlanEnemyDeclared', {'realm': opponent}),
-        }),
+        }) + (canMobilize ? tr('dec.warPlanMobilize') : ''),
+        later: canMobilize ? tr('dec.warPlanLater') : null,
       );
+      if (live == null) {
+        postponed.add(decision.id);
+        return;
+      }
       // Online duel scheduling: a live commander proposes start times.
       // Local hot-seat skips this — both players sit at the device, the
       // war starts as soon as both have chosen.
@@ -663,14 +677,27 @@ Future<List<int>?> askWarStartSlots(
   return result;
 }
 
-Future<bool> _yesNo(BuildContext context, String title, String message) async {
-  final answer = await showDialog<bool>(
+Future<bool> _yesNo(BuildContext context, String title, String message) async =>
+    await _yesNoLater(context, title, message) ?? false;
+
+/// Yes/no with an optional [later] button, which returns null.
+Future<bool?> _yesNoLater(
+  BuildContext context,
+  String title,
+  String message, {
+  String? later,
+}) => showDialog<bool>(
     context: context,
     barrierDismissible: false,
     builder: (context) => AlertDialog(
       title: Text(title),
-      content: Text(message),
+      content: SingleChildScrollView(child: Text(message)),
       actions: [
+        if (later != null)
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(later),
+          ),
         TextButton(
           onPressed: () => Navigator.pop(context, false),
           child: Text(tr('dec.no')),
@@ -682,8 +709,6 @@ Future<bool> _yesNo(BuildContext context, String title, String message) async {
       ],
     ),
   );
-  return answer ?? false;
-}
 
 /// A single-button information dialog (acknowledge only).
 Future<void> _info(BuildContext context, String title, String message) =>

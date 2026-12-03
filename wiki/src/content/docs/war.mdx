@@ -2,7 +2,7 @@
 title: Krieg führen
 description: Kriegserklärung, Runden und Bewegung.
 summary: "Du darfst einmal im Jahr einen Nachbarn angreifen. Ein Krieg dauert höchstens 20 Runden."
-keywords: "angreifen, Angriff, Invasion, Schiff, Autopilot"
+keywords: "Mobilmachung, angreifen, Angriff, Invasion, Schiff, Autopilot"
 sources:
   - packages/game_core/lib/src/rules/war.dart
   - packages/game_core/lib/src/rules/movement.dart
@@ -49,6 +49,10 @@ Beim Marsch nimmt sie von selbst das Schiff, wenn sie zu Fuß nicht in dieser Ru
 ## Krieg zwischen zwei Menschen
 
 Vor der ersten Runde wählen beide: selbst spielen oder den Computer spielen lassen. Online könnt ihr Startzeiten vorschlagen. Die früheste gemeinsame Zeit gilt. Spielt nur einer selbst, gilt dessen Zeit, und er darf sofort starten. Ohne gemeinsame Zeit beginnt der Krieg nach der Zeit für einen Zug. Wer bis dahin nicht antwortet, wird vom Computer gespielt.
+
+Bis zur ersten Runde dürfen beide mobilmachen: ausheben, Söldner anwerben, verstärken, ausbilden, umrüsten und auf eigenes Land versetzen. Preise, Quartiere und das jährliche Rekrutenlimit gelten weiter. Vereinigen, umbenennen, auflösen und übertragen bleiben gesperrt.
+
+Hatte der Verteidiger dieses Jahr noch keinen Zug, läuft sein [Zugbeginn](/turn/#was-zu-beginn-deines-zuges-passiert) bei der Kriegserklärung. In seinem Zug entfällt er dann.
 
 Spielt der Computer für dich, folgt jede Truppe ihrem Befehl:
 

@@ -13,6 +13,10 @@ const Map<String, String> whatsnewDe = {
       'Neu: Regelwerk „Klassisch“ mit den Regeln des Originals (lokale Spiele)',
   'whatsnew.1_0_0.1': 'Neu: Wiki mit allen Regeln und Rechnern',
   'whatsnew.1_0_0.2': 'Bugfix: Die KI baut jetzt Burgen und Paläste',
+  'whatsnew.1_0_0.4':
+      'Kriege zwischen Spielern: Vor der ersten Runde dürfen beide Truppen '
+      'ausheben. Wer dieses Jahr noch nicht dran war, bekommt vorher sein '
+      'Einkommen',
   'whatsnew.1_0_0.3':
       'Kavallerie: +2 Züge im Krieg, stärker auf offenem Feld, schwächer beim '
       'Verteidigen von Burgen und Palästen',
@@ -56,6 +60,9 @@ const Map<String, String> whatsnewEn = {
       'New: "Classic" rules from the original game (local games)',
   'whatsnew.1_0_0.1': 'New: wiki with all rules and calculators',
   'whatsnew.1_0_0.2': 'Bugfix: the AI now builds castles and palaces',
+  'whatsnew.1_0_0.4':
+      'Wars between players: both may raise troops before the first round. '
+      'A defender who has not moved this year gets their income first',
   'whatsnew.1_0_0.3':
       'Cavalry: +2 moves in war, stronger in the open, weaker at defending '
       'castles and palaces',

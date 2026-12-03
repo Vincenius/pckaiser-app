@@ -59,11 +59,15 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
     // Picking an army from the panel's list centers the map on it here
     // too — lining up troops happens mostly from this read-only viewer.
     _controller.focusTile = _game.focusOnTile;
+    // Placing a mobilized troop needs a tap on the map; without an armed
+    // pick the tap does nothing.
+    _game.onTileTap = _controller.resolveTilePick;
   }
 
   void _onControllerChanged() {
     if (!mounted) return;
     setState(() {});
+    _game.updateState(_controller.visibleState);
     final slot = _controller.warPrepSlot;
     final selected = _controller.selectedWarUnit;
     if (slot != null && selected != null) {
@@ -109,6 +113,16 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
         child: Column(
           children: [
             Expanded(child: GameWidget(game: _game)),
+            if (_controller.tilePickActive)
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.touch_app),
+                title: Text(_controller.tilePickHint ?? ''),
+                trailing: TextButton(
+                  onPressed: _controller.cancelTilePick,
+                  child: Text(tr('cancel')),
+                ),
+              ),
             // War preparation involving this seat: the one interactive
             // element of the viewer — answer the war plan and set every
             // troop's stance individually while studying the own land

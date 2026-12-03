@@ -286,6 +286,18 @@ class GameController extends ChangeNotifier {
     return null;
   }
 
+  /// The realm the Militär menus act for: the own war side while it may
+  /// mobilize (online it is not the seat at the turn then), else the seat.
+  int get militarySlot {
+    final slot = warPrepSlot;
+    return slot != null && mayMobilize(state, slot) ? slot : currentSlot;
+  }
+
+  Realm get militaryRealm => state.realm(militarySlot);
+
+  bool _isPrepOrder(PlayerAction action) =>
+      action.slot == warPrepSlot && _prepStanceAllowed(action);
+
   /// War-preparation orders are the actions allowed through the read-only
   /// viewer: online the DEFENDER lines up their troops while another
   /// player's turn runs, and either combatant may revise its start plan
@@ -297,6 +309,7 @@ class GameController extends ChangeNotifier {
   /// either.
   bool _prepStanceAllowed(PlayerAction action) =>
       ((action is SetTroopStance ||
+              isMobilization(action) ||
               action is WarPrepPlan ||
               action is StartWarNow) &&
           action.slot == warPrepSlot) ||
@@ -398,6 +411,7 @@ class GameController extends ChangeNotifier {
   /// Deterministic in-turn action — undoable locally
   /// (PROJECT_REQUIREMENTS); online there is no undo, the action is final.
   Future<ActionResult> applyUndoable(PlayerAction action) async {
+    if (_isPrepOrder(action)) return applyWarAction(action);
     if (_busy || readOnly) return ActionResult(state, const []);
     final snapshot = state;
     _busy = true;
@@ -414,6 +428,7 @@ class GameController extends ChangeNotifier {
 
   /// Randomized or irreversible action — clears the undo stack.
   Future<ActionResult> applyIrreversible(PlayerAction action) async {
+    if (_isPrepOrder(action)) return applyWarAction(action);
     if (_busy || readOnly) return ActionResult(state, const []);
     _busy = true;
     notifyListeners();

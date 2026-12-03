@@ -41,6 +41,7 @@ class Realm {
     this.lastWarYear = 0,
     this.lastDefendedYear = 0,
     this.peaceYears = 0,
+    this.earlyUpkeepYear = 0,
     Map<int, int>? truceUntilYear,
     this.rulerId,
     List<Troop>? troops,
@@ -114,6 +115,7 @@ class Realm {
         lastWarYear: json['lastWarYear'] as int? ?? 0,
         lastDefendedYear: json['lastDefendedYear'] as int? ?? 0,
         peaceYears: json['peaceYears'] as int? ?? 0,
+        earlyUpkeepYear: json['earlyUpkeepYear'] as int? ?? 0,
         truceUntilYear: {
           for (final e in ((json['truceUntilYear'] as Map?) ?? {}).entries)
             int.parse(e.key as String): e.value as int,
@@ -279,6 +281,11 @@ class Realm {
   /// pays for. Bookkeeping only; no rule reads it directly.
   int peaceYears;
 
+  /// The year whose turn upkeep already ran before this realm's own turn,
+  /// because an earlier human in the turn order declared war on it (see
+  /// `startWar`). 0 = never.
+  int earlyUpkeepYear;
+
   /// Ruler person id; null = slot vacant. The same person can rule several
   /// slots (ruler aliasing, §19).
   int? rulerId;
@@ -344,6 +351,7 @@ class Realm {
         lastWarYear: lastWarYear,
         lastDefendedYear: lastDefendedYear,
         peaceYears: peaceYears,
+        earlyUpkeepYear: earlyUpkeepYear,
         truceUntilYear: Map.of(truceUntilYear),
         rulerId: rulerId,
         troops: [for (final t in troops) t.copy()],
@@ -389,6 +397,7 @@ class Realm {
         'lastWarYear': lastWarYear,
         'lastDefendedYear': lastDefendedYear,
         'peaceYears': peaceYears,
+        'earlyUpkeepYear': earlyUpkeepYear,
         'truceUntilYear': {
           for (final e in truceUntilYear.entries) '${e.key}': e.value,
         },

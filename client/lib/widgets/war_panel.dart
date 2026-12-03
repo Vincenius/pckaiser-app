@@ -6,6 +6,7 @@ import '../l10n/strings.dart' show tr;
 import '../state/game_controller.dart';
 import 'decisions.dart'
     show askWarStartSlots, formatWarStartTime, promptDecisionsFor;
+import 'menus.dart' show showMilitaryMenu;
 import 'war_report.dart';
 
 /// In-war controls (§11.2): unit selection (tap a unit on the map or via
@@ -135,9 +136,26 @@ class _WarPanelState extends State<WarPanel> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      tr('war.stanceSection'),
-                      style: theme.textTheme.labelMedium,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            tr('war.stanceSection'),
+                            style: theme.textTheme.labelMedium,
+                          ),
+                        ),
+                        if (gc.mayMobilize(state, slot))
+                          TextButton.icon(
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            icon: const Icon(Icons.shield, size: 16),
+                            label: Text(tr('war.mobilize')),
+                            onPressed: () =>
+                                showMilitaryMenu(context, controller),
+                          ),
+                      ],
                     ),
                     const SizedBox(height: 2),
                     ConstrainedBox(
@@ -314,7 +332,10 @@ class _WarPanelState extends State<WarPanel> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('war.prepTitle')),
-        content: SingleChildScrollView(child: Text(tr('war.prepHelpBody'))),
+        content: SingleChildScrollView(child: Text(
+              '${tr('war.prepHelpBody')}'
+              '${controller.state.isClassic ? '' : tr('war.prepHelpMobilize')}',
+            )),
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(context),

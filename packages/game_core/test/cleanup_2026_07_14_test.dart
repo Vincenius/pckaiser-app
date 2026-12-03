@@ -79,14 +79,14 @@ void main() {
     for (final troop in s.realm(2).troops) {
       troop.stance = TroopStance.attack; // march on the enemy capital
     }
-    final unit = s.realm(2).troops.first;
-    final before = (unit.x, unit.y);
-
     final events = <GameEvent>[];
     endWarRoundWithAi(s, Rng(s.rngSeed), events);
 
-    final after = (s.realm(2).troops.first.x, s.realm(2).troops.first.y);
-    expect(after, isNot(equals(before)),
+    // Its battle, not its position: a won war sends the unit home again.
+    expect(
+        events.any((e) =>
+            e.type == 'battle' && e.payload['attackerUnit'] == 'Heer2'),
+        isTrue,
         reason: 'the autopilot must move the delegated side — before the '
             '_warFor fix every one of its WarMoves threw "Dein Gegner ist '
             'gerade am Zug !" and was silently swallowed');

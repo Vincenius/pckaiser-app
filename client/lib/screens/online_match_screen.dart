@@ -163,6 +163,10 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     }
   }
 
+  /// Decisions the player put off ("decide later") — the poll must not ask
+  /// again every few seconds; the war panel still offers the answer.
+  final Set<String> _postponedDecisions = {};
+
   /// Decisions addressed to this seat are answerable out of turn
   /// (marriage consent, convert-or-die) — prompt them from the waiting
   /// view instead of letting them sit until the next own turn.
@@ -182,13 +186,20 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     );
     final mySlot = session.yourSlot;
     final pending = session.state.pendingDecisions.any(
-      (d) => d.decidingSlot == mySlot,
+      (d) => d.decidingSlot == mySlot && !_postponedDecisions.contains(d.id),
     );
     if (!pending) return;
     _promptingDecisions = true;
     try {
       final controller = GameController(session);
-      if (mounted) await promptDecisionsFor(context, controller, mySlot);
+      if (mounted) {
+        await promptDecisionsFor(
+          context,
+          controller,
+          mySlot,
+          postponed: _postponedDecisions,
+        );
+      }
     } on gc.ActionException catch (e) {
       // The server rejected the answer (decision already resolved, turn
       // advanced, transport failure). Without feedback the identical

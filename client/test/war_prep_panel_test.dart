@@ -6,6 +6,7 @@ import 'package:game_core/game_core.dart' as gc;
 import 'package:pckaiser/services/local_game_session.dart';
 import 'package:pckaiser/services/save_service.dart';
 import 'package:pckaiser/state/game_controller.dart';
+import 'package:pckaiser/widgets/decisions.dart' show promptDecisionsFor;
 import 'package:pckaiser/widgets/war_panel.dart';
 
 /// The war-preparation panel must stay a SLIM bottom dock: it sits over
@@ -189,5 +190,74 @@ void main() {
     expect(find.text('Heerhaufen: '), findsOneWidget);
     expect(find.text('Halten'), findsOneWidget);
     expect(find.text('Angreifen'), findsOneWidget);
+  });
+
+  testWidgets('both-human wars offer mobilizing for the own side', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(800, 900);
+    addTearDown(tester.view.reset);
+
+    final controller = await prepController(tester);
+    controller.state.realm(1).treasury = 10000;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => Align(
+              alignment: Alignment.bottomCenter,
+              child: WarPanel(controller: controller),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Mobilmachen'));
+    await tester.pumpAndSettle();
+    final hire = tester.widget<ListTile>(
+      find.ancestor(
+        of: find.text('Söldner anwerben'),
+        matching: find.byType(ListTile),
+      ),
+    );
+    expect(hire.enabled, isTrue);
+
+    await controller.applyIrreversible(
+      gc.HireSoeldner(slot: 1, men: 10, name: 'S'),
+    );
+    expect(controller.state.realm(1).troops, hasLength(2));
+    expect(controller.canUndo, isFalse);
+  });
+
+  testWidgets('"mobilize first" leaves the war plan open', (tester) async {
+    final controller = await prepController(tester);
+    controller.state.pendingDecisions.add(
+      gc.PendingDecision(
+        id: 'warplan-1',
+        type: 'warPlan',
+        decidingSlot: 1,
+        payload: {'attackerSlot': 1, 'defenderSlot': 2, 'role': 'attacker'},
+      ),
+    );
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (c) {
+            context = c;
+            return const Scaffold();
+          },
+        ),
+      ),
+    );
+    final done = promptDecisionsFor(context, controller, 1);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Erst mobilmachen'));
+    await tester.pumpAndSettle();
+    await done;
+    expect(controller.state.pendingDecisions, hasLength(1));
+    expect(find.byType(AlertDialog), findsNothing);
   });
 }

@@ -675,6 +675,28 @@ void main() {
       expect(prep.activeWar!.phase, WarPhase.preparation);
       expect(prep.realm(2).troops.first.stance, TroopStance.attack);
 
+      // Both sides mobilize, in or out of turn; nothing else is open.
+      for (final (player, slot) in [(a, 1), (b, 2)]) {
+        await service.submit(
+          matchId: match.id,
+          playerId: player.id,
+          actionJson: HireSoeldner(slot: slot, men: 10, name: 'S').toJson(),
+        );
+      }
+      final armed =
+          GameState.fromJson((await store.match(match.id))!.stateJson!);
+      expect(armed.realm(1).troops, hasLength(2));
+      expect(armed.realm(2).troops, hasLength(2));
+      expect(armed.realm(2).earlyUpkeepYear, 1010);
+      await expectLater(
+        service.submit(
+          matchId: match.id,
+          playerId: b.id,
+          actionJson: AdjustGuards(slot: 2, delta: 1).toJson(),
+        ),
+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 403)),
+      );
+
       // A foreign realm's troops stay untouchable.
       await expectLater(
         service.submit(
@@ -705,6 +727,14 @@ void main() {
           actionJson: SetTroopStance(
                   slot: 2, unitIndex: 0, stance: TroopStance.holdPosition)
               .toJson(),
+        ),
+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 403)),
+      );
+      await expectLater(
+        service.submit(
+          matchId: match.id,
+          playerId: b.id,
+          actionJson: HireSoeldner(slot: 2, men: 10, name: 'S').toJson(),
         ),
         throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 403)),
       );

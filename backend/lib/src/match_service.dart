@@ -1348,7 +1348,7 @@ class MatchService {
         // WarPrepPlan during the preparation window: a delegated side is
         // never the awaited player while it stays in autoSlots.
         state = _apply(state, action, emitted);
-      } else if (action is SetTroopStance &&
+      } else if ((action is SetTroopStance || isMobilization(action)) &&
           state.activeWar?.phase == WarPhase.preparation &&
           state.activeWar!.isParticipant(action.slot)) {
         // War-preparation troop orders are accepted OUT OF TURN like
@@ -1356,7 +1356,9 @@ class MatchService {
         // (hold / attack) before the war starts — the defender is never
         // the awaited player during the preparation window, and once both
         // sides answered nobody is. The controlled-realm check above
-        // already ran; the action only sets a unit's autopilot stance.
+        // already ran. Mobilization (recruiting, training, relocating) is
+        // open to both sides for the same reason, so the attacker is not
+        // the only one to arm right before the war.
         state = _apply(state, action, emitted);
       } else {
         if (awaited != playerId) throw ApiException(403, 'api.notYourTurn');
