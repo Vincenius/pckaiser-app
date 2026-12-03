@@ -260,4 +260,38 @@ void main() {
     expect(controller.state.pendingDecisions, hasLength(1));
     expect(find.byType(AlertDialog), findsNothing);
   });
+
+  testWidgets('the picked march target is stored and shown counting from 1', (
+    tester,
+  ) async {
+    final controller = await prepController(tester);
+    final troops = controller.state.realm(1).troops;
+    troops.last.stance = gc.TroopStance.attack;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => WarPanel(controller: controller),
+          ),
+        ),
+      ),
+    );
+    controller.selectWarUnit(troops.length - 1);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Auf Karte wählen'));
+
+    final map = controller.state.map;
+    final index = List.generate(map.owner.length, (i) => i).firstWhere(
+      (i) => map.isLandAt(i % map.width, i ~/ map.width),
+    );
+    final x = index % map.width;
+    final y = index ~/ map.width;
+    await tester.runAsync(() => controller.resolveTilePick(x, y));
+    await tester.pumpAndSettle();
+
+    final troop = controller.state.realm(1).troops.last;
+    expect((troop.stanceTargetX, troop.stanceTargetY), (x, y));
+    expect(find.text('Marschziel: Feld (${x + 1}, ${y + 1})'), findsOneWidget);
+  });
 }

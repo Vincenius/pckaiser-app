@@ -234,6 +234,45 @@ void main() {
       await store.saveMatch(record);
     }
 
+    test('a lost royal seat is chosen out of turn', () async {
+      final (a, b) = await twoPlayers();
+      final match = await twoHumanMatch(a, b);
+      final record = (await store.match(match.id))!;
+      final state = GameState.fromJson(record.stateJson!);
+      state.currentPlayer = 1;
+      final map = state.map;
+      final realm = state.realm(2);
+      final spots = <(int, int)>[];
+      for (var i = 0; i < map.owner.length && spots.length < 2; i++) {
+        final (x, y) = (i % map.width, i ~/ map.width);
+        if (map.owner[i] != World.niemand || map.isWaterAt(x, y)) continue;
+        map.owner[i] = 2;
+        map.building[i] = Building.stadt;
+        spots.add((x, y));
+      }
+      map.owner[map.index(realm.capitalX, realm.capitalY)] = World.niemand;
+      ensureRealmSeat(state, 2, Rng(1), []);
+      final other =
+          spots.firstWhere((s) => s != (realm.capitalX, realm.capitalY));
+      record.stateJson = state.toJson();
+      await store.saveMatch(record);
+
+      await service.submit(
+        matchId: match.id,
+        playerId: b.id,
+        actionJson: ResolveDecision(
+            slot: 2,
+            decisionId: state.pendingDecisions
+                .singleWhere((d) => d.type == 'relocateCapital')
+                .id,
+            choice: {'x': other.$1, 'y': other.$2}).toJson(),
+      );
+      final after =
+          GameState.fromJson((await store.match(match.id))!.stateJson!);
+      expect((after.realm(2).capitalX, after.realm(2).capitalY), other);
+      expect(after.currentPlayer, 1);
+    });
+
     test(
         'the awaited player acts and ends the turn; the server advances '
         'to the next human', () async {

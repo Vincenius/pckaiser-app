@@ -42,7 +42,7 @@ The tile must be empty. It is already yours, or it is free and touches one of yo
 
 | Action | Moves | Taler |
 |---|---|---|
-| Demolish (not settlements) | 1 | <V k="demolishCost" /> |
+| Demolish (not settlements or the royal seat) | 1 | <V k="demolishCost" /> |
 | Buy a colony ship | 1 | <V k="shipCost" /> |
 | Sail a colony ship | 1 per water tile | 0 |
 | Found a village from the ship | 1 | 0 |
@@ -51,7 +51,18 @@ The tile must be empty. It is already yours, or it is free and touches one of yo
 
 After demolishing, the tile no longer belongs to you. You buy a colony ship at your own harbor. It founds on free, empty land right next to it and is then used up.
 
-The seat must stand on a town, castle or palace. Relocating is free if the old seat is lost or stands on any other tile.
+The seat can only move to a town, castle or palace. Relocating is free if the old seat is lost, provisional or stands on any other tile.
+
+## Losing the royal seat
+
+After a war, earthquake or bankruptcy a realm gets a new seat at once: its most valuable tile with a town, castle or palace. Ties are drawn by lot. If it has none of these, its most valuable other tile counts.
+
+For you this seat is provisional if you own several towns, castles or palaces. You may move it once for free:
+
+- online right away, even out of turn, on your next turn at the latest
+- on one device after a war you fought yourself, otherwise on your next turn
+
+You cannot choose while you are at war. Until you choose, the provisional seat can be captured. If your time runs out, it stays.
 
 ## Example
 

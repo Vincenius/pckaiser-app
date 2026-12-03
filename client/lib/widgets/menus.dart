@@ -8,7 +8,7 @@ import '../app_version.dart';
 import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../state/game_controller.dart';
-import 'decisions.dart' show promptDecisionsFor;
+import 'decisions.dart' show promptDecisionsFor, seatCandidates;
 import 'event_feed.dart';
 import 'family_tree.dart' show showFamilyTree;
 import 'turn_report.dart' show moraleBonus;
@@ -1003,8 +1003,8 @@ void showTroopActions(
                           (troop.stanceTargetX != null &&
                                   troop.stanceTargetY != null
                               ? tr('war.stanceTargetTile', {
-                                  'x': troop.stanceTargetX,
-                                  'y': troop.stanceTargetY,
+                                  'x': troop.stanceTargetX! + 1,
+                                  'y': troop.stanceTargetY! + 1,
                                 })
                               : tr('war.stanceTargetSeat')),
                     ),
@@ -1712,7 +1712,7 @@ void showMiscMenu(BuildContext context, GameController controller) {
   final slot = controller.currentSlot;
   final state = controller.state;
   final realm = controller.currentRealm;
-  final capitalLost = state.map.ownerAt(realm.capitalX, realm.capitalY) != slot;
+  final seatMoveFree = gc.seatMoveIsFree(state, slot);
   // After a cross-dynasty inheritance the ruling house differs from the
   // slot: the "Dynastie" sheet and the marriage pickers follow the ruler's
   // home dynasty, so the ruler themself stays listed and marriageable.
@@ -1835,12 +1835,12 @@ void showMiscMenu(BuildContext context, GameController controller) {
               },
             ),
           // Classic: only a lost seat may move.
-          if (!state.isClassic || capitalLost)
+          if (!state.isClassic || seatMoveFree)
             ListTile(
             leading: const Icon(Icons.location_city),
             title: Text(tr('menus.relocateSeat')),
             subtitle: Text(
-              capitalLost
+              seatMoveFree
                   ? tr('menus.relocateSeatLost')
                   : tr('menus.relocateSeatSubtitle', {
                       'cost': gc.relocateCapitalCost,
@@ -1930,26 +1930,15 @@ Future<void> _showRelocateCapital(
 ) async {
   final slot = controller.currentSlot;
   final state = controller.state;
-  final map = state.map;
-  final realm = state.realm(slot);
-  final lost = map.ownerAt(realm.capitalX, realm.capitalY) != slot;
-  final candidates = <int>{};
-  for (var y = 0; y < map.height; y++) {
-    for (var x = 0; x < map.width; x++) {
-      final building = map.buildingAt(x, y);
-      // The engine's seat rule (§6.2): Stadt, Burg or Palast.
-      if (map.ownerAt(x, y) == slot && gc.Building.isSeat(building)) {
-        candidates.add(map.index(x, y));
-      }
-    }
-  }
+  final free = gc.seatMoveIsFree(state, slot);
+  final candidates = seatCandidates(state, slot);
   if (candidates.isEmpty) {
     _toast(context, tr('menus.needSeatBuilding'));
     return;
   }
   // Map pick: highlight the eligible tiles and let the player tap one.
   final pick = await controller.pickSeatOnMap(
-    hint: lost
+    hint: free
         ? tr('menus.relocateSeatMapHintLost')
         : tr('menus.relocateSeatMapHint', {
             'cost': gc.relocateCapitalCost,

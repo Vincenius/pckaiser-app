@@ -41,8 +41,8 @@ const Map<String, String> eventsDe = {
       '{realm} bestimmt nach dem Verlust einen neuen Königssitz bei ({x}, '
       '{y})',
   'ev.capitalLost':
-      '{realm} hat seinen Königssitz verloren. Ein neuer muss bestimmt '
-      'werden !',
+      '{realm} hat den Königssitz verloren und darf gratis einen neuen '
+      'wählen',
   'ev.wedding': '{a} von {realm} heiratet {b}',
   'ev.marriageRejectedInvalid':
       '{realm}: die Heirat ist nicht mehr möglich '
@@ -305,7 +305,7 @@ const Map<String, String> eventsEn = {
   'ev.capitalReseated':
       '{realm} chooses a new royal seat at ({x}, {y}) after the loss',
   'ev.capitalLost':
-      '{realm} has lost its royal seat. A new one must be chosen!',
+      '{realm} has lost its royal seat and may choose a new one for free',
   'ev.wedding': '{a} of {realm} marries {b}',
   'ev.marriageRejectedInvalid':
       '{realm}: the marriage is no longer possible '

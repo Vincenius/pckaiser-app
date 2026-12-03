@@ -268,7 +268,11 @@ Future<void> showTileActionSheet(
       building != gc.Building.none &&
       building != gc.Building.dorf &&
       building != gc.Building.markt &&
-      building != gc.Building.stadt) {
+      building != gc.Building.stadt &&
+      // The engine's rule: the modern royal seat stays.
+      (state.isClassic ||
+          x != state.realm(slot).capitalX ||
+          y != state.realm(slot).capitalY)) {
     act(
       tr('demolish'),
       '${gc.demolishCost} T',

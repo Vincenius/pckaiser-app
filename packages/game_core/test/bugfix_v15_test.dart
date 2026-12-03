@@ -161,20 +161,20 @@ void main() {
       expect(events.any((e) => e.type == 'capitalReseated'), isTrue);
     });
 
-    test('a human realm gets a relocateCapital decision, not an auto-move', () {
+    test('a human realm gets a provisional seat plus a relocateCapital decision', () {
       final realm = state.realm(1); // slot 1 stays human
       final map = state.map;
       final oldX = realm.capitalX;
       final oldY = realm.capitalY;
       map.owner[map.index(oldX, oldY)] = World.niemand;
-      // The realm still holds another seat-eligible tile to move to.
+      // The realm still holds two other seat-eligible tiles to choose from.
+      var added = 0;
       for (var y = 0; y < map.height; y++) {
-        for (var x = 0; x < map.width; x++) {
+        for (var x = 0; x < map.width && added < 2; x++) {
           if (map.ownerAt(x, y) == World.niemand && !map.isWaterAt(x, y)) {
             map.owner[map.index(x, y)] = 1;
             map.building[map.index(x, y)] = Building.stadt;
-            y = map.height;
-            break;
+            added++;
           }
         }
       }
@@ -182,8 +182,9 @@ void main() {
       final events = <GameEvent>[];
       reseatLostCapitals(state, Rng(1), events);
 
-      expect(state.realm(1).capitalX, oldX,
-          reason: 'the human seat is not moved automatically');
+      expect((realm.capitalX, realm.capitalY), isNot((oldX, oldY)));
+      expect(map.ownerAt(realm.capitalX, realm.capitalY), 1,
+          reason: 'never without a seat, not even until the choice is made');
       expect(
           state.pendingDecisions
               .any((d) => d.type == 'relocateCapital' && d.decidingSlot == 1),
@@ -195,17 +196,19 @@ void main() {
       final realm = state.realm(1);
       final map = state.map;
       map.owner[map.index(realm.capitalX, realm.capitalY)] = World.niemand;
-      // An own Stadt to choose.
-      (int, int)? target;
-      for (var y = 0; y < map.height && target == null; y++) {
-        for (var x = 0; x < map.width && target == null; x++) {
+      // A Palast (the provisional seat) and a Stadt to choose instead.
+      final spots = <(int, int)>[];
+      for (var y = 0; y < map.height; y++) {
+        for (var x = 0; x < map.width && spots.length < 2; x++) {
           if (map.ownerAt(x, y) == World.niemand && !map.isWaterAt(x, y)) {
+            spots.add((x, y));
             map.owner[map.index(x, y)] = 1;
-            map.building[map.index(x, y)] = Building.stadt;
-            target = (x, y);
+            map.building[map.index(x, y)] =
+                spots.length == 1 ? Building.palast : Building.stadt;
           }
         }
       }
+      final target = spots[1];
       var s = state;
       final events = <GameEvent>[];
       reseatLostCapitals(s, Rng(1), events);
@@ -218,7 +221,7 @@ void main() {
               ResolveDecision(
                 slot: 1,
                 decisionId: decision.id,
-                choice: {'x': target!.$1, 'y': target.$2},
+                choice: {'x': target.$1, 'y': target.$2},
               ),
               Rng(s.rngSeed))
           .state;

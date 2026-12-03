@@ -11,7 +11,7 @@ import '../services/online_game_session.dart';
 import '../services/online_service.dart';
 import '../state/game_controller.dart';
 import '../widgets/connection_error.dart';
-import '../widgets/decisions.dart' show promptDecisionsFor;
+import '../widgets/decisions.dart' show decisionNeedsMap, promptDecisionsFor;
 import '../widgets/event_feed.dart'
     show isForeignWarNews, showDramaPopupsFor, showWarNews;
 import '../widgets/war_status.dart';
@@ -190,8 +190,16 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       view: view,
     );
     final mySlot = session.yourSlot;
+    // This screen has no map to tap: a lost seat gets its own card, troop
+    // gifts wait for the own turn.
+    final mine = gc.humanControlledSlots(session.state, mySlot);
+    _postponedDecisions.addAll([
+      for (final d in session.state.pendingDecisions)
+        if (mine.contains(d.decidingSlot) && decisionNeedsMap(d)) d.id,
+    ]);
     final pending = session.state.pendingDecisions.any(
-      (d) => d.decidingSlot == mySlot && !_postponedDecisions.contains(d.id),
+      (d) => mine.contains(d.decidingSlot) &&
+          !_postponedDecisions.contains(d.id),
     );
     if (!pending) return;
     _promptingDecisions = true;
@@ -439,6 +447,25 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
               return null;
             },
           ),
+        if (status == 'active' && !yourTurn && !updateRequired)
+          for (final slot in _lostSeats(view))
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_lostSeatLine(view, slot)),
+                    const SizedBox(height: 8),
+                    FilledButton.icon(
+                      onPressed: () => _viewMap(view, chooseSeatFor: slot),
+                      icon: const Icon(Icons.location_city),
+                      label: Text(tr('online.chooseSeat')),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         if (updateRequired)
           UpdateRequiredBanner(
             serverVersion: view['server_app_version'] as String?,
@@ -616,10 +643,47 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
         mySlots.contains(warJson['defenderSlot'] as int?);
   }
 
+  /// Own realms that may choose a new royal seat right now.
+  List<int> _lostSeats(Map<String, dynamic> view) {
+    final stateJson = view['state'] as Map?;
+    if (stateJson == null) return const [];
+    final war = stateJson['activeWar'] as Map?;
+    final mine = <int>{
+      for (final p in (view['players'] as List).cast<Map>())
+        if (p['player_id'] == widget.service.playerId)
+          ...(p['controlled_slots'] as List?)?.cast<int>() ??
+              [p['dynasty_index'] as int],
+    };
+    return [
+      for (final d in (stateJson['pendingDecisions'] as List? ?? const [])
+          .cast<Map>())
+        if (d['type'] == 'relocateCapital' &&
+            mine.contains(d['decidingSlot']) &&
+            war?['attackerSlot'] != d['decidingSlot'] &&
+            war?['defenderSlot'] != d['decidingSlot'])
+          d['decidingSlot'] as int,
+    ];
+  }
+
+  String _lostSeatLine(Map<String, dynamic> view, int slot) {
+    final realm = ((view['state'] as Map)['realms'] as List)
+        .cast<Map>()
+        .firstWhere((r) => r['slot'] == slot);
+    return tr('online.seatLost', {
+      'realm': realmName(slot),
+      'x': (realm['capitalX'] as int) + 1,
+      'y': (realm['capitalY'] as int) + 1,
+    });
+  }
+
   /// Opens the read-only realm/map view for this seat while another player
   /// is at the turn. Pauses polling like [_play] so a background refresh
   /// can't pop a drama dialog over the viewer; refreshes again on return.
-  Future<void> _viewMap(Map<String, dynamic> view) async {
+  /// With [chooseSeatFor] it asks that realm for its new royal seat.
+  Future<void> _viewMap(
+    Map<String, dynamic> view, {
+    int? chooseSeatFor,
+  }) async {
     final session = OnlineGameSession(
       api: widget.service.api,
       matchId: widget.matchId,
@@ -652,7 +716,8 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       MaterialPageRoute(
         builder: (_) => MapViewerScreen(
           session: session,
-          viewerSlot: session.yourSlot,
+          viewerSlot: chooseSeatFor ?? session.yourSlot,
+          chooseSeat: chooseSeatFor != null,
           waitingFor: waitingFor,
           warStatus: warStatus,
         ),

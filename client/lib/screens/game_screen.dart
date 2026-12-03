@@ -112,6 +112,11 @@ class _GameScreenState extends State<GameScreen> {
         game.onBoxDragEnd = () => _onBoxSelectDone(controller);
         // Lets the war panel scroll the map to a unit picked from its list.
         controller.focusTile = game.focusOnTile;
+        controller.askSeatChoice = (slot) async {
+          if (!mounted) return;
+          game.focusOnRealm(slot);
+          await promptSeatChoice(controller, slot);
+        };
         // Assign the field now (not only in the setState below) so
         // _syncDragMode's _applyDragMode can wire the map immediately — a
         // save resumed mid-settlement must arm annex mode right away.
@@ -1221,6 +1226,8 @@ class _GameScreenState extends State<GameScreen> {
                 controller.confirmHandoff();
                 // Focus the map on the player whose turn begins.
                 _game?.focusOnRealm(slot);
+                // Only the seat is chosen here, the turn starts later.
+                if (controller.seatChoiceSlot != null) return;
                 await _maybeShowWarAlert(controller, slot);
                 if (!mounted) return;
                 await showRecapAndDecisions(context, controller, slot);

@@ -12,7 +12,7 @@ const String _githubUrl = 'https://github.com/Vincenius/pckaiser-app';
 const String _originalGameUrl = 'https://www.goodolddays.net/en/game/PCKaiser/';
 
 /// Community Discord server.
-const String _discordUrl = 'https://discord.gg/hdKzpWNZV';
+const String _discordUrl = 'https://discord.gg/XHf8xxkM4a';
 
 /// About: a short description of the game, the app version, and the
 /// credits (original author + remake author).

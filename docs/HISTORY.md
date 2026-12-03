@@ -6,6 +6,25 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-03 — March target pick (user report)
+
+0.2.8 to 0.3.0: the off-turn map viewer had no `onTileTap`, so "Auf Karte
+wählen" armed a pick no tap could answer (fixed with the mobilization change).
+The target label showed 0-based coordinates; it now counts from 1 like the
+rest of the app.
+
+## 2026-12-03 — Provisional seat after a loss (user request, both rulesets)
+
+`ensureRealmSeat` re-seats humans at once like the AI and leaves the
+`relocateCapital` decision open as a free choice (only with another seat tile
+to choose). The decision survives year starts and wars; picking is blocked
+while the realm fights (`seatChoiceBlocked`), an empty answer keeps the seat.
+Online the waiting view shows a card that opens the map; hot-seat asks a war
+loser before the paused turn resumes (`GameController.askSeatChoice`).
+Bankruptcy re-seats at once. Modern only: the royal seat cannot be demolished.
+Fixed along the way: the waiting view armed a
+tile pick without a map and stopped refreshing (also for `troopTransfer`).
+
 ## 2026-12-03 — Victim may strike back (user feedback, modern only)
 
 The post-war truce binds only the attacker (`_clearWar`); a counter-attack

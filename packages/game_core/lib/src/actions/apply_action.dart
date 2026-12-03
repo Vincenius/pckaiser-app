@@ -3,6 +3,8 @@ import '../rng/rng.dart';
 import '../rules/costs.dart';
 import '../rules/economy.dart';
 import '../rules/dynasty.dart';
+import '../rules/events.dart'
+    show closeSeatChoice, hasOpenSeatChoice, seatChoiceBlocked, seatMoveIsFree;
 import '../rules/offices.dart';
 import '../rules/realm_merge.dart';
 import '../rules/titles.dart' show regenderTitle, switchTitleLadder;
@@ -573,6 +575,12 @@ List<GameEvent> _demolish(GameState state, Realm realm, Demolish action) {
   if (Building.isTown(building)) {
     throw ActionException(coreMessage('cannotDemolishTowns'));
   }
+  // The tile would become unowned and leave the realm without a seat.
+  if (!state.isClassic &&
+      action.x == realm.capitalX &&
+      action.y == realm.capitalY) {
+    throw ActionException(coreMessage('cannotDemolishCapital'));
+  }
   const cost = demolishCost;
   _requireMovementPoint(realm);
   _requireFunds(realm, cost);
@@ -940,7 +948,8 @@ List<GameEvent> _sendMoney(GameState state, Realm realm, SendMoney action) {
 /// `[DESIGNED]` Allowed at ANY time, not only when the seat is lost. A
 /// voluntary move costs 5,000 T; re-seating a LOST capital (its tile is no
 /// longer owned, e.g. after a war or earthquake) is free — the realm is
-/// forced to pick a new seat anyway (see [reseatLostCapitals]). Also free
+/// forced to pick a new seat anyway (see [ensureRealmSeat]), and so is the
+/// first move away from the provisional seat set after a loss. Also free
 /// when the current seat sits on a makeshift tile without Stadt/Burg/
 /// Palast (the forced no-eligible-tile fallback seat): moving onto a
 /// proper seat building is the completion of that forced move.
@@ -958,9 +967,11 @@ List<GameEvent> _relocateCapital(
   if (!Building.isSeat(building)) {
     throw ActionException(coreMessage('seatNeedsSeatBuilding'));
   }
-  final lost = map.ownerAt(realm.capitalX, realm.capitalY) != realm.slot ||
-      !Building.isSeat(map.buildingAt(realm.capitalX, realm.capitalY));
-  if (!lost) {
+  if (hasOpenSeatChoice(state, realm.slot) &&
+      seatChoiceBlocked(state, realm.slot)) {
+    throw ActionException(coreMessage('notDuringWar'));
+  }
+  if (!seatMoveIsFree(state, realm.slot)) {
     // Classic: only a lost seat may move (§6.2).
     _requireModern(state);
     _requireFunds(realm, relocateCapitalCost);
@@ -969,8 +980,7 @@ List<GameEvent> _relocateCapital(
   realm.capitalX = action.x;
   realm.capitalY = action.y;
   // A forced re-seat decision (if any) is now satisfied.
-  state.pendingDecisions.removeWhere(
-      (d) => d.type == 'relocateCapital' && d.decidingSlot == realm.slot);
+  closeSeatChoice(state, realm.slot);
 
   return [
     GameEvent(
@@ -1297,18 +1307,21 @@ List<GameEvent> _resolveDecision(
       }
 
     case 'relocateCapital':
-      // Forced re-seat after a lost capital — free. An invalid/stale pick
-      // is a no-op that consumes the decision; `reseatLostCapitals`
-      // re-prompts next round if the seat is still lost.
+      // Free choice after a lost capital. No pick (timeout, player gone)
+      // or an invalid one keeps the provisional seat.
       final x = choice['x'] as int?;
       final y = choice['y'] as int?;
+      if (x != null && y != null && seatChoiceBlocked(state, realm.slot)) {
+        throw ActionException(coreMessage('notDuringWar'));
+      }
       final building = (x != null && y != null && state.map.inBounds(x, y))
           ? state.map.buildingAt(x, y)
           : Building.none;
       if (x != null &&
           y != null &&
           state.map.ownerAt(x, y) == decision.decidingSlot &&
-          Building.isSeat(building)) {
+          Building.isSeat(building) &&
+          (x != realm.capitalX || y != realm.capitalY)) {
         realm.capitalX = x;
         realm.capitalY = y;
         events.add(GameEvent(

@@ -116,6 +116,8 @@ Future<void> promptDecisionsFor(
         .where(
           (d) =>
               !skip.contains(d.id) &&
+              !(d.type == 'relocateCapital' &&
+                  gc.seatChoiceBlocked(controller.state, d.decidingSlot)) &&
               (d.decidingSlot == slot ||
                   _sameHumanPlayer(controller.state, d.decidingSlot, slot)),
         )
@@ -123,6 +125,46 @@ Future<void> promptDecisionsFor(
     if (decisions.isEmpty) return;
     await _promptDecision(context, controller, decisions.first, skip);
   }
+}
+
+/// Decisions answered by tapping a tile: they need a screen with a map.
+bool decisionNeedsMap(gc.PendingDecision decision) =>
+    decision.type == 'relocateCapital' || decision.type == 'troopTransfer';
+
+/// Own tiles of [slot] that may carry the royal seat (§6.2).
+Set<int> seatCandidates(gc.GameState state, int slot) {
+  final map = state.map;
+  return {
+    for (var i = 0; i < map.owner.length; i++)
+      if (map.owner[i] == slot && gc.Building.isSeat(map.building[i])) i,
+  };
+}
+
+/// Asks [slot] for the seat that replaces a lost one. With [cancellable]
+/// (off-turn viewer) the choice may wait; returns whether it was made.
+Future<bool> promptSeatChoice(
+  GameController controller,
+  int slot, {
+  bool cancellable = false,
+}) async {
+  final decision = controller.state.pendingDecisions
+      .where((d) => d.type == 'relocateCapital' && d.decidingSlot == slot)
+      .firstOrNull;
+  if (decision == null) return true;
+  final candidates = seatCandidates(controller.state, slot);
+  final pick = candidates.isEmpty
+      ? null
+      : await controller.pickSeatOnMap(
+          hint: tr('dec.relocateSeatMapHint'),
+          candidates: candidates,
+          cancellable: cancellable,
+        );
+  if (pick == null && cancellable) return false;
+  await controller.resolveDecision(decision.id, slot, {
+    if (pick != null) 'x': pick.$1,
+    if (pick != null) 'y': pick.$2,
+  });
+  return true;
 }
 
 bool _sameHumanPlayer(gc.GameState state, int a, int b) {
@@ -474,42 +516,8 @@ Future<void> _promptDecision(
       });
 
     case 'relocateCapital':
-      // The seat was lost (war, earthquake, bankruptcy) — the player must
-      // pick a new one. Free, and not dismissible: leaving the realm
-      // seatless is not an option.
-      final map = state.map;
-      final candidates = <(int, int, int)>[];
-      final candidateIndices = <int>{};
-      for (var y = 0; y < map.height; y++) {
-        for (var x = 0; x < map.width; x++) {
-          final building = map.buildingAt(x, y);
-          // The engine's seat rule (§6.2): Stadt, Burg or Palast.
-          if (map.ownerAt(x, y) == decision.decidingSlot &&
-              gc.Building.isSeat(building)) {
-            candidates.add((x, y, building));
-            candidateIndices.add(map.index(x, y));
-          }
-        }
-      }
-      if (candidates.isEmpty) {
-        // No eligible tile left — nothing to choose; clear the prompt.
-        await controller.resolveDecision(
-          decision.id,
-          decision.decidingSlot,
-          const {},
-        );
-        return;
-      }
-      // Map-based pick: highlight the eligible tiles, let the player tap
-      // one on the map instead of selecting from a coordinate list.
-      final pick = await controller.pickSeatOnMap(
-        hint: tr('dec.relocateSeatMapHint'),
-        candidates: candidateIndices,
-      );
-      await controller.resolveDecision(decision.id, decision.decidingSlot, {
-        if (pick != null) 'x': pick.$1,
-        if (pick != null) 'y': pick.$2,
-      });
+      // Free, and not dismissible on the own turn.
+      await promptSeatChoice(controller, decision.decidingSlot);
 
     default:
       // Unknown decision type: resolve with the empty choice (the rules

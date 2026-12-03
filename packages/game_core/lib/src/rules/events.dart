@@ -104,78 +104,99 @@ void _maybeEarthquake(GameState state, Rng rng, List<GameEvent> events) {
 
 /// `[DESIGNED]` Re-seat realms whose capital tile is no longer theirs —
 /// lost to a war claim, an earthquake, or a bankruptcy seizure (§18.1,
-/// §11.2, §19.2). A realm without a valid seat must move it onto another
-/// own Stadt/Burg/Palast:
-///  - AI realms re-seat automatically onto the highest-VALUE eligible tile,
-///    picking at random among ties.
-///  - Human realms get a `relocateCapital` decision so the player chooses
-///    manually; the seat stays put until they resolve it.
-///  - A realm with NO seat-eligible tile left re-seats automatically (even
-///    a human — there is no Stadt/Burg/Palast to choose) onto its
-///    highest-value own tile of any kind: a realm that still owns land must
-///    always have a seat on that land, or a war against it becomes
-///    unwinnable (the capital-occupation victory and the map's seat flag
-///    both require an OWNED capital tile). Only a landless realm keeps its
-///    stale seat — the elimination paths handle it.
+/// §11.2, §19.2). See [ensureRealmSeat] for the rules.
 void reseatLostCapitals(GameState state, Rng rng, List<GameEvent> events) {
   for (final realm in state.realms) {
     ensureRealmSeat(state, realm.slot, rng, events);
   }
 }
 
-/// Repairs [slot]'s seat when its capital tile is no longer owned (see
-/// [reseatLostCapitals] for the rules). With [allowDecision] a human realm
-/// that owns a seat-eligible tile is PROMPTED instead of moved; without it
-/// (war context: war start, every war-round end, the claim settlement) the
-/// seat is re-seated immediately — mid-war there is no decision loop, and
-/// an unresolved seat would make the war unwinnable and flag-less.
-void ensureRealmSeat(GameState state, int slot, Rng rng, List<GameEvent> events,
-    {bool allowDecision = true}) {
+/// Repairs [slot]'s seat when its capital tile is no longer owned: the seat
+/// moves at once onto the highest-VALUE own Stadt/Burg/Palast (random among
+/// ties), or onto the best own tile of any kind when none is left. A realm
+/// that owns land must always have a seat on it, or a war against it becomes
+/// unwinnable and the map draws no flag. Only a landless realm keeps its
+/// stale seat — the elimination paths handle it.
+///
+/// For a human with several seat tiles this seat is provisional
+/// (`[DESIGNED 2026-12-03, user request]`): an open `relocateCapital`
+/// decision lets them choose for free, see [seatChoiceBlocked].
+void ensureRealmSeat(
+    GameState state, int slot, Rng rng, List<GameEvent> events) {
   final realm = state.realm(slot);
   if (realm.isVacant) return;
   final map = state.map;
-  if (map.ownerAt(realm.capitalX, realm.capitalY) == realm.slot) {
-    // Seat is valid (again) — drop any stale re-seat prompt.
-    state.pendingDecisions.removeWhere(
-        (d) => d.type == 'relocateCapital' && d.decidingSlot == realm.slot);
-    return;
-  }
-  final best = _bestSeatTile(state, realm.slot, rng);
-  if (allowDecision &&
-      best != null &&
-      state.dynasty(realm.slot).status == DynastyStatus.human) {
-    final already = state.pendingDecisions.any(
-        (d) => d.type == 'relocateCapital' && d.decidingSlot == realm.slot);
-    if (!already) {
-      state.pendingDecisions.add(PendingDecision(
-        id: 'relocate-${realm.slot}-${state.year}',
-        type: 'relocateCapital',
-        decidingSlot: realm.slot,
-        payload: const {},
-      ));
+  if (map.ownerAt(realm.capitalX, realm.capitalY) != slot) {
+    final best = _bestSeatTile(state, slot, rng);
+    final seat = best ?? _bestSeatTile(state, slot, rng, anyTile: true);
+    if (seat == null) return; // landless — elimination handles the realm
+    realm.capitalX = seat.$1;
+    realm.capitalY = seat.$2;
+    if (state.dynasty(slot).status == DynastyStatus.human &&
+        _hasSeatChoice(state, slot)) {
+      if (!hasOpenSeatChoice(state, slot)) {
+        state.pendingDecisions.add(PendingDecision(
+          id: 'relocate-$slot-${state.year}',
+          type: 'relocateCapital',
+          decidingSlot: slot,
+          payload: const {},
+        ));
+      }
       events.add(GameEvent(
         year: state.year,
-        slot: realm.slot,
+        slot: slot,
         type: 'capitalLost',
         visibility: EventVisibility.owner,
       ));
     }
-    return;
+    events.add(GameEvent(
+      year: state.year,
+      slot: slot,
+      type: 'capitalReseated',
+      visibility: EventVisibility.public,
+      payload: {'x': seat.$1, 'y': seat.$2},
+    ));
   }
-  final seat = best ?? _bestSeatTile(state, realm.slot, rng, anyTile: true);
-  if (seat == null) return; // landless — elimination handles the realm
-  realm.capitalX = seat.$1;
-  realm.capitalY = seat.$2;
-  // A forced re-seat supersedes any open manual prompt.
-  state.pendingDecisions.removeWhere(
-      (d) => d.type == 'relocateCapital' && d.decidingSlot == realm.slot);
-  events.add(GameEvent(
-    year: state.year,
-    slot: realm.slot,
-    type: 'capitalReseated',
-    visibility: EventVisibility.public,
-    payload: {'x': seat.$1, 'y': seat.$2},
-  ));
+  // The land may have shrunk since the prompt was opened.
+  if (!_hasSeatChoice(state, slot)) closeSeatChoice(state, slot);
+}
+
+/// Whether [slot] still owes the choice of a seat after losing one.
+bool hasOpenSeatChoice(GameState state, int slot) => state.pendingDecisions
+    .any((d) => d.type == 'relocateCapital' && d.decidingSlot == slot);
+
+void closeSeatChoice(GameState state, int slot) =>
+    state.pendingDecisions.removeWhere(
+        (d) => d.type == 'relocateCapital' && d.decidingSlot == slot);
+
+/// The choice rests while [slot] fights (preparation included): moving the
+/// seat away from an approaching attacker would dodge the capture.
+bool seatChoiceBlocked(GameState state, int slot) =>
+    state.activeWar?.isParticipant(slot) ?? false;
+
+/// Whether moving the seat costs [slot] nothing: it is lost, provisional,
+/// or stands on a makeshift tile without Stadt/Burg/Palast.
+bool seatMoveIsFree(GameState state, int slot) {
+  final realm = state.realm(slot);
+  final map = state.map;
+  return map.ownerAt(realm.capitalX, realm.capitalY) != slot ||
+      !Building.isSeat(map.buildingAt(realm.capitalX, realm.capitalY)) ||
+      hasOpenSeatChoice(state, slot);
+}
+
+/// Whether [slot] owns a seat tile other than its current seat.
+bool _hasSeatChoice(GameState state, int slot) {
+  final realm = state.realm(slot);
+  final map = state.map;
+  final seat = map.index(realm.capitalX, realm.capitalY);
+  for (var i = 0; i < map.terrain.length; i++) {
+    if (i != seat &&
+        map.owner[i] == slot &&
+        Building.isSeat(map.building[i])) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /// Highest-VALUE own Stadt/Burg/Palast tile for [slot], chosen at random
@@ -733,4 +754,5 @@ void runEliminationChecks(
   // A seizure that took the realm's LAST tiles leaves the fresh founder
   // landless — vacate immediately (no-op when land remains).
   checkLandLoss(state, realm, events);
+  ensureRealmSeat(state, slot, rng, events);
 }

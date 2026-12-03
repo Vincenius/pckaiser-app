@@ -1067,7 +1067,7 @@ class _WarPanelState extends State<WarPanel> {
           Text(
             tr('war.stanceTargetLabel') +
                 (custom
-                    ? tr('war.stanceTargetTile', {'x': tx, 'y': ty})
+                    ? tr('war.stanceTargetTile', {'x': tx + 1, 'y': ty + 1})
                     : tr('war.stanceTargetSeat')),
             style: theme.textTheme.bodySmall,
           ),

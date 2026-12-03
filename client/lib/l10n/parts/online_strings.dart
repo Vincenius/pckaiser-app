@@ -112,6 +112,10 @@ const Map<String, String> onlineDe = {
   'online.playTurn': 'Zug spielen',
   'online.warPrepDeploy': 'Kriegsvorbereitung: Truppen aufstellen',
   'online.viewRealmAndMap': 'Reich & Karte ansehen',
+  'online.seatLost':
+      '{realm} hat den Königssitz verloren. Vorläufiger Sitz: ({x}, {y}). Du '
+      'kannst ihn gratis verlegen, spätestens in deinem nächsten Zug.',
+  'online.chooseSeat': 'Königssitz wählen',
   'online.kickPlayerQ': 'Spieler rauswerfen?',
   'online.kickPlayerBody':
       '{name} hat mehrere Züge in Folge nicht gespielt. Das Reich '
@@ -319,6 +323,10 @@ const Map<String, String> onlineEn = {
   'online.playTurn': 'Play turn',
   'online.warPrepDeploy': 'War preparation: deploy troops',
   'online.viewRealmAndMap': 'View realm & map',
+  'online.seatLost':
+      '{realm} has lost its royal seat. Provisional seat: ({x}, {y}). You can '
+      'move it for free, on your next turn at the latest.',
+  'online.chooseSeat': 'Choose royal seat',
   'online.kickPlayerQ': 'Kick player?',
   'online.kickPlayerBody':
       '{name} has missed several turns in a row. The realm will be '

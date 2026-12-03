@@ -28,15 +28,11 @@ import 'victory.dart';
 /// first round's movement allowance.
 ActiveWar startWar(GameState state, int attackerSlot, int defenderSlot, Rng rng,
     {List<GameEvent>? events}) {
-  // A war must be winnable: both seats are repaired up front. A capital
-  // lost earlier the same year (settlement, earthquake, bankruptcy) is
-  // normally only re-seated at the next year start — and a human may still
-  // owe their relocate decision. The capital-occupation victory and the
-  // map's seat flag both require the seat on OWN land, so a stale seat
-  // means no flag and no way to win the war.
+  // A war must be winnable: the capital-occupation victory and the map's
+  // seat flag both require the seat on OWN land. Saves from before
+  // 2026-12-03 may hold a stale seat, so both are repaired up front.
   for (final slot in [attackerSlot, defenderSlot]) {
-    ensureRealmSeat(state, slot, rng, events ?? <GameEvent>[],
-        allowDecision: false);
+    ensureRealmSeat(state, slot, rng, events ?? <GameEvent>[]);
   }
   final humanDuel =
       state.dynasty(attackerSlot).status == DynastyStatus.human &&
@@ -1743,9 +1739,8 @@ void finishSettlement(GameState state, Rng rng, List<GameEvent> events) {
   // The settlement routinely annexes the loser's capital tile (a capital
   // occupation even forces it into the claim). Repair the seat NOW, not at
   // the next year start: the map flag stays correct and a follow-up war
-  // the same year finds a valid seat. A human loser with an eligible tile
-  // keeps the manual choice (relocateCapital decision); the teardown's
-  // stranded-troop re-homing then still falls back to an owned tile.
+  // the same year finds a valid seat. A human loser with a choice of tiles
+  // may still move it (relocateCapital decision).
   ensureRealmSeat(state, loserSlot, rng, events);
   // Teardown: troops return home (annexed snapshot tiles fall back to
   // owned ground) and a landless loser is vacated.
@@ -1983,7 +1978,7 @@ List<GameEvent> plunderTile(
       victim.tileCount[building]--;
       devastated = true;
       // A makeshift seat may have stood here.
-      ensureRealmSeat(state, victimSlot, rng, events, allowDecision: false);
+      ensureRealmSeat(state, victimSlot, rng, events);
     case Building.kornfeld || Building.weide:
       map.devastatedUntil[map.index(x, y)] = state.year + fieldDevastationYears;
       devastated = true;

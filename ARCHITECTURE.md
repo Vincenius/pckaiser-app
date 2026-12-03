@@ -31,7 +31,7 @@ Key API: `applyAction(GameState, PlayerAction, Rng)`, `runAiTurn`, `advanceUntil
 
 **Realm indexing**: slots 1–30, `0` = "Niemand" — same in JSON state and `match_players.dynasty_index`.
 
-**Pending decisions** (required for async online): mechanics that prompt a player outside their turn (marriage consent, elector votes, convert-or-die, heir choice, coercion) live in a `pendingDecisions` queue `{id, type, decidingSlot, payload}`. Local: resolved inline at the handoff. Online: pipeline pauses, FCM `YOUR_DECISION`, resolved via the turn endpoint. Every type has an AI/default fallback so timeouts can resolve it.
+**Pending decisions** (required for async online): mechanics that prompt a player outside their turn (marriage consent, elector votes, convert-or-die, heir choice, coercion) live in a `pendingDecisions` queue `{id, type, decidingSlot, payload}`. Local: resolved inline at the handoff. Online: pipeline pauses, FCM `YOUR_DECISION`, resolved via the turn endpoint. Every type has an AI/default fallback so timeouts can resolve it. Answers given by tapping a tile (`decisionNeedsMap`) cannot be prompted on the online waiting view, which has no map: `relocateCapital` gets a card there that opens `MapViewerScreen(chooseSeat)`, `troopTransfer` waits for the own turn.
 
 ## Data Model
 

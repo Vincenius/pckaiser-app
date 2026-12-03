@@ -47,8 +47,8 @@ const Map<String, String> miscDe = {
       'Du musst dich bekehren oder sterben. Bekehrst du dich?',
   'dec.relocateSeatTitle': 'Dein Königssitz ist verloren. Wähle einen neuen',
   'dec.relocateSeatMapHint':
-      'Königssitz verloren: tippe auf der Karte eine Stadt, Burg oder einen '
-      'Palast',
+      'Königssitz verloren: Tippe auf der Karte eine Stadt, Burg oder einen '
+      'Palast. Den vorläufigen Sitz darfst du behalten',
   'dec.troopTransferTitle': 'Truppen erhalten',
   'dec.troopTransferBody':
       '{source} hat dir {men} Soldaten ({name}) geschickt. Wähle einen Standort.',
@@ -151,7 +151,8 @@ const Map<String, String> miscEn = {
   'dec.convertOrDieBody': 'You must convert or die. Do you convert?',
   'dec.relocateSeatTitle': 'Your royal seat is lost. Choose a new one',
   'dec.relocateSeatMapHint':
-      'Royal seat lost: tap a town, castle or palace on the map',
+      'Royal seat lost: tap a town, castle or palace on the map. You may keep '
+      'the provisional seat',
   'dec.troopTransferTitle': 'Troops received',
   'dec.troopTransferBody':
       '{source} sent you {men} soldiers ({name}). Choose a position.',

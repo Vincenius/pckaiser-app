@@ -30,6 +30,9 @@ const Map<String, String> whatsnewDe = {
       'Online siehst du Beginn, Stand und Ende der Kriege anderer Spieler',
   'whatsnew.1_0_0.8':
       'Wer angegriffen wurde, darf nach dem Krieg sofort zurückschlagen',
+  'whatsnew.1_0_0.9':
+      'Verlierst du deinen Königssitz, bekommst du sofort einen vorläufigen '
+      'und darfst ihn gratis verlegen',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
       'Neu: die PCKaiser-Weltmeisterschaft, eine Partie im Jahr für bis zu '
@@ -87,6 +90,9 @@ const Map<String, String> whatsnewEn = {
       'Online you can follow the wars of other players from start to end',
   'whatsnew.1_0_0.8':
       'If you were attacked, you may strike back right after the war',
+  'whatsnew.1_0_0.9':
+      'If you lose your royal seat, you get a provisional one at once and may '
+      'move it for free',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
       'New: the PCKaiser World Championship, one game a year for up to 16 '

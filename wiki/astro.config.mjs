@@ -30,7 +30,7 @@ export default defineConfig({
 				en: { label: 'English', lang: 'en' },
 			},
 			social: [
-				{ icon: 'discord', label: 'Discord', href: 'https://discord.gg/hdKzpWNZV' },
+				{ icon: 'discord', label: 'Discord', href: 'https://discord.gg/XHf8xxkM4a' },
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/Vincenius/pckaiser-app' },
 			],
 			components: {

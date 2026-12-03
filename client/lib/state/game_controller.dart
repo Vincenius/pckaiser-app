@@ -220,7 +220,7 @@ class GameController extends ChangeNotifier {
   /// UI (map filter, status row, menus) off the seat keeps the seated
   /// player from seeing or controlling the paused realm.
   int get currentSlot {
-    final override = _viewSlotOverride;
+    final override = _viewSlotOverride ?? _seatChoiceSlot;
     if (override != null) return override;
     if (state.activeWar != null) {
       final acting = warActingSlot(state);
@@ -592,6 +592,43 @@ class GameController extends ChangeNotifier {
     return events;
   }
 
+  /// Set by the play screen: asks [slot] on the map for the seat that
+  /// replaces a lost one.
+  Future<void> Function(int slot)? askSeatChoice;
+
+  /// The war loser choosing a seat at the device while another realm's turn
+  /// is paused; null otherwise.
+  int? _seatChoiceSlot;
+  int? get seatChoiceSlot => _seatChoiceSlot;
+
+  /// Hot-seat: a war loser chooses their new seat before the paused turn
+  /// goes on, else the next realm could attack a seat they never picked.
+  /// The realm at the turn is asked by the normal prompts instead.
+  Future<void> _askLostSeats() async {
+    final ask = askSeatChoice;
+    if (ask == null || _session.isOnline || gameOver) return;
+    final losers = [
+      for (final d in state.pendingDecisions)
+        if (d.type == 'relocateCapital' &&
+            d.decidingSlot != state.currentPlayer &&
+            state.dynasty(d.decidingSlot).status == DynastyStatus.human)
+          d.decidingSlot,
+    ];
+    for (final slot in losers) {
+      _seatChoiceSlot = slot;
+      _maybeRequestSeatHandoff();
+      // The map must take the tap and the answer.
+      _busy = false;
+      notifyListeners();
+      try {
+        await ask(slot);
+      } finally {
+        _busy = true;
+        _seatChoiceSlot = null;
+      }
+    }
+  }
+
   /// Call after a war action ended the war outside [endWarRound] (capital
   /// capture during a march): resumes the paused AI advance and saves.
   Future<void> resumeAfterWar() async {
@@ -614,6 +651,7 @@ class GameController extends ChangeNotifier {
       await _session.save();
       return;
     }
+    await _askLostSeats();
     // A war that interrupted AI processing leaves the AI attacker's turn
     // half-finished — the session completes it and advances.
     final pausedAiTurn =
@@ -735,7 +773,9 @@ class GameController extends ChangeNotifier {
       // the round back to the attacker) — hot-seat then needs the blocker
       // before the successor's view appears.
       _maybeRequestSeatHandoff();
-      await _session.save();
+      // A seat choice pauses an AI turn: a save from here would replay that
+      // turn. The resumed advance saves right after.
+      if (_seatChoiceSlot == null) await _session.save();
     } finally {
       _busy = false;
       notifyListeners();

@@ -1,5 +1,6 @@
 import 'package:flame/game.dart' show GameWidget;
 import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart' as gc;
 
 import '../game/map_game.dart';
 import '../game/realm_palette.dart';
@@ -7,6 +8,7 @@ import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../services/game_session.dart';
 import '../state/game_controller.dart';
+import '../widgets/decisions.dart' show promptSeatChoice;
 import '../widgets/menus.dart';
 import '../widgets/war_panel.dart';
 
@@ -23,6 +25,7 @@ class MapViewerScreen extends StatefulWidget {
     required this.viewerSlot,
     this.waitingFor,
     this.warStatus,
+    this.chooseSeat = false,
   });
 
   /// Holds the seat's visible game state (already filtered by the
@@ -38,6 +41,9 @@ class MapViewerScreen extends StatefulWidget {
 
   /// The running war of other players; replaces [waitingFor].
   final String? warStatus;
+
+  /// Opened to choose a new royal seat for [viewerSlot]; closes afterwards.
+  final bool chooseSeat;
 
   @override
   State<MapViewerScreen> createState() => _MapViewerScreenState();
@@ -66,12 +72,33 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
     // Placing a mobilized troop needs a tap on the map; without an armed
     // pick the tap does nothing.
     _game.onTileTap = _controller.resolveTilePick;
+    if (widget.chooseSeat) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _chooseSeat());
+    }
+  }
+
+  Future<void> _chooseSeat() async {
+    try {
+      await promptSeatChoice(
+        _controller,
+        widget.viewerSlot,
+        cancellable: true,
+      );
+    } on gc.ActionException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
+    if (mounted) Navigator.of(context).pop();
   }
 
   void _onControllerChanged() {
     if (!mounted) return;
     setState(() {});
     _game.updateState(_controller.visibleState);
+    _game.highlightTiles = _controller.seatPickCandidates;
     final slot = _controller.warPrepSlot;
     final selected = _controller.selectedWarUnit;
     if (slot != null && selected != null) {
