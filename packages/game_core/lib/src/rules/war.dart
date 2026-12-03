@@ -1,6 +1,6 @@
-import '../classic/classic_rules.dart';
 import 'dart:math' as math;
 
+import '../classic/classic_rules.dart';
 import '../actions/player_action.dart' show ActionException;
 import '../l10n/messages.dart';
 import '../rng/rng.dart';
@@ -744,7 +744,12 @@ void applyCoercion(GameState state, String option, Person victor,
   switch (option) {
     case 'convertOrDie':
       final loserDynasty = state.dynasty(capturedRuler.dynasty);
-      if (loserDynasty.status == DynastyStatus.human) {
+      final victorDynasty = state.dynasty(victor.dynasty);
+      // A classic capture has already handed the loser's house to the
+      // victor's player: nobody else is left to ask, so it rolls like an AI.
+      final victorPlaysLoser = victorDynasty.status == DynastyStatus.human &&
+          loserDynasty.humanPlayer == victorDynasty.humanPlayer;
+      if (loserDynasty.status == DynastyStatus.human && !victorPlaysLoser) {
         state.pendingDecisions.add(PendingDecision(
           id: 'convert-${capturedRuler.id}-${state.year}',
           type: 'convertOrDie',
@@ -1172,7 +1177,17 @@ void endWarRound(GameState state, Rng rng, List<GameEvent> events) {
   // seat tile (transfers only happen at settlement; plunder never touches
   // Stadt/Burg/Palast ownership), so the occupation check below always
   // finds two valid seats — no per-round re-repair needed.
-  // Classic captures resolve on arrival ([captureRulerOnArrival]).
+  // Classic captures resolve on arrival ([captureRulerOnArrival]); a unit
+  // can only stand here already when plunder moved the seat under it.
+  if (state.isClassic) {
+    for (final slot in warRoundOrder(war, ruleset: state.ruleset)) {
+      if (!holdsEnemyCapital(state, war, slot)) continue;
+      final enemy = state.realm(war.opponentOf(slot));
+      captureRulerOnArrival(
+          state, slot, enemy.capitalX, enemy.capitalY, rng, events);
+      return;
+    }
+  }
   final captor = state.isClassic ? null : capitalOccupier(state, war);
   if (captor != null &&
       (captor == war.heldCapitalSlot ||

@@ -24,6 +24,11 @@ class ReleaseNote {
 /// dismissed are never re-shown (SettingsService stores the last-seen
 /// version), so only the *latest* entry is ever displayed.
 const List<ReleaseNote> releaseNotes = [
+  ReleaseNote('1.0.0', [
+    'whatsnew.1_0_0.0',
+    'whatsnew.1_0_0.1',
+    'whatsnew.1_0_0.2',
+  ]),
   ReleaseNote('0.3.0', [
     'whatsnew.0_3_0.0',
     'whatsnew.0_3_0.1',

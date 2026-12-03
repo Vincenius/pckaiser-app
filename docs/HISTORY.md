@@ -16,6 +16,11 @@ and reading choices: PROJECT_REQUIREMENTS.md "Rulesets". The third audit
 also found: the original claims land as a separate Zug, the pots fill during
 a vacancy, and a decisive victory or an agreed peace is settled on points.
 
+Review the same day: after a classic capture the convert-or-die question
+went to the captor (the loser's house was already theirs), now it rolls like
+an AI; a unit standing on a seat that plunder moved under it now captures at
+round end. The AI's crown-pot collection skips classic games.
+
 ## 2026-12-03 — Deviation table audited against the code
 
 Compared `game_core` with ORIGINAL_GAME.md (user request, docs only).

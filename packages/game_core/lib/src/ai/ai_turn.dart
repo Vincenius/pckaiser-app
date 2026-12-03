@@ -1,7 +1,7 @@
-import '../classic/classic_ai.dart';
-import '../classic/classic_rules.dart';
 import 'dart:math' as math;
 
+import '../classic/classic_ai.dart';
+import '../classic/classic_rules.dart';
 import '../actions/apply_action.dart';
 import '../actions/apply_military.dart'
     show declareWarBlocker, marchWarUnit, warDeclarationBlocker;
@@ -71,8 +71,10 @@ void _runAiTurnInPlace(
   // part of the upkeep, so the AI presses the button itself.
   final holdsKaiser = state.kaiserId != null && realm.rulerId == state.kaiserId;
   final holdsSultan = state.sultanId != null && realm.rulerId == state.sultanId;
-  if ((holdsKaiser && state.kaiserPot > 0) ||
-      (holdsSultan && state.sultanPot > 0)) {
+  // Classic pays the pot out at the start of the turn.
+  if (!state.isClassic &&
+      ((holdsKaiser && state.kaiserPot > 0) ||
+          (holdsSultan && state.sultanPot > 0))) {
     _act(state, CollectTribute(slot: slot), rng, events);
   }
 

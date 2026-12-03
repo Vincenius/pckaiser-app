@@ -478,6 +478,53 @@ void main() {
       expect(GameState.fromJson(t.state.toJson()).toJson(), t.state.toJson());
     });
 
+    (GameState, Person) captureAi() {
+      final (s, x, y) = war();
+      s.map.building[s.map.index(x, y)] = Building.burg;
+      s.realm(2)
+        ..capitalX = x
+        ..capitalY = y
+        ..tileCount[Building.kornfeld] -= 1
+        ..tileCount[Building.burg] += 1;
+      s.dynasty(2).religion = Religion.evangelisch;
+      final captured = s.person(s.realm(2).rulerId)!;
+      s.realm(1).troops.single
+        ..x = x
+        ..y = y;
+      captureRulerOnArrival(s, 1, x, y, Rng(1), []);
+      return (s, captured);
+    }
+
+    test('a captured AI ruler answers convert-or-die, not the captor', () {
+      final (s, captured) = captureAi();
+      final ask = s.pendingDecisions.singleWhere((d) => d.type == 'coercion');
+      final t = applyAction(
+              s,
+              ResolveDecision(
+                  slot: 1, decisionId: ask.id, choice: {'apply': true}),
+              Rng(3))
+          .state;
+      expect(t.pendingDecisions.where((d) => d.type == 'convertOrDie'), isEmpty);
+      // Converted or executed, one of the two.
+      expect(
+          t.persons[captured.id] == null ||
+              t.dynasty(captured.dynasty).religion == Religion.katholisch,
+          isTrue);
+    });
+
+    test('a unit already standing on a new seat captures at round end', () {
+      final (s, x, y) = war();
+      s.realm(2)
+        ..capitalX = x
+        ..capitalY = y;
+      s.realm(1).troops.single
+        ..x = x
+        ..y = y;
+      endWarRound(s, Rng(1), []);
+      expect(s.activeWar, isNull);
+      expect(s.realm(2).rulerId, s.realm(1).rulerId);
+    });
+
     test('a decisive score converts every occupied tile, even by peace', () {
       final (s, x, y) = war();
       s.realm(1).troops.single

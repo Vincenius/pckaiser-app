@@ -26,7 +26,7 @@ library;
 ///
 /// Bump this on every release that changes gameplay: an online match then
 /// asks any seat still on the old build to update before their next turn.
-const String appVersion = '0.3.0';
+const String appVersion = '1.0.0';
 
 /// Bump on incompatible JSON reshapes only; add a migration alongside.
 const int currentSchemaVersion = 1;

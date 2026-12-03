@@ -8,6 +8,11 @@
 const Map<String, String> whatsnewDe = {
   'whatsnew.title': 'Was ist neu?',
   'whatsnew.close': 'Schließen',
+  // --- v1.0.0 --- Work in progress: extend until the release.
+  'whatsnew.1_0_0.0':
+      'Neu: Regelwerk „Klassisch“ mit den Regeln des Originals (lokale Spiele)',
+  'whatsnew.1_0_0.1': 'Neu: Wiki mit allen Regeln und Rechnern',
+  'whatsnew.1_0_0.2': 'Bugfix: Die KI baut jetzt Burgen und Paläste',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
       'Neu: die PCKaiser-Weltmeisterschaft — eine Partie im Jahr für bis zu '
@@ -43,6 +48,11 @@ const Map<String, String> whatsnewDe = {
 const Map<String, String> whatsnewEn = {
   'whatsnew.title': "What's new?",
   'whatsnew.close': 'Close',
+  // --- v1.0.0 --- Work in progress: extend until the release.
+  'whatsnew.1_0_0.0':
+      'New: "Classic" rules from the original game (local games)',
+  'whatsnew.1_0_0.1': 'New: wiki with all rules and calculators',
+  'whatsnew.1_0_0.2': 'Bugfix: the AI now builds castles and palaces',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
       'New: the PCKaiser World Championship — one game a year for up to 16 '

@@ -1,6 +1,6 @@
-import '../classic/classic_population.dart';
 import 'dart:math' as math;
 
+import '../classic/classic_population.dart';
 import '../rng/rng.dart';
 import '../state/constants.dart';
 import '../state/game_event.dart';
