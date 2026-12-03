@@ -128,7 +128,7 @@
     "packages/game_core/lib/src/state/constants.dart": "284595326c165067"
   },
   "en/online.mdx": {
-    "backend/lib/src/match_service.dart": "-a475f6ce83de443",
+    "backend/lib/src/match_service.dart": "-7b082fb279719f4",
     "backend/lib/src/match_templates.dart": "4ea003ac1f90510b",
     "backend/lib/src/championship.dart": "-2fb5d7a4e1e32bbe"
   },
@@ -245,7 +245,7 @@
     "packages/game_core/lib/src/state/constants.dart": "284595326c165067"
   },
   "online.mdx": {
-    "backend/lib/src/match_service.dart": "-a475f6ce83de443",
+    "backend/lib/src/match_service.dart": "-7b082fb279719f4",
     "backend/lib/src/match_templates.dart": "4ea003ac1f90510b",
     "backend/lib/src/championship.dart": "-2fb5d7a4e1e32bbe"
   },
