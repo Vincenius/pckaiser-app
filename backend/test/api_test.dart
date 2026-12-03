@@ -13,7 +13,11 @@ void main() {
   late Handler handler;
 
   setUp(() {
-    handler = Api(MatchService(InMemoryStore(), LogPushService())).handler;
+    final store = InMemoryStore();
+    final push = LogPushService();
+    handler = Api(MatchService(store, push),
+            MessageService(store, push, LogReportNotifier()))
+        .handler;
   });
 
   Future<(int, Map<String, dynamic>)> call(

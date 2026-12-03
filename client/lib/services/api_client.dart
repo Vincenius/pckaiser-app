@@ -249,6 +249,60 @@ class ApiClient {
     },
   );
 
+  /// Unread count and everyone to write to: `{unread, contacts}`.
+  Future<Map<String, dynamic>> inbox(String matchId, String playerId) =>
+      _request('GET', '/api/v1/matches/$matchId/messages?player_id=$playerId');
+
+  /// The conversation with the player behind [ref]; marks it as read.
+  Future<Map<String, dynamic>> conversation(
+    String matchId,
+    String playerId,
+    String ref,
+  ) => _request(
+    'GET',
+    '/api/v1/matches/$matchId/messages/$ref?player_id=$playerId',
+  );
+
+  Future<Map<String, dynamic>> sendMessage({
+    required String matchId,
+    required String playerId,
+    required String ref,
+    required String text,
+  }) => _request(
+    'POST',
+    '/api/v1/matches/$matchId/messages/$ref',
+    body: {'player_id': playerId, 'text': text},
+  );
+
+  Future<Map<String, dynamic>> blockPlayer({
+    required String matchId,
+    required String playerId,
+    required String ref,
+    required bool blocked,
+  }) => _request(
+    'POST',
+    '/api/v1/matches/$matchId/messages/$ref/block',
+    body: {'player_id': playerId, 'blocked': blocked},
+  );
+
+  Future<Map<String, dynamic>> reportPlayer({
+    required String matchId,
+    required String playerId,
+    required String ref,
+    required String reason,
+    required String comment,
+    int? messageId,
+  }) => _request(
+    'POST',
+    '/api/v1/matches/$matchId/messages/$ref/report',
+    body: {
+      'player_id': playerId,
+      'reason': reason,
+      'comment': comment,
+      'message_id': ?messageId,
+    },
+  );
+
   /// How long a single call may take end to end before it is reported as
   /// [ApiFailure.timeout]. Without it a dead-but-reachable host (dropped
   /// packets, captive portal) left the UI on its spinner indefinitely.

@@ -81,6 +81,19 @@ const Map<String, Map<String, String>> _apiMessages = {
     'api.internalError':
         'Auf dem Server ist ein Fehler aufgetreten. Deine Partie ist nicht '
         'verloren. Bitte versuche es gleich noch einmal.',
+    // Messages.
+    'api.messageLength':
+        'Eine Nachricht braucht 1 bis {n} Zeichen.',
+    'api.messagesMuted':
+        'Du darfst gerade keine Nachrichten schreiben, weil du gegen die Regeln verstoßen hast. Weiterspielen kannst du.',
+    'api.messageYouBlocked':
+        'Du hast diesen Spieler blockiert. Hebe die Blockierung auf, um zu schreiben.',
+    'api.messageNotAccepted':
+        'Dieser Spieler kann keine Nachrichten von dir empfangen.',
+    'api.messageTooFast':
+        'Du schreibst zu schnell. Bitte warte eine Minute.',
+    'api.tooManyReports':
+        'Du hast heute schon sehr viel gemeldet. Bitte versuche es morgen wieder.',
   },
   'en': {
     'api.notYourTurn':
@@ -137,6 +150,19 @@ const Map<String, Map<String, String>> _apiMessages = {
     'api.internalError':
         'Something went wrong on the server. Your game is not lost. Please '
         'try again in a moment.',
+    // Messages.
+    'api.messageLength':
+        'A message needs 1 to {n} characters.',
+    'api.messagesMuted':
+        'You cannot write messages right now because you broke the rules. You can keep playing.',
+    'api.messageYouBlocked':
+        'You blocked this player. Unblock them to write.',
+    'api.messageNotAccepted':
+        'This player cannot receive messages from you.',
+    'api.messageTooFast':
+        'You are writing too fast. Please wait a minute.',
+    'api.tooManyReports':
+        'You have already sent many reports today. Please try again tomorrow.',
   },
 };
 

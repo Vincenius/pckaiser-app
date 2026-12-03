@@ -26,6 +26,16 @@ void main() {
         'dorf_name': '${name}dorf',
       };
 
+  /// The real id behind an id in a view: other seats only show a stand-in.
+  Future<String?> realId(String matchId, Object? viewId) async {
+    for (final p in (await store.match(matchId))!.players) {
+      if (viewId == p.playerId || viewId == seatRef(matchId, p.playerId)) {
+        return p.playerId;
+      }
+    }
+    return null;
+  }
+
   /// Create + creator start in one go (the new lobby flow has no fixed
   /// player count — the creator opens the game explicitly).
   Future<MatchRecord> createStarted(
@@ -122,7 +132,8 @@ void main() {
       // Exactly one player is awaited; the other sees the same id.
       final viewA = await service.view(created.id, a.id);
       final viewB = await service.view(created.id, b.id);
-      expect(viewA['awaited_player_id'], viewB['awaited_player_id']);
+      expect(await realId(created.id, viewA['awaited_player_id']),
+          await realId(created.id, viewB['awaited_player_id']));
       expect([viewA['your_turn'], viewB['your_turn']], containsOnce(true));
     });
 
@@ -287,7 +298,8 @@ void main() {
       final state = GameState.fromJson(record.stateJson!);
       final awaitedSlot = state.currentPlayer;
       final awaitedId =
-          (await service.view(match.id, a.id))['awaited_player_id'] as String;
+          (await realId(match.id,
+              (await service.view(match.id, a.id))['awaited_player_id']))!;
       final otherId = awaitedId == a.id ? b.id : a.id;
 
       // The not-awaited player is rejected for actions and end-turn.
@@ -319,7 +331,7 @@ void main() {
       final ended = await service.submit(
           matchId: match.id, playerId: awaitedId, endTurn: true);
       expect(ended['your_turn'], isFalse);
-      expect(ended['awaited_player_id'], otherId);
+      expect(await realId(match.id, ended['awaited_player_id']), otherId);
     });
 
     test('an engine rejection surfaces as a 400 with the German message',
@@ -457,7 +469,7 @@ void main() {
         // The waiting polls hold no lock: the turn goes through.
         await service.submit(
             matchId: match.id,
-            playerId: before['awaited_player_id'] as String,
+            playerId: (await realId(match.id, before['awaited_player_id']))!,
             endTurn: true);
         final view = await poll.timeout(const Duration(seconds: 2));
         expect(view['revision'], greaterThan(before['revision'] as int));
@@ -550,7 +562,7 @@ void main() {
         playerId: a.id,
         actionJson: DeclareWar(slot: 1, targetSlot: 2).toJson(),
       );
-      expect(declared['awaited_player_id'], a.id,
+      expect(await realId(match.id, declared['awaited_player_id']), a.id,
           reason: 'the attacker owes the first warPlan answer');
       // 0.1.13 preparation window: no turn timer configured ⇒ no deadline;
       // the war waits for both warPlan answers.
@@ -601,7 +613,7 @@ void main() {
         playerId: a.id,
         actionJson: WarEndRound(slot: 1).toJson(),
       );
-      expect(handed['awaited_player_id'], b.id);
+      expect(await realId(match.id, handed['awaited_player_id']), b.id);
       final handedState =
           GameState.fromJson((handed['state'] as Map).cast<String, dynamic>());
       expect(handedState.activeWar!.round, 0, reason: 'same round');
@@ -613,7 +625,7 @@ void main() {
         playerId: b.id,
         actionJson: WarEndRound(slot: 2).toJson(),
       );
-      expect(advanced['awaited_player_id'], a.id);
+      expect(await realId(match.id, advanced['awaited_player_id']), a.id);
       final advancedState = GameState.fromJson(
           (advanced['state'] as Map).cast<String, dynamic>());
       expect(advancedState.activeWar!.round, 1);
@@ -638,7 +650,7 @@ void main() {
         playerId: a.id,
         actionJson: DeclareWar(slot: 1, targetSlot: 2).toJson(),
       );
-      expect(declared['awaited_player_id'], a.id);
+      expect(await realId(match.id, declared['awaited_player_id']), a.id);
       final post =
           GameState.fromJson((await store.match(match.id))!.stateJson!);
       expect(post.activeWar, isNotNull);
@@ -1392,7 +1404,7 @@ void main() {
       final afterResume = await service.view(match.id, b.id);
       expect(afterResume['state'], isNotNull,
           reason: 'the war is still running, not auto-resolved');
-      expect(afterResume['awaited_player_id'], b.id,
+      expect(await realId(match.id, afterResume['awaited_player_id']), b.id,
           reason: 'Berta is genuinely awaited now, not silently autopiloted');
       expect((await store.match(match.id))!.turnDeadline, isNotNull,
           reason: 'Berta gets a live war-round clock, not a stale one');
@@ -1850,7 +1862,7 @@ void main() {
       expect({viewA['your_turn'], viewC['your_turn']}, {true, false});
       expect(viewA['awaited_player_id'], isNotNull);
       // Clara's dynasty is mapped back to her seat, not to a ghost.
-      final awaited = viewA['awaited_player_id'] as String;
+      final awaited = (await realId(match.id, viewA['awaited_player_id']))!;
       expect([a.id, c.id], contains(awaited));
     });
 
@@ -1870,7 +1882,8 @@ void main() {
       // Whoever is awaited leaves — the hardest case: their open turn
       // must complete via the AI and pass to the remaining human.
       final awaitedId =
-          (await service.view(match.id, a.id))['awaited_player_id'] as String;
+          (await realId(match.id,
+              (await service.view(match.id, a.id))['awaited_player_id']))!;
       final (leaver, stays) = awaitedId == a.id ? (a, b) : (b, a);
       final leaverSlot =
           (await service.view(match.id, leaver.id))['your_slot'] as int;
@@ -1985,7 +1998,8 @@ void main() {
       final anna = players.firstWhere((p) => p['player_id'] == a.id);
       expect((anna['controlled_slots'] as List).cast<int>(),
           containsAll(<int>[1, 3]));
-      final berta = players.firstWhere((p) => p['player_id'] == b.id);
+      final berta = players.firstWhere(
+          (p) => p['player_id'] == seatRef(match.id, b.id));
       expect(berta['controlled_slots'], <int>[2]);
     });
 
@@ -2468,7 +2482,8 @@ void main() {
       await service.sweepExpired();
 
       final awaited =
-          (await service.view(match.id, a.id))['awaited_player_id'] as String;
+          (await realId(match.id,
+              (await service.view(match.id, a.id))['awaited_player_id']))!;
       expect((await store.match(match.id))!.playerById(awaited)!.idleTurns,
           greaterThanOrEqualTo(1));
       await service.submit(matchId: match.id, playerId: awaited, endTurn: true);
@@ -3029,6 +3044,11 @@ class RacyPlayerStore extends InMemoryStore {
 /// Records which push kinds were sent, and to whom — for the
 /// duel-scheduling and notification-settings tests.
 class _RecordingPushService implements PushService {
+  @override
+  Future<void> messageReceived(
+          PlayerRecord player, MatchRecord match, String senderName) async =>
+      _add('message', player);
+
   final List<({String kind, String playerId})> sent = [];
 
   List<String> get kinds => [for (final p in sent) p.kind];

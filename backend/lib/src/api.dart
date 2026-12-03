@@ -11,12 +11,14 @@ import 'package:shelf_router/shelf_router.dart';
 
 import 'api_messages.dart';
 import 'match_service.dart';
+import 'message_service.dart';
 import 'models.dart';
 
 class Api {
-  Api(this._service);
+  Api(this._service, this._messages);
 
   final MatchService _service;
+  final MessageService _messages;
 
   Handler get handler {
     final router = Router()
@@ -35,6 +37,11 @@ class Api {
       ..post('/api/v1/matches/<id>/leave', _leaveMatch)
       ..post('/api/v1/matches/<id>/kick', _kickPlayer)
       ..get('/api/v1/matches/<id>/openslots', _openSlots)
+      ..get('/api/v1/matches/<id>/messages', _inbox)
+      ..get('/api/v1/matches/<id>/messages/<ref>', _thread)
+      ..post('/api/v1/matches/<id>/messages/<ref>', _sendMessage)
+      ..post('/api/v1/matches/<id>/messages/<ref>/block', _block)
+      ..post('/api/v1/matches/<id>/messages/<ref>/report', _report)
       ..get('/api/v1/matches/<id>', _getMatch)
       ..post('/api/v1/matches/<id>/turn', _submitTurn);
     return router.call;
@@ -90,7 +97,14 @@ class Api {
       });
 
   Future<Response> _playerMatches(Request request, String id) =>
-      _guard(request, ()=> _service.matchesForPlayer(id));
+      _guard(request, () async => [
+            for (final m in await _service.matchesForPlayer(id))
+              {
+                ...m,
+                'unread_messages':
+                    await _messages.unreadCount(m['id'] as String, id),
+              },
+          ]);
 
   /// `{championship}`: the Weltmeisterschaft open for sign-up, null
   /// outside the window (wrapped — the client's envelope parser expects an
@@ -204,6 +218,51 @@ class Api {
           playerId,
           clientAppVersion: request.url.queryParameters['app_version'],
         );
+      });
+
+  String _queryPlayer(Request request) {
+    final playerId = request.url.queryParameters['player_id'];
+    if (playerId == null || playerId.isEmpty) {
+      throw ApiException(400, 'api.badRequest');
+    }
+    return playerId;
+  }
+
+  Future<Response> _inbox(Request request, String id) => _guard(request,
+      () async => _messages.inbox(id, _queryPlayer(request)));
+
+  Future<Response> _thread(Request request, String id, String ref) => _guard(
+      request,
+      () async => _messages.thread(id, _queryPlayer(request), ref));
+
+  Future<Response> _sendMessage(Request request, String id, String ref) =>
+      _guard(request, () async {
+        final body = await _json(request);
+        return _messages.send(id, _requireString(body, 'player_id'), ref,
+            _requireString(body, 'text'));
+      });
+
+  Future<Response> _block(Request request, String id, String ref) =>
+      _guard(request, () async {
+        final body = await _json(request);
+        return _messages.setBlocked(id, _requireString(body, 'player_id'), ref,
+            body['blocked'] == true);
+      });
+
+  Future<Response> _report(Request request, String id, String ref) =>
+      _guard(request, () async {
+        final body = await _json(request);
+        final comment = body['comment'];
+        final messageId = body['message_id'];
+        await _messages.report(
+          id,
+          _requireString(body, 'player_id'),
+          ref,
+          reason: _requireString(body, 'reason'),
+          comment: comment is String ? comment : '',
+          messageId: messageId is int ? messageId : null,
+        );
+        return {'reported': true};
       });
 
   Future<Response> _submitTurn(Request request, String id) => _guard(request, ()async {

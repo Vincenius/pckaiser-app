@@ -1,0 +1,88 @@
+/* Palette and text font follow the wiki (wiki/src/styles/wiki.css). */
+:root {
+	--dark: #1c1815;
+	--text: #faf6f0;
+	--muted: #cfc3b4;
+	--accent: #ffb77c;
+	--pad: clamp(1.5rem, 5vw, 5rem);
+	--badge: 3.5rem;
+	--gothic: 'Grenze Gotisch', Georgia, serif;
+}
+* { box-sizing: border-box; }
+body {
+	margin: 0;
+	background: var(--dark);
+	color: var(--text);
+	font: 1.125rem/1.5 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+}
+header, .hero, .features, footer { width: 100%; max-width: 84rem; margin-inline: auto; padding-inline: var(--pad); }
+a { color: inherit; text-underline-offset: .25em; }
+a:hover { color: var(--accent); }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+h1, h2, p, ul { margin: 0; }
+
+.map {
+	position: absolute;
+	inset: 0 0 auto;
+	z-index: -1;
+	height: max(100svh, 46rem);
+	background:
+		linear-gradient(transparent 60%, var(--dark)),
+		radial-gradient(ellipse at 25% 50%, rgb(28 24 21 / .82), rgb(28 24 21 / .35) 75%),
+		url(/map-blur.webp) center / cover;
+}
+
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.75rem; padding-block: 1.5rem; }
+.links a { padding-block: .35rem; text-decoration: none; text-shadow: 0 1px 4px var(--dark); }
+.links a:hover { text-decoration: underline; }
+.links .lang { margin-left: auto; }
+
+.hero {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	align-items: center;
+	gap: 3rem;
+	min-height: max(calc(100svh - 12rem), 34rem);
+	padding-block: 1rem 3rem;
+}
+h1 { font: 600 clamp(4.5rem, 10.5vw, 9.5rem)/.85 var(--gothic); letter-spacing: -.015em; text-shadow: 0 .03em .12em rgb(0 0 0 / .6); }
+.lead { max-width: 30rem; margin-top: 1.5rem; font-size: 1.3rem; line-height: 1.45; text-shadow: 0 1px 6px var(--dark); text-wrap: pretty; }
+.stores { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem; margin-top: 2.25rem; padding: 0; list-style: none; }
+.stores img { display: block; width: auto; height: var(--badge); }
+.stores a { display: block; border-radius: .5rem; }
+.stores a:hover { outline: 2px solid var(--text); outline-offset: 3px; }
+.stores span { display: block; margin-top: .4rem; text-align: center; font-size: 1rem; text-shadow: 0 1px 4px var(--dark); }
+
+/* The cut-off lower ends of the phones fade into the page. */
+.phones {
+	position: relative;
+	align-self: end;
+	width: 100%;
+	max-width: 36rem;
+	height: 36rem;
+	margin-inline: auto;
+	-webkit-mask-image: linear-gradient(#000 70%, transparent 97%);
+	mask-image: linear-gradient(#000 70%, transparent 97%);
+}
+.phones img {
+	position: absolute;
+	width: 48%;
+	height: auto;
+	border-radius: 17% 17% 0 0 / 8.6% 8.6% 0 0;
+}
+.phones img:first-child { left: 4%; top: 3.5rem; rotate: -5deg; }
+.phones img:last-child { right: 3%; top: 1rem; rotate: 4deg; }
+
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 2.5rem; padding-block: 3rem 4.5rem; }
+.features img { display: block; image-rendering: pixelated; }
+h2 { margin-top: 1rem; font: 600 1.8rem/1.1 var(--gothic); }
+.features p { margin-top: .5rem; color: var(--muted); text-wrap: pretty; }
+
+footer { padding-block: 1.5rem 2.5rem; color: var(--muted); font-size: 1rem; }
+footer a { color: var(--text); }
+
+@media (max-width: 60rem) {
+	.hero { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 2.5rem; padding-block: 2rem 0; }
+	.map { height: 60rem; background: linear-gradient(transparent 60%, var(--dark)), linear-gradient(rgb(28 24 21 / .6), rgb(28 24 21 / .6)), url(/map-blur.webp) center / cover; }
+	.phones { max-width: 30rem; height: min(30rem, 80vw); }
+}

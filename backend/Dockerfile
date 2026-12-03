@@ -8,7 +8,8 @@ COPY backend backend
 WORKDIR /app/backend
 RUN dart pub get && dart compile exe bin/server.dart -o /server \
     && dart compile exe bin/announce_championship.dart \
-       -o /announce_championship
+       -o /announce_championship \
+    && dart compile exe bin/admin_setup.dart -o /admin_setup
 
 FROM debian:bookworm-slim
 # FCM push (backend/lib/src/fcm_push_service.dart) calls fcm.googleapis.com
@@ -20,6 +21,8 @@ COPY --from=build /server /server
 # One-off championship notice to old app builds (README "Weltmeisterschaft"):
 #   docker compose -f backend/deploy/docker-compose.yml exec server /announce_championship
 COPY --from=build /announce_championship /announce_championship
+# Creates the admin login (README "Admin dashboard").
+COPY --from=build /admin_setup /admin_setup
 ENV PORT=3000 STORE_DIR=/data
 VOLUME /data
 EXPOSE 3000

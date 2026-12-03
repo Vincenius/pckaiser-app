@@ -70,4 +70,6 @@ Progress tracker. Spec: `ORIGINAL_GAME.md` (§-refs). Dated decisions/fixes:
 - [x] Mobilization in the war preparation and early upkeep for a defender still to move (2026-12-03, user request)
 - [x] Watching the war opponent's moves live on the map; quick replay of computer moves (2026-12-03, user request)
 - [x] Matchmaking rooms (2026-07-29, user-designed): the server permanently hosts one open **Blitz** / **Standard** / **Kaiserreich** room (`match_templates.dart`) — join without a room code, automatic start when full or on the 24 h fallback deadline, replaced the moment one starts; own lobby section (`widgets/room_card.dart`)
+- [x] Private messages with block/report and admin dashboard (2026-12-03, user request)
+- [ ] E-mail for new reports (placeholder `LogReportNotifier`)
 - [ ] Real-device/system test of an online match (two devices against a deployed server, incl. push)

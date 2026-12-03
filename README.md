@@ -34,6 +34,7 @@ device; the AI plays the rest.
 | `packages/game_core/tool/sim_report.dart` | Headless 200-year simulation report (dev tool) |
 | `packages/game_core/tool/balance_sim.dart` | Runaway-leader balance probe over N seeded worlds (dev tool) |
 | `imgs/` | Original tile graphics (38 indices, see §24 of the spec) |
+| `landing/` | Landing page for pckaiser.com (Astro) |
 | `store/` | Store-listing metadata (EN/DE) |
 | `ORIGINAL_GAME.md` | The traced spec of the original game — source of truth for all rules |
 | `ARCHITECTURE.md` | System architecture incl. the V2 online design |
@@ -147,7 +148,30 @@ before they may take their turn.
 Compose env (set in the shell or in `backend/deploy/.env`):
 `PCKAISER_PORT` — host port the server is published on
 (default 3000, bound to localhost; point Nginx at it), plus
-`FIREBASE_SERVICE_ACCOUNT` as above.
+`FIREBASE_SERVICE_ACCOUNT` as above, `ADMIN_PASSWORD_HASH` and
+`ADMIN_TOTP_SECRET` (next section).
+
+### Admin dashboard
+
+Reports from players are handled at <https://pckaiser.com/admin/>: the page is
+`landing/public/admin/`, its data comes from the game server. Without both
+`ADMIN_` values the admin area stays off. Create the login once:
+
+```bash
+docker compose -f backend/deploy/docker-compose.yml exec server /admin_setup
+# or locally: cd backend && dart run bin/admin_setup.dart
+```
+
+Store the printed password in a password manager, add the `otpauth://` link to
+an authenticator app, put the two `ADMIN_` lines into `backend/deploy/.env` and
+start the container again. Nginx needs the `/admin/` blocks and the
+`limit_req_zone` of `backend/deploy/nginx-landing.conf.example`; serve it over
+HTTPS only. `X-Real-IP` must be the visitor's address, because the login lock
+counts by it: behind a proxy such as Cloudflare, set up `real_ip` first.
+
+A new report does not send an e-mail yet, only a `[report]` log line:
+`LogReportNotifier` (`backend/lib/src/report_notifier.dart`) is the placeholder
+to replace in `bin/server.dart`.
 
 The store is a JSON file store under `STORE_DIR` (one document per match —
 the same `GameState` JSON the client saves locally); swap in PostgreSQL
@@ -353,6 +377,33 @@ the public address); point Nginx at it
 (`backend/deploy/nginx-wiki.conf.example`). The build needs neither Node nor
 Dart on the server and stops when the wiki is out of date. Run it again after
 every wiki change.
+
+## Landing page
+
+`landing/` is the page at <https://pckaiser.com> (Astro, German, English under
+`/en/`). It needs Node ≥ 22.12. Texts and links are in `src/texts.ts`.
+
+```bash
+cd landing
+npm ci
+npm run dev                                        # local preview
+npm run build                                      # → landing/dist
+npm run map                                        # redraw the background
+```
+
+`npm run map` (needs Dart) draws the map of an all-AI game; seed and year are
+set in `packages/game_core/tool/landing_map.dart`. The store badges in
+`public/badges/` are the official files from Google and Apple.
+
+Deploy, from the repository root:
+
+```bash
+docker compose -f landing/docker-compose.yml up -d --build
+```
+
+The container listens on `127.0.0.1:3020` (`LANDING_PORT` changes it,
+`LANDING_URL` the public address); point Nginx at it
+(`backend/deploy/nginx-landing.conf.example`).
 
 ## Coding-agent benchmark
 

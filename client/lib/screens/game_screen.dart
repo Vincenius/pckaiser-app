@@ -13,12 +13,14 @@ import '../l10n/strings.dart';
 import '../services/api_client.dart';
 import '../services/game_session.dart';
 import '../services/local_game_session.dart';
+import '../services/online_game_session.dart';
 import '../services/save_service.dart';
 import '../state/game_controller.dart';
 import '../tutorial/tutorial_overlay.dart';
 import '../tutorial/tutorial_steps.dart';
 import '../widgets/decisions.dart';
 import '../widgets/menus.dart';
+import '../widgets/message_button.dart';
 import '../widgets/tile_sheet.dart';
 import '../widgets/war_panel.dart';
 import '../widgets/war_report.dart';
@@ -88,6 +90,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   MapGame? _game;
   bool _poppedForRemote = false;
 
+  /// The running online match, for the messages; null in local games.
+  OnlineGameSession? _online;
+  bool _messagesOpen = false;
+
   LiveGameSession? _live;
   bool _livePolling = false;
   bool _liveOffline = false;
@@ -122,6 +128,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     widget.sessionFuture.then(
       (session) {
         if (!mounted) return;
+        if (session is OnlineGameSession) _online = session;
         final controller = GameController(session);
         // The tutorial is single-player: skip the hot-seat handoff blocker
         // and its recap popup so the first step card appears immediately.
@@ -446,7 +453,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   /// the rest of the session. The screen then simply stays put; the player
   /// can leave it by hand.
   Future<void> _handBackToLobby() async {
-    for (var attempt = 0; attempt < _handBackAttempts; attempt++) {
+    // Reading messages may take long and must not use up the attempts.
+    for (
+      var attempt = 0;
+      attempt < _handBackAttempts;
+      attempt += _messagesOpen ? 0 : 1
+    ) {
       if (!mounted) return;
       final route = ModalRoute.of(context);
       if (route == null || !route.isActive) return; // gone already
@@ -1335,6 +1347,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
               tooltip: tr('game.leaveGame'),
               visualDensity: VisualDensity.compact,
             ),
+            if (_online case final online?)
+              MessageButton(
+                api: online.api,
+                matchId: online.matchId,
+                playerId: online.playerId,
+                onOpenChanged: (open) => _messagesOpen = open,
+              ),
             const Spacer(),
             if (controller.supportsUndo)
               IconButton(

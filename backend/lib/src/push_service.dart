@@ -46,6 +46,10 @@ abstract class PushService {
   Future<void> championshipUpdateNotice(
       PlayerRecord player, int year, DateTime startsAt);
 
+  /// [senderName] wrote to this player. Never carries the text.
+  Future<void> messageReceived(
+      PlayerRecord player, MatchRecord match, String senderName);
+
   /// The championship [match] has begun — to each participant.
   Future<void> championshipStarted(PlayerRecord player, MatchRecord match);
 }
@@ -101,6 +105,11 @@ class LogPushService implements PushService {
       // ignore: avoid_print — the server's stdout IS the log.
       print('[push:CHAMPIONSHIP_UPDATE_NOTICE] player=${player.id} '
           'year=$year build=${player.appVersion ?? 'old'}');
+
+  @override
+  Future<void> messageReceived(
+          PlayerRecord player, MatchRecord match, String senderName) async =>
+      _log('MESSAGE', player, match);
 
   @override
   Future<void> championshipStarted(

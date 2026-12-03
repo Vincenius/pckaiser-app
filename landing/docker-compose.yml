@@ -1,0 +1,16 @@
+# PCKaiser landing page. Run from the REPOSITORY ROOT:
+#   docker compose -f landing/docker-compose.yml up -d --build
+#
+# LANDING_PORT: host port (default 3020, localhost only; Nginx proxies to it).
+# LANDING_URL: public address, used for canonical links.
+name: pckaiser-landing
+
+services:
+  landing:
+    build:
+      context: .
+      args:
+        LANDING_URL: ${LANDING_URL:-https://pckaiser.com}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${LANDING_PORT:-3020}:80"

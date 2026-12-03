@@ -128,9 +128,10 @@
     "packages/game_core/lib/src/state/constants.dart": "-75beb2e2fcb4bd11"
   },
   "en/online.mdx": {
-    "backend/lib/src/match_service.dart": "-3de767d46c7ea75f",
+    "backend/lib/src/match_service.dart": "-468800ba7ad8ecd5",
     "backend/lib/src/match_templates.dart": "4ea003ac1f90510b",
-    "backend/lib/src/championship.dart": "-2fb5d7a4e1e32bbe"
+    "backend/lib/src/championship.dart": "-2fb5d7a4e1e32bbe",
+    "backend/lib/src/message_service.dart": "1d4d347b118f69bf"
   },
   "en/plunder.mdx": {
     "packages/game_core/lib/src/ai/ai_turn.dart": "-3cd041e3b20ccce",
@@ -245,9 +246,10 @@
     "packages/game_core/lib/src/state/constants.dart": "-75beb2e2fcb4bd11"
   },
   "online.mdx": {
-    "backend/lib/src/match_service.dart": "-3de767d46c7ea75f",
+    "backend/lib/src/match_service.dart": "-468800ba7ad8ecd5",
     "backend/lib/src/match_templates.dart": "4ea003ac1f90510b",
-    "backend/lib/src/championship.dart": "-2fb5d7a4e1e32bbe"
+    "backend/lib/src/championship.dart": "-2fb5d7a4e1e32bbe",
+    "backend/lib/src/message_service.dart": "1d4d347b118f69bf"
   },
   "plunder.mdx": {
     "packages/game_core/lib/src/ai/ai_turn.dart": "-3cd041e3b20ccce",

@@ -1,0 +1,21 @@
+{
+	"name": "pckaiser-landing",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=22.12"
+	},
+	"scripts": {
+		"dev": "astro dev",
+		"build": "astro build",
+		"preview": "astro preview",
+		"map": "(cd ../packages/game_core && dart run tool/landing_map.dart) | node tool/render_map.mjs"
+	},
+	"dependencies": {
+		"@fontsource/grenze-gotisch": "^5.3.0",
+		"astro": "^7.4.14"
+	},
+	"devDependencies": {
+		"sharp": "^0.35.6"
+	}
+}

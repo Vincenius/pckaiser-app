@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex, nofollow">
+	<meta name="referrer" content="no-referrer">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+	<title>PCKaiser Admin</title>
+	<link rel="icon" href="/favicon.png">
+	<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+	<header>
+		<h1><img src="/logo.png" alt="" width="32" height="32">PCKaiser Admin</h1>
+		<button id="logout" type="button" hidden>Abmelden</button>
+	</header>
+	<main>
+		<form id="login" hidden>
+			<label>Passwort <input name="password" type="password" autocomplete="current-password" required></label>
+			<label>Code aus der Authenticator-App <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+			<button>Anmelden</button>
+		</form>
+		<p id="status" role="status"></p>
+		<section id="board" hidden>
+			<div class="filter">
+				<button type="button" data-closed="false" aria-pressed="true">Offen</button>
+				<button type="button" data-closed="true" aria-pressed="false">Erledigt</button>
+				<button type="button" id="reload">Aktualisieren</button>
+			</div>
+			<div id="reports"></div>
+		</section>
+	</main>
+	<script src="admin.js" type="module"></script>
+</body>
+</html>

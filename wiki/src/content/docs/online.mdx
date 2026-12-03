@@ -1,12 +1,13 @@
 ---
 title: Online und Weltmeisterschaft
-description: Offizielle Partien, Zeiten und Rangliste.
+description: Offizielle Partien, Nachrichten, Zeiten und Rangliste.
 summary: "Offizielle Partien starten von selbst. Einmal im Jahr ist Weltmeisterschaft."
-keywords: "Mehrspieler, Multiplayer, Lobby, Turnier, WM, Zeitlimit"
+keywords: "Mehrspieler, Multiplayer, Lobby, Turnier, WM, Zeitlimit, Nachrichten, Chat, melden, blockieren"
 sources:
   - backend/lib/src/match_service.dart
   - backend/lib/src/match_templates.dart
   - backend/lib/src/championship.dart
+  - backend/lib/src/message_service.dart
 ---
 
 ## Offizielle Partien
@@ -26,6 +27,16 @@ Läuft die Zeit ab, endet dein Zug ohne Aktion. Im Krieg spielt der Computer die
 Nach 3 verpassten Zügen in Folge darf der erste Spieler der Liste jemanden entfernen. Fällt die Zahl der Spieler vor dem Start unter die Grenze, endet die 24-Stunden-Frist.
 
 Ist die Partie voll, startet sie sofort. Freie Reiche spielt der Computer.
+
+## Nachrichten
+
+Tippe in einer Online-Partie auf den Brief, um einem Mitspieler privat zu schreiben, auch wenn du nicht am Zug bist. Das gilt auch in der Weltmeisterschaft.
+
+- Bis zu 500 Zeichen pro Nachricht, 10 Nachrichten pro Minute.
+- Pro Gespräch bleiben die letzten 200 Nachrichten erhalten. Mit der Partie verschwinden auch ihre Nachrichten.
+- Halte eine Nachricht gedrückt, um sie zu melden. Im Menü des Gesprächs meldest oder blockierst du den Spieler.
+- Eine Meldung enthält eine Kopie eures Gesprächs. Wir löschen sie 90 Tage nach der Bearbeitung. Bei einer Sperre bleibt sie, solange die Sperre gilt.
+- Wer gegen die Regeln verstößt, kann gesperrt werden und dann nicht mehr schreiben, aber weiterspielen.
 
 ## Weltmeisterschaft
 

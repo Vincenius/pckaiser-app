@@ -3,6 +3,8 @@
 ///   STORE_DIR                 — file-store data directory (default ./data)
 ///   FIREBASE_SERVICE_ACCOUNT  — base64 service-account JSON; enables FCM
 ///                               push (logged stub without it)
+///   ADMIN_PASSWORD_HASH, ADMIN_TOTP_SECRET — admin login, created by
+///                               bin/admin_setup.dart; off without them
 ///
 /// The timeout sweep runs once a minute (ARCHITECTURE.md "Timeouts");
 /// the retention sweep once a day and at startup (ARCHITECTURE.md
@@ -25,7 +27,11 @@ Future<void> main() async {
       FcmPushService.fromEnv(Platform.environment['FIREBASE_SERVICE_ACCOUNT']);
   if (push != null) print('FCM push enabled');
   final service = MatchService(store, push ?? LogPushService());
-  final api = Api(service);
+  final messages =
+      MessageService(store, push ?? LogPushService(), LogReportNotifier());
+  final api = Api(service, messages);
+  final admin = AdminApi.fromEnv(messages, service, Platform.environment);
+  if (admin != null) print('Admin area enabled');
 
   Timer.periodic(const Duration(minutes: 1), (_) async {
     try {
@@ -55,6 +61,11 @@ Future<void> main() async {
 
   Future<void> retention() async {
     try {
+      await messages.sweepReports();
+    } on Object catch (e) {
+      print('[retention] reports failed: $e');
+    }
+    try {
       final removed = await service.sweepStale();
       if (removed > 0) print('[retention] deleted $removed stale match(es)');
     } on Object catch (e) {
@@ -73,7 +84,9 @@ Future<void> main() async {
   final handler = const Pipeline()
       .addMiddleware(logRequests())
       .addMiddleware(gzipResponses())
-      .addHandler(api.handler);
+      .addHandler((request) => admin != null && admin.handles(request)
+          ? admin.handler(request)
+          : api.handler(request));
   final server = await shelf_io.serve(handler, InternetAddress.anyIPv4, port);
   print('PCKaiser server listening on :${server.port} (store: $storeDir)');
 }

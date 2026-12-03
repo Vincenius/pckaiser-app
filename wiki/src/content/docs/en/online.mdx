@@ -1,12 +1,13 @@
 ---
 title: Online and championship
-description: Official matches, timers and ranking.
+description: Official matches, messages, timers and ranking.
 summary: "Official matches start on their own. Once a year there is a world championship."
-keywords: "multiplayer, lobby, tournament, time limit"
+keywords: "multiplayer, lobby, tournament, time limit, messages, chat, report, block"
 sources:
   - backend/lib/src/match_service.dart
   - backend/lib/src/match_templates.dart
   - backend/lib/src/championship.dart
+  - backend/lib/src/message_service.dart
 ---
 
 ## Official matches
@@ -26,6 +27,16 @@ If time runs out, your turn ends without actions. In war the computer plays the 
 After 3 missed turns in a row the first player on the list may remove someone. If the number of players drops below the limit before the start, the 24-hour timer ends.
 
 A full match starts at once. The computer plays free realms.
+
+## Messages
+
+In an online match, tap the letter to write to another player in private, even when it is not your turn. This also works in the world championship.
+
+- Up to 500 characters per message, 10 messages per minute.
+- Each conversation keeps its last 200 messages. Messages are deleted with the match.
+- Press and hold a message to report it. The conversation's menu lets you report or block the player.
+- A report contains a copy of your conversation. We delete it 90 days after handling it. If the player is banned from writing, we keep it as long as the ban lasts.
+- Players who break the rules can be banned from writing, but they can keep playing.
 
 ## World championship
 

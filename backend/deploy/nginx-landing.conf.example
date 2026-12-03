@@ -1,0 +1,45 @@
+# Nginx reverse proxy for the landing page (landing/docker-compose.yml).
+# Pair with certbot/Let's Encrypt for TLS:
+#   certbot --nginx -d pckaiser.com -d www.pckaiser.com
+# Login attempts per visitor, on top of the server's own lock.
+limit_req_zone $binary_remote_addr zone=pckaiser_admin:1m rate=30r/m;
+
+server {
+    listen 80;
+    server_name www.pckaiser.com;
+    return 301 $scheme://pckaiser.com$request_uri;
+}
+
+server {
+    listen 80;
+    server_name pckaiser.com;
+
+    # Admin dashboard: the page comes from the landing container, its data
+    # from the game server (port PCKAISER_PORT). Use it over HTTPS only.
+    location = /admin {
+        return 301 /admin/;
+    }
+    location /admin/ {
+        proxy_pass http://127.0.0.1:3020;
+        proxy_set_header Host $host;
+        add_header X-Frame-Options DENY always;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Content-Security-Policy "frame-ancestors 'none'" always;
+        add_header Cache-Control "no-cache" always;
+    }
+    location /admin/api/ {
+        limit_req zone=pckaiser_admin burst=20 nodelay;
+        limit_req_status 429;
+        client_max_body_size 4k;
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        # The login lock counts by this address. It must be the visitor's.
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location / {
+        proxy_pass http://127.0.0.1:3020;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}

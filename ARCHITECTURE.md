@@ -79,13 +79,56 @@ championships (year INT PK, match_id, announced_at, old_build_notice_at, finishe
 | GET | `/matches/:id?player_id=` | State **filtered for the requester**; each player row carries `idle_turns` |
 | GET | `/matches/:id?player_id=&since=` | Long poll: the match as soon as its `revision` differs from `since`, else `{unchanged: true}` after 25 s |
 | POST | `/matches/:id/turn` | Submit turn action or pending decision (resets the seat's `idle_turns`) |
-| GET | `/players/:id/matches` | List player's matches (incl. `is_creator`) |
+| GET | `/players/:id/matches` | List player's matches (incl. `is_creator`, `unread_messages`) |
+| GET | `/matches/:id/messages?player_id=` | `{unread, contacts}`, see "Messages" |
+| GET | `/matches/:id/messages/:ref?player_id=` | One conversation; marks it as read |
+| POST | `/matches/:id/messages/:ref` | `{player_id, text}` |
+| POST | `/matches/:id/messages/:ref/block` | `{player_id, blocked}` |
+| POST | `/matches/:id/messages/:ref/report` | `{player_id, reason, comment, message_id?}` |
 | GET | `/championship?player_id=` | `{championship}`: the Weltmeisterschaft open for sign-up (year, `match_id`, `starts_at`, joined/16, `joined_by_me`), `null` outside the sign-up window. `player_id` optional |
 | GET | `/championship/results?player_id=` | Hall of fame: every finished championship with its full ranking, newest first. Never exposes player ids (they are credentials); `player_id` optional — marks the requester's own lines `you: true` |
 
 Match ids are 5-letter uppercase room codes (typed by hand; lowercase
 accepted on lookup). There is no fixed player count: players join via the
 code until the creator starts the game.
+
+### Player ids are credentials (2026-12-03)
+
+A player id is the only proof of identity, so no view shows it to anyone else:
+other seats appear as `seatRef(matchId, playerId)` (a hash, fixed per match).
+`/kick` accepts it as `target_player_id`. Ids an older server already sent out
+stay valid.
+
+### Messages (2026-12-03, user request)
+
+Private one-to-one messages inside a match, championship included
+(`message_service.dart`, `chat_models.dart`). Stored apart from the match
+(`messages/<match>.json`, deleted with it), so a message never changes a
+revision, deadline or the match's age. `:ref` is the other player's `seatRef`.
+Former seats stay reachable for reading and reporting. Limits: 500 characters,
+10 messages per minute, 200 kept per conversation, one push
+(`PushKind.message`, optional, without the text) per unread conversation.
+Clients poll (button 20 s, conversation 5 s).
+
+Blocks and writing bans are in `moderation.json`, reports in `reports.json`. A
+report copies the conversation; a second one for the same player updates the
+open report. `ReportNotifier` announces new ones (placeholder: log line).
+Handled reports are deleted after 90 days, later while the player is banned.
+
+### Admin (2026-12-03, user request)
+
+`/admin/api/*` (`admin.dart`) behind the static page `landing/public/admin/`.
+Off without `ADMIN_PASSWORD_HASH` and `ADMIN_TOTP_SECRET`.
+
+- Login: generated 160-bit password plus a one-time code (TOTP, each usable once).
+- Lock: 5 failures per address (IPv6: per /64) in 15 min, counted before the
+  check; 10 wrong codes with the right password lock logins for an hour.
+  Nginx limits requests on top.
+- Session: random token in a `Secure`, `HttpOnly`, `SameSite=Strict` cookie,
+  stored hashed in memory, 30 min idle, 8 h at most; gone after a restart.
+- Other sites: every call needs the header `x-pckaiser-admin`. The page has a
+  strict CSP, renders player text as plain text and must not be framed.
+- Player ids never reach the page; actions name the report.
 
 ### Matchmaking rooms (2026-07-29, user-designed)
 

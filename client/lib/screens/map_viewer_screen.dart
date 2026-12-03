@@ -10,10 +10,12 @@ import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../services/api_client.dart';
 import '../services/game_session.dart';
+import '../services/online_game_session.dart';
 import '../state/game_controller.dart';
 import '../widgets/connection_error.dart';
 import '../widgets/decisions.dart' show promptSeatChoice;
 import '../widgets/menus.dart';
+import '../widgets/message_button.dart';
 import '../widgets/war_panel.dart';
 
 /// What the viewer shows about the running match.
@@ -196,6 +198,15 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
               ),
           ],
         ),
+        actions: [
+          if (widget.session case final OnlineGameSession online
+              when !widget.chooseSeat)
+            MessageButton(
+              api: online.api,
+              matchId: online.matchId,
+              playerId: online.playerId,
+            ),
+        ],
       ),
       body: SafeArea(
         child: Column(

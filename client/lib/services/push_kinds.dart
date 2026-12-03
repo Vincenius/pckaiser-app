@@ -29,6 +29,9 @@ const String pushWarStartSoon = 'war_start_soon';
 /// (`championship_topic.dart`); it is also uploaded like the others.
 const String pushChampionship = 'championship';
 
+/// "New message from {player}" — never carries the text.
+const String pushMessage = 'message';
+
 /// Every switchable kind, in the order the options screen lists them
 /// (chronological along a war: declaration → appointment → reminder; the
 /// yearly championship announcement last).
@@ -36,6 +39,7 @@ const List<String> optionalPushKinds = [
   pushWarStarted,
   pushWarStartFixed,
   pushWarStartSoon,
+  pushMessage,
   pushChampionship,
 ];
 

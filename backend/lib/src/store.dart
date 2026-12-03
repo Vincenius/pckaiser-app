@@ -38,6 +38,17 @@ abstract class GameStore {
 
   /// Every championship ever held — the hall of fame's input. Never pruned.
   Future<List<ChampionshipRecord>> allChampionships();
+
+  /// Messages of a match; empty when there are none. Deleted with the match.
+  Future<ChatRecord> chat(String matchId);
+  Future<void> saveChat(String matchId, ChatRecord chat);
+
+  Future<Moderation> moderation();
+  Future<void> saveModeration(Moderation moderation);
+
+  Future<List<ReportRecord>> reports();
+  Future<void> saveReport(ReportRecord report);
+  Future<void> deleteReport(String id);
 }
 
 /// Volatile store for tests and local development.
@@ -45,6 +56,9 @@ class InMemoryStore implements GameStore {
   final Map<String, PlayerRecord> _players = {};
   final Map<String, MatchRecord> _matches = {};
   final Map<int, ChampionshipRecord> _championships = {};
+  final Map<String, ChatRecord> _chats = {};
+  final Map<String, ReportRecord> _reports = {};
+  Moderation _moderation = Moderation();
 
   @override
   Future<PlayerRecord?> player(String id) async => _players[id];
@@ -63,7 +77,10 @@ class InMemoryStore implements GameStore {
   Future<void> saveMatch(MatchRecord match) async => _matches[match.id] = match;
 
   @override
-  Future<void> deleteMatch(String id) async => _matches.remove(id);
+  Future<void> deleteMatch(String id) async {
+    _matches.remove(id);
+    _chats.remove(id);
+  }
 
   @override
   Future<List<MatchRecord>> matchesForPlayer(String playerId) async => [
@@ -100,6 +117,31 @@ class InMemoryStore implements GameStore {
   @override
   Future<List<ChampionshipRecord>> allChampionships() async =>
       _championships.values.toList();
+
+  @override
+  Future<ChatRecord> chat(String matchId) async =>
+      _chats[matchId] ?? ChatRecord();
+
+  @override
+  Future<void> saveChat(String matchId, ChatRecord chat) async =>
+      _chats[matchId] = chat;
+
+  @override
+  Future<Moderation> moderation() async => _moderation;
+
+  @override
+  Future<void> saveModeration(Moderation moderation) async =>
+      _moderation = moderation;
+
+  @override
+  Future<List<ReportRecord>> reports() async => _reports.values.toList();
+
+  @override
+  Future<void> saveReport(ReportRecord report) async =>
+      _reports[report.id] = report;
+
+  @override
+  Future<void> deleteReport(String id) async => _reports.remove(id);
 }
 
 /// Durable single-node store: one JSON file per match plus a players
@@ -107,12 +149,16 @@ class InMemoryStore implements GameStore {
 class FileStore implements GameStore {
   FileStore(this.directory) {
     Directory('$directory/matches').createSync(recursive: true);
+    Directory('$directory/messages').createSync(recursive: true);
   }
 
   final String directory;
 
   File get _playersFile => File('$directory/players.json');
   File get _championshipsFile => File('$directory/championships.json');
+  File get _moderationFile => File('$directory/moderation.json');
+  File get _reportsFile => File('$directory/reports.json');
+  File _chatFile(String id) => File('$directory/messages/$id.json');
   File _matchFile(String id) => File('$directory/matches/$id.json');
 
   Map<String, dynamic> _readJson(File file) => file.existsSync()
@@ -166,6 +212,8 @@ class FileStore implements GameStore {
     if (!RegExp(r'^[0-9A-Za-z-]{1,64}$').hasMatch(id)) return;
     final file = _matchFile(id);
     if (file.existsSync()) file.deleteSync();
+    final chat = _chatFile(id);
+    if (chat.existsSync()) chat.deleteSync();
   }
 
   @override
@@ -224,4 +272,48 @@ class FileStore implements GameStore {
         for (final json in _readJson(_championshipsFile).values)
           ChampionshipRecord.fromJson((json as Map).cast<String, dynamic>()),
       ];
+
+  @override
+  Future<ChatRecord> chat(String matchId) async {
+    if (!RegExp(r'^[0-9A-Za-z-]{1,64}$').hasMatch(matchId)) {
+      return ChatRecord();
+    }
+    return ChatRecord.fromJson(_readJson(_chatFile(matchId)));
+  }
+
+  @override
+  Future<void> saveChat(String matchId, ChatRecord chat) async {
+    if (!RegExp(r'^[0-9A-Za-z-]{1,64}$').hasMatch(matchId)) return;
+    // The match may have been deleted meanwhile: its room code can be reused
+    // and the next match must not inherit the messages.
+    if (!_matchFile(matchId).existsSync()) return;
+    await _writeAtomic(_chatFile(matchId), chat.toJson());
+  }
+
+  @override
+  Future<Moderation> moderation() async =>
+      Moderation.fromJson(_readJson(_moderationFile));
+
+  @override
+  Future<void> saveModeration(Moderation moderation) =>
+      _writeAtomic(_moderationFile, moderation.toJson());
+
+  @override
+  Future<List<ReportRecord>> reports() async => [
+        for (final json in _readJson(_reportsFile).values)
+          ReportRecord.fromJson((json as Map).cast<String, dynamic>()),
+      ];
+
+  @override
+  Future<void> saveReport(ReportRecord report) async {
+    final all = _readJson(_reportsFile);
+    all[report.id] = report.toJson();
+    await _writeAtomic(_reportsFile, all);
+  }
+
+  @override
+  Future<void> deleteReport(String id) async {
+    final all = _readJson(_reportsFile)..remove(id);
+    await _writeAtomic(_reportsFile, all);
+  }
 }

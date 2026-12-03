@@ -20,6 +20,9 @@ services:
       PORT: 3000
       STORE_DIR: /data
       FIREBASE_SERVICE_ACCOUNT: ${FIREBASE_SERVICE_ACCOUNT:-}
+      # Admin login (README "Admin dashboard"); off without both.
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+      ADMIN_TOTP_SECRET: ${ADMIN_TOTP_SECRET:-}
     volumes:
       - pckaiser-data:/data
 

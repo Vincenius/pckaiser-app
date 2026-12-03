@@ -16,6 +16,10 @@ class _FakeApi implements ApiClient {
       view;
 
   @override
+  Future<Map<String, dynamic>> inbox(String matchId, String playerId) async =>
+      {'unread': 0, 'contacts': const []};
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

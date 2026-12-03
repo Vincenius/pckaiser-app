@@ -216,6 +216,18 @@ class FcmPushService implements PushService {
   }
 
   @override
+  Future<void> messageReceived(
+          PlayerRecord player, MatchRecord match, String senderName) =>
+      _send(
+        player,
+        match,
+        PushKind.message,
+        'PCKaiser',
+        pushText('push.message', player.locale)
+            .replaceAll('{name}', senderName),
+      );
+
+  @override
   Future<void> championshipStarted(PlayerRecord player, MatchRecord match) =>
       _send(
         player,

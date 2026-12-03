@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart' as gc;
 import 'parts/events_strings.dart';
 import 'parts/game_strings.dart';
 import 'parts/menus_strings.dart';
+import 'parts/messages_strings.dart';
 import 'parts/misc_strings.dart';
 import 'parts/online_strings.dart';
 import 'parts/setup_strings.dart';
@@ -24,6 +25,7 @@ final Map<String, Map<String, String>> _table = {
   'en': {
     ..._coreEn,
     ...menusEn,
+    ...messagesEn,
     ...eventsEn,
     ...warEn,
     ...gameEn,
@@ -36,6 +38,7 @@ final Map<String, Map<String, String>> _table = {
   'de': {
     ..._coreDe,
     ...menusDe,
+    ...messagesDe,
     ...eventsDe,
     ...warDe,
     ...gameDe,
@@ -109,6 +112,8 @@ const Map<String, String> _coreEn = {
       'Both sides have chosen. The start time is fixed.',
   'notify.war_start_soon.title': 'Reminder before the war',
   'notify.war_start_soon.subtitle': 'About 15 minutes before an agreed start.',
+  'notify.message.title': 'Messages',
+  'notify.message.subtitle': 'Another player has written to you.',
   'notify.championship.title': 'World Championship',
   'notify.championship.subtitle': 'Once a year, when sign-up opens.',
   'endTurn': 'End turn',
@@ -201,6 +206,8 @@ const Map<String, String> _coreDe = {
   'notify.war_start_soon.title': 'Erinnerung vor dem Krieg',
   'notify.war_start_soon.subtitle':
       'Etwa 15 Minuten vor einem vereinbarten Beginn.',
+  'notify.message.title': 'Nachrichten',
+  'notify.message.subtitle': 'Ein Mitspieler hat dir geschrieben.',
   'notify.championship.title': 'Weltmeisterschaft',
   'notify.championship.subtitle': 'Einmal im Jahr, wenn die Anmeldung öffnet.',
   'endTurn': 'Zug beenden',

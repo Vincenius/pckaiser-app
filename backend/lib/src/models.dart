@@ -7,6 +7,8 @@ import 'dart:math';
 
 import 'championship.dart';
 
+export 'chat_models.dart';
+
 /// The notification kinds the server sends (the `kind` in every FCM data
 /// payload, and the wire keys of the client's notification settings —
 /// `[DESIGNED 2026-08-24, user request]`). Kinds listed in [optional] can
@@ -35,7 +37,10 @@ abstract final class PushKind {
   /// "The Weltmeisterschaft has begun" — to every participant at the start.
   static const String championshipStarted = 'championship_started';
 
-  /// Switchable in the client's options: the war-scheduling courtesy
+  /// "New message from …" (message_service.dart), without its text.
+  static const String message = 'message';
+
+  /// Switchable in the client's options: messages, the war-scheduling courtesy
   /// pushes (the declaration, the fixed appointment and the quarter-hour
   /// reminder — none of them is the only way to learn about the war, the
   /// preparation window itself arrives as a decision) and the yearly
@@ -45,6 +50,7 @@ abstract final class PushKind {
     warStartFixed,
     warStartSoon,
     championship,
+    message,
   };
 }
 

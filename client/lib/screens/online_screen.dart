@@ -11,6 +11,7 @@ import '../widgets/championship_banner.dart';
 import '../widgets/connection_error.dart';
 import '../widgets/decisions.dart' show formatWarStartTime;
 import '../widgets/war_status.dart';
+import '../widgets/message_button.dart' show UnreadBadge;
 import '../widgets/room_card.dart';
 import 'online_match_screen.dart';
 import 'online_setup_screen.dart';
@@ -428,7 +429,9 @@ class _OnlineScreenState extends State<OnlineScreen> {
             ),
           for (final m in _matches.cast<Map>())
             ListTile(
-              leading: Icon(switch (m['status'] as String) {
+              leading: UnreadBadge(
+                count: m['unread_messages'] as int? ?? 0,
+                child: Icon(switch (m['status'] as String) {
                 // A matchmaking room keeps its own icon while it waits, so
                 // it is recognizable in the player's list too.
                 'waiting' when m['template'] != null => roomIcon(
@@ -438,7 +441,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
                 'active' =>
                   m['your_turn'] == true ? Icons.play_circle : Icons.schedule,
                 _ => Icons.emoji_events,
-              }),
+              })),
               title: Text(switch (m['status'] as String) {
                 // A template key only a NEWER server knows has no local
                 // name — fall back like RoomCard instead of showing "null".

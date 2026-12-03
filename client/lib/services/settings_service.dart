@@ -126,6 +126,15 @@ class SettingsService {
     await _persist();
   }
 
+  /// Whether the player agreed to the message rules (asked before the first
+  /// message).
+  bool get chatRulesAccepted => _data['chatRulesAccepted'] == true;
+
+  Future<void> acceptChatRules() async {
+    _data['chatRulesAccepted'] = true;
+    await _persist();
+  }
+
   /// Atomic write of the whole settings JSON (tmp + rename, same pattern
   /// as SaveService) — shared by every setter.
   Future<void> _persist() async {

@@ -6,6 +6,13 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-03 — Private messages, reports, admin dashboard (user request)
+
+Private messages in online matches with block and report, an admin dashboard
+for reports on the landing page, and stand-in ids for other players (the real
+id is the credential and used to be sent to all seats). E-mail for new reports
+is a placeholder by decision. See ARCHITECTURE.md "Messages" and "Admin".
+
 ## 2026-12-03 — Watching the war opponent live (user request)
 
 The play screen used to close as soon as the opponent was awaited. Now it stays

@@ -9,6 +9,7 @@ import 'package:game_core/game_core.dart';
 
 import 'championship.dart';
 import 'match_templates.dart';
+import 'message_service.dart' show seatRef;
 import 'models.dart';
 import 'push_service.dart';
 import 'store.dart';
@@ -789,7 +790,13 @@ class MatchService {
       if (_creatorId(match) != requesterId) {
         throw ApiException(403, 'api.onlyCreatorKicks');
       }
-      final target = match.playerById(targetPlayerId);
+      MatchPlayer? target;
+      for (final p in match.players) {
+        if (p.playerId == targetPlayerId ||
+            seatRef(match.id, p.playerId) == targetPlayerId) {
+          target = p;
+        }
+      }
       if (target == null) {
         throw ApiException(404, 'api.playerNotInMatch');
       }
@@ -1056,13 +1063,16 @@ class MatchService {
     // play (or decide on) whichever of their realms is up — control follows
     // the ruler, so one player can hold several. See [_viewSlot].
     final playSlot = _viewSlot(state, seat, awaited, playerId);
+    // A player id is the player's only credential: others get a stand-in.
+    String? idFor(String? id) =>
+        id == null || id == playerId ? id : seatRef(match.id, id);
     return {
       'id': match.id,
       'revision': match.revision,
       'status': match.status.name,
       'human_count': match.humanCount,
       // See [_creatorId] — null hides the start and kick buttons.
-      'creator_id': _creatorId(match),
+      'creator_id': idFor(_creatorId(match)),
       // Matchmaking room: how many seats start it, and when it starts even
       // if it never fills (null = not scheduled yet). The championship:
       // its 16 seats and its fixed start.
@@ -1071,7 +1081,7 @@ class MatchService {
       'players': [
         for (final p in match.players)
           {
-            'player_id': p.playerId,
+            'player_id': idFor(p.playerId),
             'display_name':
                 (await _store.player(p.playerId))?.displayName ?? p.founderName,
             // Shown in the waiting room, where there is no state with rulers.
@@ -1090,13 +1100,13 @@ class MatchService {
       ],
       'settings': _clientSettings(match.settings),
       'turn_deadline': match.turnDeadline?.toIso8601String(),
-      'winner': match.winnerPlayerId,
+      'winner': idFor(match.winnerPlayerId),
       // The realm the client should play/show this turn (see [playSlot]).
       'your_slot': playSlot,
       // The exact realm whose input is awaited (may differ from the
       // awaited player's home slot when they hold several realms).
       'awaited_slot': state == null ? null : _awaitedSlot(state),
-      'awaited_player_id': awaited,
+      'awaited_player_id': idFor(awaited),
       'your_turn': awaited == playerId,
       'server_app_version': appVersion,
       'update_required':

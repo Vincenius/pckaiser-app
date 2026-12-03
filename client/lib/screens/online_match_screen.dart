@@ -16,6 +16,7 @@ import '../widgets/decisions.dart' show decisionNeedsMap, promptDecisionsFor;
 import '../widgets/event_feed.dart'
     show isForeignWarNews, showDramaPopupsFor, showWarNews;
 import '../widgets/war_status.dart';
+import '../widgets/message_button.dart';
 import '../widgets/room_card.dart'
     show formatCountdown, roomIcon, roomStartLine, roomTitle;
 import '../widgets/update_banner.dart';
@@ -283,6 +284,15 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       appBar: AppBar(
         title: Text(tr('online.matchTitle')),
         actions: [
+          MessageButton(
+            api: widget.service.api,
+            matchId: widget.matchId,
+            playerId: widget.service.playerId!,
+            onOpenChanged: (open) {
+              _playing = open;
+              if (!open && mounted) _refresh();
+            },
+          ),
           IconButton(
             tooltip: tr('online.refresh'),
             onPressed: _refresh,

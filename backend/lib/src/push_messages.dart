@@ -25,6 +25,7 @@ const Map<String, Map<String, String>> pushMessages = {
     'push.matchExpiring':
         'Eure Partie ruht seit langem und wird bald gelöscht. Spielt einen '
             'Zug, um sie zu behalten.',
+    'push.message': 'Neue Nachricht von {name}',
     'push.championshipTitle': 'PCKaiser-Weltmeisterschaft',
     'push.championshipStarted':
         'Die Weltmeisterschaft hat begonnen. Viel Erfolg !',
@@ -53,6 +54,7 @@ const Map<String, Map<String, String>> pushMessages = {
     'push.matchExpiring':
         'Your game has been idle for a long time and will soon be deleted. '
             'Play a turn to keep it.',
+    'push.message': 'New message from {name}',
     'push.championshipTitle': 'PCKaiser World Championship',
     'push.championshipStarted': 'The World Championship has begun. Good luck!',
   },

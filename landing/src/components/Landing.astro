@@ -1,0 +1,81 @@
+---
+import '@fontsource/grenze-gotisch/latin-600.css';
+import '../styles/landing.css';
+import { links, originalName, texts } from '../texts';
+
+interface Props {
+	lang: keyof typeof texts;
+}
+
+const { lang } = Astro.props;
+const t = texts[lang];
+const absolute = (path: string) => new URL(path, Astro.site).href;
+---
+
+<!doctype html>
+<html lang={lang}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{t.title}</title>
+		<meta name="description" content={t.description} />
+		<meta name="theme-color" content="#1c1815" />
+		<meta property="og:title" content={t.title} />
+		<meta property="og:description" content={t.description} />
+		<meta property="og:type" content="website" />
+		<meta property="og:url" content={absolute(t.path)} />
+		<meta property="og:image" content={absolute('/og.jpg')} />
+		<meta name="twitter:card" content="summary_large_image" />
+		<link rel="canonical" href={absolute(t.path)} />
+		<link rel="alternate" hreflang="de" href={absolute(texts.de.path)} />
+		<link rel="alternate" hreflang="en" href={absolute(texts.en.path)} />
+		<link rel="alternate" hreflang="x-default" href={absolute(texts.de.path)} />
+		<link rel="icon" href="/favicon.png" />
+	</head>
+	<body>
+		<div class="map" aria-hidden="true"></div>
+		<header>
+			<nav class="links" aria-label={t.nav}>
+				<a href={t.wiki}>Wiki</a>
+				<a href={links.discord}>Discord</a>
+				<a href={links.github}>GitHub</a>
+				<a class="lang" href={t.other.path} lang={t.other.lang} hreflang={t.other.lang}>{t.other.label}</a>
+			</nav>
+		</header>
+		<main>
+			<section class="hero">
+				<div>
+					<h1>PCKaiser</h1>
+					<p class="lead">{t.lead[0]}<a href={links.oldVersion}>{originalName}</a>{t.lead[1]}</p>
+					<ul class="stores">
+						<li>
+							<a href={links.android}><img src={`/badges/google-play-${lang}.png`} alt={t.android} height="56" /></a>
+						</li>
+						<li>
+							<img src={`/badges/app-store-${lang}.svg`} alt={t.ios} height="56" />
+							<span>{t.soon}</span>
+						</li>
+					</ul>
+				</div>
+				<div class="phones" aria-hidden="true">
+					<img src="/phone-birth.webp" alt="" width="667" height="1315" />
+					<img src="/phone-map.webp" alt="" width="667" height="1315" />
+				</div>
+			</section>
+			<section class="features">
+				{
+					t.features.map((f) => (
+						<div>
+							<img src={`/tiles/${f.tile}.png`} alt="" width="64" height="64" />
+							<h2>{f.title}</h2>
+							<p>{f.text}</p>
+						</div>
+					))
+				}
+			</section>
+		</main>
+		<footer>
+			<p>{t.credits} <a href={links.oldVersion}>{t.oldVersion}</a></p>
+		</footer>
+	</body>
+</html>
