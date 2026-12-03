@@ -273,6 +273,7 @@ Xcode/Transporter to TestFlight.
    production after the round. Store texts live in `store/metadata.md`;
    screenshots still need to be taken on a device.
 5. iOS: `flutter build ipa --release` → TestFlight.
+6. Rebuild and deploy the rules wiki (see "Rules wiki").
 
 ### Weltmeisterschaft (yearly, automatic)
 
@@ -303,6 +304,51 @@ cd client && dart run flutter_launcher_icons
 The V2 online backend (Dart shelf + PostgreSQL, Docker + Nginx) is designed
 in `ARCHITECTURE.md` but not implemented yet; this section will grow when
 it lands.
+
+## Rules wiki
+
+`wiki/` is a static site (Astro Starlight, German and English) that explains
+all rules and formulas to players. It needs Node ≥ 22.12 and the Dart SDK.
+
+```bash
+cd wiki
+npm ci
+npm run dev                                        # local preview
+npm run build                                      # → wiki/dist
+npm run engine                                     # rebuild the calculators
+npm run check                                      # is the wiki up to date?
+npm run reviewed                                   # mark it as reviewed
+```
+
+Each page lists the engine files it explains (`sources` in its frontmatter).
+When one of them changes, `npm run check`, the build and game_core's
+`dart test` fail and name the pages to review. Update both languages, then
+run `npm run reviewed`: it exports the engine numbers to
+`src/data/rules.json` and stores the reviewed code state in
+`sources.lock.json`. Commit both.
+
+The calculators run the real engine: `npm run engine` (part of `dev` and
+`build`) compiles `packages/game_core/tool/wiki_engine.dart` to
+`public/engine.js`. `test/wiki_calculators_test.dart` checks worked examples
+from the pages.
+
+Page frontmatter: `summary` is the short answer below the title, `keywords`
+are extra search terms that are not shown.
+
+The app links to the wiki (`client/lib/wiki_link.dart`), so keep the slugs
+`popularity` and `combat`.
+
+Deploy (<https://wiki.pckaiser.com>), from the repository root:
+
+```bash
+docker compose -f wiki/docker-compose.yml up -d --build
+```
+
+The container listens on `127.0.0.1:3019` (`WIKI_PORT` changes it, `WIKI_URL`
+the public address); point Nginx at it
+(`backend/deploy/nginx-wiki.conf.example`). The build needs neither Node nor
+Dart on the server and stops when the wiki is out of date. Run it again after
+every wiki change.
 
 ## Coding-agent benchmark
 

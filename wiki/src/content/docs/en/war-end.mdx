@@ -1,0 +1,106 @@
+---
+title: War end
+description: Score, royal seat, peace and spoils.
+summary: "Hold the enemy royal seat or have the higher score by winter."
+keywords: "capital, victory, defeat, conquest, annexation, surrender"
+sources:
+  - packages/game_core/lib/src/rules/war.dart
+  - packages/game_core/lib/src/rules/victory.dart
+  - packages/game_core/lib/src/actions/apply_military.dart
+  - packages/game_core/lib/src/state/constants.dart
+---
+
+import V from '../../../components/V.astro';
+
+A war ends by capturing the royal seat, by peace or by winter.
+
+## War score
+
+| For | Points |
+|---|---|
+| each enemy land tile with your troop on it | [building value](/en/moves/#what-buildings-cost), bare land 0 |
+| the enemy royal seat | <V k="warScoreCapitalBonus" /> extra |
+| each battle won | <V k="warScoreBattleBonus" /> |
+
+Several troops on one tile count once. Without troops you have 0 points.
+
+## Royal seat
+
+If your troop stands on the enemy royal seat at the end of two rounds in a row, you win. If the enemy has no troops left, one round end is enough.
+
+If both stand on each other's royal seat, whoever was there first counts. In the same round the score decides, then the attacker.
+
+| You occupy | Result |
+|---|---|
+| the royal seat and each town, castle and palace | You get the whole realm with its stocks and Taler |
+| only the royal seat | You get a [claim](#claim), at least the value of the royal seat |
+
+## Peace
+
+If both wish for peace in the same round, the war ends without a winner. No land changes hands. What was plundered stays gone.
+
+The computer agrees if all its troops stand on their starting positions. As the defender it also needs one of these:
+
+- The attacker has at least <V k="warDecidedScore" /> points.
+- The computer has more than twice as many troops.
+- The attacker has no troops left.
+
+## Winter
+
+After round 20 the higher score wins. A tie has no winner.
+
+## Claim
+
+The winner pays for tiles of the loser with the claim.
+
+| All tiles of the loser are worth | Claim |
+|---|---|
+| less than <V k="smallRealmValue" /> | everything |
+| <V k="smallRealmValue" /> or more | score, at most <V k="warClaimShareMin" /> to <V k="warClaimShareMax" />% of that value (rolled) |
+
+If this cap is below the cheapest tile on your border, the claim covers that tile, as long as your score is enough for it.
+
+Bare land costs 100, everything else its [value](/en/moves/#what-buildings-cost). A tile must touch your land. The rest of the claim is paid 1:1 in Taler, as far as the loser has them.
+
+Then all troops return to their starting positions.
+
+## Spoils per tile
+
+Each tile brings you a share of Taler and stocks:
+
+$$
+\text{share} = \frac{\text{weight of the tile}}{\text{weight of all tiles of the loser}}
+$$
+
+| Tile | Weight Taler | Weight stocks |
+|---|---|---|
+| Bare land, grain field | 0 | 0 |
+| Pasture | 1 | 1 |
+| Village | 2 | 2 |
+| Market | 3 | 3 |
+| Town | 5 | 0 |
+| Castle | 6 | 0 |
+| Palace | 3 | 2 |
+| Harbor | 0 | 6 |
+
+The royal seat counts double. You do not take over debt. The inhabitants of a settlement become yours, its garrison is lost.
+
+## Captured ruler
+
+After capturing the royal seat the winner may:
+
+- with a different religion: force the prisoner to convert. If they refuse, they die. A computer refuses 50% of the time.
+- with the same religion: marry a female prisoner. The winner must be a man, both unmarried, 14 or older and less than 10 years apart.
+- depose a Kaiser.
+- take an Elector's seat.
+
+Whoever loses their last tile is out.
+
+## Example
+
+Round 20 is over. You stand on a castle and a village and have won 4 battles. The enemy's land is worth 40,000.
+
+1. Score: 5,000 + 1,000 + 4 × 250 = 7,000.
+2. Cap: 50 to 80% of 40,000, so 20,000 to 32,000. Your claim stays at 7,000.
+3. You take the castle for 5,000 and the village for 1,000.
+4. The remaining 1,000 is paid in Taler if the enemy has them.

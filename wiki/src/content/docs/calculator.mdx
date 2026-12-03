@@ -1,0 +1,25 @@
+---
+title: Rechner
+description: Kampf und Beliebtheit mit deinen Zahlen ausrechnen.
+summary: "Gib deine Zahlen ein. Der Rechner nutzt die Regeln des Spiels."
+keywords: "ausrechnen, Simulator, Kampfsimulator, berechnen"
+sources:
+  - packages/game_core/lib/src/rules/war.dart
+  - packages/game_core/lib/src/rules/troops.dart
+  - packages/game_core/lib/src/rules/population.dart
+  - packages/game_core/lib/src/rules/economy.dart
+---
+
+import Calculator from '../../components/Calculator.astro';
+
+## Kampf
+
+Eine Truppe greift eine andere an. Das Ergebnis zeigt alle möglichen Glückswürfe. Mehr dazu unter [Kampf](/combat/).
+
+<Calculator kind="combat" />
+
+## Beliebtheit
+
+Der Beginn deines nächsten Zuges, 1.000-mal gewürfelt. Gib den Vorrat vor der Ernte ein. Verwüstete Felder zählst du nicht mit. Bei niedrigen Steuern gilt das Ergebnis nur, wenn du gerade keinen Krieg führst. Mehr dazu unter [Beliebtheit](/popularity/).
+
+<Calculator kind="popularity" />

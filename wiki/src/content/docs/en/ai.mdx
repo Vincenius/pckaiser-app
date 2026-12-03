@@ -1,0 +1,36 @@
+---
+title: Computer opponents
+description: How the levels differ.
+summary: "The computer plays without bonuses. Hard plans better and attacks weaker realms."
+keywords: "bot, difficulty, cheating, enemy"
+sources:
+  - packages/game_core/lib/src/ai/ai_tuning.dart
+  - packages/game_core/lib/src/ai/ai_turn.dart
+  - packages/game_core/lib/src/state/ai_difficulty.dart
+---
+
+The computer plays by the same rules on each level and gets no bonuses.
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Sells grain from | any price | 1.6 | 1.8 |
+| Sells livestock from | any price | 2.2 | 2.4 |
+| Builds fields for | 80% of demand | 100% | 120% |
+| Chance of a castle or palace per build step | 1 in 40 | 1 in 20 | 1 in 5 |
+| Troops | half reinforcements | random reinforcements | target: 80% of quarters |
+| Drills up to quality | 1 | 1 | 5 |
+| Urge for war per turn | 1 in 40 | 1 in 20 | 1 in 20 |
+| War target | random neighbor | random neighbor | weakest neighbor |
+| Superiority needed | none | none | 1.3 times |
+| Urge to assassinate per turn | never | 1 in 40 | 1 in 15 |
+
+- After the urge for war the computer checks further conditions, so war is rarer.
+- Easy and Medium prefer to attack neighbors of another religion.
+- The computer leaves realms alone that were attacked this year or last year. If it has no room left, it attacks even them if needed and ignores superiority.
+
+## At war
+
+- As the attacker it marches on the royal seat.
+- As the defender it attacks the nearest intruder.
+- If it is more than 1.5 times as strong, it marches on the royal seat itself.
+- The troop closest to its own royal seat stays behind as a guard while the enemy has troops.

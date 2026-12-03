@@ -412,7 +412,8 @@ double moraleFactor(GameState state, int slot, {required bool defending}) {
 /// size is irrelevant, only strength decides. A unit's effective strength
 /// is men × per-man power (§10.1, exactly the number the client displays)
 /// times these modifiers:
-///  - fortification: +15% on an own Burg tile, +25% on a Palast;
+///  - fortification: +15% on a Burg tile, +25% on a Palast, whoever owns
+///    it (confirmed 2026-12-03: a captured enemy castle protects too);
 ///  - Artillerie besieges: a fortified ENEMY keeps only half its
 ///    fortification bonus against the guns, and the guns fire ×1.1 at it;
 ///  - Schere-Stein-Papier, ×1.15 against the countered class:

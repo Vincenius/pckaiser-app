@@ -1,0 +1,23 @@
+---
+title: PCKaiser Wiki
+description: Wiki zur App PCKaiser mit allen Regeln und Formeln.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import AllPages from '../../components/AllPages.astro';
+import AppLinks from '../../components/AppLinks.astro';
+
+Das ist das Wiki zur App **PCKaiser**. Hier findest du alle Regeln und Formeln.
+
+<CardGrid>
+	<LinkCard title="Die ersten 10 Jahre" description="Einstieg für neue Spieler" href="/start/" />
+	<LinkCard title="Häufige Fragen" description="Kurze Antworten" href="/faq/" />
+	<LinkCard title="Rechner" description="Kampf und Beliebtheit" href="/calculator/" />
+	<LinkCard title="Beliebtheit" description="Was sie hebt und senkt" href="/popularity/" />
+</CardGrid>
+
+<AllPages />
+
+<div class="lg:sl-hidden">
+	<AppLinks />
+</div>

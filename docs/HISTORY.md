@@ -6,6 +6,18 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-03 — Rules wiki (user request)
+
+Bilingual static rules site in `wiki/` (Astro Starlight), served at
+wiki.pckaiser.com; `test/wiki_sync_test.dart` fails when the engine changes
+without a wiki review (README "Rules wiki"). Writing it surfaced two points:
+the merge bonus counted a female ruler's title byte (+12 Züge) and now uses
+the rank; the fortification bonus also applies on an ENEMY Burg/Palast,
+which the user confirmed as intended (comment corrected, code unchanged).
+Same day, usability round: page summaries, search keywords, beginner page,
+FAQ, calculators running the compiled engine, map tiles, and wiki links in
+the app (About screen, turn report, war report).
+
 ## 2026-10-26 — PCKaiser-Weltmeisterschaft (user request, v0.3.0)
 
 A yearly online championship: one server-hosted match for up to 16

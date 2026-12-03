@@ -1,0 +1,39 @@
+---
+title: The first 10 years
+description: How to use the protection until 1010.
+summary: "You are protected until 1010. Build fields, found villages, marry and raise an army."
+keywords: "beginner, tips, help, guide, tutorial, strategy, learn"
+sources:
+  - packages/game_core/lib/src/turn/turn_pipeline.dart
+  - packages/game_core/lib/src/rules/protection.dart
+  - packages/game_core/lib/src/rules/population.dart
+  - packages/game_core/lib/src/rules/troops.dart
+  - packages/game_core/lib/src/rules/dynasty.dart
+  - packages/game_core/lib/src/actions/apply_military.dart
+  - packages/game_core/lib/src/setup/new_game.dart
+---
+
+import V from '../../../components/V.astro';
+
+Up to and including 1009 there are no revolts, bankruptcies, earthquakes or random deaths. By default wars are allowed from <V k="firstWarYear" year />.
+
+## Each turn
+
+1. Use all your [moves](/en/moves/). Unused ones are lost.
+2. Build grain fields and pastures. With enough workers one field feeds about 50 people on average.
+3. Keep grain and livestock roughly equal. This raises [popularity](/en/popularity/#2-balance-of-grain-and-livestock).
+4. Only sell food your people do not need.
+
+## Until 1010
+
+- **Found villages.** Your people grow in settlements. More [inhabitants](/en/food/) bring more taxes and quarters.
+- **Marry.** From age 14. Commoners always say yes. Without [heirs](/en/dynasty/#succession) you lose your realm.
+- **Raise an army.** You may only levy 10% of your people per year, but at least 100 men. Start in time. More under [Troops](/en/troops/).
+- **Guard your royal seat.** Without a troop there, an enemy can take it without a fight.
+- **Keep popularity up.** The higher it is, the more moves you have and the better your troops fight.
+
+## From 1010
+
+- Neighbors may attack you.
+- Below popularity 20 you face a [coup or revolt](/en/collapse/).
+- Your debt must not exceed the [limit of your title](/en/titles/).

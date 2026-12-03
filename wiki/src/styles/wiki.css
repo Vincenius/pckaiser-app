@@ -1,0 +1,47 @@
+/* Palette built on the app's seed colour #6D4C2F. */
+:root {
+	--sl-font: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+	--sl-content-width: 46rem;
+	--sl-color-accent-low: #33241a;
+	--sl-color-accent: #8a6240;
+	--sl-color-accent-high: #e6cdb3;
+	--sl-color-white: #faf6f0;
+	--sl-color-gray-1: #ebe3d8;
+	--sl-color-gray-2: #cfc3b4;
+	--sl-color-gray-3: #a3968a;
+	--sl-color-gray-4: #61564c;
+	--sl-color-gray-5: #3d352e;
+	--sl-color-gray-6: #2a241f;
+	--sl-color-black: #1c1815;
+}
+:root[data-theme='light'] {
+	--sl-color-accent-low: #efe1d0;
+	--sl-color-accent: #6d4c2f;
+	--sl-color-accent-high: #46301d;
+	--sl-color-white: #211a14;
+	--sl-color-gray-1: #30271f;
+	--sl-color-gray-2: #4a3f35;
+	--sl-color-gray-3: #6c6055;
+	--sl-color-gray-4: #94877a;
+	--sl-color-gray-5: #d3c8ba;
+	--sl-color-gray-6: #efe8de;
+	--sl-color-gray-7: #f6f1ea;
+	--sl-color-black: #fdfaf5;
+}
+/* Wide formulas scroll on their own instead of widening the page. */
+.katex-display { overflow-x: auto; overflow-y: hidden; padding-block: 0.25rem; }
+
+/* The pages are short, so section headings stay clearly below the title. */
+:root {
+	--sl-text-h2: 1.5rem;
+	--sl-text-h3: 1.2rem;
+}
+
+@media (max-width: 50rem) {
+	.katex-display > .katex { font-size: 0.95em; white-space: normal; }
+	/* Long formulas break between their parts instead of scrolling. */
+	.katex-display > .katex > .katex-html > .base { margin-block: 0.15rem; }
+	.sl-markdown-content table { font-size: var(--sl-text-sm); overflow-wrap: anywhere; hyphens: auto; }
+	.sl-markdown-content :is(th, td) { padding-inline-end: 0; }
+	.sl-markdown-content :is(th, td):not(:first-child) { padding-inline-start: 0.6rem; }
+}

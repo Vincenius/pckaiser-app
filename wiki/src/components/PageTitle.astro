@@ -1,0 +1,19 @@
+---
+// Title plus the page's short answer. The search terms are indexed, not shown.
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+
+const { summary, keywords } = Astro.locals.starlightRoute.entry.data;
+---
+
+<Default />
+{summary && <p class="summary">{summary}</p>}
+{keywords && <span hidden data-keywords={keywords} data-pagefind-index-attrs="data-keywords" />}
+
+<style>
+	.summary {
+		margin-top: 0.75rem;
+		color: var(--sl-color-gray-2);
+		font-size: var(--sl-text-lg);
+		line-height: 1.5;
+	}
+</style>

@@ -1,0 +1,37 @@
+---
+title: Online und Weltmeisterschaft
+description: Offizielle Partien, Zeiten und Rangliste.
+summary: "Offizielle Partien starten von selbst. Einmal im Jahr ist Weltmeisterschaft."
+keywords: "Mehrspieler, Multiplayer, Lobby, Turnier, WM, Zeitlimit"
+sources:
+  - backend/lib/src/match_templates.dart
+  - backend/lib/src/championship.dart
+---
+
+## Offizielle Partien
+
+| | Blitz | Standard | Kaiserreich |
+|---|---|---|---|
+| Karte | Klein, 12 Reiche | Mittel, 20 Reiche | Groß, 30 Reiche |
+| Plätze | 4 | 6 | 10 |
+| Startet spätestens | 24 h nach Spieler 3 | 24 h nach Spieler 4 | 24 h nach Spieler 6 |
+| Zeit pro Zug | 12 h | 24 h | 24 h |
+| Zeit pro Kriegsrunde | 5 min | 10 min | 10 min |
+
+Ist die Partie voll, startet sie sofort. Freie Reiche spielt der Computer.
+
+## Weltmeisterschaft
+
+- Start: jedes Jahr am 1. November, 18 Uhr deutscher Zeit.
+- Anmeldung: in den 30 Tagen davor.
+- Bis zu 16 Spieler auf der großen Karte mit 30 Reichen.
+- 24 h pro Zug, 10 min pro Kriegsrunde.
+- Wer 3 Züge in Folge verpasst, scheidet aus.
+
+### Rangliste
+
+1. Der Sieger.
+2. Wer am Ende noch Land regiert.
+3. Alle Ausgeschiedenen, zuletzt Ausgeschiedene zuerst.
+
+Gewinnt kein Mensch, liegt vorn, wer am längsten dabei war.

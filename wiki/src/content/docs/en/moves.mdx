@@ -1,0 +1,58 @@
+---
+title: Moves and building
+description: How many moves you get and what they buy.
+summary: "The more popular you are, the more moves you get. Each building costs one."
+keywords: "action points, build costs, prices, settlers, colonize"
+sources:
+  - packages/game_core/lib/src/rules/movement.dart
+  - packages/game_core/lib/src/rules/costs.dart
+  - packages/game_core/lib/src/actions/apply_action.dart
+  - packages/game_core/lib/src/state/constants.dart
+---
+
+import Tile from '../../../components/Tile.astro';
+import V from '../../../components/V.astro';
+
+## How many moves you get
+
+$$
+\text{moves} = \max\left(1,\; \left\lfloor \frac{\text{popularity}}{20} \right\rfloor\right) + (0 \text{ to } 5)
+$$
+
+At popularity 50 that is 2 to 7, at 100 it is 5 to 10. Unused moves are lost.
+
+## What buildings cost
+
+Each building costs 1 move plus Taler.
+
+| Building | Cost in Taler | War value |
+|---|---|---|
+| <Tile building={1} /> Grain field | <V k="buildingCost" i={1} /> | <V k="buildingValue" i={1} /> |
+| <Tile building={2} /> Pasture | <V k="buildingCost" i={2} /> | <V k="buildingValue" i={2} /> |
+| <Tile building={3} /> Village | <V k="buildingCost" i={3} /> | <V k="buildingValue" i={3} /> |
+| <Tile building={4} /> Market | grows from a village | <V k="buildingValue" i={4} /> |
+| <Tile building={5} /> Town | grows from a village | <V k="buildingValue" i={5} /> |
+| <Tile building={6} /> Castle | <V k="buildingCost" i={6} /> | <V k="buildingValue" i={6} /> |
+| <Tile building={7} /> Palace | <V k="buildingCost" i={7} /> | <V k="buildingValue" i={7} /> |
+| <Tile building={8} /> Harbor | <V k="buildingCost" i={8} /> | <V k="buildingValue" i={8} /> |
+
+The tile must be yours, or free and next to your land. Free land becomes yours when you build on it. A harbor needs water next to your land.
+
+## Other actions
+
+| Action | Moves | Taler |
+|---|---|---|
+| Demolish (not settlements) | 1 | <V k="demolishCost" /> |
+| Buy a colony ship | 1 | <V k="shipCost" /> |
+| Sail a colony ship | 1 per water tile | 0 |
+| Found a village from the ship | 1 | 0 |
+| Move troops in peace | 0 | 0 |
+| Relocate the royal seat | 0 | <V k="relocateCapitalCost" /> |
+
+After demolishing, the tile no longer belongs to you. A colony ship is used up when it founds a village.
+
+The seat must stand on a town, castle or palace. The move is free if the old seat is lost or stands on any other tile.
+
+## Example
+
+Popularity 65: 65 / 20 = 3.25, rounded down to 3. You get 3 to 8 moves.

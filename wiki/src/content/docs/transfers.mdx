@@ -1,0 +1,27 @@
+---
+title: Geben und zusammenlegen
+description: Geld, Felder, Truppen und Reiche übertragen.
+summary: "Du kannst Geld, Felder, Truppen und ganze Reiche abgeben."
+keywords: "Geschenk, schenken, Bündnis, verbünden, Diplomatie, Handel"
+sources:
+  - packages/game_core/lib/src/rules/realm_merge.dart
+  - packages/game_core/lib/src/actions/apply_action.dart
+---
+
+Diese Aktionen kosten keinen Zug. Außer Geld schicken sind sie gesperrt, solange eines der beiden Reiche Krieg führt.
+
+| Aktion | Wirkung |
+|---|---|
+| Geld schicken | Taler gehen an ein anderes Reich |
+| Feld übertragen | Feld und Ort wechseln; Besatzung des Ortes ist verloren; nicht mit dem Königssitz oder mit Truppen oder Schiffen darauf |
+| Truppe übertragen | Mann ohne freies Quartier beim Empfänger gehen verloren; Söldner brauchen keins |
+| Reich übertragen | alles geht an einen anderen Herrscher, du gibst das Reich ab |
+| Reiche zusammenlegen | zwei eigene Reiche mit gemeinsamer Grenze werden eins |
+
+## Reiche zusammenlegen und übertragen
+
+Alles geht in das Zielreich über. Die Beliebtheit wird der Schnitt, gewichtet nach Einwohnern. Das Zielreich bekommt einmalig Züge: Titelstufe des aufgelösten Reichs + 0 bis 5.
+
+Ritter hat Stufe 1, König 8, Scheich 9, Kalif 12.
+
+Übergibt ein Kaiser oder Kurfürst sein einziges Reich einem anderen, verliert er sein Amt.

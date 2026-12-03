@@ -1,0 +1,47 @@
+---
+// Replaces Starlight's theme menu: one button without the "System" choice.
+// First-time visitors still get their device's scheme (ThemeProvider).
+import { Icon } from '@astrojs/starlight/components';
+
+const label = Astro.currentLocale === 'en' ? 'Switch between light and dark' : 'Zwischen hell und dunkel wechseln';
+---
+
+<theme-toggle>
+	<button type="button" aria-label={label} title={label}>
+		<Icon name="moon" class="to-dark" size="1.25rem" />
+		<Icon name="sun" class="to-light" size="1.25rem" />
+	</button>
+</theme-toggle>
+
+<style>
+	button {
+		display: flex;
+		padding: 0.5rem;
+		border: 0;
+		background: none;
+		color: var(--sl-color-gray-1);
+		cursor: pointer;
+	}
+	button:hover {
+		color: var(--sl-color-white);
+	}
+	:global([data-theme='dark']) .to-dark,
+	:global([data-theme='light']) .to-light {
+		display: none;
+	}
+</style>
+
+<script>
+	class ThemeToggle extends HTMLElement {
+		connectedCallback() {
+			this.querySelector('button')?.addEventListener('click', () => {
+				const root = document.documentElement;
+				const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+				root.dataset.theme = theme;
+				// Key read by Starlight's ThemeProvider on page load.
+				localStorage.setItem('starlight-theme', theme);
+			});
+		}
+	}
+	customElements.define('theme-toggle', ThemeToggle);
+</script>

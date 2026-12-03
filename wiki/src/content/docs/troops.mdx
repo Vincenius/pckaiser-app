@@ -1,0 +1,57 @@
+---
+title: Truppen
+description: Kosten, Stärke und Ausbildung.
+summary: "Stärke = Mann × Art und Qualität. Artillerie ist am stärksten, Infanterie am billigsten."
+keywords: "Armee, Soldaten, Heer, rekrutieren, Training, Militär"
+sources:
+  - packages/game_core/lib/src/rules/troops.dart
+  - packages/game_core/lib/src/state/troop.dart
+  - packages/game_core/lib/src/actions/apply_military.dart
+---
+
+import V from '../../components/V.astro';
+
+## Stärke
+
+$$
+\text{Stärke} = \text{Mann} \cdot \frac{3 \cdot \text{Art} + \text{Qualität}}{10}
+$$
+
+| Art | Wert | Stärke je Mann bei Qualität 1 | Aufpreis je neuer Truppe |
+|---|---|---|---|
+| Infanterie | 0 | 0,1 | 0 |
+| Kavallerie | 1 | 0,4 | 500 |
+| Artillerie | 2 | 0,7 | 1.000 |
+
+## Reguläre und Söldner
+
+| | Regulär | Söldner |
+|---|---|---|
+| Kosten je Mann | <V k="recruitCostPerMan" /> Taler | <V k="soeldnerCostPerMan" /> Taler |
+| Art | frei wählbar | Infanterie |
+| Qualität | 1 | 3 |
+| Brauchen Quartiere | ja | nein |
+| Grenze pro Jahr | 10 % der Einwohner, mindestens 100 Mann | keine |
+| Ausbilden und umrüsten | ja | nein |
+
+Beide kosten [Beliebtheit](/popularity/#entscheidungen) und 0,5 Taler Sold je Mann und Zug.
+
+## Kosten
+
+| Aktion | Taler |
+|---|---|
+| Verstärken | <V k="recruitCostPerMan" /> je Mann, bei Söldnern <V k="soeldnerCostPerMan" /> |
+| Ausbilden (+1 Qualität) | 5 × Mann × Qualität |
+| Umrüsten | 5 × Mann + Aufpreis der neuen Art |
+| Vereinigen, auflösen, versetzen | 0 |
+
+Qualität geht bis <V k="drillCap" />. Neue Rekruten haben Qualität 1 und senken den Schnitt der Truppe.
+
+Nur Truppen mit gleicher Art, Qualität und Herkunft lassen sich vereinigen. Während eines eigenen Krieges sind diese Aktionen gesperrt.
+
+## Beispiel
+
+100 Mann Infanterie von Qualität 1 auf 3 ausbilden:
+
+- Kosten: 5 × 100 × 1 + 5 × 100 × 2 = 1.500 Taler.
+- Stärke: vorher 100 × 0,1 = 10, danach 100 × 0,3 = 30.

@@ -1,0 +1,85 @@
+---
+title: Combat
+description: How a battle result comes about.
+summary: "Strength, castle, troop class, popularity and some luck decide."
+keywords: "battle, rock paper scissors, losses, defense, bonus"
+sources:
+  - packages/game_core/lib/src/rules/war.dart
+  - packages/game_core/lib/src/rules/troops.dart
+  - packages/game_core/lib/src/state/constants.dart
+---
+
+The side that moves attacks. The side standing on the tile defends. Try your battle in the [calculator](/en/calculator/#combat).
+
+## Combat power
+
+$$
+\text{combat power} = \text{strength} \cdot \text{fortification} \cdot \text{counter} \cdot \text{morale} \cdot \text{luck}
+$$
+
+The game shows you the [strength](/en/troops/#strength).
+
+### Fortification
+
+| Troop stands on | Factor | against artillery |
+|---|---|---|
+| Castle | 1.15 | 1.075 |
+| Palace | 1.25 | 1.125 |
+| other tile | 1 | 1 |
+
+The bonus also applies on an enemy castle or palace.
+
+### Counter
+
+| Troop | strong against | Factor |
+|---|---|---|
+| Infantry | Cavalry | 1.15 |
+| Cavalry | Artillery | 1.15 |
+| Artillery | Infantry | 1.15 |
+| Artillery | Troop on a castle or palace | 1.1 |
+
+Both artillery bonuses can apply together.
+
+### Morale
+
+Only above popularity 50:
+
+$$
+\text{morale} = 1 + \frac{\text{popularity} - 50}{50} \cdot \text{bonus}
+$$
+
+The bonus is 0.12 for the attacker and 0.20 for the defender. At 50 or below, morale is 1.
+
+### Luck
+
+One roll $r$ between 0 and 1 counts for both:
+
+$$
+\text{attacker} = 0.75 + \frac{r}{2}, \qquad \text{defender} = 1.25 - \frac{r}{2}
+$$
+
+## Losses
+
+$$
+\text{own losses} = \text{own men} \cdot \frac{\text{enemy combat power}}{\text{combat power of both}}
+$$
+
+- If fewer than 5 men remain, the troop is destroyed.
+- If both would be destroyed, 1 man of the stronger side survives.
+- The higher combat power wins. The attacker wins a tie.
+
+The attacker only enters the tile if the defender is destroyed. If several troops stand there, it fights them one after another.
+
+## Example
+
+200 infantry attack 100 cavalry on a castle. Quality 1, popularity 50, even luck.
+
+| | Infantry | Cavalry |
+|---|---|---|
+| Strength | 200 × 0.1 = 20 | 100 × 0.4 = 40 |
+| Counter | × 1.15 | × 1 |
+| Fortification | × 1 | × 1.15 |
+| Combat power | 23 | 46 |
+| Losses | 200 × 46 / 69 = 133 | 100 × 23 / 69 = 33 |
+
+The cavalry wins and holds the castle.

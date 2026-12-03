@@ -3,6 +3,7 @@ import 'package:game_core/game_core.dart' as gc;
 
 import '../l10n/labels.dart';
 import '../l10n/strings.dart' show tr;
+import '../wiki_link.dart';
 
 /// One rendered line of the war report popup.
 class _ReportEntry {
@@ -163,6 +164,7 @@ Future<void> showWarReport(
         ),
       ),
       actions: [
+        const WikiButton('combat'),
         FilledButton(
           onPressed: () => Navigator.pop(context),
           child: Text(tr('war.continueLabel')),

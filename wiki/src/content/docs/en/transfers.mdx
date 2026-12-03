@@ -1,0 +1,27 @@
+---
+title: Giving and merging
+description: Transfer money, tiles, troops and realms.
+summary: "You can give away money, tiles, troops and whole realms."
+keywords: "gift, alliance, diplomacy, trade"
+sources:
+  - packages/game_core/lib/src/rules/realm_merge.dart
+  - packages/game_core/lib/src/actions/apply_action.dart
+---
+
+These actions cost no moves. Except for sending money, they are locked while either realm is at war.
+
+| Action | Effect |
+|---|---|
+| Send money | Taler go to another realm |
+| Transfer a tile | Tile and settlement change owner; the settlement's garrison is lost; not the royal seat or a tile with troops or ships |
+| Transfer a troop | Men without free quarters at the recipient are lost; Söldner need none |
+| Transfer a realm | everything goes to another ruler, you give up the realm |
+| Merge realms | two of your realms with a shared border become one |
+
+## Merging and transferring realms
+
+Everything moves to the target realm. Popularity becomes the average, weighted by inhabitants. The target gets moves once: title rank of the dissolved realm + 0 to 5.
+
+A Knight has rank 1, a King 8, a Sheikh 9, a Caliph 12.
+
+A Kaiser or Elector who hands their only realm to someone else loses the office.

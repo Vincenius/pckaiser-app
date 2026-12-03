@@ -1,0 +1,71 @@
+---
+title: Ernte und Einwohner
+description: Wie viel du erntest und wie dein Volk wächst.
+summary: "Felder ernähren dein Volk. Fehlt Essen, schrumpfen Volk und Armee."
+keywords: "verhungern, Hungersnot, Nahrung, Getreide, Bevölkerung, Wachstum"
+sources:
+  - packages/game_core/lib/src/rules/population.dart
+---
+
+import V from '../../components/V.astro';
+
+## Ernte
+
+$$
+\text{Arbeit} = \frac{\text{Einwohner} - \text{reguläre Truppen}}{10 \cdot \text{Felder}}
+$$
+
+Arbeit liegt immer zwischen 0,5 und 2.
+
+| Feld | Ertrag pro Zug |
+|---|---|
+| Kornfeld | 20 bis 34 × Arbeit |
+| Weide | 20 bis 29 × Arbeit |
+
+Verwüstete Felder zählen nicht und bringen nichts. Für jede Art würfelt das Spiel einmal, der Wert gilt für alle deine Felder dieser Art.
+
+Volle Arbeit hast du ab 20 Einwohnern je Feld, die keine Soldaten sind.
+
+## Essen und Lager
+
+Jeder Einwohner isst pro Zug 1 Einheit, erst Korn, dann Vieh. Du kannst Vorräte für höchstens <V k="storeCapYears" /> Jahre lagern. Der Rest verdirbt.
+
+## Wachstum
+
+Das Wachstum $g$ hängt vom [Überschuss](/popularity/#1-essen) $S$ ab:
+
+- $S > 0$: zufällig 1 bis $S$, höchstens 10.
+- $S < 0$: zufällig −1 bis $S$, aber nie schlimmer als −10.
+
+Jeder Ort ändert sich um:
+
+$$
+\text{Einwohner} \cdot \frac{g}{82}
+$$
+
+Dein Volk wächst nur so weit, wie das Essen reicht. Die Grenze ist der kleinere Wert aus deinem Vorrat und 90 % der erwarteten Ernte. Erwartet werden 27 je Kornfeld und 24,5 je Weide, jeweils mal Arbeit.
+
+Quartiere für Truppen ändern sich um ein Viertel der neuen Einwohner.
+
+## Hunger
+
+Schrumpft dein Volk, desertieren reguläre Soldaten: ein Viertel der verlorenen Einwohner. Höchstens <V k="famineDesertionCapPercent" /> % deiner Armee gehen pro Zug, und <V k="famineArmyFloor" /> Mann bleiben verschont.
+
+## Orte
+
+| Einwohner | Ort |
+|---|---|
+| unter 5 | verschwindet, wird zu Kornfeld oder Weide |
+| ab 500 | Markt |
+| ab 1.000 | Stadt |
+
+Ein Markt oder eine Stadt wird nicht zurückgestuft. Ein neues Dorf hat 75 bis 124 Einwohner und Quartiere für 25 Mann.
+
+## Beispiel
+
+600 Einwohner, 100 reguläre Soldaten, 20 Kornfelder, 10 Weiden.
+
+1. Arbeit: (600 − 100) / (10 × 30) = 1,67.
+2. Korn: 20 × 1,67 × (20 bis 34) = 667 bis 1.133.
+3. Vieh: 10 × 1,67 × (20 bis 29) = 333 bis 483.
+4. Dein Volk isst 600. Es bleiben mindestens 400.

@@ -1,0 +1,41 @@
+---
+title: Coup, revolt, bankruptcy
+description: How you can lose your realm.
+summary: "Below popularity 20 you face a revolt or coup. Too much debt costs you the realm."
+keywords: "revolution, rebellion, uprising, broke, debt, lost, civil war"
+sources:
+  - packages/game_core/lib/src/rules/events.dart
+  - packages/game_core/lib/src/rules/protection.dart
+  - packages/game_core/lib/src/rules/titles.dart
+---
+
+import V from '../../../components/V.astro';
+
+The game checks at the end of your turn. Nothing happens during [protection](/en/turn/#protection).
+
+## Coup
+
+Popularity below 20 and at least 4 members in the dynasty: a random other member takes over. **As a person you lose the realm to the computer.** Popularity jumps to 50.
+
+## Peasant revolt
+
+Popularity below 20 and at most 3 members. You keep the realm but lose:
+
+- <V k="peasantRevoltDesertionPercent" />% of your regular troops
+- <V k="peasantRevoltTownLossPercent" />% of the inhabitants of your biggest settlement
+- <V k="peasantRevoltTreasuryLossPercent" />% of your Taler
+
+Popularity is then <V k="peasantRevoltVentedPopularity" />.
+
+## Bankruptcy
+
+Your debt must not exceed the [limit of your title](/en/titles/). If you are over it at the end of <V k="bankruptcyGraceTurns" /> turns in a row, you lose the realm:
+
+- For each 5,000 Taler of debt, one town, castle or palace is lost.
+- A new computer dynasty takes over the rest.
+
+If you get below the limit before that, the count starts over.
+
+## Example
+
+You are a Count. Your limit is 20,000. With 22,000 Taler of debt you get a warning after turns 1 and 2. After turn 3 you lose 22,000 / 5,000 = 4 buildings and the dynasty changes.

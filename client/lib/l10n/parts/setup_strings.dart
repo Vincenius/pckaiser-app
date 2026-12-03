@@ -76,6 +76,7 @@ const Map<String, String> setupDe = {
   'setup.viewOnly': 'Nur ansehen',
   // About screen
   'setup.version': 'Version {version}',
+  'setup.wiki': 'Wiki — alle Regeln',
   'setup.githubSource': 'GitHub — Quellcode',
   'setup.discordCommunity': 'Discord — Community',
   // Update-required banner
@@ -161,6 +162,7 @@ const Map<String, String> setupEn = {
   'setup.viewOnly': 'View only',
   // About screen
   'setup.version': 'Version {version}',
+  'setup.wiki': 'Wiki — all rules',
   'setup.githubSource': 'GitHub — Source code',
   'setup.discordCommunity': 'Discord — Community',
   // Update-required banner

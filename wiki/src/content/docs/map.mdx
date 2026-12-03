@@ -1,0 +1,32 @@
+---
+title: Karte und Gelände
+description: Kartengrößen, Gelände und Nachbarn.
+summary: "Die Kartengröße bestimmt, wie viele Reiche mitspielen."
+keywords: "Gelände, Gebirge, Meer, Spieleranzahl"
+sources:
+  - packages/game_core/lib/src/state/map_size.dart
+  - packages/game_core/lib/src/state/constants.dart
+  - packages/game_core/lib/src/setup/new_game.dart
+---
+
+import Tile from '../../components/Tile.astro';
+
+| Größe | Felder | Reiche | Standard |
+|---|---|---|---|
+| Groß | 80 × 44 | 10 bis 30 | 30 |
+| Mittel | 64 × 36 | 8 bis 24 | 20 |
+| Klein | 48 × 28 | 6 bis 16 | 12 |
+
+Bis zu 16 Reiche können Menschen spielen. Den Rest spielt der Computer.
+
+## Gelände
+
+| Gelände | Was du bauen kannst |
+|---|---|
+| <Tile terrain={0} /> Ebene | Kornfeld, Weide, Dorf, Burg, Palast |
+| <Tile terrain={1} /> Berg | Weide, Dorf, Burg, Palast |
+| Wasser an deiner Küste | Hafen |
+
+## Nachbarn
+
+Felder grenzen nur oben, unten, links und rechts aneinander. Diagonal zählt nicht.

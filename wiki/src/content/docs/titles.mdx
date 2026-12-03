@@ -1,0 +1,45 @@
+---
+title: Titel und Ansehen
+description: Wie du aufsteigst und was der Titel bringt.
+summary: "Einwohner, Geld und große Gebäude bringen Ansehen. Mit genug Ansehen steigst du auf."
+keywords: "Rang, Aufstieg, Adel, Prestige, befördert"
+sources:
+  - packages/game_core/lib/src/rules/titles.dart
+  - packages/game_core/lib/src/rules/events.dart
+  - packages/game_core/lib/src/data/tables.dart
+---
+
+$$
+\begin{aligned}
+\text{Ansehen} ={}& \text{Einwohner} + \text{Taler} + 10 \cdot \text{Beliebtheit} \\
+&+ 1000 \cdot \text{Häfen} + 10000 \cdot \text{Burgen} \\
+&+ 20000 \cdot \text{Paläste}
+\end{aligned}
+$$
+
+Das Spiel prüft dein Ansehen zu Beginn deines Zuges. Du steigst nicht ab.
+
+| Christlich | Muslimisch | Ansehen | Schuldengrenze |
+|---|---|---|---|
+| Ritter | | 0 | 10.000 |
+| Baron | | 15.000 | 15.000 |
+| Graf | | 20.000 | 20.000 |
+| Fürst | | 30.000 | 30.000 |
+| Großfürst | | 40.000 | 40.000 |
+| Herzog | | 50.000 | 50.000 |
+| Erzherzog | | 75.000 | 75.000 |
+| König | | 100.000 | 100.000 |
+| | Scheich | 0 | 10.000 |
+| | Pascha | 20.000 | 20.000 |
+| | Emir | 50.000 | 50.000 |
+| | Kalif | 80.000 | 100.000 |
+
+Der Titel zählt bei der [Kaiserwahl](/emperor/) und bei der [Schuldengrenze](/collapse/#bankrott).
+
+Wechselst du zum Islam, beginnst du als Scheich. Verlässt du den Islam, beginnst du als Ritter.
+
+## Beispiel
+
+3.000 Einwohner, 8.000 Taler, Beliebtheit 70, 2 Häfen, 1 Burg:
+
+3.000 + 8.000 + 700 + 2.000 + 10.000 = 23.700. Das reicht für den Titel Graf.

@@ -1,0 +1,57 @@
+---
+title: Waging war
+description: Declaration, rounds and movement.
+summary: "You may attack one neighbor per year. A war lasts at most 20 rounds."
+keywords: "attack, invasion, ship, autopilot"
+sources:
+  - packages/game_core/lib/src/rules/war.dart
+  - packages/game_core/lib/src/rules/movement.dart
+  - packages/game_core/lib/src/actions/apply_military.dart
+  - packages/game_core/lib/src/ai/ai_turn.dart
+  - packages/game_core/lib/src/state/world_map.dart
+---
+
+import V from '../../../components/V.astro';
+
+## When you may declare war
+
+- From the year you set before the game (default <V k="firstWarYear" year />).
+- Once per year. Being attacked does not count.
+- You have a troop and border the target.
+- No other war is running.
+- Your ruler does not rule the target.
+- No truce: after a war both sides are at peace for the rest of the year and <V k="truceYears" /> more year.
+
+Declaring costs [popularity](/en/popularity/#decisions).
+
+## Rounds
+
+A war lasts at most 20 rounds. Then [winter](/en/war-end/#winter) ends it.
+
+The attacker moves first in odd rounds, the defender in even ones. Each troop rolls its own [moves](/en/moves/) per round, with the same formula as for building.
+
+## Movement
+
+- 1 move per tile over own, enemy or free land.
+- Land of other realms is closed.
+- Marching onto an enemy troop starts a [battle](/en/combat/).
+- The route avoids other enemy troops if that is no longer.
+
+## Across the sea
+
+A troop next to an own or enemy harbor can sail to a coast on the same water. This takes its whole round. It fights defenders on the coast when it lands. If it loses, it stays on its own coast.
+
+On a march it takes the ship by itself if it cannot arrive on foot this round and the land route is more than 5 tiles longer than the way to the harbor. If there is no land route, it always takes the ship.
+
+## War between two people
+
+Before the first round both choose: play themselves or let the computer play. Online you can propose start times. The earliest shared time applies.
+
+If the computer plays for you, each troop follows its order:
+
+| Order | Behavior |
+|---|---|
+| Attack | marches to the enemy royal seat or to your target tile |
+| Hold | returns to its starting position; attacks only once the enemy has no troops left |
+
+At the start of the war the attacker's troops attack and the defender's troops hold.

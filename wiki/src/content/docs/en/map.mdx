@@ -1,0 +1,32 @@
+---
+title: Map and terrain
+description: Map sizes, terrain and neighbors.
+summary: "The map size sets how many realms play."
+keywords: "landscape, sea, number of players"
+sources:
+  - packages/game_core/lib/src/state/map_size.dart
+  - packages/game_core/lib/src/state/constants.dart
+  - packages/game_core/lib/src/setup/new_game.dart
+---
+
+import Tile from '../../../components/Tile.astro';
+
+| Size | Tiles | Realms | Default |
+|---|---|---|---|
+| Large | 80 × 44 | 10 to 30 | 30 |
+| Medium | 64 × 36 | 8 to 24 | 20 |
+| Small | 48 × 28 | 6 to 16 | 12 |
+
+Up to 16 realms can be played by people. The computer plays the rest.
+
+## Terrain
+
+| Terrain | What you can build |
+|---|---|
+| <Tile terrain={0} /> Plain | Grain field, pasture, village, castle, palace |
+| <Tile terrain={1} /> Mountain | Pasture, village, castle, palace |
+| Water on your coast | Harbor |
+
+## Neighbors
+
+Tiles only touch above, below, left and right. Diagonals do not count.

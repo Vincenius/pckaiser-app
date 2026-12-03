@@ -1,0 +1,49 @@
+---
+title: Spielablauf
+description: Jahr, Zugreihenfolge, Schutzzeit und Sieg.
+summary: "Jedes Jahr zieht jedes Reich einmal. Wer alle Reiche besitzt, gewinnt."
+keywords: "Siegbedingung, gewinnen, Runde, Reihenfolge, Anfängerschutz"
+sources:
+  - packages/game_core/lib/src/turn/turn_pipeline.dart
+  - packages/game_core/lib/src/rules/protection.dart
+  - packages/game_core/lib/src/rules/victory.dart
+  - packages/game_core/lib/src/setup/new_game.dart
+---
+
+Ein Jahr ist vorbei, wenn jedes Reich einmal gezogen hat. Die Reiche ziehen in fester Reihenfolge.
+
+## Was zu Beginn eines Jahres passiert
+
+1. Neue Marktpreise.
+2. [Katastrophen und Weltereignisse](/disasters/).
+3. Zu große Besatzungen in Orten werden gekürzt.
+4. Verlorene Königssitze werden ersetzt.
+5. [Kurfürsten und Kaiserwahl](/emperor/).
+6. [Kriegsmüdigkeit](/popularity/#kriegsmüdigkeit) sinkt, wenn genug Friedensjahre vorbei sind.
+
+## Was zu Beginn deines Zuges passiert
+
+1. Handelsschiffe kommen zurück.
+2. [Ernte, Wachstum und Essen](/food/).
+3. [Steuern, Tribut, Hafen und Sold](/economy/).
+4. [Titel](/titles/) wird geprüft.
+5. Deine [Züge](/moves/) werden gewürfelt.
+
+## Was am Ende deines Zuges passiert
+
+1. Alter, Todesfälle, Hochzeiten und Geburten in deiner [Dynastie](/dynasty/).
+2. Attentate auf deinen Herrscher.
+3. [Aufstand, Umsturz und Bankrott](/collapse/).
+4. Prüfung, ob jemand gewonnen hat.
+
+## Schutzzeit
+
+In den Jahren 1000 bis 1009 stirbt niemand zufällig. Auch Aufstand, Umsturz, Bankrott, Seuchen und Erdbeben gibt es dann nicht. Attentate wirken trotzdem.
+
+## Start
+
+Du beginnst mit 1.000 Talern, Beliebtheit 50, einer Burg, einem Dorf und den Feldern darum. Nachbarfelder im Wasser werden zu Häfen.
+
+## Sieg
+
+Du gewinnst, wenn ein einziger Herrscher alle noch regierten Reiche besitzt.

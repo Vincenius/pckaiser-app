@@ -76,6 +76,7 @@ const Map<String, String> _coreEn = {
   'deleteSlotQuestion': 'Delete "{name}"?',
   'delete': 'Delete',
   'about': 'About',
+  'wikiRules': 'Rules in the wiki',
   'aboutDescription':
       'A mobile remake of the 1992 DOS strategy classic "PCKaiser++": '
       'lead a small realm in the medieval Holy Roman Empire — '
@@ -170,6 +171,7 @@ const Map<String, String> _coreDe = {
   'deleteSlotQuestion': '„{name}" löschen?',
   'delete': 'Löschen',
   'about': 'Über das Spiel',
+  'wikiRules': 'Regeln im Wiki',
   'aboutDescription':
       'Ein mobiles Remake des DOS-Strategieklassikers „PCKaiser++" von '
       '1992: Führe ein Kleinstaat-Reich im mittelalterlichen '

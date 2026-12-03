@@ -1,0 +1,30 @@
+---
+title: Plündern
+description: Was eine Truppe im Krieg plündern kann.
+summary: "Im Krieg darf jede Truppe einmal pro Runde plündern. Stärkere Truppen erbeuten mehr."
+keywords: "Raub, rauben, verwüsten, Überfall"
+sources:
+  - packages/game_core/lib/src/rules/war.dart
+  - packages/game_core/lib/src/rules/troops.dart
+  - packages/game_core/lib/src/actions/apply_military.dart
+---
+
+import V from '../../components/V.astro';
+
+Jede Truppe darf einmal pro Runde plündern. Sie steht auf einem feindlichen Feld mit Gebäude und hat mindestens [Stärke](/troops/#stärke) <V k="minPlunderStrength" />. Stehen mehrere dort, plündert die stärkste.
+
+Alle Werte sind zufällig von 0 bis zu dieser Grenze:
+
+| Ziel | Wirkung |
+|---|---|
+| Kornfeld, Weide | Verwüstet: kein Ertrag in diesem und den nächsten 2 Jahren |
+| Dorf, Markt, Stadt | Taler: kleinerer Wert aus <V k="plunderLootPerStrength" /> × Stärke und Einwohnern |
+| | Tote: kleinerer Wert aus <V k="plunderKillsPerStrength" /> × Stärke und halben Einwohnern |
+| | Quartiere: kleinerer Wert aus <V k="plunderKillsPerStrength" /> × Stärke und freien Quartieren |
+| Burg, Palast, Hafen | Taler: kleinerer Wert aus <V k="plunderLootPerStrength" /> × Stärke und Talern des Feindes |
+
+Nur bei Burg, Palast und Hafen verliert der Feind die Taler aus seiner Kasse.
+
+## Beispiel
+
+100 Mann Infanterie mit Qualität 1 haben Stärke 10. In einer Stadt mit 2.000 Einwohnern erbeuten sie 0 bis 100 Taler und töten 0 bis 50 Einwohner.

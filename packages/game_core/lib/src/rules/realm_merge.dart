@@ -4,6 +4,7 @@ import '../state/game_event.dart';
 import '../state/game_state.dart';
 import '../state/realm.dart';
 import 'population.dart' show cutGarrisonTroops;
+import 'titles.dart' show baseTitleClass;
 import 'troops.dart' show disbandJanissaries;
 
 /// "Reiche zusammenlegen" (§6.2): merge slot [sourceSlot] into
@@ -15,7 +16,7 @@ import 'troops.dart' show disbandJanissaries;
 /// members move to the target; the target's popularity becomes the
 /// population-weighted average (plain 50 if it had no population); the
 /// source slot is vacated with its stat left at 60. The target gets a
-/// one-off movement bonus `source.titleClass + random(6)`.
+/// one-off movement bonus `baseTitleClass(source) + random(6)`.
 /// [INTERPRETATION: the treasury moves too — the spec lists "Reichtümer"
 /// only implicitly.]
 void mergeRealms(GameState state, int targetSlot, int sourceSlot, Rng rng,
@@ -90,11 +91,12 @@ void mergeRealms(GameState state, int targetSlot, int sourceSlot, Rng rng,
   }
   sourceDynasty.memberIds.clear();
 
-  // One-off movement bonus (raw titleClass byte, as in the original),
-  // then vacate the source slot. The vacated slot is no longer a human
+  // One-off movement bonus by RANK — the original's raw titleClass byte
+  // gave a female ruler's realm 12 extra Züge (fixed 2026-12-03). Then
+  // vacate the source slot. The vacated slot is no longer a human
   // seat — a captured-then-merged slot would otherwise keep counting as a
   // human player (handoffs, decision routing) forever.
-  target.movementPoints += source.titleClass + rng.nextInt(6);
+  target.movementPoints += baseTitleClass(source.titleClass) + rng.nextInt(6);
   source.rulerId = null;
   sourceDynasty.status = DynastyStatus.ai;
   sourceDynasty.humanPlayer = null;

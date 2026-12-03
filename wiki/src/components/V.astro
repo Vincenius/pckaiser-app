@@ -1,0 +1,16 @@
+---
+// Prints an engine number, so prices and limits never need retyping.
+import rules from '../data/rules.json';
+
+interface Props {
+	k: keyof typeof rules;
+	i?: number;
+	year?: boolean;
+}
+const { k, i, year } = Astro.props;
+const raw: unknown = rules[k];
+const value = i === undefined ? raw : (raw as unknown[])[i];
+if (typeof value !== 'number') throw new Error(`rules.json has no number "${k}"`);
+const text = year ? String(value) : value.toLocaleString(Astro.currentLocale === 'en' ? 'en' : 'de');
+---
+{text}

@@ -106,4 +106,18 @@ void main() {
     expect(next.realm(2).rulerId, isNull,
         reason: 'the merged-away slot vacates');
   });
+
+  test('the merge bonus ignores the ruler gender (title stored as class + 12)',
+      () {
+    int bonus(int titleClass) {
+      final state = scenario(bridge: true);
+      state.realm(1).titleClass = titleClass;
+      final before = state.realm(2).movementPoints;
+      mergeRealms(state, 2, 1, Rng(5), []);
+      return state.realm(2).movementPoints - before;
+    }
+
+    expect(bonus(13), bonus(1));
+    expect(bonus(1), inInclusiveRange(1, 6));
+  });
 }

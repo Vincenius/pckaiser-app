@@ -1,0 +1,109 @@
+---
+title: Beliebtheit
+description: Was deine Beliebtheit hebt und senkt.
+summary: "Viel Essen und niedrige Steuern heben sie. Krieg, Aushebungen und hohe Steuern senken sie."
+keywords: "Stimmung, Zufriedenheit, Unzufriedenheit, Volk, Gewicht"
+sources:
+  - packages/game_core/lib/src/rules/population.dart
+  - packages/game_core/lib/src/rules/economy.dart
+  - packages/game_core/lib/src/rules/events.dart
+  - packages/game_core/lib/src/rules/realm_merge.dart
+  - packages/game_core/lib/src/actions/apply_military.dart
+  - packages/game_core/lib/src/actions/apply_action.dart
+  - packages/game_core/lib/src/turn/turn_pipeline.dart
+  - packages/game_core/lib/src/state/constants.dart
+---
+
+import V from '../../components/V.astro';
+
+Beliebtheit reicht von 0 bis 100. Du beginnst mit 50. Zu Beginn deines Zuges ändert sie sich in drei Schritten: erst Essen, dann Balance, dann Steuern.
+
+Rechne es mit deinen Zahlen im [Rechner](/calculator/#beliebtheit) nach.
+
+## 1. Essen
+
+Der Überschuss $S$ vergleicht deinen Vorrat mit deinen Einwohnern. Die neue Ernte zählt mit.
+
+$$
+S = \frac{\text{Vorrat} - \text{Einwohner}}{\text{Einwohner}} \cdot 100, \quad \text{begrenzt auf } {-30} \text{ bis } 15
+$$
+
+Daraus folgt ein Ziel:
+
+$$
+\text{Ziel} = \begin{cases} 50 + 50 \cdot S / 15 & S \ge 0 \\ 50 + 50 \cdot S / 30 & S < 0 \end{cases}
+$$
+
+Kriegsmüdigkeit kann das Ziel senken. Deine Beliebtheit geht ein Viertel des Weges zum Ziel, mindestens 1 und höchstens <V k="foodSatisfactionStepCap" /> Punkte. $S$ und das Ziel verlieren ihre Nachkommastellen, der Schritt wird gerundet.
+
+| Überschuss | Ziel |
+|---|---|
+| +15 % oder mehr | 100 |
+| 0 % | 50 |
+| −30 % oder weniger | 0 |
+
+## 2. Balance von Korn und Vieh
+
+Du hast Korn und Vieh im Vorrat:
+
+- Keines ist mehr als doppelt so viel wie das andere: +1 bis +3.
+- Sonst: −1 bis −3.
+
+Fehlt eines ganz, ändert sich nichts.
+
+## 3. Steuern
+
+| Steuersatz | Änderung pro Zug |
+|---|---|
+| über 100 % | −1 je volle <V k="taxPopularityHighStep" /> Punkte |
+| 100 % | keine |
+| unter 100 % | +1 je volle <V k="taxPopularityStep" /> Punkte |
+
+Niedrige Steuern helfen nicht, solange du Krieg führst oder kriegsmüde bist.
+
+## Entscheidungen
+
+| Entscheidung | Kosten | Sinkt höchstens bis |
+|---|---|---|
+| Truppen ausheben, anwerben, verstärken | 1 + Mann / 200, abgerundet | <V k="militarismPopularityFloor" /> |
+| Religion wechseln | <V k="religionChangePopularityCost" /> | <V k="militarismPopularityFloor" /> |
+| Krieg erklären | 5 × (Kriegsmüdigkeit + 1) | <V k="warPopularityFloor" /> |
+
+Liegt deine Beliebtheit schon unter der Grenze, ändert sich nichts.
+
+## Kriegsmüdigkeit
+
+Jeder Krieg, den du erklärst, erhöht sie um 1. Ein Angriff auf dich zählt nicht. Nach <V k="wearinessDecayYears" /> Jahren ohne Krieg in Folge sinkt sie um 1. Ein Jahr, in dem du dich verteidigst, unterbricht die Zählung.
+
+Sie begrenzt, wie weit Essen und Balance deine Beliebtheit heben:
+
+$$
+\text{Grenze} = \max(30,\; 100 - 10 \cdot \text{Kriegsmüdigkeit})
+$$
+
+Liegst du darüber, zieht dich der Schritt „Essen“ nach unten.
+
+## Wozu Beliebtheit gut ist
+
+- Mehr [Züge](/moves/).
+- Über 50 kämpfen deine Truppen [stärker](/combat/#kampfmoral).
+- Sie erhöht dein [Ansehen](/titles/).
+- Unter 20 drohen [Umsturz oder Aufstand](/collapse/).
+
+## Sonderfälle
+
+| Ereignis | Beliebtheit danach |
+|---|---|
+| Umsturz | 50 |
+| Bauernaufstand | <V k="peasantRevoltVentedPopularity" /> |
+| Neue Dynastie | 50 |
+| Reich mit höchstens 1 Einwohner | 50 |
+| [Reiche zusammengelegt](/transfers/) | Schnitt, gewichtet nach Einwohnern |
+
+## Beispiel
+
+Beliebtheit 60, Überschuss +6 %, Korn und Vieh ausgeglichen, Steuersatz 120 %.
+
+1. Ziel: 50 + 50 × 6 / 15 = 70. Schritt: (70 − 60) / 4 = 2,5, gerundet 3. Ergebnis: 63.
+2. Balance: +1 bis +3. Ergebnis: 64 bis 66.
+3. Steuern: −2. Ergebnis: 62 bis 64.

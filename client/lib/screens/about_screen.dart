@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_version.dart';
 import '../l10n/strings.dart';
+import '../wiki_link.dart';
 
 /// Source repository of this app.
 const String _githubUrl = 'https://github.com/Vincenius/pckaiser-app';
@@ -100,6 +101,12 @@ class AboutScreen extends StatelessWidget {
                       style: theme.textTheme.bodyMedium,
                     ),
                     const SizedBox(height: 24),
+                    FilledButton.tonalIcon(
+                      onPressed: openWiki,
+                      icon: const Icon(Icons.menu_book),
+                      label: Text(tr('setup.wiki')),
+                    ),
+                    const SizedBox(height: 8),
                     // GitHub link (Material has no brand icons; the code
                     // symbol with the "GitHub" label keeps it recognizable).
                     FilledButton.tonalIcon(

@@ -1,0 +1,71 @@
+---
+title: Harvest and population
+description: How much you harvest and how your people grow.
+summary: "Fields feed your people. Without food, people and army shrink."
+keywords: "starve, starvation, crops, population, growth"
+sources:
+  - packages/game_core/lib/src/rules/population.dart
+---
+
+import V from '../../../components/V.astro';
+
+## Harvest
+
+$$
+\text{labor} = \frac{\text{inhabitants} - \text{regular troops}}{10 \cdot \text{fields}}
+$$
+
+Labor always lies between 0.5 and 2.
+
+| Field | Yield per turn |
+|---|---|
+| Grain field | 20 to 34 × labor |
+| Pasture | 20 to 29 × labor |
+
+Devastated fields do not count and yield nothing. The game rolls once per type, and that roll applies to all your fields of the type.
+
+You reach full labor at 20 inhabitants per field who are not soldiers.
+
+## Food and storage
+
+Each inhabitant eats 1 unit per turn, grain first, then livestock. You can store food for at most <V k="storeCapYears" /> years. The rest spoils.
+
+## Growth
+
+Growth $g$ depends on the [surplus](/en/popularity/#1-food) $S$:
+
+- $S > 0$: random from 1 to $S$, at most 10.
+- $S < 0$: random from −1 to $S$, but never worse than −10.
+
+Each settlement changes by:
+
+$$
+\text{inhabitants} \cdot \frac{g}{82}
+$$
+
+Your people only grow as far as the food allows. The limit is the smaller of your stock and 90% of the expected harvest. The game expects 27 per grain field and 24.5 per pasture, each times labor.
+
+Quarters for troops change by a quarter of the new inhabitants.
+
+## Famine
+
+If your people shrink, regular soldiers desert: a quarter of the inhabitants lost. At most <V k="famineDesertionCapPercent" />% of your army leaves per turn, and <V k="famineArmyFloor" /> men are spared.
+
+## Settlements
+
+| Inhabitants | Settlement |
+|---|---|
+| below 5 | disappears, becomes a grain field or pasture |
+| 500 or more | Market |
+| 1,000 or more | Town |
+
+A market or town is never downgraded. A new village has 75 to 124 inhabitants and quarters for 25 men.
+
+## Example
+
+600 inhabitants, 100 regular soldiers, 20 grain fields, 10 pastures.
+
+1. Labor: (600 − 100) / (10 × 30) = 1.67.
+2. Grain: 20 × 1.67 × (20 to 34) = 667 to 1,133.
+3. Livestock: 10 × 1.67 × (20 to 29) = 333 to 483.
+4. Your people eat 600. At least 400 is left.

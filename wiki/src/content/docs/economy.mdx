@@ -1,0 +1,54 @@
+---
+title: Wirtschaft
+description: Steuern, Tribut, Markt, Häfen und Sold.
+summary: "Dein Geld kommt aus Steuern, Häfen, Markt und Schiffen. Sold und Tribut kosten."
+keywords: "Gold, Geld, Einkommen, Einnahmen, Ausgaben, Lohn, Verkaufen"
+sources:
+  - packages/game_core/lib/src/rules/economy.dart
+  - packages/game_core/lib/src/rules/market.dart
+  - packages/game_core/lib/src/rules/costs.dart
+  - packages/game_core/lib/src/actions/apply_action.dart
+  - packages/game_core/lib/src/turn/turn_pipeline.dart
+---
+
+import V from '../../components/V.astro';
+
+## Steuern
+
+$$
+\text{Steuern} = (1 \text{ bis } 2) \cdot \text{Einwohner} \cdot \frac{\text{Steuersatz}}{100}
+$$
+
+Du stellst den Satz von 0 bis <V k="taxRateMax" /> % ein. Er gilt ab deinem nächsten Zug und ändert die [Beliebtheit](/popularity/#3-steuern).
+
+Beispiel: 1.000 Einwohner bei 100 % bringen 1.000 bis 1.999 Taler.
+
+## Tribut
+
+Du zahlst nach den Steuern 5 % deiner Taler in die Staatskasse: Christen in die des Kaisers, Muslime in die des Sultans. Ist das Amt leer, zahlst du nichts. Wer das Amt hat, zahlt nicht.
+
+## Häfen
+
+Jeder Hafen bringt pro Zug 0 bis 69 Taler.
+
+## Sold
+
+Jeder Soldat kostet 0,5 Taler pro Zug, auch Söldner.
+
+## Markt
+
+Preise gelten ein Jahr lang für alle.
+
+| Ware | Preis je Einheit |
+|---|---|
+| Korn | 1,0 bis 2,0 Taler |
+| Vieh | 1,5 bis 2,5 Taler |
+
+Du darfst jede Ware einmal pro Zug verkaufen. Verkauftes Essen fehlt deinem Volk.
+
+## Handelsschiffe
+
+Einmal pro Zug darfst du bis zu <V k="shipInvestmentPerHafen" /> Taler je Hafen einsetzen. Die Schiffe kommen ein Jahr später zurück.
+
+- 50 %: Einsatz plus 1 Taler bis plus 100 %.
+- 50 %: Einsatz minus 1 Taler bis minus 100 %.

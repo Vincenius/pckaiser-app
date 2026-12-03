@@ -1,0 +1,17 @@
+# PCKaiser rules wiki. Run from the REPOSITORY ROOT:
+#   docker compose -f wiki/docker-compose.yml up -d --build
+#
+# WIKI_PORT: host port (default 3019, localhost only; Nginx proxies to it).
+# WIKI_URL: public address, used for the sitemap and canonical links.
+name: pckaiser-wiki
+
+services:
+  wiki:
+    build:
+      context: ..
+      dockerfile: wiki/Dockerfile
+      args:
+        WIKI_URL: ${WIKI_URL:-https://wiki.pckaiser.com}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${WIKI_PORT:-3019}:80"

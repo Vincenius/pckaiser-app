@@ -1,0 +1,28 @@
+---
+// A game tile next to its name. Building n uses map sprite 17 + n.
+import { Image } from 'astro:assets';
+
+interface Props {
+	building?: number;
+	terrain?: number;
+}
+const { building, terrain } = Astro.props;
+const sprite = String(building === undefined ? terrain : 17 + building).padStart(2, '0');
+const tiles = import.meta.glob<{ default: ImageMetadata }>('../assets/tiles/*.png', { eager: true });
+const src = tiles[`../assets/tiles/${sprite}.png`]!.default;
+---
+
+<span><Image src={src} alt="" width={32} height={32} format="png" /></span>
+
+<style>
+	span {
+		display: inline-block;
+		margin-inline-end: 0.5rem;
+		vertical-align: middle;
+	}
+	img {
+		width: 32px;
+		height: 32px;
+		image-rendering: pixelated;
+	}
+</style>

@@ -1,0 +1,58 @@
+---
+title: Züge und Bauen
+description: Wie viele Züge du hast und was sie kosten.
+summary: "Je beliebter du bist, desto mehr Züge hast du. Jeder Bau kostet einen."
+keywords: "Aktionspunkte, Bewegungspunkte, Baukosten, Gebäude, Preise, Siedler, kolonisieren"
+sources:
+  - packages/game_core/lib/src/rules/movement.dart
+  - packages/game_core/lib/src/rules/costs.dart
+  - packages/game_core/lib/src/actions/apply_action.dart
+  - packages/game_core/lib/src/state/constants.dart
+---
+
+import Tile from '../../components/Tile.astro';
+import V from '../../components/V.astro';
+
+## Wie viele Züge du bekommst
+
+$$
+\text{Züge} = \max\left(1,\; \left\lfloor \frac{\text{Beliebtheit}}{20} \right\rfloor\right) + (0 \text{ bis } 5)
+$$
+
+Bei Beliebtheit 50 sind das 2 bis 7, bei 100 sind es 5 bis 10. Nicht genutzte Züge verfallen.
+
+## Was ein Gebäude kostet
+
+Jeder Bau kostet 1 Zug und Taler.
+
+| Gebäude | Kosten in Talern | Wert im Krieg |
+|---|---|---|
+| <Tile building={1} /> Kornfeld | <V k="buildingCost" i={1} /> | <V k="buildingValue" i={1} /> |
+| <Tile building={2} /> Weide | <V k="buildingCost" i={2} /> | <V k="buildingValue" i={2} /> |
+| <Tile building={3} /> Dorf | <V k="buildingCost" i={3} /> | <V k="buildingValue" i={3} /> |
+| <Tile building={4} /> Markt | wächst aus einem Dorf | <V k="buildingValue" i={4} /> |
+| <Tile building={5} /> Stadt | wächst aus einem Dorf | <V k="buildingValue" i={5} /> |
+| <Tile building={6} /> Burg | <V k="buildingCost" i={6} /> | <V k="buildingValue" i={6} /> |
+| <Tile building={7} /> Palast | <V k="buildingCost" i={7} /> | <V k="buildingValue" i={7} /> |
+| <Tile building={8} /> Hafen | <V k="buildingCost" i={8} /> | <V k="buildingValue" i={8} /> |
+
+Das Feld muss dir gehören oder frei sein und an dein Land grenzen. Freies Land wird beim Bau deins. Ein Hafen braucht Wasser neben deinem Land.
+
+## Weitere Aktionen
+
+| Aktion | Züge | Taler |
+|---|---|---|
+| Abreißen (Orte gehen nicht) | 1 | <V k="demolishCost" /> |
+| Siedlerschiff kaufen | 1 | <V k="shipCost" /> |
+| Siedlerschiff fahren | 1 je Wasserfeld | 0 |
+| Mit dem Schiff ein Dorf gründen | 1 | 0 |
+| Truppen im Frieden versetzen | 0 | 0 |
+| Königssitz verlegen | 0 | <V k="relocateCapitalCost" /> |
+
+Nach dem Abreißen gehört dir das Feld nicht mehr. Ein Siedlerschiff ist nach der Gründung weg.
+
+Der Königssitz darf nur auf Stadt, Burg oder Palast stehen. Der Umzug ist gratis, wenn der alte Sitz verloren ist oder auf einem anderen Feld steht.
+
+## Beispiel
+
+Beliebtheit 65: 65 / 20 = 3,25, abgerundet 3. Du bekommst 3 bis 8 Züge.

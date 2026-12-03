@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart' as gc;
 import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../state/game_controller.dart';
+import '../wiki_link.dart';
 
 /// The combat-morale bonus a realm's Beliebtheit currently buys, as whole
 /// percent for display — the same [gc.moraleFactor] the engine fights
@@ -62,7 +63,13 @@ Future<void> showTurnReport(
   final morale = moraleBonus(state, slot);
   final theme = Theme.of(context);
 
-  Widget row(IconData icon, String text, {Color? color, FontWeight? weight}) =>
+  Widget row(
+    IconData icon,
+    String text, {
+    Color? color,
+    FontWeight? weight,
+    Widget? trailing,
+  }) =>
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(
@@ -79,6 +86,7 @@ Future<void> showTurnReport(
                 ),
               ),
             ),
+            ?trailing,
           ],
         ),
       );
@@ -197,6 +205,7 @@ Future<void> showTurnReport(
               '${tr('popularity')}: ${realm.popularity} — '
               '${popularityTier(realm.popularity)}',
               color: lowPopularity ? theme.colorScheme.error : null,
+              trailing: const WikiButton('popularity'),
             ),
             // The combat morale a high mood buys (2026-08-24). Only shown
             // once there IS a bonus — at or below 50 the line would be a

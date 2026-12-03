@@ -1,0 +1,39 @@
+---
+title: Die ersten 10 Jahre
+description: So nutzt du die Schutzzeit bis 1010.
+summary: "Bis 1010 bist du geschützt. Baue Felder, gründe Dörfer, heirate und stelle eine Armee auf."
+keywords: "Anfänger, Tipps, Hilfe, Anleitung, Tutorial, Strategie, lernen"
+sources:
+  - packages/game_core/lib/src/turn/turn_pipeline.dart
+  - packages/game_core/lib/src/rules/protection.dart
+  - packages/game_core/lib/src/rules/population.dart
+  - packages/game_core/lib/src/rules/troops.dart
+  - packages/game_core/lib/src/rules/dynasty.dart
+  - packages/game_core/lib/src/actions/apply_military.dart
+  - packages/game_core/lib/src/setup/new_game.dart
+---
+
+import V from '../../components/V.astro';
+
+Bis einschließlich 1009 gibt es keine Aufstände, Bankrotte, Erdbeben und zufälligen Todesfälle. Kriege sind im Standard erst ab <V k="firstWarYear" year /> erlaubt.
+
+## Jeden Zug
+
+1. Nutze alle [Züge](/moves/). Übrige verfallen.
+2. Baue Kornfelder und Weiden. Bei genug Arbeitern ernährt ein Feld im Schnitt etwa 50 Menschen.
+3. Halte Korn und Vieh ungefähr gleich. Das hebt die [Beliebtheit](/popularity/#2-balance-von-korn-und-vieh).
+4. Verkaufe nur Essen, das dein Volk nicht braucht.
+
+## Bis 1010
+
+- **Dörfer gründen.** In Orten wächst dein Volk. Mehr [Einwohner](/food/) bringen mehr Steuern und Quartiere.
+- **Heiraten.** Ab 14 Jahren. Bürgerliche sagen immer ja. Ohne [Erben](/dynasty/#erbfolge) verlierst du dein Reich.
+- **Armee aufstellen.** Pro Jahr darfst du nur 10 % deines Volkes ausheben, mindestens aber 100 Mann. Fang rechtzeitig an. Mehr unter [Truppen](/troops/).
+- **Königssitz bewachen.** Steht dort keine Truppe, kann ihn ein Feind ohne Kampf besetzen.
+- **Beliebtheit halten.** Je höher sie ist, desto mehr Züge hast du und desto besser kämpfen deine Truppen.
+
+## Ab 1010
+
+- Nachbarn dürfen dich angreifen.
+- Unter Beliebtheit 20 drohen [Umsturz oder Aufstand](/collapse/).
+- Deine Schulden dürfen die [Grenze deines Titels](/titles/) nicht überschreiten.

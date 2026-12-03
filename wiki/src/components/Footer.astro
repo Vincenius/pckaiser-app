@@ -1,0 +1,22 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+
+const text =
+	Astro.currentLocale === 'en'
+		? { ask: 'Found a mistake or have a question?', link: 'Tell us on Discord' }
+		: { ask: 'Fehler gefunden oder Frage?', link: 'Schreib uns im Discord' };
+---
+
+<p>{text.ask} <a href="https://discord.gg/hdKzpWNZV">{text.link}</a></p>
+<Default />
+
+<style>
+	p {
+		margin-top: 3rem;
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
+	}
+	a {
+		color: var(--sl-color-text-accent);
+	}
+</style>

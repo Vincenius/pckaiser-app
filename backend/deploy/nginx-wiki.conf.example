@@ -1,0 +1,13 @@
+# Nginx reverse proxy for the rules wiki (wiki/docker-compose.yml).
+# Pair with certbot/Let's Encrypt for TLS:
+#   certbot --nginx -d wiki.pckaiser.com
+server {
+    listen 80;
+    server_name wiki.pckaiser.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:3019;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}

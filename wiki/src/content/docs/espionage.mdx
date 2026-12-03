@@ -1,0 +1,59 @@
+---
+title: Spionage und Attentate
+description: Kosten, Chancen und Leibwache.
+summary: "Mehr Agenten heben die Chance. Eine Leibwache fängt sie ab."
+keywords: "Spion, Mord, ermorden, Attentäter, Wache, Geheimdienst"
+sources:
+  - packages/game_core/lib/src/rules/espionage.dart
+  - packages/game_core/lib/src/actions/apply_military.dart
+---
+
+import V from '../../components/V.astro';
+
+| Auftrag | Taler je Agent |
+|---|---|
+| Wirtschaft ausspähen | <V k="economySpyCost" /> |
+| Militär ausspähen | <V k="militarySpyCost" /> |
+| Attentat | <V k="assassinCost" /> |
+| Leibwache (eigener Schutz) | <V k="guardCost" /> |
+
+Du schickst bis zu <V k="maxAgentsPerMission" /> Agenten. Deine Leibwache hat höchstens <V k="guardCap" /> Mann. Entlassen ist gratis.
+
+## Gefasste Agenten
+
+$L$ ist die Leibwache des Ziels. Das Spiel würfelt zweimal und nimmt den kleineren Wert.
+
+| Auftrag | Wurf 1 | Wurf 2 |
+|---|---|---|
+| Wirtschaft | 0 bis $2L+1$, höchstens $L$ | 0 bis alle Agenten |
+| Militär | 0 bis $2L+4$, höchstens $L$ | 0 bis alle Agenten |
+| Attentat | 0 bis $2L+14$ | 0 bis alle Agenten |
+
+Der Rest, $a$, führt den Auftrag aus. Bei $a = 0$ scheitert er. Scheitert eine Spionage und wurde jemand gefasst, erfährt das Ziel, wer ihn schickte.
+
+## Chancen
+
+| Auftrag | Chance in % |
+|---|---|
+| Taler | $100 \cdot 51 / (55 - a)$ |
+| Korn, Vieh (je ein Wurf) | $100 \cdot 31 / (55 - a)$ |
+| Armee und Einwohner | $100 \cdot 21 / (60 - a)$ |
+| Leibwache | $100 \cdot 6 / (60 - a)$ |
+| Militär | $30 + 4a$, höchstens 90 |
+| Attentat | $6 + 2a$, höchstens $60 - L/5$ |
+
+Alle Chancen enden bei 100. Zahlen weichen um bis zu 10 % ab. Militärspionage zeigt auch Ort und Art der Truppen.
+
+## Attentat
+
+Pro Zug und Zielreich ist ein Attentat erlaubt. Es entscheidet sich am Ende des nächsten Zuges des Ziels.
+
+Gelingt es, stirbt der Herrscher und niemand erfährt den Auftraggeber. Scheitert es, erfahren ihn alle.
+
+## Beispiel
+
+Du schickst 10 Agenten zur Militärspionage. Das Ziel hat keine Leibwache.
+
+1. Wurf 1 ist höchstens 0, also wird niemand gefasst.
+2. Chance: 30 + 4 × 10 = 70 %.
+3. Kosten: 10 × 200 = 2.000 Taler.

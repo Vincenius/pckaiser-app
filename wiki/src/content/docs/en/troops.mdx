@@ -1,0 +1,59 @@
+---
+title: Troops
+description: Cost, strength and training.
+summary: "Strength = men × class and quality. Artillery is strongest, infantry cheapest."
+keywords: "army, soldiers, recruit, training, military, mercenaries"
+sources:
+  - packages/game_core/lib/src/rules/troops.dart
+  - packages/game_core/lib/src/state/troop.dart
+  - packages/game_core/lib/src/actions/apply_military.dart
+---
+
+import V from '../../../components/V.astro';
+
+## Strength
+
+$$
+\text{strength} = \text{men} \cdot \frac{3 \cdot \text{class} + \text{quality}}{10}
+$$
+
+| Class | Value | Strength per man at quality 1 | Surcharge per new troop |
+|---|---|---|---|
+| Infantry | 0 | 0.1 | 0 |
+| Cavalry | 1 | 0.4 | 500 |
+| Artillery | 2 | 0.7 | 1,000 |
+
+## Regulars and Söldner
+
+Söldner are mercenaries.
+
+| | Regular | Söldner |
+|---|---|---|
+| Cost per man | <V k="recruitCostPerMan" /> Taler | <V k="soeldnerCostPerMan" /> Taler |
+| Class | your choice | Infantry |
+| Quality | 1 | 3 |
+| Need quarters | yes | no |
+| Limit per year | 10% of inhabitants, at least 100 men | none |
+| Drill and retrain | yes | no |
+
+Both cost [popularity](/en/popularity/#decisions) and 0.5 Taler in wages per man and turn.
+
+## Costs
+
+| Action | Taler |
+|---|---|
+| Reinforce | <V k="recruitCostPerMan" /> per man, <V k="soeldnerCostPerMan" /> for Söldner |
+| Drill (+1 quality) | 5 × men × quality |
+| Retrain | 5 × men + surcharge of the new class |
+| Merge, disband, move | 0 |
+
+Quality goes up to <V k="drillCap" />. New recruits have quality 1 and lower the troop's average.
+
+Only troops of the same class, quality and origin can merge. These actions are locked while you are at war.
+
+## Example
+
+Drill 100 infantry from quality 1 to 3:
+
+- Cost: 5 × 100 × 1 + 5 × 100 × 2 = 1,500 Taler.
+- Strength: 100 × 0.1 = 10 before, 100 × 0.3 = 30 after.

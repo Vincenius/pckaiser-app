@@ -1,0 +1,45 @@
+---
+title: Titles and prestige
+description: How you rise and what a title does.
+summary: "Inhabitants, money and big buildings bring prestige. With enough prestige you rise."
+keywords: "rank, promotion, nobility"
+sources:
+  - packages/game_core/lib/src/rules/titles.dart
+  - packages/game_core/lib/src/rules/events.dart
+  - packages/game_core/lib/src/data/tables.dart
+---
+
+$$
+\begin{aligned}
+\text{prestige} ={}& \text{inhabitants} + \text{Taler} + 10 \cdot \text{popularity} \\
+&+ 1000 \cdot \text{harbors} + 10000 \cdot \text{castles} \\
+&+ 20000 \cdot \text{palaces}
+\end{aligned}
+$$
+
+The game checks your prestige at the start of your turn. You never drop a title.
+
+| Christian | Muslim | Prestige | Debt limit |
+|---|---|---|---|
+| Knight | | 0 | 10,000 |
+| Baron | | 15,000 | 15,000 |
+| Count | | 20,000 | 20,000 |
+| Prince | | 30,000 | 30,000 |
+| Grand Prince | | 40,000 | 40,000 |
+| Duke | | 50,000 | 50,000 |
+| Archduke | | 75,000 | 75,000 |
+| King | | 100,000 | 100,000 |
+| | Sheikh | 0 | 10,000 |
+| | Pasha | 20,000 | 20,000 |
+| | Emir | 50,000 | 50,000 |
+| | Caliph | 80,000 | 100,000 |
+
+Your title counts in the [Kaiser election](/en/emperor/) and for the [debt limit](/en/collapse/#bankruptcy).
+
+If you convert to Islam, you start as a Sheikh. If you leave Islam, you start as a Knight.
+
+## Example
+
+3,000 inhabitants, 8,000 Taler, popularity 70, 2 harbors, 1 castle:
+
+3,000 + 8,000 + 700 + 2,000 + 10,000 = 23,700. That is enough for Count.

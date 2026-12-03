@@ -1,0 +1,41 @@
+---
+title: Umsturz, Aufstand, Bankrott
+description: Wie du dein Reich verlieren kannst.
+summary: "Unter Beliebtheit 20 droht Aufstand oder Umsturz. Zu viele Schulden kosten dich das Reich."
+keywords: "Revolution, Rebellion, Putsch, pleite, Schulden, verloren, Bürgerkrieg"
+sources:
+  - packages/game_core/lib/src/rules/events.dart
+  - packages/game_core/lib/src/rules/protection.dart
+  - packages/game_core/lib/src/rules/titles.dart
+---
+
+import V from '../../components/V.astro';
+
+Das Spiel prüft am Ende deines Zuges. In der [Schutzzeit](/turn/#schutzzeit) passiert nichts.
+
+## Umsturz
+
+Beliebtheit unter 20 und mindestens 4 Mitglieder in der Dynastie: Ein zufälliges anderes Mitglied übernimmt. **Als Mensch verlierst du das Reich an den Computer.** Die Beliebtheit springt auf 50.
+
+## Bauernaufstand
+
+Beliebtheit unter 20 und höchstens 3 Mitglieder. Du behältst das Reich, verlierst aber:
+
+- <V k="peasantRevoltDesertionPercent" /> % der regulären Truppen
+- <V k="peasantRevoltTownLossPercent" /> % der Einwohner im größten Ort
+- <V k="peasantRevoltTreasuryLossPercent" /> % deiner Taler
+
+Danach liegt die Beliebtheit bei <V k="peasantRevoltVentedPopularity" />.
+
+## Bankrott
+
+Deine Schulden dürfen die [Grenze deines Titels](/titles/) nicht überschreiten. Liegst du am Ende von <V k="bankruptcyGraceTurns" /> Zügen hintereinander darüber, verlierst du das Reich:
+
+- Je 5.000 Taler Schulden geht eine Stadt, eine Burg oder ein Palast verloren.
+- Eine neue Dynastie des Computers übernimmt den Rest.
+
+Kommst du vorher unter die Grenze, beginnt die Zählung neu.
+
+## Beispiel
+
+Du bist Graf. Deine Grenze ist 20.000. Mit 22.000 Talern Schulden bekommst du nach Zug 1 und 2 eine Warnung. Nach Zug 3 gehen 22.000 / 5.000 = 4 Gebäude verloren und die Dynastie wechselt.

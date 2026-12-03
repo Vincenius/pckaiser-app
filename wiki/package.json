@@ -1,0 +1,25 @@
+{
+  "name": "pckaiser-wiki",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "check": "cd ../packages/game_core && dart run tool/wiki_sync.dart",
+    "reviewed": "npm run check -- --reviewed",
+    "dev": "npm run engine && astro dev",
+    "build": "npm run check && npm run engine && astro build",
+    "preview": "astro preview",
+    "engine": "cd ../packages/game_core && dart compile js -O2 --no-source-maps -o ../../wiki/public/engine.js tool/wiki_engine.dart"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.3.10",
+    "@astrojs/starlight": "^0.43.2",
+    "astro": "^7.4.14",
+    "katex": "^0.16.47",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0",
+    "starlight-links-validator": "^0.27.1"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

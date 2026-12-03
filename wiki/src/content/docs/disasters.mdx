@@ -1,0 +1,50 @@
+---
+title: Katastrophen und Ereignisse
+description: Erdbeben, Seuchen und feste Ereignisse.
+summary: "Erdbeben und Seuchen treffen zufällig, frühestens 1010."
+keywords: "Pest, Krankheit, Unglück, Janitscharen, Cholera"
+sources:
+  - packages/game_core/lib/src/rules/events.dart
+  - packages/game_core/lib/src/rules/protection.dart
+  - packages/game_core/lib/src/state/troop.dart
+  - packages/game_core/lib/src/setup/new_game.dart
+---
+
+import V from '../../components/V.astro';
+
+Alle Ereignisse prüft das Spiel einmal pro Jahr.
+
+## Erdbeben
+
+Ab <V k="firstEarthquakeYear" year /> mit 10 % Chance. Es trifft Felder im Umkreis von 10 Schritten. Jedes bebaute Feld leidet mit 50 %:
+
+- Felder, Burgen, Paläste und Häfen sind weg. Das Land gehört niemandem mehr.
+- Orte verlieren zufällig Einwohner, Quartiere und Besatzung.
+
+## Seuche
+
+Ab 1010. Sie hängt davon ab, wie viele Personen in allen Dynastien leben:
+
+$$
+\text{Grenze} = \max(60,\; 5 \cdot \text{lebende Reiche})
+$$
+
+| Personen | Chance |
+|---|---|
+| bis zur Grenze | 0 % |
+| bis 5/3 der Grenze | 5 % |
+| mehr | 100 % |
+
+Jede Person stirbt mit 50 %, außer der letzten einer Dynastie. Alle Reiche mit mehr als 10 Einwohnern verlieren zufällig Einwohner.
+
+## Reformation
+
+Im [gewählten Jahr](/religion/) wird eine zufällige Computer-Dynastie evangelisch.
+
+## Osmanen
+
+Im [gewählten Jahr](/religion/) wird ein zufälliges Computer-Reich muslimisch und bekommt die Janitscharen: Infanterie mit Qualität 10. Ihre Zahl ist das Doppelte der durchschnittlichen Armee, mindestens 200 und höchstens 1.000. Sie lösen sich auf, wenn das Reich an ein anderes Haus geht.
+
+## Neue Herrscher
+
+Ein Reich ohne Herrscher, das noch Land hat, bekommt mit 10 % pro Jahr einen Kaufmann als Gründer.

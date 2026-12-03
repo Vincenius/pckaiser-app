@@ -1,0 +1,25 @@
+---
+title: Calculator
+description: Work out combat and popularity with your own numbers.
+summary: "Enter your numbers. The calculator uses the rules of the game."
+keywords: "simulator, battle simulator, compute"
+sources:
+  - packages/game_core/lib/src/rules/war.dart
+  - packages/game_core/lib/src/rules/troops.dart
+  - packages/game_core/lib/src/rules/population.dart
+  - packages/game_core/lib/src/rules/economy.dart
+---
+
+import Calculator from '../../../components/Calculator.astro';
+
+## Combat
+
+One troop attacks another. The result covers all possible luck rolls. More under [Combat](/en/combat/).
+
+<Calculator kind="combat" />
+
+## Popularity
+
+The start of your next turn, rolled 1,000 times. Enter your stock before the harvest. Leave out devastated fields. With low taxes the result only holds if you are not at war. More under [Popularity](/en/popularity/).
+
+<Calculator kind="popularity" />

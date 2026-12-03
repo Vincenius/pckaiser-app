@@ -1,0 +1,109 @@
+---
+title: Popularity
+description: What raises and lowers your popularity.
+summary: "Plenty of food and low taxes raise it. War, levies and high taxes lower it."
+keywords: "mood, satisfaction, happiness, unrest"
+sources:
+  - packages/game_core/lib/src/rules/population.dart
+  - packages/game_core/lib/src/rules/economy.dart
+  - packages/game_core/lib/src/rules/events.dart
+  - packages/game_core/lib/src/rules/realm_merge.dart
+  - packages/game_core/lib/src/actions/apply_military.dart
+  - packages/game_core/lib/src/actions/apply_action.dart
+  - packages/game_core/lib/src/turn/turn_pipeline.dart
+  - packages/game_core/lib/src/state/constants.dart
+---
+
+import V from '../../../components/V.astro';
+
+Popularity runs from 0 to 100. You start at 50. At the start of your turn it changes in three steps: food, then balance, then taxes.
+
+Try your own numbers in the [calculator](/en/calculator/#popularity).
+
+## 1. Food
+
+The surplus $S$ compares your stock with your inhabitants. The new harvest counts.
+
+$$
+S = \frac{\text{stock} - \text{inhabitants}}{\text{inhabitants}} \cdot 100, \quad \text{limited to } {-30} \text{ to } 15
+$$
+
+This gives a target:
+
+$$
+\text{target} = \begin{cases} 50 + 50 \cdot S / 15 & S \ge 0 \\ 50 + 50 \cdot S / 30 & S < 0 \end{cases}
+$$
+
+War weariness can lower the target. Your popularity moves a quarter of the way to the target, at least 1 and at most <V k="foodSatisfactionStepCap" /> points. $S$ and the target drop their decimals, the step is rounded.
+
+| Surplus | Target |
+|---|---|
+| +15% or more | 100 |
+| 0% | 50 |
+| −30% or less | 0 |
+
+## 2. Balance of grain and livestock
+
+You have both grain and livestock in stock:
+
+- Neither is more than twice the other: +1 to +3.
+- Otherwise: −1 to −3.
+
+If one is missing completely, nothing changes.
+
+## 3. Taxes
+
+| Tax rate | Change per turn |
+|---|---|
+| above 100% | −1 per full <V k="taxPopularityHighStep" /> points |
+| 100% | none |
+| below 100% | +1 per full <V k="taxPopularityStep" /> points |
+
+Low taxes do not help while you are at war or war-weary.
+
+## Decisions
+
+| Decision | Cost | Drops no lower than |
+|---|---|---|
+| Recruit, hire or reinforce troops | 1 + men / 200, rounded down | <V k="militarismPopularityFloor" /> |
+| Change religion | <V k="religionChangePopularityCost" /> | <V k="militarismPopularityFloor" /> |
+| Declare war | 5 × (war weariness + 1) | <V k="warPopularityFloor" /> |
+
+If your popularity is already below the limit, nothing changes.
+
+## War weariness
+
+Each war you declare raises it by 1. Being attacked does not count. After <V k="wearinessDecayYears" /> years in a row without war it drops by 1. A year in which you defend yourself restarts the count.
+
+It limits how far food and balance can lift your popularity:
+
+$$
+\text{limit} = \max(30,\; 100 - 10 \cdot \text{war weariness})
+$$
+
+If you are above it, the food step pulls you down.
+
+## What popularity does
+
+- More [moves](/en/moves/).
+- Above 50 your troops fight [harder](/en/combat/#morale).
+- It raises your [prestige](/en/titles/).
+- Below 20 you face a [coup or revolt](/en/collapse/).
+
+## Special cases
+
+| Event | Popularity afterwards |
+|---|---|
+| Coup | 50 |
+| Peasant revolt | <V k="peasantRevoltVentedPopularity" /> |
+| New dynasty | 50 |
+| Realm with at most 1 inhabitant | 50 |
+| [Realms merged](/en/transfers/) | Average, weighted by inhabitants |
+
+## Example
+
+Popularity 60, surplus +6%, grain and livestock balanced, tax rate 120%.
+
+1. Target: 50 + 50 × 6 / 15 = 70. Step: (70 − 60) / 4 = 2.5, rounded to 3. Result: 63.
+2. Balance: +1 to +3. Result: 64 to 66.
+3. Taxes: −2. Result: 62 to 64.

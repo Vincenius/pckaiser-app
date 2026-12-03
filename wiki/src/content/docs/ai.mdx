@@ -1,0 +1,36 @@
+---
+title: Computergegner
+description: Was die Stufen unterscheidet.
+summary: "Der Computer spielt ohne Boni. Schwer plant besser und greift Schwächere an."
+keywords: "KI, Bot, Schwierigkeit, schummelt, cheaten, Gegner"
+sources:
+  - packages/game_core/lib/src/ai/ai_tuning.dart
+  - packages/game_core/lib/src/ai/ai_turn.dart
+  - packages/game_core/lib/src/state/ai_difficulty.dart
+---
+
+Der Computer spielt auf jeder Stufe nach denselben Regeln und bekommt keine Boni.
+
+| | Leicht | Mittel | Schwer |
+|---|---|---|---|
+| Verkauft Korn ab | jedem Preis | 1,6 | 1,8 |
+| Verkauft Vieh ab | jedem Preis | 2,2 | 2,4 |
+| Baut Felder für | 80 % des Bedarfs | 100 % | 120 % |
+| Chance auf Burg oder Palast je Bauschritt | 1 zu 40 | 1 zu 20 | 1 zu 5 |
+| Truppen | halbe Verstärkung | zufällige Verstärkung | Ziel: 80 % der Quartiere |
+| Bildet aus bis Qualität | 1 | 1 | 5 |
+| Lust auf Krieg pro Zug | 1 zu 40 | 1 zu 20 | 1 zu 20 |
+| Kriegsziel | zufälliger Nachbar | zufälliger Nachbar | schwächster Nachbar |
+| Nötige Übermacht | keine | keine | 1,3-fach |
+| Lust auf Attentat pro Zug | nie | 1 zu 40 | 1 zu 15 |
+
+- Bei Kriegslust prüft der Computer weitere Bedingungen, es kommt also seltener zum Krieg.
+- Leicht und Mittel greifen lieber Nachbarn mit anderer Religion an.
+- Reiche, die in diesem oder im letzten Jahr angegriffen wurden, lässt der Computer in Ruhe. Hat er keinen Platz mehr, greift er notfalls auch sie an und achtet nicht auf Übermacht.
+
+## Im Krieg
+
+- Als Angreifer marschiert er zum Königssitz.
+- Als Verteidiger greift er den nächsten Eindringling an.
+- Ist er mehr als 1,5-mal so stark, marschiert er selbst zum Königssitz.
+- Die Truppe, die seinem Königssitz am nächsten ist, bleibt als Wache zurück, solange der Feind Truppen hat.

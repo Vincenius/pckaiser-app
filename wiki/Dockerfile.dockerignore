@@ -1,0 +1,9 @@
+*
+!packages/game_core
+!backend/lib
+!wiki
+**/.dart_tool
+**/node_modules
+wiki/dist
+wiki/.astro
+wiki/public/engine.js*

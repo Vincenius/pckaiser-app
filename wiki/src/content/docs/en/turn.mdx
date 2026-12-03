@@ -1,0 +1,49 @@
+---
+title: How a year works
+description: Year, turn order, protection and victory.
+summary: "Each year every realm moves once. Whoever holds all realms wins."
+keywords: "win condition, round, order, beginner protection"
+sources:
+  - packages/game_core/lib/src/turn/turn_pipeline.dart
+  - packages/game_core/lib/src/rules/protection.dart
+  - packages/game_core/lib/src/rules/victory.dart
+  - packages/game_core/lib/src/setup/new_game.dart
+---
+
+A year is over when every realm has taken one turn. Realms move in a fixed order.
+
+## At the start of a year
+
+1. New market prices.
+2. [Disasters and world events](/en/disasters/).
+3. Garrisons that are too big for their settlement are cut.
+4. Lost royal seats are replaced.
+5. [Electors and the Kaiser election](/en/emperor/).
+6. [War weariness](/en/popularity/#war-weariness) drops after enough years of peace.
+
+## At the start of your turn
+
+1. Trade ships return.
+2. [Harvest, growth and food](/en/food/).
+3. [Taxes, tribute, harbors and wages](/en/economy/).
+4. Your [title](/en/titles/) is checked.
+5. Your [moves](/en/moves/) are rolled.
+
+## At the end of your turn
+
+1. Aging, deaths, weddings and births in your [dynasty](/en/dynasty/).
+2. Assassination attempts on your ruler.
+3. [Revolt, coup and bankruptcy](/en/collapse/).
+4. A check whether someone has won.
+
+## Protection
+
+From 1000 to 1009 nobody dies at random. There are also no revolts, coups, bankruptcies, plagues or earthquakes. Assassinations still work.
+
+## Start
+
+You begin with 1,000 Taler, popularity 50, a castle, a village and the fields around them. Neighboring water tiles become harbors.
+
+## Victory
+
+You win when one ruler holds all realms that still have a ruler.

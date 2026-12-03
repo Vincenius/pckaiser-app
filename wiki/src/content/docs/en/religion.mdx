@@ -1,0 +1,28 @@
+---
+title: Religion
+description: Changing religion and what follows.
+summary: "A change costs money and popularity and ends some marriages."
+keywords: "faith, Islam, convert, Christian"
+sources:
+  - packages/game_core/lib/src/rules/costs.dart
+  - packages/game_core/lib/src/actions/apply_action.dart
+  - packages/game_core/lib/src/rules/titles.dart
+  - packages/game_core/lib/src/setup/new_game.dart
+---
+
+import V from '../../../components/V.astro';
+
+| Religion | Cost | Available from |
+|---|---|---|
+| Catholic | 0 | always |
+| Protestant | 500 Taler | year of the Reformation |
+| Muslim | 1,000 Taler | year of the Ottomans |
+
+You choose both years before the game, <V k="minEventYear" year /> at the earliest.
+
+## Effects of a change
+
+- Up to <V k="religionChangePopularityCost" /> [popularity](/en/popularity/#decisions) lost in each realm your ruler holds.
+- Marriages with dynasties of another religion end.
+- Converting to Islam: your dynasty loses its Elector seats.
+- Converting to or from Islam: your [title](/en/titles/) starts over.

@@ -1,0 +1,63 @@
+---
+title: Dynastie
+description: Tod, Heirat, Kinder und Erbfolge.
+summary: "Ohne Erben verlierst du dein Reich. Heirate früh und bekomme Kinder."
+keywords: "Familie, Ehe, Hochzeit, Tod, Sohn, Tochter, Nachfolger, Thronfolger, Geburt"
+sources:
+  - packages/game_core/lib/src/rules/dynasty.dart
+  - packages/game_core/lib/src/actions/apply_action.dart
+  - packages/game_core/lib/src/setup/new_game.dart
+---
+
+## Alter und Tod
+
+Am Ende deines Zuges wird jedes Mitglied 1 Jahr älter. Dann würfelt das Spiel:
+
+$$
+\text{Todeschance} = \frac{2}{90 - \text{Alter}}
+$$
+
+| Alter | Chance pro Jahr |
+|---|---|
+| 20 | 2,9 % |
+| 50 | 5 % |
+| 70 | 10 % |
+| 80 | 20 % |
+| ab 88 | 100 % |
+
+In der [Schutzzeit](/turn/#schutzzeit) stirbt so niemand.
+
+## Heirat
+
+Beide müssen unverheiratet und ab 14 sein, verschiedenes Geschlecht und dieselbe Religion haben, aus verschiedenen Dynastien kommen und weniger als 10 Jahre auseinander sein.
+
+- Ein Computer sagt zu 25 % ja. Ein Mensch entscheidet selbst.
+- Jede Person darf einmal pro Zug einen Antrag machen.
+- Bürgerliche sagen immer ja.
+- Unverheiratete ab 15 stellen zu 25 % pro Jahr selbst einen Antrag.
+
+## Kinder
+
+Jedes Ehepaar bekommt pro Jahr mit 25 % ein Kind. Es gehört zur Dynastie des Vaters.
+
+Mit gleichberechtigter Erbfolge gilt eine Ausnahme: Ist nur die Mutter aus einer Dynastie, die ein Mensch spielt, gehört das Kind zu ihrer Dynastie.
+
+## Erbfolge
+
+Stirbt ein Herrscher, erbt die erste Person, die es gibt:
+
+| Gleichberechtigt (Standard) | Männer zuerst |
+|---|---|
+| 1. erstes Kind | 1. erster Sohn |
+| 2. erstes Mitglied der Dynastie | 2. erster Mann der Dynastie |
+| 3. Ehepartner | 3. Ehepartner |
+| | 4. erstes Kind |
+| | 5. erstes Mitglied der Dynastie |
+
+„Erstes Mitglied“ meint die Reihenfolge, in der Personen zur Dynastie kamen. Bei einer verheirateten Herrscherin zählen nur Kinder ihrer eigenen Dynastie, bei „Männer zuerst“ gar keine Kinder.
+
+Als Mensch darfst du danach ein anderes Mitglied wählen.
+
+- Erbt ein Ehepartner aus einem anderen Haus, geht das Reich an dieses Haus.
+- Gibt es keine Erben, bekommt ein zufälliger anderer Herrscher alles.
+- „Männer zuerst“ und muslimisch: Erbt eine Frau, übernimmt der Computer dein Reich.

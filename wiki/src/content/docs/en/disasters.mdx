@@ -1,0 +1,50 @@
+---
+title: Disasters and events
+description: Earthquakes, plagues and fixed events.
+summary: "Earthquakes and plagues strike at random, from 1010 at the earliest."
+keywords: "disease, sickness, janissaries, cholera"
+sources:
+  - packages/game_core/lib/src/rules/events.dart
+  - packages/game_core/lib/src/rules/protection.dart
+  - packages/game_core/lib/src/state/troop.dart
+  - packages/game_core/lib/src/setup/new_game.dart
+---
+
+import V from '../../../components/V.astro';
+
+The game checks all events once per year.
+
+## Earthquake
+
+From <V k="firstEarthquakeYear" year /> with a 10% chance. It hits tiles within 10 steps. Each built tile suffers with 50%:
+
+- Fields, castles, palaces and harbors are gone. The land belongs to nobody.
+- Settlements lose inhabitants, quarters and garrison at random.
+
+## Plague
+
+From 1010. It depends on how many people live in all dynasties:
+
+$$
+\text{limit} = \max(60,\; 5 \cdot \text{living realms})
+$$
+
+| People | Chance |
+|---|---|
+| up to the limit | 0% |
+| up to 5/3 of the limit | 5% |
+| more | 100% |
+
+Each person dies with 50%, except the last of a dynasty. All realms with more than 10 inhabitants lose inhabitants at random.
+
+## Reformation
+
+In the [chosen year](/en/religion/) a random computer dynasty becomes Protestant.
+
+## Ottomans
+
+In the [chosen year](/en/religion/) a random computer realm becomes Muslim and gets the Janissaries: infantry of quality 10. Their number is twice the average army, at least 200 and at most 1,000. They disband if the realm passes to another house.
+
+## New rulers
+
+A realm without a ruler that still has land gets a merchant as founder with a 10% chance per year.

@@ -1,0 +1,63 @@
+---
+title: Dynasty
+description: Death, marriage, children and succession.
+summary: "Without heirs you lose your realm. Marry early and have children."
+keywords: "family, wedding, death, son, daughter, successor, birth"
+sources:
+  - packages/game_core/lib/src/rules/dynasty.dart
+  - packages/game_core/lib/src/actions/apply_action.dart
+  - packages/game_core/lib/src/setup/new_game.dart
+---
+
+## Age and death
+
+At the end of your turn each member gets 1 year older. Then the game rolls:
+
+$$
+\text{chance of death} = \frac{2}{90 - \text{age}}
+$$
+
+| Age | Chance per year |
+|---|---|
+| 20 | 2.9% |
+| 50 | 5% |
+| 70 | 10% |
+| 80 | 20% |
+| 88 or more | 100% |
+
+During [protection](/en/turn/#protection) nobody dies this way.
+
+## Marriage
+
+Both must be unmarried and 14 or older, of different gender and the same religion, from different dynasties and less than 10 years apart.
+
+- A computer says yes 25% of the time. A person decides for themselves.
+- Each family member may propose once per turn.
+- Commoners always say yes.
+- Unmarried members aged 15 or older propose on their own with a chance of 25% per year.
+
+## Children
+
+Each married couple has a 25% chance of a child per year. It belongs to the father's dynasty.
+
+With equal succession there is an exception: if only the mother's dynasty is played by a person, the child belongs to her dynasty.
+
+## Succession
+
+When a ruler dies, the first person on the list who exists inherits:
+
+| Equal (default) | Men first |
+|---|---|
+| 1. first child | 1. first son |
+| 2. first member of the dynasty | 2. first man of the dynasty |
+| 3. spouse | 3. spouse |
+| | 4. first child |
+| | 5. first member of the dynasty |
+
+"First member" means the order in which people joined the dynasty. For a married female ruler only children of her own dynasty count, and with "men first" no children count.
+
+As a person you may then choose another member.
+
+- If a spouse from another house inherits, the realm goes to that house.
+- If there are no heirs, a random other ruler gets everything.
+- "Men first" and Muslim: if a woman inherits, the computer takes over your realm.

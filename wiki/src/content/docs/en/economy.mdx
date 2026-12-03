@@ -1,0 +1,54 @@
+---
+title: Economy
+description: Taxes, tribute, market, harbors and wages.
+summary: "Your money comes from taxes, harbors, the market and ships. Wages and tribute cost."
+keywords: "gold, money, income, revenue, expenses, sell, salary"
+sources:
+  - packages/game_core/lib/src/rules/economy.dart
+  - packages/game_core/lib/src/rules/market.dart
+  - packages/game_core/lib/src/rules/costs.dart
+  - packages/game_core/lib/src/actions/apply_action.dart
+  - packages/game_core/lib/src/turn/turn_pipeline.dart
+---
+
+import V from '../../../components/V.astro';
+
+## Taxes
+
+$$
+\text{taxes} = (1 \text{ to } 2) \cdot \text{inhabitants} \cdot \frac{\text{tax rate}}{100}
+$$
+
+You set the rate from 0 to <V k="taxRateMax" />%. It applies from your next turn and changes your [popularity](/en/popularity/#3-taxes).
+
+Example: 1,000 inhabitants at 100% bring 1,000 to 1,999 Taler.
+
+## Tribute
+
+After taxes you pay 5% of your Taler into the state treasury: Christians to the Kaiser's, Muslims to the Sultan's. If the office is empty, you pay nothing. The office holder does not pay.
+
+## Harbors
+
+Each harbor brings 0 to 69 Taler per turn.
+
+## Wages
+
+Each soldier costs 0.5 Taler per turn, Söldner included.
+
+## Market
+
+Prices apply to everyone for one year.
+
+| Good | Price per unit |
+|---|---|
+| Grain | 1.0 to 2.0 Taler |
+| Livestock | 1.5 to 2.5 Taler |
+
+You may sell each good once per turn. Your people cannot eat what you sell.
+
+## Trade ships
+
+Once per turn you may invest up to <V k="shipInvestmentPerHafen" /> Taler per harbor. The ships return one year later.
+
+- 50%: stake plus 1 Taler up to plus 100%.
+- 50%: stake minus 1 Taler down to minus 100%.

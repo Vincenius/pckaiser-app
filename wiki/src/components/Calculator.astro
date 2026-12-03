@@ -1,0 +1,224 @@
+---
+// Form for a calculator. The numbers come from the game's own rules, compiled
+// to /engine.js (packages/game_core/tool/wiki_engine.dart).
+interface Props {
+	kind: 'combat' | 'popularity';
+}
+const { kind } = Astro.props;
+const en = Astro.currentLocale === 'en';
+const t = (de: string, english: string) => (en ? english : de);
+
+type Field = { key: string; label: string; value: number; min?: number; max?: number; step?: number; options?: string[] };
+const classes = [t('Infanterie', 'Infantry'), t('Kavallerie', 'Cavalry'), t('Artillerie', 'Artillery')];
+// Only castle (6) and palace (7) change a battle.
+const tiles = { 0: t('anderes Feld', 'other tile'), 6: t('Burg', 'Castle'), 7: t('Palast', 'Palace') };
+
+const side = (key: string, tile: number): Field[] => [
+	{ key: `${key}Men`, label: t('Mann', 'Men'), value: 200, min: 1, max: 100000 },
+	{ key: `${key}Class`, label: t('Art', 'Class'), value: 0, options: classes },
+	{ key: `${key}Quality`, label: t('Qualität', 'Quality'), value: 1, min: 1, max: 99 },
+	{ key: `${key}Popularity`, label: t('Beliebtheit', 'Popularity'), value: 50, min: 0, max: 100 },
+	{ key: `${key}Tile`, label: t('Steht auf', 'Stands on'), value: tile, options: [] },
+];
+const groups: { title: string; fields: Field[] }[] =
+	kind === 'combat'
+		? [
+				{ title: t('Angreifer', 'Attacker'), fields: side('attacker', 0) },
+				{ title: t('Verteidiger', 'Defender'), fields: side('defender', 6) },
+			]
+		: [
+				{
+					title: t('Volk', 'People'),
+					fields: [
+						{ key: 'popularity', label: t('Beliebtheit jetzt', 'Popularity now'), value: 50, min: 0, max: 100 },
+						{ key: 'population', label: t('Einwohner', 'Inhabitants'), value: 1000, min: 2, max: 1000000 },
+						{ key: 'army', label: t('Reguläre Soldaten', 'Regular soldiers'), value: 100, min: 0, max: 1000000 },
+						{ key: 'taxRate', label: t('Steuersatz in %', 'Tax rate in %'), value: 100, min: 0, max: 200, step: 10 },
+						{ key: 'recentWars', label: t('Kriegsmüdigkeit', 'War weariness'), value: 0, min: 0, max: 20 },
+					],
+				},
+				{
+					title: t('Essen', 'Food'),
+					fields: [
+						{ key: 'grainFields', label: t('Kornfelder', 'Grain fields'), value: 20, min: 0, max: 5000 },
+						{ key: 'pastures', label: t('Weiden', 'Pastures'), value: 20, min: 0, max: 5000 },
+						{ key: 'grain', label: t('Korn im Vorrat', 'Grain in stock'), value: 0, min: 0, max: 1000000 },
+						{ key: 'livestock', label: t('Vieh im Vorrat', 'Livestock in stock'), value: 0, min: 0, max: 1000000 },
+					],
+				},
+			];
+const rows =
+	kind === 'combat'
+		? [
+				['attackerWinPercent', t('Angreifer gewinnt', 'Attacker wins'), '%'],
+				['attackerLosses', t('Verluste Angreifer', 'Attacker losses'), ''],
+				['defenderLosses', t('Verluste Verteidiger', 'Defender losses'), ''],
+				['attackerDestroyedPercent', t('Angreifer vernichtet', 'Attacker destroyed'), '%'],
+				['defenderDestroyedPercent', t('Verteidiger vernichtet', 'Defender destroyed'), '%'],
+			]
+		: [
+				['popularity', t('Beliebtheit im nächsten Zug', 'Popularity next turn'), ''],
+				['harvest', t('Ernte', 'Harvest'), ''],
+				['surplus', t('Überschuss', 'Surplus'), '%'],
+			];
+const words = { to: t('bis', 'to'), average: t('im Schnitt', 'on average'), lang: en ? 'en' : 'de' };
+---
+
+<rule-calculator class="not-content" data-kind={kind} data-words={JSON.stringify(words)}>
+	<form>
+		{
+			groups.map((group) => (
+				<fieldset>
+					<legend>{group.title}</legend>
+					{group.fields.map((f) => (
+						<label>
+							<span>{f.label}</span>
+							{f.key.endsWith('Tile') ? (
+								<select name={f.key}>
+									{Object.entries(tiles).map(([value, label]) => (
+										<option value={value} selected={Number(value) === f.value}>
+											{label}
+										</option>
+									))}
+								</select>
+							) : f.options ? (
+								<select name={f.key}>
+									{f.options.map((label, value) => (
+										<option value={value}>{label}</option>
+									))}
+								</select>
+							) : (
+								<input type="number" name={f.key} value={f.value} min={f.min} max={f.max} step={f.step ?? 1} required />
+							)}
+						</label>
+					))}
+				</fieldset>
+			))
+		}
+	</form>
+	<table aria-live="polite">
+		<tbody>
+			{
+				rows.map(([key, label, unit]) => (
+					<tr>
+						<th scope="row">{label}</th>
+						<td data-key={key} data-unit={unit}>
+							…
+						</td>
+					</tr>
+				))
+			}
+		</tbody>
+	</table>
+	<noscript>{t('Der Rechner braucht JavaScript.', 'The calculator needs JavaScript.')}</noscript>
+</rule-calculator>
+
+<style>
+	rule-calculator {
+		display: block;
+		margin-block: 1.5rem;
+		padding: 1.25rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.375rem;
+	}
+	form {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+		gap: 1.5rem;
+	}
+	fieldset {
+		min-width: 0;
+		padding: 0;
+		border: 0;
+	}
+	legend {
+		margin-bottom: 0.5rem;
+		color: var(--sl-color-white);
+		font-weight: 600;
+	}
+	label {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		padding-block: 0.2rem;
+	}
+	input,
+	select {
+		width: 8.5rem;
+		padding: 0.3rem 0.5rem;
+		border: 1px solid var(--sl-color-gray-4);
+		border-radius: 0.25rem;
+		background: var(--sl-color-black);
+		color: var(--sl-color-white);
+		font: inherit;
+	}
+	input:invalid {
+		border-color: var(--sl-color-red);
+	}
+	table {
+		width: 100%;
+		margin-top: 1.25rem;
+		border-collapse: collapse;
+	}
+	th,
+	td {
+		padding: 0.45rem 0;
+		border-top: 1px solid var(--sl-color-gray-5);
+		text-align: start;
+		font-weight: 400;
+	}
+	td {
+		color: var(--sl-color-white);
+		text-align: end;
+	}
+</style>
+
+<script>
+	type Range = { min: number; max: number; average: number };
+	type Engine = { pckaiserCalculate?: (kind: string, input: string) => string };
+
+	let loading: Promise<void> | undefined;
+	const loadEngine = () =>
+		(loading ??= new Promise((resolve, reject) => {
+			const script = document.createElement('script');
+			// Versioned per build, a cached file would show old rules.
+			script.src = `/engine.js?v=${import.meta.env.PUBLIC_BUILD_ID}`;
+			script.onload = () => resolve();
+			script.onerror = reject;
+			document.head.append(script);
+		}));
+
+	class RuleCalculator extends HTMLElement {
+		async connectedCallback() {
+			const form = this.querySelector('form')!;
+			form.addEventListener('submit', (event) => event.preventDefault());
+			await loadEngine();
+			form.addEventListener('input', () => this.update(form));
+			this.update(form);
+		}
+
+		update(form: HTMLFormElement) {
+			const cells = this.querySelectorAll<HTMLElement>('td[data-key]');
+			if (!form.checkValidity()) {
+				for (const cell of cells) cell.textContent = '…';
+				return;
+			}
+			const words = JSON.parse(this.dataset.words!);
+			const input = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, Number(v)]));
+			const result = JSON.parse(
+				(globalThis as Engine).pckaiserCalculate!(this.dataset.kind!, JSON.stringify(input))
+			) as Record<string, number | Range>;
+			for (const cell of cells) {
+				const value = result[cell.dataset.key!]!;
+				const unit = cell.dataset.unit ? (words.lang === 'de' ? ' %' : '%') : '';
+				const show = (n: number) => Math.round(n).toLocaleString(words.lang) + unit;
+				if (typeof value === 'number') cell.textContent = show(value);
+				else if (value.min === value.max) cell.textContent = show(value.min);
+				else
+					cell.textContent = `${show(value.min)} ${words.to} ${show(value.max)}, ${words.average} ${show(value.average)}`;
+			}
+		}
+	}
+	customElements.define('rule-calculator', RuleCalculator);
+</script>

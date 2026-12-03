@@ -1,0 +1,10 @@
+---
+// The overview has no sections to list, so its right column shows the app
+// links. Phones have no such column: index.mdx repeats them below the cards.
+import Default from '@astrojs/starlight/components/TableOfContents.astro';
+import AppLinks from './AppLinks.astro';
+
+const isOverview = /^\/(en\/?)?$/.test(Astro.url.pathname);
+---
+
+{isOverview ? <AppLinks /> : <Default />}
