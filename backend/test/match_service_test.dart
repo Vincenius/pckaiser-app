@@ -438,6 +438,63 @@ void main() {
       expect(state.year, greaterThan(1000));
     });
 
+    group('long poll', () {
+      test('wakes as soon as the match changes', () async {
+        final (a, b) = await twoPlayers();
+        final match = await twoHumanMatch(a, b);
+        final before = await service.view(match.id, b.id);
+        var woken = false;
+        final poll = service
+            .viewWhenChanged(match.id, b.id, since: before['revision'] as int)
+            .then((v) {
+          woken = true;
+          return v;
+        });
+        final second = service.viewWhenChanged(match.id, a.id,
+            since: before['revision'] as int);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(woken, isFalse);
+        // The waiting polls hold no lock: the turn goes through.
+        await service.submit(
+            matchId: match.id,
+            playerId: before['awaited_player_id'] as String,
+            endTurn: true);
+        final view = await poll.timeout(const Duration(seconds: 2));
+        expect(view['revision'], greaterThan(before['revision'] as int));
+        expect(view['state'], isNotNull);
+        expect((await second)['revision'], view['revision']);
+      });
+
+      test('answers at once when the client is behind', () async {
+        final (a, b) = await twoPlayers();
+        final match = await twoHumanMatch(a, b);
+        final now = await service.view(match.id, b.id);
+        final view = await service.viewWhenChanged(match.id, b.id,
+            since: (now['revision'] as int) - 1);
+        expect(view['state'], isNotNull);
+      });
+
+      test('says so when nothing happened', () async {
+        final (a, b) = await twoPlayers();
+        final match = await twoHumanMatch(a, b);
+        final now = await service.view(match.id, b.id);
+        final view = await service.viewWhenChanged(match.id, b.id,
+            since: now['revision'] as int,
+            wait: const Duration(milliseconds: 10));
+        expect(view, {'unchanged': true, 'revision': now['revision']});
+      });
+
+      test('is closed to strangers', () async {
+        final (a, b) = await twoPlayers();
+        final match = await twoHumanMatch(a, b);
+        final c = await service.registerPlayer(displayName: 'Carla');
+        await expectLater(
+            service.viewWhenChanged(match.id, c.id, since: 0),
+            throwsA(isA<ApiException>()
+                .having((e) => e.statusCode, 'statusCode', 403)));
+      });
+    });
+
     test(
         'human-vs-human war: the attacker hands the round to the '
         'defender, the war clock arms the deadline', () async {

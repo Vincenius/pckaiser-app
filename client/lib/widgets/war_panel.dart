@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart' as gc;
 
@@ -19,9 +21,12 @@ import 'war_report.dart';
 /// Collapsible to its header line (opponent, round) so the map gets the
 /// full height back on small screens.
 class WarPanel extends StatefulWidget {
-  const WarPanel({super.key, required this.controller});
+  const WarPanel({super.key, required this.controller, this.offline = false});
 
   final GameController controller;
+
+  /// The connection to the server is lost while the opponent moves.
+  final bool offline;
 
   @override
   State<WarPanel> createState() => _WarPanelState();
@@ -588,6 +593,8 @@ class _WarPanelState extends State<WarPanel> {
       if (autoSlot != null) return _autopiloted(context, war, autoSlot);
     }
 
+    if (controller.watchingWar) return _watching(context, war);
+
     final slot = controller.warHumanSlot;
     if (slot == null) return const SizedBox.shrink();
     if (war.phase == gc.WarPhase.settlement) {
@@ -757,6 +764,48 @@ class _WarPanelState extends State<WarPanel> {
             _actions(context, war, slot, selectedTroop),
           ],
         ],
+      ),
+    );
+  }
+
+  /// The opponent moves: who, how long they have left, nothing to press.
+  Widget _watching(BuildContext context, gc.ActiveWar war) {
+    final theme = Theme.of(context);
+    final enemy = realmName(war.opponentOf(controller.currentSlot));
+    final name = controller.awaitedName;
+    final who = name == null ? enemy : '$name ($enemy)';
+    return Material(
+      color: theme.colorScheme.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        child: Row(
+          children: [
+            Icon(widget.offline ? Icons.cloud_off : Icons.visibility, size: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: widget.offline
+                  ? Text(tr('war.liveOffline'))
+                  : Text(
+                      tr(
+                        war.phase == gc.WarPhase.settlement
+                            ? 'war.watchingSettlement'
+                            : 'war.watching',
+                        {'name': who},
+                      ),
+                    ),
+            ),
+            if (!widget.offline && controller.turnDeadline != null)
+              _Countdown(until: controller.turnDeadline!),
+            if (war.phase == gc.WarPhase.rounds)
+              Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: Text(
+                  tr('war.roundCounter', {'round': war.round + 1}),
+                  style: theme.textTheme.labelSmall,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -1399,6 +1448,7 @@ class _WarPanelState extends State<WarPanel> {
               final List<gc.GameEvent> events;
               try {
                 events = await controller.endWarRound();
+                await controller.awaitWarReplay?.call();
               } on gc.ActionException catch (e) {
                 // Online the server can reject the round end (turn already
                 // advanced, or the build is out of date) — show the message
@@ -1777,5 +1827,49 @@ class _WarPanelState extends State<WarPanel> {
     if (context.mounted) {
       await promptDecisionsFor(context, controller, slot);
     }
+  }
+}
+
+/// Remaining time until [until], ticking every second.
+class _Countdown extends StatefulWidget {
+  const _Countdown({required this.until});
+
+  final DateTime until;
+
+  @override
+  State<_Countdown> createState() => _CountdownState();
+}
+
+class _CountdownState extends State<_Countdown> {
+  late final Timer _timer = Timer.periodic(
+    const Duration(seconds: 1),
+    (_) => setState(() {}),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _timer; // starts the late timer
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    var left = widget.until.difference(DateTime.now());
+    if (left.isNegative) left = Duration.zero;
+    String two(int n) => n.toString().padLeft(2, '0');
+    final minutes = two(left.inMinutes % 60);
+    final seconds = two(left.inSeconds % 60);
+    return Text(
+      left.inHours > 0
+          ? '${left.inHours}:$minutes:$seconds'
+          : '${left.inMinutes}:$seconds',
+      style: Theme.of(context).textTheme.titleSmall,
+    );
   }
 }

@@ -549,6 +549,18 @@ List<GameEvent> applyWarMove(
   moves[action.unitIndex]--;
   final events = <GameEvent>[];
   final enemyRealm = state.realm(enemySlot);
+  final fromX = troop.x;
+  final fromY = troop.y;
+  void logStep({required bool battle, required bool arrived}) => war.logStep(
+        slot: realm.slot,
+        unitId: troop.id,
+        fromX: fromX,
+        fromY: fromY,
+        toX: nx,
+        toY: ny,
+        battle: battle,
+        arrived: arrived,
+      );
 
   // Meeting an enemy unit triggers per-tile combat (§11.3); a stack of
   // enemy units is fought one after another.
@@ -558,10 +570,12 @@ List<GameEvent> applyWarMove(
     events.addAll(
         resolveCombat(state, realm.slot, troop, enemySlot, enemyUnit, rng));
     if (!realm.troops.contains(troop)) {
+      logStep(battle: true, arrived: false);
       state.rebuildTroopMarkers();
       return events; // the mover was annihilated
     }
     if (enemyRealm.troops.contains(enemyUnit)) {
+      logStep(battle: true, arrived: false);
       state.rebuildTroopMarkers();
       return events; // defender held the tile
     }
@@ -572,6 +586,7 @@ List<GameEvent> applyWarMove(
   troop.y = ny;
   map.troopMarker[map.index(nx, ny)] = 1;
 
+  logStep(battle: defenders.isNotEmpty, arrived: true);
   captureRulerOnArrival(state, realm.slot, nx, ny, rng, events);
   // Modern ruler capture (§11.2) does NOT trigger here: stepping onto the
   // enemy capital arms the capture, but the occupier must HOLD the tile
@@ -855,6 +870,18 @@ List<GameEvent> applyWarNavalTransport(
   moves[action.unitIndex] = 0;
   final events = <GameEvent>[];
   final enemyRealm = state.realm(enemySlot);
+  final fromX = troop.x;
+  final fromY = troop.y;
+  void logStep({required bool battle, required bool arrived}) => war.logStep(
+        slot: realm.slot,
+        unitId: troop.id,
+        fromX: fromX,
+        fromY: fromY,
+        toX: action.x,
+        toY: action.y,
+        battle: battle,
+        arrived: arrived,
+      );
 
   // Contested landing: fight the defenders stacked on the target tile.
   final defenders = enemyRealm.troops
@@ -864,10 +891,12 @@ List<GameEvent> applyWarNavalTransport(
     events.addAll(
         resolveCombat(state, realm.slot, troop, enemySlot, enemyUnit, rng));
     if (!realm.troops.contains(troop)) {
+      logStep(battle: true, arrived: false);
       state.rebuildTroopMarkers();
       return events; // the landing force was annihilated at sea/shore
     }
     if (enemyRealm.troops.contains(enemyUnit)) {
+      logStep(battle: true, arrived: false);
       state.rebuildTroopMarkers();
       return events; // landing repelled — the unit stays at its embark coast
     }
@@ -877,6 +906,7 @@ List<GameEvent> applyWarNavalTransport(
   troop.x = action.x;
   troop.y = action.y;
   map.troopMarker[map.index(action.x, action.y)] = 1;
+  logStep(battle: defenders.isNotEmpty, arrived: true);
   captureRulerOnArrival(state, realm.slot, action.x, action.y, rng, events);
   // Like applyWarMove, landing on the enemy capital only ARMS the capture;
   // endWarRound resolves it if the unit holds the tile through the round.

@@ -1293,6 +1293,7 @@ void endWarRound(GameState state, Rng rng, List<GameEvent> events) {
   }
 
   war.round++;
+  war.steps.removeWhere((s) => s.round < war.round - 1);
   war.attackerWantsPeace = false;
   war.defenderWantsPeace = false;
   // §11.5: every army may plunder once per round — new round, new budget.

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flame/game.dart' show GameWidget;
@@ -9,6 +10,7 @@ import '../game/map_game.dart';
 import '../game/realm_palette.dart';
 import '../l10n/labels.dart';
 import '../l10n/strings.dart';
+import '../services/api_client.dart';
 import '../services/game_session.dart';
 import '../services/local_game_session.dart';
 import '../services/save_service.dart';
@@ -81,10 +83,28 @@ class GameScreen extends StatefulWidget {
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> {
+class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   GameController? _controller;
   MapGame? _game;
   bool _poppedForRemote = false;
+
+  LiveGameSession? _live;
+  bool _livePolling = false;
+  bool _liveOffline = false;
+  bool _inForeground = true;
+
+  /// Set after a pause: what happened meanwhile is marked, not replayed.
+  bool _skipReplay = false;
+
+  /// Highest war step already shown.
+  int _seenStep = 0;
+
+  /// Whether the running notification stems from the server, not from an
+  /// action of this device.
+  bool _fromServer = false;
+
+  /// The end of a watched war is reported before the screen hands back.
+  bool _holdHandBack = false;
 
   /// Tiles (index `y * width + x`) drag-selected for batch cultivation —
   /// wired into [MapGame.dragSelection] while [_dragMode] is `field`.
@@ -98,6 +118,7 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.sessionFuture.then(
       (session) {
         if (!mounted) return;
@@ -105,7 +126,10 @@ class _GameScreenState extends State<GameScreen> {
         // The tutorial is single-player: skip the hot-seat handoff blocker
         // and its recap popup so the first step card appears immediately.
         if (widget.tutorial) controller.confirmHandoff();
-        final game = MapGame(initial: controller.visibleState);
+        final game = MapGame(
+          initial: controller.visibleState,
+          focusSlot: controller.watchingWar ? controller.currentSlot : null,
+        );
         game.onTileTap = (x, y) => _onTileTap(controller, x, y);
         game.onLongPressTile = (x, y) => _onLongPressTile(controller, x, y);
         game.onBoxDrag = (x, y) => _onBoxDrag(controller, x, y);
@@ -121,9 +145,13 @@ class _GameScreenState extends State<GameScreen> {
         // _syncDragMode's _applyDragMode can wire the map immediately — a
         // save resumed mid-settlement must arm annex mode right away.
         _game = game;
+        if (session is LiveGameSession) _live = session;
+        controller.awaitWarReplay = () => _awaitReplay(game);
+        _markWarStepsSeen(controller, game);
         _syncWarOverlay(controller, game);
         _syncDragMode(controller);
         controller.addListener(() {
+          _showNewWarSteps(controller, game);
           game.updateState(controller.visibleState);
           game.highlightTiles = controller.seatPickCandidates;
           _syncWarOverlay(controller, game);
@@ -144,15 +172,11 @@ class _GameScreenState extends State<GameScreen> {
           // and the screen must not stay frozen on the last frame, which
           // was painted while the submission was still in flight — with the
           // full-screen busy spinner on top (`[FIX 2026-08-13]`).
-          if (controller.isOnline &&
-              controller.awaitingRemote &&
-              !controller.gameOver &&
-              !_poppedForRemote) {
-            _poppedForRemote = true;
-            _handBackToLobby();
-          }
+          _maybeHandBack(controller);
+          _syncLivePoll(controller);
           if (mounted) setState(() {});
         });
+        _syncLivePoll(controller);
         setState(() {
           _controller = controller;
           _game = game;
@@ -172,8 +196,229 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller?.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final foreground =
+        state == AppLifecycleState.resumed ||
+        state == AppLifecycleState.inactive;
+    if (foreground == _inForeground) return;
+    _inForeground = foreground;
+    final controller = _controller;
+    if (!foreground) {
+      _skipReplay = true;
+    } else if (controller != null) {
+      _syncLivePoll(controller);
+    }
+  }
+
+  /// A replay only advances with rendered frames; never let one that stopped
+  /// hold back the report that follows it.
+  Future<void> _awaitReplay(MapGame game) => game.replayDone.timeout(
+    const Duration(seconds: 4),
+    onTimeout: game.finishReplay,
+  );
+
+  /// Entering mid-war: marks the opponent's latest march without replay.
+  void _markWarStepsSeen(GameController controller, MapGame game) {
+    final war = controller.state.activeWar;
+    _seenStep = war?.stepSeq ?? 0;
+    final own = controller.liveWarSlot;
+    if (war == null || own == null) return;
+    game.showWarSteps([
+      for (final s in war.steps)
+        if (s.slot != own) s,
+    ], animate: false);
+  }
+
+  /// Replays the war steps logged since the last notification, before the
+  /// map takes over the new positions.
+  void _showNewWarSteps(GameController controller, MapGame game) {
+    final war = controller.state.activeWar;
+    if (war == null) {
+      if (_seenStep > 0) game.clearWarSteps();
+      _seenStep = 0;
+      return;
+    }
+    // Another war has started since: its log counts from 1 again.
+    if (war.stepSeq < _seenStep) _seenStep = 0;
+    if (war.stepSeq == _seenStep) return;
+    final seen = _seenStep;
+    _seenStep = war.stepSeq;
+    final own = controller.liveWarSlot;
+    bool shown(gc.WarStep s) {
+      if (s.seq <= seen) return false;
+      // Hot-seat and local games: only the computer moves unseen.
+      if (own == null) {
+        return !controller.isOnline &&
+            !gc.warSideIsHuman(controller.state, war, s.slot);
+      }
+      // Own units move unseen only when the server moved them.
+      return s.slot != own || _fromServer;
+    }
+
+    final steps = [
+      for (final s in war.steps)
+        if (shown(s)) s,
+    ];
+    if (steps.isEmpty) {
+      game.clearWarSteps();
+      return;
+    }
+    final skip = _skipReplay;
+    _skipReplay = false;
+    game.showWarSteps(
+      steps,
+      // The own turn waits behind a replay, so it must be short.
+      fast:
+          !controller.watchingWar ||
+          steps.every(
+            (s) => !gc.warSideIsHuman(controller.state, war, s.slot),
+          ),
+      animate: !skip && !MediaQuery.disableAnimationsOf(context),
+    );
+  }
+
+  /// Keeps the long poll running while this seat's war is fought.
+  Future<void> _syncLivePoll(GameController controller) async {
+    final live = _live;
+    if (live == null || _livePolling) return;
+    bool wanted() =>
+        mounted &&
+        _inForeground &&
+        !controller.gameOver &&
+        controller.liveWarSlot != null;
+    _livePolling = true;
+    while (wanted()) {
+      // Captured right before the new state replaces the old one: an own
+      // action may have changed it while the request was open.
+      var wasWatching = false;
+      gc.ActiveWar? war;
+      int? ownSlot;
+      var eventsFrom = 0;
+      try {
+        final changed = await live.waitForChange(
+          accept: () {
+            if (!mounted || !_inForeground || controller.busy) return false;
+            wasWatching = controller.watchingWar;
+            war = controller.state.activeWar;
+            ownSlot = controller.liveWarSlot;
+            eventsFrom =
+                controller.state.prunedEventCount +
+                controller.state.events.length;
+            return true;
+          },
+        );
+        if (!mounted) return;
+        if (_liveOffline) setState(() => _liveOffline = false);
+        if (!changed) continue;
+        _fromServer = true;
+        _holdHandBack = true;
+        try {
+          controller.stateRefreshed();
+          _fromServer = false;
+          if (war != null && ownSlot != null && !controller.gameOver) {
+            await _afterLiveChange(
+              controller,
+              war!,
+              ownSlot!,
+              eventsFrom,
+              wasWatching,
+            );
+          }
+        } finally {
+          _fromServer = false;
+          _holdHandBack = false;
+        }
+        if (mounted) _maybeHandBack(controller);
+      } on ApiError catch (e) {
+        if (!mounted) return;
+        // The seat or the match is gone: nothing left to watch.
+        if (e.statusCode == 403 || e.statusCode == 404) {
+          await _handBackToLobby();
+          break;
+        }
+        setState(() => _liveOffline = true);
+        await Future<void>.delayed(const Duration(seconds: 3));
+      }
+    }
+    _livePolling = false;
+  }
+
+  /// Tells the watching player what the new state means for them.
+  Future<void> _afterLiveChange(
+    GameController controller,
+    gc.ActiveWar before,
+    int ownSlot,
+    int eventsFrom,
+    bool wasWatching,
+  ) async {
+    final state = controller.state;
+    final from = (eventsFrom - state.prunedEventCount).clamp(
+      0,
+      state.events.length,
+    );
+    final news = roundReportEvents(before, state.events.skip(from));
+    final slot = controller.currentSlot;
+    if (state.activeWar == null) {
+      // The own turn's recap reports the end of the war itself.
+      if (!controller.awaitingRemote) {
+        controller.beginOnlineTurn();
+      } else {
+        await showWarReport(context, news, viewerSlot: ownSlot);
+      }
+      return;
+    }
+    final battles = [
+      for (final e in news)
+        if (e.type == 'battle') e,
+    ];
+    if (!wasWatching || controller.watchingWar) {
+      if (battles.isNotEmpty) _toast(_liveBattleText(battles, slot));
+      return;
+    }
+    // Shown live already; the next round report must not repeat them.
+    controller.markRecapSeen(slot);
+    HapticFeedback.mediumImpact();
+    _toast(
+      battles.isEmpty
+          ? tr('onlineYourTurn')
+          : '${_liveBattleText(battles, slot)} ${tr('onlineYourTurn')}',
+    );
+    await _maybeShowWarAlert(controller, slot);
+    if (mounted) await promptDecisionsFor(context, controller, slot);
+  }
+
+  String _liveBattleText(List<gc.GameEvent> battles, int slot) {
+    var own = 0, enemy = 0;
+    for (final e in battles) {
+      final attacker = e.payload['attackerLosses'] as int? ?? 0;
+      final defender = e.payload['defenderLosses'] as int? ?? 0;
+      own += e.slot == slot ? attacker : defender;
+      enemy += e.slot == slot ? defender : attacker;
+    }
+    return tr('war.liveBattle', {
+      'x': (battles.last.payload['x'] as int) + 1,
+      'y': (battles.last.payload['y'] as int) + 1,
+      'own': own,
+      'enemy': enemy,
+    });
+  }
+
+  void _maybeHandBack(GameController controller) {
+    if (controller.isOnline &&
+        controller.awaitingRemote &&
+        !controller.gameOver &&
+        !controller.watchingWar &&
+        !_holdHandBack &&
+        !_poppedForRemote) {
+      _poppedForRemote = true;
+      _handBackToLobby();
+    }
   }
 
   /// Online: leaves the play screen once the turn has moved on to another
@@ -219,6 +464,8 @@ class _GameScreenState extends State<GameScreen> {
     // tap FIRST — even over field mode, which would otherwise exit the
     // mode and swallow the pick's tap.
     if (await controller.resolveTilePick(x, y)) return;
+    if (controller.watchingWar) return;
+    _game?.finishReplay();
     // Field-cultivation mode: any tap leaves the selection mode — the box
     // is sized by dragging, confirmed via the sheet that opens on release.
     // (Annex mode taps flow through to the war handler below.)
@@ -613,6 +860,7 @@ class _GameScreenState extends State<GameScreen> {
         : controller.warHumanSlot;
     if (war == null ||
         slot == null ||
+        controller.watchingWar ||
         (war.phase != gc.WarPhase.rounds &&
             war.phase != gc.WarPhase.preparation)) {
       game.selectedTile = null;
@@ -760,6 +1008,30 @@ class _GameScreenState extends State<GameScreen> {
                           ),
                         ),
                       ],
+                      if (!controller.handoffPending && !controller.gameOver)
+                        Align(
+                          alignment: Alignment.bottomCenter,
+                          child: ValueListenableBuilder(
+                            valueListenable: game.unseenMarch,
+                            builder: (context, tile, _) => tile == null
+                                ? const SizedBox.shrink()
+                                : Padding(
+                                    padding: const EdgeInsets.all(8),
+                                    child: FilledButton.tonalIcon(
+                                      onPressed: () =>
+                                          game.focusOnTile(tile.$1, tile.$2),
+                                      icon: Transform.rotate(
+                                        angle: game.directionTo(
+                                          tile.$1,
+                                          tile.$2,
+                                        ),
+                                        child: const Icon(Icons.arrow_forward),
+                                      ),
+                                      label: Text(tr('war.showMove')),
+                                    ),
+                                  ),
+                          ),
+                        ),
                       if (controller.tilePickActive &&
                           !controller.handoffPending)
                         Align(
@@ -798,7 +1070,7 @@ class _GameScreenState extends State<GameScreen> {
                 // overlay hiding the map.
                 if (controller.state.activeWar != null &&
                     !controller.handoffPending)
-                  WarPanel(controller: controller),
+                  WarPanel(controller: controller, offline: _liveOffline),
                 _statusRow(controller),
                 // The category bar is hidden during a war: the war panel
                 // replaces it as THE bottom menu (the info menu stays

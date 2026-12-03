@@ -175,6 +175,19 @@ class ApiClient {
         '/api/v1/matches/$matchId?player_id=$playerId&app_version=$appVersion',
       );
 
+  /// Long poll: answers as soon as the match differs from revision [since],
+  /// otherwise with `unchanged: true` after the server's wait.
+  Future<Map<String, dynamic>> matchChange(
+    String matchId,
+    String playerId, {
+    required int since,
+  }) => _request(
+    'GET',
+    '/api/v1/matches/$matchId?player_id=$playerId&app_version=$appVersion'
+        '&since=$since',
+    timeout: longPollTimeout,
+  );
+
   /// The yearly Weltmeisterschaft while its sign-up is open, else null.
   /// [playerId] is optional (the banner shows without an online profile);
   /// with it the answer carries `joined_by_me`.
@@ -241,15 +254,19 @@ class ApiClient {
   /// packets, captive portal) left the UI on its spinner indefinitely.
   static const Duration requestTimeout = Duration(seconds: 20);
 
+  /// The server holds a long poll for up to 25 s.
+  static const Duration longPollTimeout = Duration(seconds: 40);
+
   Future<Map<String, dynamic>> _request(
     String method,
     String path, {
+    Duration timeout = requestTimeout,
     Map<String, dynamic>? body,
     bool expectList = false,
   }) async {
     try {
       return await _send(method, path, body: body, expectList: expectList)
-          .timeout(requestTimeout);
+          .timeout(timeout);
     } on ApiError {
       rethrow;
     } on TimeoutException {

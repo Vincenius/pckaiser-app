@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:flutter/painting.dart'
     show
         Canvas,
@@ -12,10 +14,13 @@ import 'package:flutter/painting.dart'
         Offset,
         Paint,
         PaintingStyle,
-        Rect,
+        Path,
         RRect,
         Radius,
+        Rect,
         Shadow,
+        StrokeCap,
+        StrokeJoin,
         TextPainter,
         TextSpan,
         TextStyle;
@@ -23,6 +28,7 @@ import 'package:game_core/game_core.dart' as gc;
 
 import '../l10n/labels.dart';
 import 'realm_palette.dart';
+import 'war_replay.dart';
 
 /// World-space size of one map tile (the source sprites are 32×32 px).
 const double tileSize = 32.0;
@@ -101,6 +107,164 @@ class MapGame extends FlameGame with ScaleDetector {
   void clearBox() {
     boxAnchor = null;
     boxCorner = null;
+  }
+
+  final WarReplay _replay = WarReplay();
+
+  /// The march shown last; its path and a ring stay on the map.
+  WarMarchReplay? _lastMarch;
+
+  /// Tile of the latest battle and the seconds its flash still lasts.
+  (int, int)? _battleTile;
+  double _battleFlash = 0;
+
+  Completer<void>? _replayDone;
+
+  /// End tile of the latest shown march while it lies outside the view.
+  final ValueNotifier<(int, int)?> unseenMarch = ValueNotifier(null);
+
+  bool get replaying => _replay.playing;
+
+  /// Completes once all queued marches have been shown.
+  Future<void> get replayDone {
+    if (!_replay.playing) return Future.value();
+    return (_replayDone ??= Completer<void>()).future;
+  }
+
+  /// Shows [steps] one after the other; call it before [updateState] puts
+  /// the units on their end tiles. [fast] is the computer's quick replay;
+  /// without [animate] only the last path and ring appear.
+  void showWarSteps(
+    List<gc.WarStep> steps, {
+    bool fast = false,
+    bool animate = true,
+  }) {
+    if (steps.isEmpty) return;
+    final marches = groupWarSteps(steps);
+    if (animate && isLoaded) {
+      _replay.add(marches, fast: fast);
+    } else {
+      _finishMarch(marches.last);
+    }
+  }
+
+  /// Jumps to the end of the running replay.
+  void finishReplay() {
+    if (!_replay.playing) return;
+    _finishMarch(_replay.pending.last);
+    _replay.clear();
+    _endReplay();
+  }
+
+  void clearWarSteps() {
+    _replay.clear();
+    _lastMarch = null;
+    _battleTile = null;
+    unseenMarch.value = null;
+    _replayDone?.complete();
+    _replayDone = null;
+  }
+
+  void _finishMarch(WarMarchReplay march) {
+    _lastMarch = march;
+    final (x, y) = march.end;
+    unseenMarch.value = isTileVisible(x, y) ? null : (x, y);
+  }
+
+  void _endReplay() {
+    _rebuild();
+    _replayDone?.complete();
+    _replayDone = null;
+  }
+
+  void _updateReplay(double dt) {
+    if (_battleFlash > 0) _battleFlash -= dt;
+    final unseen = unseenMarch.value;
+    if (unseen != null && isTileVisible(unseen.$1, unseen.$2)) {
+      unseenMarch.value = null;
+    }
+    if (!_replay.playing) return;
+    var rebuild = false;
+    _replay.update(
+      dt,
+      onStep: (s) {
+        if (!s.battle) return;
+        _battleTile = (s.toX, s.toY);
+        _battleFlash = 1.2;
+      },
+      onMarch: (m) {
+        _finishMarch(m);
+        rebuild = true;
+      },
+    );
+    if (!_replay.playing) {
+      _endReplay();
+    } else if (rebuild) {
+      _rebuild();
+    }
+  }
+
+  bool isTileVisible(int x, int y) =>
+      isMounted &&
+      camera.visibleWorldRect.contains(
+        Offset((x + 0.5) * tileSize, (y + 0.5) * tileSize),
+      );
+
+  /// Screen angle from the center of the view to tile [x],[y].
+  double directionTo(int x, int y) {
+    final at = camera.viewfinder.position;
+    return math.atan2(
+      (y + 0.5) * tileSize - at.y,
+      (x + 0.5) * tileSize - at.x,
+    );
+  }
+
+  /// Troop owner per tile as shown right now: units whose march is still
+  /// queued stand on their start tile, the running one is drawn on top.
+  Map<int, (int owner, Set<int> classes)> _shownTroops() {
+    final map = _state.map;
+    final shown = <int, (int, Set<int>)>{};
+    void put(int owner, int x, int y, int? troopClass) {
+      final entry = shown.putIfAbsent(map.index(x, y), () => (owner, {}));
+      if (entry.$1 == owner && troopClass != null) entry.$2.add(troopClass);
+    }
+
+    final running = _replay.current;
+    final start = <int, (int, int)>{};
+    for (final m in _replay.pending) {
+      // Id 0 is an unnumbered unit of an old save: it cannot be told apart.
+      if (m.unitId != 0) start.putIfAbsent(m.unitId, () => m.path.first);
+    }
+    final moved = <int>{};
+    for (final slot in {for (final m in _replay.pending) m.slot}) {
+      for (final t in _state.realm(slot).troops) {
+        final from = start[t.id];
+        if (from == null) continue;
+        moved.add(t.id);
+        if (running!.unitId != t.id) put(slot, from.$1, from.$2, t.troopClass);
+      }
+    }
+    for (var y = 0; y < map.height; y++) {
+      for (var x = 0; x < map.width; x++) {
+        final owner = map.troopMarker[map.index(x, y)];
+        if (owner == 0) continue;
+        final here = [
+          for (final t in _state.realm(owner).troops)
+            if (t.x == x && t.y == y) t,
+        ];
+        final still = [
+          for (final t in here)
+            if (!moved.contains(t.id)) t,
+        ];
+        // A marker without a visible unit list stays as it is.
+        if (here.isNotEmpty && still.isEmpty) continue;
+        put(owner, x, y, null);
+        for (final t in still) {
+          put(owner, x, y, t.troopClass);
+        }
+      }
+    }
+    return shown;
   }
 
   gc.GameState _state;
@@ -219,6 +383,7 @@ class MapGame extends FlameGame with ScaleDetector {
   }
 
   void _rebuild() {
+    final troops = _shownTroops();
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     final map = _state.map;
@@ -266,31 +431,9 @@ class MapGame extends FlameGame with ScaleDetector {
         // The visible state encodes the troop owner in the marker: the
         // war's defending side gets the shield, everyone else the sword —
         // on a realm-colored badge so armies are attributable at a glance.
-        final troopOwner = map.troopMarker[map.index(x, y)];
-        if (troopOwner != 0) {
-          final war = _state.activeWar;
-          final sprite = war != null && troopOwner == war.defenderSlot
-              ? _shieldSprite
-              : _troopSprite;
-          canvas.drawCircle(
-            cell.center,
-            tileSize * 0.42,
-            Paint()
-              ..color = RealmPalette.colorFor(
-                troopOwner,
-                state: _state,
-              ).withValues(alpha: 0.8),
-          );
-          canvas.drawCircle(
-            cell.center,
-            tileSize * 0.42,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1.5
-              ..color = const Color(0xEEFFFFFF),
-          );
-          _drawSprite(canvas, sprite, cell.deflate(tileSize / 5), paint);
-          _drawTroopClassGlyph(canvas, cell, troopOwner, x, y);
+        final troop = troops[map.index(x, y)];
+        if (troop != null) {
+          _drawTroop(canvas, cell, paint, troop.$1, troop.$2);
         }
       }
     }
@@ -303,6 +446,39 @@ class MapGame extends FlameGame with ScaleDetector {
     _picture = recorder.endRecording();
   }
 
+  /// An army badge on [cell].
+  void _drawTroop(
+    Canvas canvas,
+    Rect cell,
+    Paint paint,
+    int troopOwner,
+    Set<int> classes,
+  ) {
+    final war = _state.activeWar;
+    final sprite = war != null && troopOwner == war.defenderSlot
+        ? _shieldSprite
+        : _troopSprite;
+    canvas.drawCircle(
+      cell.center,
+      tileSize * 0.42,
+      Paint()
+        ..color = RealmPalette.colorFor(
+          troopOwner,
+          state: _state,
+        ).withValues(alpha: 0.8),
+    );
+    canvas.drawCircle(
+      cell.center,
+      tileSize * 0.42,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = const Color(0xEEFFFFFF),
+    );
+    _drawSprite(canvas, sprite, cell.deflate(tileSize / 5), paint);
+    _drawTroopClassGlyph(canvas, cell, classes);
+  }
+
   /// Class letters (e.g. I/K/A, localized) on a troop badge's lower edge — the Gattung is
   /// battlefield-observable (user rule 2026-07-19: the Schere-Stein-Papier
   /// counters need visible classes to play against). Drawn for every army
@@ -310,17 +486,7 @@ class MapGame extends FlameGame with ScaleDetector {
   /// and, at war, the enemy's ([gc.visibleStateFor] keeps both sides'
   /// lists). Distinct classes of a stack are joined ("IK"); men and
   /// quality stay hidden as before.
-  void _drawTroopClassGlyph(
-    Canvas canvas,
-    Rect cell,
-    int troopOwner,
-    int x,
-    int y,
-  ) {
-    final classes = <int>{
-      for (final t in _state.realm(troopOwner).troops)
-        if (t.x == x && t.y == y) t.troopClass,
-    };
+  void _drawTroopClassGlyph(Canvas canvas, Rect cell, Set<int> classes) {
     if (classes.isEmpty) return;
     final text = [
       for (final c in classes.toList()..sort()) troopClassInitial(c),
@@ -606,15 +772,92 @@ class _MapLayer extends PositionComponent with TapCallbacks {
   void update(double dt) {
     super.update(dt);
     _time += dt;
+    game._updateReplay(dt);
   }
 
   @override
   void render(Canvas canvas) {
     final picture = game._picture;
     if (picture != null) canvas.drawPicture(picture);
+    _renderWarReplay(canvas);
     _renderDragSelection(canvas);
     _renderOutlineSelection(canvas);
     _renderSelection(canvas);
+  }
+
+  /// Path and ring of the latest march, the marching unit, battle flash.
+  void _renderWarReplay(Canvas canvas) {
+    Offset center(num x, num y) =>
+        Offset((x + 0.5) * tileSize, (y + 0.5) * tileSize);
+    final march = game._replay.current ?? game._lastMarch;
+    final position = game._replay.position;
+    if (march != null) {
+      final color = RealmPalette.colorFor(march.slot, state: game._state);
+      final line = Path();
+      for (final (i, (x, y)) in march.path.indexed) {
+        final c = center(x, y);
+        i == 0 ? line.moveTo(c.dx, c.dy) : line.lineTo(c.dx, c.dy);
+      }
+      // Dark outline below: the realm color may match the terrain.
+      for (final (width, c) in [
+        (7.0, const Color(0xAA000000)),
+        (4.0, color),
+      ]) {
+        canvas.drawPath(
+          line,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = width
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round
+            ..color = c,
+        );
+      }
+      final at = position ?? (march.end.$1.toDouble(), march.end.$2.toDouble());
+      final pulse = 0.5 + 0.5 * math.sin(_time * 5);
+      final classes = {
+        for (final t in game._state.realm(march.slot).troops)
+          if (position != null
+              ? march.unitId != 0 && t.id == march.unitId
+              : (t.x, t.y) == march.end)
+            t.troopClass,
+      };
+      // At rest it repeats the badge on top of the line, unless the unit fell.
+      if (position != null || classes.isNotEmpty) {
+        game._drawTroop(
+          canvas,
+          Rect.fromCenter(
+            center: center(at.$1, at.$2),
+            width: tileSize,
+            height: tileSize,
+          ),
+          Paint(),
+          march.slot,
+          classes,
+        );
+      }
+      canvas.drawCircle(
+        center(at.$1, at.$2),
+        tileSize * (0.5 + 0.08 * pulse),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = const Color(0xFFFFFFFF),
+      );
+    }
+    final battle = game._battleTile;
+    if (battle != null && game._battleFlash > 0) {
+      final blink = 0.5 + 0.5 * math.sin(_time * 16);
+      canvas.drawRect(
+        Rect.fromLTWH(
+          battle.$1 * tileSize,
+          battle.$2 * tileSize,
+          tileSize,
+          tileSize,
+        ),
+        Paint()..color = const Color(0xFFFF3B30).withValues(alpha: 0.7 * blink),
+      );
+    }
   }
 
   /// Box-selection overlay: a translucent fill on every selected tile

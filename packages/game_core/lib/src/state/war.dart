@@ -34,6 +34,66 @@ class UnitSnapshot {
       {'name': name, 'x': x, 'y': y, 'unitId': unitId};
 }
 
+/// One step of a war unit, logged so the opponent's client can replay the
+/// move: the state alone only holds where units ended up.
+class WarStep {
+  const WarStep({
+    required this.seq,
+    required this.round,
+    required this.slot,
+    required this.unitId,
+    required this.fromX,
+    required this.fromY,
+    required this.toX,
+    required this.toY,
+    required this.battle,
+    required this.arrived,
+  });
+
+  /// A list, not a map: a war round logs hundreds of steps.
+  factory WarStep.fromJson(List<dynamic> json) => WarStep(
+        seq: json[0] as int,
+        round: json[1] as int,
+        slot: json[2] as int,
+        unitId: json[3] as int,
+        fromX: json[4] as int,
+        fromY: json[5] as int,
+        toX: json[6] as int,
+        toY: json[7] as int,
+        battle: json[8] == 1,
+        arrived: json[9] == 1,
+      );
+
+  /// Ascending within one war, starting at 1.
+  final int seq;
+  final int round;
+  final int slot;
+  final int unitId;
+  final int fromX;
+  final int fromY;
+  final int toX;
+  final int toY;
+
+  /// Whether the step met an enemy unit.
+  final bool battle;
+
+  /// False when a defender held the tile or the unit died.
+  final bool arrived;
+
+  List<int> toJson() => [
+        seq,
+        round,
+        slot,
+        unitId,
+        fromX,
+        fromY,
+        toX,
+        toY,
+        battle ? 1 : 0,
+        arrived ? 1 : 0,
+      ];
+}
+
 /// State of an ongoing war (§11). Lives in the game state so both sides
 /// (hot-seat or online) act on it through actions across war rounds.
 class ActiveWar {
@@ -65,11 +125,14 @@ class ActiveWar {
     this.scheduledStartMs,
     Set<int>? actedSlots,
     Set<int>? planAnsweredSlots,
+    List<WarStep>? steps,
+    this.stepSeq = 0,
   })  : snapshots = snapshots ?? {},
         movesLeft = movesLeft ?? {},
         autoSlots = autoSlots ?? {},
         planSlots = planSlots ?? {},
         actedSlots = actedSlots ?? {},
+        steps = steps ?? [],
         planAnsweredSlots = planAnsweredSlots ??
             // Legacy derivation (pre-2026-08-09 saves): a side that had
             // delegated or proposed times had obviously answered. A live
@@ -136,6 +199,12 @@ class ActiveWar {
         // delegation/proposal maps (see the constructor).
         planAnsweredSlots:
             (json['planAnsweredSlots'] as List?)?.cast<int>().toSet(),
+        // Additive fields (2026-12-03) — older saves have no step log.
+        steps: [
+          for (final s in json['steps'] as List? ?? const [])
+            WarStep.fromJson(s as List),
+        ],
+        stepSeq: json['stepSeq'] as int? ?? 0,
       );
 
   final int attackerSlot;
@@ -243,6 +312,37 @@ class ActiveWar {
   /// every round one short clock at a time.
   final Set<int> actedSlots;
 
+  /// Steps of the current and the previous round, in order. Display data
+  /// for the two combatants only — no rule reads it.
+  final List<WarStep> steps;
+
+  /// Highest [WarStep.seq] handed out in this war.
+  int stepSeq;
+
+  void logStep({
+    required int slot,
+    required int unitId,
+    required int fromX,
+    required int fromY,
+    required int toX,
+    required int toY,
+    required bool battle,
+    required bool arrived,
+  }) {
+    steps.add(WarStep(
+      seq: ++stepSeq,
+      round: round,
+      slot: slot,
+      unitId: unitId,
+      fromX: fromX,
+      fromY: fromY,
+      toX: toX,
+      toY: toY,
+      battle: battle,
+      arrived: arrived,
+    ));
+  }
+
   /// The tally as a war-ending event payload fragment.
   Map<String, dynamic> summary() => {
         'attackerSlot': attackerSlot,
@@ -309,6 +409,8 @@ class ActiveWar {
         scheduledStartMs: scheduledStartMs,
         actedSlots: Set.of(actedSlots),
         planAnsweredSlots: Set.of(planAnsweredSlots),
+        steps: List.of(steps),
+        stepSeq: stepSeq,
       );
 
   Map<String, dynamic> toJson() => {
@@ -346,5 +448,7 @@ class ActiveWar {
         'scheduledStartMs': scheduledStartMs,
         'actedSlots': actedSlots.toList(),
         'planAnsweredSlots': planAnsweredSlots.toList(),
+        'steps': [for (final s in steps) s.toJson()],
+        'stepSeq': stepSeq,
       };
 }

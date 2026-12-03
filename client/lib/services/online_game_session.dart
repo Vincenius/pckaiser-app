@@ -9,7 +9,7 @@ import 'game_session.dart';
 /// the engine's player-facing German messages and are rethrown as the
 /// same [ActionException] the local engine throws — the entire game UI
 /// works unchanged on top.
-class OnlineGameSession implements GameSession {
+class OnlineGameSession implements LiveGameSession {
   OnlineGameSession({
     required this.api,
     required this.matchId,
@@ -20,6 +20,8 @@ class OnlineGameSession implements GameSession {
        ),
        _yourTurn = view['your_turn'] == true,
        _turnDeadline = _deadlineOf(view),
+       _revision = view['revision'] as int?,
+       _awaitedName = _awaitedNameOf(view),
        yourSlot = view['your_slot'] as int,
        turnTimeoutHours =
            (view['settings'] as Map?)?['turn_timeout_hours'] as int?;
@@ -29,6 +31,7 @@ class OnlineGameSession implements GameSession {
   final String playerId;
 
   /// The seat's realm slot (1–30).
+  @override
   final int yourSlot;
 
   /// Host setting `turn_timeout_hours` (null = no turn timer) — fixed at
@@ -39,9 +42,49 @@ class OnlineGameSession implements GameSession {
   GameState _state;
   bool _yourTurn;
   DateTime? _turnDeadline;
+  int? _revision;
+  String? _awaitedName;
+
+  @override
+  String? get awaitedName => _awaitedName;
 
   @override
   DateTime? get turnDeadline => _turnDeadline;
+
+  static String? _awaitedNameOf(Map<String, dynamic> view) {
+    for (final p in (view['players'] as List? ?? const []).cast<Map>()) {
+      if (p['player_id'] == view['awaited_player_id']) {
+        return p['display_name'] as String?;
+      }
+    }
+    return null;
+  }
+
+  /// Pause between polls when the server cannot hold them open, or when an
+  /// answer could not be used yet.
+  static const Duration _pollPause = Duration(seconds: 2);
+
+  @override
+  Future<bool> waitForChange({required bool Function() accept}) async {
+    final since = _revision;
+    // A server without revisions answers at once.
+    if (since == null) await Future<void>.delayed(_pollPause);
+    final view = since == null
+        ? await api.match(matchId, playerId)
+        : await api.matchChange(matchId, playerId, since: since);
+    if (view['unchanged'] == true) return false;
+    final revision = view['revision'] as int?;
+    // A submission of this device may have been answered meanwhile.
+    if (since != null && revision != null && revision <= _revision!) {
+      return false;
+    }
+    if (_pendingAnnexes.isNotEmpty || !accept()) {
+      await Future<void>.delayed(_pollPause);
+      return false;
+    }
+    _ingest(view);
+    return true;
+  }
 
   static DateTime? _deadlineOf(Map<String, dynamic> view) {
     final iso = view['turn_deadline'] as String?;
@@ -184,6 +227,8 @@ class OnlineGameSession implements GameSession {
     if (stateJson != null) {
       _state = GameState.fromJson((stateJson as Map).cast<String, dynamic>());
     }
+    _revision = view['revision'] as int? ?? _revision;
+    _awaitedName = _awaitedNameOf(view);
     _yourTurn = view['your_turn'] == true;
     _turnDeadline = _deadlineOf(view);
   }

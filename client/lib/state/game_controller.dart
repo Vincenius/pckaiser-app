@@ -12,7 +12,7 @@ import '../services/game_session.dart';
 /// immediately, online sessions round-trip to the server.
 class GameController extends ChangeNotifier {
   GameController(this._session) {
-    _handoffPending = _session.isOnline ? true : humanCount > 0;
+    _handoffPending = _session.isOnline ? !watchingWar : humanCount > 0;
     // The seat, not the engine's active player: a save resumed inside a
     // war pause must hand the device to the human war side.
     _handoffToSlot = currentSlot;
@@ -35,8 +35,47 @@ class GameController extends ChangeNotifier {
 
   int? _viewSlotOverride;
 
-  /// True for the off-turn viewer: no actions, fixed view slot.
-  bool get readOnly => _viewSlotOverride != null;
+  /// True for the off-turn viewer (no actions, fixed view slot) and while
+  /// the war opponent moves.
+  bool get readOnly => _viewSlotOverride != null || watchingWar;
+
+  /// Own side of the online war that is being fought right now (rounds or
+  /// settlement), else null. Never set locally.
+  int? get liveWarSlot {
+    final session = _session;
+    final war = state.activeWar;
+    if (session is! LiveGameSession ||
+        war == null ||
+        war.phase == WarPhase.preparation) {
+      return null;
+    }
+    final owned = humanControlledSlots(state, session.yourSlot);
+    for (final slot in [war.attackerSlot, war.defenderSlot]) {
+      if (owned.contains(slot)) return slot;
+    }
+    return null;
+  }
+
+  /// Online: the war opponent is moving and this seat watches on the map.
+  bool get watchingWar => _session.awaitingRemote && liveWarSlot != null;
+
+  /// Display name of the awaited player (online), if known.
+  String? get awaitedName {
+    final session = _session;
+    return session is LiveGameSession ? session.awaitedName : null;
+  }
+
+  /// Set by the screen that owns the map: completes once the opponent's
+  /// moves have been shown.
+  Future<void> Function()? awaitWarReplay;
+
+  /// The turn came back while the map was open: raises the turn blocker.
+  void beginOnlineTurn() {
+    _handoffPending = true;
+    _handoffToSlot = currentSlot;
+    _lastSeat = currentSlot;
+    notifyListeners();
+  }
 
   /// Switches the viewed realm (read-only mode only) — a player can hold
   /// several realms (control follows the ruler, §15.4).
@@ -231,7 +270,12 @@ class GameController extends ChangeNotifier {
   /// UI (map filter, status row, menus) off the seat keeps the seated
   /// player from seeing or controlling the paused realm.
   int get currentSlot {
-    final override = _viewSlotOverride ?? _seatChoiceSlot;
+    // While watching, the acting side is the opponent: keyed to it, the
+    // filter would hide the own realm.
+    final override =
+        _viewSlotOverride ??
+        _seatChoiceSlot ??
+        (watchingWar ? liveWarSlot : null);
     if (override != null) return override;
     if (state.activeWar != null) {
       final acting = warActingSlot(state);

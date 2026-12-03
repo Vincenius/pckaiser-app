@@ -2,6 +2,13 @@
 /// table in `l10n/strings.dart`. Keys are prefixed `war.`; `{name}`-style
 /// placeholders are filled by `tr(key, params)`.
 const Map<String, String> warDe = {
+  // Gegnerzug live auf der Karte
+  'war.watching': '{name} zieht …',
+  'war.watchingSettlement': '{name} wählt die Beute …',
+  'war.liveOffline': 'Verbindung wird wiederhergestellt …',
+  'war.showMove': 'Zum letzten Zug',
+  'war.liveBattle':
+      'Gefecht bei ({x}, {y}): du verlierst {own} Mann, der Gegner {enemy}.',
   // --- War panel: preparation window ---
   'war.prepTitle': 'Kriegsvorbereitung',
   'war.prepVs': '{attacker} gegen {defender}',
@@ -282,6 +289,13 @@ const Map<String, String> warDe = {
 };
 
 const Map<String, String> warEn = {
+  // Opponent's move live on the map
+  'war.watching': '{name} is moving …',
+  'war.watchingSettlement': '{name} is choosing the spoils …',
+  'war.liveOffline': 'Reconnecting …',
+  'war.showMove': 'Show last move',
+  'war.liveBattle':
+      'Battle at ({x}, {y}): you lose {own} men, the enemy {enemy}.',
   // --- War panel: preparation window ---
   'war.prepTitle': 'Preparations for war',
   'war.prepVs': '{attacker} against {defender}',

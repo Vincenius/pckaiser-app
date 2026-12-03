@@ -22,6 +22,7 @@ Multiple named game slots, each auto-saved after every completed turn (no manual
 - Sliders for numeric inputs; every cost slider live-shows the Taler cost and never exceeds treasury/caps
 - Slim status row (treasury + Züge; popularity warning < 30; tap → "Mein Reich") + labeled bottom bar (Handel/Militär/Spionage/Sonstiges/Info). Leave game = red logout button (confirm; auto-save makes it safe)
 - Actions without visible results confirm in a modal (spy suspense beat, "Attentäter unterwegs", marriage answer)
+- **Live war view**: online, a combatant stays on the map and sees the opponent's moves as they happen (combatants only, others see no troops); computer moves replay in at most 2.5 s, also locally
 - **Event feed** (filters: my realm / wars / dynasty / world) + "since your last turn" recap card; per-seat baseline lives in the state (`recapBaselines`) so it survives restarts and travels online
 - **Undo within turn** for deterministic actions; stack clears on randomized/irreversible ones (battle, investment, espionage, market sale, Dorf founding — it rolls population, end turn)
 - Confirmation before irreversible actions (demolish, assassination, declare war)

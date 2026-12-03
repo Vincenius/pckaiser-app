@@ -188,6 +188,17 @@ class Api {
         if (playerId == null || playerId.isEmpty) {
           throw ApiException(400, 'api.badRequest');
         }
+        final since = request.url.queryParameters['since'];
+        if (since != null) {
+          final revision = int.tryParse(since);
+          if (revision == null) throw ApiException(400, 'api.badRequest');
+          return _service.viewWhenChanged(
+            id,
+            playerId,
+            since: revision,
+            clientAppVersion: request.url.queryParameters['app_version'],
+          );
+        }
         return _service.view(
           id,
           playerId,

@@ -6,6 +6,15 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-03 — Watching the war opponent live (user request)
+
+The play screen used to close as soon as the opponent was awaited. Now it stays
+open during an own war; see ARCHITECTURE.md "Watching the opponent". Long poll
+instead of WebSockets: no new packages, and the existing Nginx template works
+(60 s read timeout, the server answers after 25 s). A state is ~180 KB in 1030,
+11 KB gzipped, so responses are compressed now. Only combatants may watch, and
+computer moves must be quick (user decisions).
+
 ## 2026-12-03 — Commoners no longer inherit, birth chance 33 % (user request)
 
 Modern only. A commoner married in became an ordinary member and inherited, so

@@ -37,6 +37,8 @@ const Map<String, String> whatsnewDe = {
       'Online: mehr Übersicht, während andere am Zug sind',
   'whatsnew.1_0_0.11':
       'Bürgerliche Ehepartner erben nicht mehr. Dafür kommen mehr Kinder',
+  'whatsnew.1_0_0.12':
+      'Online-Krieg: Du siehst die Züge des Gegners live auf der Karte',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
       'Neu: die PCKaiser-Weltmeisterschaft, eine Partie im Jahr für bis zu '
@@ -101,6 +103,8 @@ const Map<String, String> whatsnewEn = {
       'Online: a clearer overview while others take their turns',
   'whatsnew.1_0_0.11':
       'Commoner spouses no longer inherit. In return, more children are born',
+  'whatsnew.1_0_0.12':
+      'Online war: watch the opponent\'s moves live on the map',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
       'New: the PCKaiser World Championship, one game a year for up to 16 '

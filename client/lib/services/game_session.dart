@@ -57,3 +57,17 @@ abstract class GameSession {
   /// Persists the current state where applicable (local auto-save).
   Future<void> save();
 }
+
+/// A session whose match another player can change at any time.
+abstract interface class LiveGameSession implements GameSession {
+  /// A realm of this seat.
+  int get yourSlot;
+
+  /// Display name of the player whose input is awaited.
+  String? get awaitedName;
+
+  /// Waits until the match changes on the server and takes over the new
+  /// state. [accept] is asked right before: false drops the answer. Returns
+  /// whether the state was replaced; throws `ApiError`.
+  Future<bool> waitForChange({required bool Function() accept});
+}

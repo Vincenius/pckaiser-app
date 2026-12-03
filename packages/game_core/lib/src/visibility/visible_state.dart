@@ -126,6 +126,8 @@ GameState visibleStateFor(GameState state, int viewerSlot) {
       !ownSlots.contains(filteredWar.defenderSlot)) {
     filteredWar.snapshots.clear();
     filteredWar.movesLeft.clear();
+    filteredWar.steps.clear();
+    filteredWar.stepSeq = 0;
     // The proposed times are the combatants' business (2026-08-09). The
     // start itself is public: everyone waits for it, and the match deadline
     // shows it anyway (2026-12-03).

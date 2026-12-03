@@ -361,6 +361,7 @@ class MatchRecord {
     this.warPrepFallbackDeadline,
     this.expiryWarnedAt,
     this.winnerPlayerId,
+    this.revision = 0,
     List<ChampionshipStanding>? championshipExits,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -400,6 +401,8 @@ class MatchRecord {
             ? null
             : DateTime.parse(json['expiry_warned_at'] as String),
         winnerPlayerId: json['winner'] as String?,
+        // Additive field — counts from 0 on older records.
+        revision: json['revision'] as int? ?? 0,
         // Additive field — only championship matches ever record exits.
         championshipExits: [
           for (final s in json['championship_exits'] as List? ?? const [])
@@ -448,6 +451,9 @@ class MatchRecord {
 
   String? winnerPlayerId;
 
+  /// Raised on every save; a client waiting for changes compares it.
+  int revision;
+
   /// Championship matches only: every seat that dropped out, in the order
   /// it happened (eliminated, left or kicked) — the basis of the final
   /// ranking. Kept here, not derived later: a leaving or kicked seat is
@@ -494,6 +500,7 @@ class MatchRecord {
             warPrepFallbackDeadline?.toIso8601String(),
         'expiry_warned_at': expiryWarnedAt?.toIso8601String(),
         'winner': winnerPlayerId,
+        'revision': revision,
         if (championshipExits.isNotEmpty)
           'championship_exits': [
             for (final s in championshipExits) s.toJson(),

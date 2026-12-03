@@ -250,6 +250,23 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       playerId: widget.service.playerId!,
       view: view,
     );
+    await _openGame(session);
+  }
+
+  Future<void> _watchWar() async {
+    final view = _view;
+    if (view == null) return;
+    await _openGame(
+      OnlineGameSession(
+        api: widget.service.api,
+        matchId: widget.matchId,
+        playerId: widget.service.playerId!,
+        view: view,
+      ),
+    );
+  }
+
+  Future<void> _openGame(OnlineGameSession session) async {
     _playing = true;
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => GameScreen.online(session: session)),
@@ -720,6 +737,26 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       final deploy =
           (view['state'] as Map)['activeWar']?['phase'] == 'preparation' &&
           _iAmWarParticipant(view);
+      final warPhase = (view['state'] as Map)['activeWar']?['phase'];
+      // An own war being fought is watched on the play screen, which
+      // unlocks by itself as soon as it is this seat's turn.
+      if ((warPhase == 'rounds' || warPhase == 'settlement') &&
+          _iAmWarParticipant(view) &&
+          view['update_required'] != true) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: FilledButton.icon(
+              onPressed: _watchWar,
+              icon: const Icon(Icons.visibility),
+              label: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(tr('online.watchWar')),
+              ),
+            ),
+          ),
+        );
+      }
       button = OutlinedButton.icon(
         onPressed: () => _viewMap(view),
         icon: Icon(deploy ? Icons.gavel : Icons.map_outlined),

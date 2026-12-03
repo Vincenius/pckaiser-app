@@ -70,8 +70,10 @@ Future<void> main() async {
   unawaited(service.ensureTemplateMatches().catchError(
       (Object e) => print('[rooms] initial setup failed: $e')));
 
-  final handler =
-      const Pipeline().addMiddleware(logRequests()).addHandler(api.handler);
+  final handler = const Pipeline()
+      .addMiddleware(logRequests())
+      .addMiddleware(gzipResponses())
+      .addHandler(api.handler);
   final server = await shelf_io.serve(handler, InternetAddress.anyIPv4, port);
   print('PCKaiser server listening on :${server.port} (store: $storeDir)');
 }

@@ -2,6 +2,7 @@
 /// table in `l10n/strings.dart`. Keys are prefixed `online.`; `{name}`-style
 /// placeholders are filled by `tr(key, params)`.
 const Map<String, String> onlineDe = {
+  'online.watchWar': 'Krieg live ansehen',
   // Lobby (online_screen.dart)
   'online.setupTitle': 'Online einrichten',
   'online.choosePlayerName': 'Spielernamen wählen',
@@ -220,6 +221,7 @@ const Map<String, String> onlineDe = {
 };
 
 const Map<String, String> onlineEn = {
+  'online.watchWar': 'Watch the war live',
   // Lobby (online_screen.dart)
   'online.setupTitle': 'Set up online play',
   'online.choosePlayerName': 'Choose player name',

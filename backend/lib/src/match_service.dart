@@ -102,6 +102,55 @@ class MatchService {
     }
   }
 
+  final Map<String, Set<Completer<void>>> _changeWaiters = {};
+
+  /// Saves [match] and wakes everyone waiting for it ([viewWhenChanged]).
+  Future<void> _saveMatch(MatchRecord match) async {
+    match.revision++;
+    await _store.saveMatch(match);
+    final waiters = _changeWaiters.remove(match.id);
+    if (waiters == null) return;
+    for (final waiter in waiters) {
+      waiter.complete();
+    }
+  }
+
+  /// Longest wait of one [viewWhenChanged] call. Stays well below the 60 s
+  /// proxy read timeout (deploy/nginx.conf.example).
+  static const Duration maxChangeWait = Duration(seconds: 25);
+
+  /// Long poll: the [view] as soon as the match differs from revision
+  /// [since], or `{unchanged: true}` after [wait]. Must not hold the match
+  /// lock: the change it waits for needs that lock.
+  Future<Map<String, dynamic>> viewWhenChanged(
+    String matchId,
+    String playerId, {
+    required int since,
+    Duration wait = maxChangeWait,
+    String? clientAppVersion,
+  }) async {
+    final id = _canonicalId(matchId);
+    // Registered before the read, so no save can slip in between.
+    final waiter = Completer<void>();
+    _changeWaiters.putIfAbsent(id, () => {}).add(waiter);
+    try {
+      final match = await _requireMatch(id);
+      if (match.playerById(playerId) == null) {
+        throw ApiException(403, 'api.notInMatch');
+      }
+      if (match.revision == since) {
+        var changed = true;
+        await waiter.future.timeout(wait, onTimeout: () => changed = false);
+        if (!changed) return {'unchanged': true, 'revision': since};
+      }
+    } finally {
+      final waiters = _changeWaiters[id];
+      waiters?.remove(waiter);
+      if (waiters != null && waiters.isEmpty) _changeWaiters.remove(id);
+    }
+    return view(id, playerId, clientAppVersion: clientAppVersion);
+  }
+
   /// Room codes are read out loud and typed by hand — match them
   /// case-insensitively (legacy UUID ids are left as-is).
   String _canonicalId(String id) => id.length == 5 ? id.toUpperCase() : id;
@@ -201,7 +250,7 @@ class MatchService {
       players: [],
     );
     _seat(match, playerId, setup);
-    await _store.saveMatch(match);
+    await _saveMatch(match);
     return match;
   }
 
@@ -233,7 +282,7 @@ class MatchService {
       };
       for (final template in matchTemplates) {
         if (have.contains(template.key)) continue;
-        await _store.saveMatch(MatchRecord(
+        await _saveMatch(MatchRecord(
           id: await _freshMatchId(),
           settings: template.newSettings(),
           players: [],
@@ -267,7 +316,7 @@ class MatchService {
         }
         await _start(match);
         match.updatedAt = _clock();
-        await _store.saveMatch(match);
+        await _saveMatch(match);
         return true;
       });
       if (didStart) started++;
@@ -310,7 +359,7 @@ class MatchService {
           players: [],
           autoStartAt: startsAt,
         );
-        await _store.saveMatch(match);
+        await _saveMatch(match);
         record.matchId = match.id;
         changed = true;
       }
@@ -337,7 +386,7 @@ class MatchService {
       }
       await _start(match);
       match.updatedAt = _clock();
-      await _store.saveMatch(match);
+      await _saveMatch(match);
       return match;
     });
     if (started == null) {
@@ -605,7 +654,7 @@ class MatchService {
         await _start(match);
       }
       match.updatedAt = _clock();
-      await _store.saveMatch(match);
+      await _saveMatch(match);
       return match;
     });
     // The lobby must always offer an open room of every kind — replace one
@@ -641,7 +690,7 @@ class MatchService {
       }
       await _start(match);
       match.updatedAt = _clock();
-      await _store.saveMatch(match);
+      await _saveMatch(match);
       return match;
     });
   }
@@ -684,7 +733,7 @@ class MatchService {
         match.autoStartAt = null;
       }
       match.updatedAt = _clock();
-      await _store.saveMatch(match);
+      await _saveMatch(match);
       return false;
     }
 
@@ -714,7 +763,7 @@ class MatchService {
       await _deleteEmptiedMatch(match);
       return true;
     }
-    await _store.saveMatch(match);
+    await _saveMatch(match);
     return false;
   }
 
@@ -754,7 +803,7 @@ class MatchService {
       if (match.players.isEmpty) {
         await _store.deleteMatch(match.id);
       } else {
-        await _store.saveMatch(match);
+        await _saveMatch(match);
       }
       return match;
     });
@@ -1009,6 +1058,7 @@ class MatchService {
     final playSlot = _viewSlot(state, seat, awaited, playerId);
     return {
       'id': match.id,
+      'revision': match.revision,
       'status': match.status.name,
       'human_count': match.humanCount,
       // See [_creatorId] — null hides the start and kick buttons.
@@ -1432,7 +1482,7 @@ class MatchService {
     seat.idleTurns = 0;
 
     await _commit(match, state, notify: true, actorSlot: actorSlot);
-    await _store.saveMatch(match);
+    await _saveMatch(match);
     final result = await view(matchId, playerId);
     // Filter the returned events against EVERY realm this seat controls, not
     // just its home slot — control follows the ruler, so a player on a
@@ -1567,7 +1617,7 @@ class MatchService {
           return;
         }
         match.warReminderFor = match.turnDeadline;
-        await _store.saveMatch(match);
+        await _saveMatch(match);
         for (final slot in [war.attackerSlot, war.defenderSlot]) {
           if (war.autoSlots.contains(slot)) continue;
           final p = await _pushTarget(
@@ -1661,12 +1711,12 @@ class MatchService {
     if (match.expiryWarnedAt != null &&
         match.updatedAt.isAfter(match.expiryWarnedAt!)) {
       match.expiryWarnedAt = null;
-      await _store.saveMatch(match);
+      await _saveMatch(match);
     }
     if (age < activeRetention - activeExpiryWarningLead) return false;
     if (match.expiryWarnedAt == null) {
       match.expiryWarnedAt = now;
-      await _store.saveMatch(match);
+      await _saveMatch(match);
       for (final seat in match.players) {
         final p = await _store.player(seat.playerId);
         if (p != null) await _push.matchExpiring(p, match);
@@ -1768,7 +1818,7 @@ class MatchService {
     }
     await _commit(match, state, notify: true);
     if (await _autoKickIdle(match, idleSeat)) return;
-    await _store.saveMatch(match);
+    await _saveMatch(match);
   }
 
   /// Championship only: a seat that missed [idleKickThreshold] turns in a

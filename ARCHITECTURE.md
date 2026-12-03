@@ -77,6 +77,7 @@ championships (year INT PK, match_id, announced_at, old_build_notice_at, finishe
 | POST | `/matches/:id/leave` | Leave/delete: waiting + creator → match deleted, otherwise the seat is freed; in a running game the realm falls to the AI (`playerLeft` event, awaited input auto-resolves like the timeout sweep); an empty match is deleted |
 | POST | `/matches/:id/kick` | `{player_id, target_player_id}` — creator only, allowed once the target has missed ≥ 3 turns by timeout (`idle_turns`); the realm falls to the AI (`playerKicked` public event). Never in a championship (no creator — 403) |
 | GET | `/matches/:id?player_id=` | State **filtered for the requester**; each player row carries `idle_turns` |
+| GET | `/matches/:id?player_id=&since=` | Long poll: the match as soon as its `revision` differs from `since`, else `{unchanged: true}` after 25 s |
 | POST | `/matches/:id/turn` | Submit turn action or pending decision (resets the seat's `idle_turns`) |
 | GET | `/players/:id/matches` | List player's matches (incl. `is_creator`) |
 | GET | `/championship?player_id=` | `{championship}`: the Weltmeisterschaft open for sign-up (year, `match_id`, `starts_at`, joined/16, `joined_by_me`), `null` outside the sign-up window. `player_id` optional |
@@ -247,6 +248,11 @@ A war is up to 20 rounds × 2 sides of awaited inputs; `activeWar` is global and
 
 Rejected: parallel war track (shared-state mutation breaks replay), WEGO plans (kills tactics), plain blocking (unbounded freeze), war input as pending decisions (the awaited-player mechanism already models it with less machinery).
 
+**Watching the opponent (2026-12-03, user request).** The play screen stays open while an own war is in its rounds or settlement (`GameController.watchingWar`: read-only, view keyed to the own side) and unlocks on the own turn; in every other case it hands back to the match screen.
+- **Step log:** `applyWarMove` / `applyWarNavalTransport` append a `WarStep` to `ActiveWar.steps` (current and previous round, `stepSeq` ascending). Display data only, no rule reads it. `visibleStateFor` clears it for everyone but the two combatants.
+- **Long poll:** every `_saveMatch` raises `MatchRecord.revision` and wakes the waiters of `viewWhenChanged`, which never holds the match lock. `OnlineGameSession.waitForChange` (`LiveGameSession`) loops on it while the war runs and the app is in the foreground. Responses are gzipped (`gzip_middleware.dart`).
+- **Replay:** `WarReplay` plays new steps on the map: 0.25 s per tile for a person (at most 8 s), 0.08 s for the computer (at most 2.5 s, local games too). A tap on the own turn skips it. After a pause, or with animations switched off in the system, only the last path is marked.
+
 **Seat vs. active player (local client):** while a war pauses another realm's turn (an AI attacker's, or the human attacker's while the defender responds), the engine's `currentPlayer` stays that realm; `GameController.currentSlot` is the *seat* (the acting human war side). Map filter, status row, recap, decisions all key off the seat; regular menus are locked while `warPauseActive`.
 
 ## RNG & Determinism
@@ -307,4 +313,4 @@ Docker Compose (server + Postgres), Nginx reverse proxy + Let's Encrypt, daily `
 
 ## Out of Scope (V1 of online)
 
-Auth/JWT, skill-based matchmaking/ranking, leaderboard, spectator mode, WebSockets (client polls on foreground).
+Auth/JWT, skill-based matchmaking/ranking, leaderboard, spectator mode for non-combatants, WebSockets (client polls; long poll during an own war).
