@@ -10,6 +10,7 @@ import '../services/online_service.dart';
 import '../widgets/championship_banner.dart';
 import '../widgets/connection_error.dart';
 import '../widgets/decisions.dart' show formatWarStartTime;
+import '../widgets/war_status.dart';
 import '../widgets/room_card.dart';
 import 'online_match_screen.dart';
 import 'online_setup_screen.dart';
@@ -448,6 +449,13 @@ class _OnlineScreenState extends State<OnlineScreen> {
                 'active' =>
                   m['your_turn'] == true
                       ? tr('onlineYourTurn')
+                      : m['war'] != null
+                      ? warStatusLine(
+                              m['war'] as Map,
+                              awaitedName: m['awaited_name'] as String?,
+                            ) ??
+                            tr('onlineInProgress')
+                      // A server without 'war' in its list.
                       : m['awaited_name'] != null
                       ? '${m['awaited_name']} ${tr('onlineIsPlaying')}'
                       // Nobody is awaited: with a running war preparation

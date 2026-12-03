@@ -22,6 +22,7 @@ class MapViewerScreen extends StatefulWidget {
     required this.session,
     required this.viewerSlot,
     this.waitingFor,
+    this.warStatus,
   });
 
   /// Holds the seat's visible game state (already filtered by the
@@ -34,6 +35,9 @@ class MapViewerScreen extends StatefulWidget {
   /// Who is currently at the turn ("Anna (Sachsen) ist am Zug …"), so the
   /// view explains why it is read-only.
   final String? waitingFor;
+
+  /// The running war of other players; replaces [waitingFor].
+  final String? warStatus;
 
   @override
   State<MapViewerScreen> createState() => _MapViewerScreenState();
@@ -101,7 +105,7 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(tr('setup.mapTitle', {'year': _controller.state.year})),
-            if (widget.waitingFor != null)
+            if (widget.waitingFor != null && widget.warStatus == null)
               Text(
                 widget.waitingFor!,
                 style: Theme.of(context).textTheme.bodySmall,
@@ -112,6 +116,12 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            if (widget.warStatus != null)
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.gavel),
+                title: Text(widget.warStatus!),
+              ),
             Expanded(child: GameWidget(game: _game)),
             if (_controller.tilePickActive)
               ListTile(

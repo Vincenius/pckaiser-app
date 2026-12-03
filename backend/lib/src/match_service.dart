@@ -1141,6 +1141,21 @@ class MatchService {
                 ? DateTime.fromMillisecondsSinceEpoch(scheduledMs, isUtc: true)
                     .toIso8601String()
                 : null,
+        // The running war, same keys as the state's `activeWar`. Public
+        // parts only: this list is not filtered per seat.
+        'war': m.status != MatchStatus.active || warJson == null
+            ? null
+            : {
+                for (final key in const [
+                  'attackerSlot',
+                  'defenderSlot',
+                  'phase',
+                  'round',
+                  'winnerSlot',
+                  'scheduledStartMs',
+                ])
+                  key: warJson[key],
+              },
         'updated_at': m.updatedAt.toIso8601String(),
       });
     }

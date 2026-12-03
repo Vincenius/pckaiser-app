@@ -26,6 +26,10 @@ const Map<String, String> whatsnewDe = {
   'whatsnew.1_0_0.6':
       'Wer seinen Zug mit Beliebtheit unter 20 beendet, verliert sein Reich. '
       'Bauernaufstände gibt es nicht mehr',
+  'whatsnew.1_0_0.7':
+      'Online siehst du Beginn, Stand und Ende der Kriege anderer Spieler',
+  'whatsnew.1_0_0.8':
+      'Wer angegriffen wurde, darf nach dem Krieg sofort zurückschlagen',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
       'Neu: die PCKaiser-Weltmeisterschaft, eine Partie im Jahr für bis zu '
@@ -79,6 +83,10 @@ const Map<String, String> whatsnewEn = {
   'whatsnew.1_0_0.6':
       'End your turn with popularity below 20 and you lose your realm. '
       'Peasant revolts are gone',
+  'whatsnew.1_0_0.7':
+      'Online you can follow the wars of other players from start to end',
+  'whatsnew.1_0_0.8':
+      'If you were attacked, you may strike back right after the war',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
       'New: the PCKaiser World Championship, one game a year for up to 16 '

@@ -85,8 +85,7 @@ ActiveWar startWar(GameState state, int attackerSlot, int defenderSlot, Rng rng,
   // they never chose that war. The original's rule ("Sie haben dieses Jahr
   // schon einmal Krieg geführt !", §11.1) reads as a cap on what a ruler
   // STARTS, and every other cost of war here is already aggressor-only
-  // (popularity penalty, `recentWars`). A war the same year against the
-  // very same opponent is still blocked — by the truce below.
+  // (popularity penalty, `recentWars`).
   state.realm(attackerSlot).warThisYear = true;
   // Classic: the year's war is spent for both sides.
   if (state.isClassic) state.realm(defenderSlot).warThisYear = true;
@@ -131,37 +130,35 @@ ActiveWar startWar(GameState state, int attackerSlot, int defenderSlot, Rng rng,
   return war;
 }
 
-/// `[DESIGNED 2026-08-08, user feedback]` Years of enforced peace between
-/// two realms once their war ends: the truce covers the REST of the year
-/// the war ended in plus this many full years (1 → a war ended in 1015 is
-/// re-declarable between the pair in 1017). Without it the AI — which
+/// `[DESIGNED 2026-08-08, user feedback]` Years an ATTACKER must leave its
+/// opponent alone once their war ends: the truce covers the REST of the
+/// year the war ended in plus this many full years (1 → after a war ended
+/// in 1015 the attacker may declare again in 1017). Without it the AI — which
 /// hunts the weakest neighbour — simply re-declared on the realm it had
 /// just beaten down, every single year, and the loser never got a turn to
-/// rebuild. It is a pair rule, not a shield: everyone ELSE may still
-/// declare, and the freed war slot (see [startWar]) means the defender can
-/// take the field against a third realm at once.
+/// rebuild. Not a shield: everyone ELSE may still declare, and since
+/// 2026-12-03 (user feedback) the defender may strike back at once; that
+/// counter-attack then binds the defender in turn.
 const int truceYears = 1;
 
 /// Whether [slot] is still bound by a truce with [otherSlot], and until
-/// which year — null when war between them is allowed. Symmetric: the
-/// entry is written on both sides at every war teardown ([_clearWar]).
+/// which year — null when [slot] may attack. One-sided: the entry is
+/// written for the attacker at every war teardown ([_clearWar]).
 int? truceUntil(GameState state, int slot, int otherSlot) {
   final until = state.realm(slot).truceUntilYear[otherSlot];
   if (until == null || until < state.year) return null;
   return until;
 }
 
-/// THE war teardown: records the post-war truce on both combatants and
+/// THE war teardown: records the attacker's post-war truce and
 /// clears the war state. Every ending (ruler capture, negotiated peace,
 /// winter draw, settled claim) goes through this — a path that just nulled
 /// `activeWar` would silently skip the truce.
 void _clearWar(GameState state, ActiveWar war) {
   // The classic rules know no truce.
   if (!state.isClassic) {
-    final until = state.year + truceYears;
-    for (final slot in [war.attackerSlot, war.defenderSlot]) {
-      state.realm(slot).truceUntilYear[war.opponentOf(slot)] = until;
-    }
+    state.realm(war.attackerSlot).truceUntilYear[war.defenderSlot] =
+        state.year + truceYears;
   }
   state.activeWar = null;
 }
@@ -1291,6 +1288,10 @@ void endWarRound(GameState state, Rng rng, List<GameEvent> events) {
       slot: 0,
       type: 'winterEndsWar',
       visibility: EventVisibility.public,
+      payload: {
+        'attackerSlot': war.attackerSlot,
+        'defenderSlot': war.defenderSlot,
+      },
     ));
     resolveWarEnd(state, rng, events);
     return;

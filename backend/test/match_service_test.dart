@@ -794,6 +794,14 @@ void main() {
       expect(listed['war_scheduled_at'],
           start.add(const Duration(hours: 30)).toIso8601String());
       expect(listed['awaited_name'], isNull);
+      expect(listed['war'], {
+        'attackerSlot': 1,
+        'defenderSlot': 2,
+        'phase': 'preparation',
+        'round': 0,
+        'winnerSlot': null,
+        'scheduledStartMs': slot30,
+      });
 
       // The old fallback instant passes without starting anything.
       now = start.add(const Duration(hours: 24, minutes: 5));

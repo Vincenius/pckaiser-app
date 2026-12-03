@@ -52,7 +52,8 @@ const Map<String, String> tutorialDe = {
       'Artillerie schlägt Infanterie. Burgen und Paläste stärken ihre '
       'Besatzung.\n\nAushebungen und Kriege kosten Beliebtheit. Ab dem Jahr '
       '1010 kannst du einmal pro Jahr einem Nachbarn den Krieg erklären. '
-      'Danach gilt zwischen beiden Reichen ein Jahr Waffenruhe.',
+      'Denselben Nachbarn darfst du danach bis zum Ende des folgenden '
+      'Jahres nicht erneut angreifen. Er darf zurückschlagen.',
   // {military} = tr('military'), {recruit} = tr('recruit').
   'tut.militaryTask':
       'Öffne „{military}" → „{recruit}" und stationiere Rekruten am '
@@ -146,7 +147,8 @@ const Map<String, String> tutorialEn = {
       'cavalry beats artillery, artillery beats infantry. Castles and '
       'palaces strengthen their garrison.\n\nLevies and wars cost '
       'popularity. From the year 1010 you can declare war on a neighbor once '
-      'per year. A year of truce between the two realms follows.',
+      'per year. You may not attack the same neighbor again until the end of '
+      'the following year. They may strike back.',
   'tut.militaryTask':
       'Open "{military}" → "{recruit}" and station recruits at your royal '
       'seat.',

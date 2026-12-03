@@ -1475,7 +1475,7 @@ void main() {
           reason: 'the aggressor earns no grace from a war it chose');
     });
 
-    test('a post-war truce blocks the same pair for truceYears', () {
+    test('a post-war truce blocks only the attacker, for truceYears', () {
       var s = applyAction(
               state, DeclareWar(slot: 1, targetSlot: 2), Rng(state.rngSeed))
           .state;
@@ -1489,21 +1489,33 @@ void main() {
 
       final until = s.year + truceYears;
       expect(truceUntil(s, 1, 2), until);
-      expect(truceUntil(s, 2, 1), until, reason: 'the truce is symmetric');
+      expect(truceUntil(s, 2, 1), isNull,
+          reason: 'the victim may strike back');
 
-      // Even with a fresh war slot the pair may not go again this year …
-      s.realm(2).warThisYear = false;
+      // Even with a fresh war slot the attacker may not go again this year …
+      s.realm(1).warThisYear = false;
       expect(
         () => applyAction(
-            s, DeclareWar(slot: 2, targetSlot: 1), Rng(s.rngSeed)),
+            s, DeclareWar(slot: 1, targetSlot: 2), Rng(s.rngSeed)),
         throwsA(isA<ActionException>()),
       );
-      // … nor in the following year …
+      // … while the victim may counter-attack at once, which binds it too.
+      final revenge = applyAction(
+              s, DeclareWar(slot: 2, targetSlot: 1), Rng(s.rngSeed))
+          .state;
+      expect(revenge.activeWar!.attackerSlot, 2);
+      revenge.activeWar!.round = 21;
+      endWarRound(revenge, Rng(revenge.rngSeed), []);
+      expect(truceUntil(revenge, 2, 1), until);
+      expect(truceUntil(revenge, 1, 2), until,
+          reason: 'the counter-attack does not free the first attacker');
+
+      // The attacker stays barred in the following year …
       s.year = until;
-      expect(truceUntil(s, 2, 1), until);
+      expect(truceUntil(s, 1, 2), until);
       // … but the year after that the truce has expired.
       s.year = until + 1;
-      expect(truceUntil(s, 2, 1), isNull);
+      expect(truceUntil(s, 1, 2), isNull);
     });
 
     test(

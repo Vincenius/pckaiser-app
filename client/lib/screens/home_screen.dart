@@ -14,6 +14,7 @@ import '../services/settings_service.dart';
 import '../widgets/championship_banner.dart';
 import '../widgets/connection_error.dart';
 import '../widgets/decisions.dart' show formatWarStartTime;
+import '../widgets/war_status.dart';
 import '../widgets/whats_new_dialog.dart';
 import 'about_screen.dart';
 import 'championship_screen.dart';
@@ -490,6 +491,13 @@ class _HomeScreenState extends State<HomeScreen> {
               ? '${tr('onlineWaitingForPlayers')} (${m['joined']})'
               : yourTurn
               ? tr('onlineYourTurn')
+              : m['war'] != null
+              ? warStatusLine(
+                      m['war'] as Map,
+                      awaitedName: m['awaited_name'] as String?,
+                    ) ??
+                    tr('onlineInProgress')
+              // A server without 'war' in its list.
               : m['awaited_name'] != null
               ? '${m['awaited_name']} ${tr('onlineIsPlaying')}'
               // Nobody awaited: with a running war preparation that is the

@@ -204,9 +204,9 @@ String describeEvent(gc.GameEvent e) {
       p['conquered'] == true ? 'ev.warWonConquered' : 'ev.warWon',
       {'realm': realm, 'loser': realmName(p['loserSlot'] as int)},
     ),
-    'warDraw' => tr('ev.warDraw'),
-    'peaceAgreed' => tr('ev.peaceAgreed'),
-    'winterEndsWar' => tr('ev.winterEndsWar'),
+    'warDraw' => _warEndText('ev.warDraw', e),
+    'peaceAgreed' => _warEndText('ev.peaceAgreed', e),
+    'winterEndsWar' => _warEndText('ev.winterEndsWar', e),
     'peaceWish' => tr('ev.peaceWish', {'realm': realm}),
     'tileConquered' => tr('ev.tileConquered', {
       'realm': realm,
@@ -363,6 +363,56 @@ String describeEvent(gc.GameEvent e) {
     'gameDraw' => tr('ev.gameDraw'),
     _ => '$realm: ${e.type}',
   };
+}
+
+/// The two sides a war event names, or null: events of older games do not
+/// always carry them.
+(int, int)? _warSides(gc.GameEvent e) {
+  final p = e.payload;
+  final from = p['summary'] as Map? ?? p;
+  final (a, b) = switch (e.type) {
+    'warDeclared' => (e.slot, p['targetSlot'] as int?),
+    'warWon' => (e.slot, p['loserSlot'] as int?),
+    _ => (from['attackerSlot'] as int?, from['defenderSlot'] as int?),
+  };
+  return a == null || b == null ? null : (a, b);
+}
+
+String _warEndText(String key, gc.GameEvent e) {
+  final sides = _warSides(e);
+  return sides == null
+      ? tr(key)
+      : tr('${key}Between', {
+          'a': realmName(sides.$1),
+          'b': realmName(sides.$2),
+        });
+}
+
+/// Start or end of a war that involves a human but none of [mySlots].
+bool isForeignWarNews(gc.GameState state, gc.GameEvent e, Set<int> mySlots) {
+  // Winter is left out: the result follows as its own event.
+  const types = {'warDeclared', 'warWon', 'warDraw', 'peaceAgreed'};
+  if (!types.contains(e.type)) return false;
+  final sides = _warSides(e);
+  if (sides == null) return false;
+  final slots = {sides.$1, sides.$2};
+  return slots.intersection(mySlots).isEmpty &&
+      slots.any((s) => state.dynasty(s).status == gc.DynastyStatus.human);
+}
+
+/// All [events] in one dialog, so a player who returns after a while does
+/// not have to close one per war.
+Future<void> showWarNews(
+  BuildContext context,
+  List<gc.GameEvent> events,
+) async {
+  if (events.isEmpty) return;
+  await _showDramaDialog(context, (
+    Icons.gavel,
+    Colors.red,
+    tr('ev.warNewsTitle'),
+    events.map(describeEvent).join('\n\n'),
+  ));
 }
 
 /// Localized office noun ('Kaiser'/'Sultan') inserted as `{office}` into

@@ -68,7 +68,30 @@ const Map<String, String> onlineDe = {
   // Match screen (online_match_screen.dart)
   'online.matchTitle': 'Online-Partie',
   'online.refresh': 'Aktualisieren',
-  'online.isFighting': '{name} ({realm}) kämpft gegen {enemy} …',
+  'online.warDeclaredWaiting':
+      '⚔️ {a} erklärt {b} den Krieg. {name} entscheidet noch.',
+  'online.warStartsAt':
+      '⚔️ {a} gegen {b}, Beginn: {time}',
+  'online.warStartsAtDeadline':
+      '⚔️ {a} gegen {b}, Beginn nach Ablauf der Frist',
+  'online.warRound':
+      '⚔️ {a} gegen {b}, Runde {round} von 20',
+  'online.warRoundAwaited':
+      '⚔️ {a} gegen {b}, Runde {round} von 20. {name} ist dran.',
+  'online.warSettlement':
+      '⚔️ {a} hat {b} besiegt und wählt die Beute.',
+  'online.warCardPreparation':
+      'Krieg in Vorbereitung',
+  'online.warCardRounds':
+      'Krieg, Runde {round} von 20 · Schlachten: {battles}',
+  'online.warAttacker':
+      'Angreifer',
+  'online.warDefender':
+      'Verteidiger',
+  'online.warMenLost':
+      'Verluste: {n} Mann',
+  'online.warComputer':
+      'Computer',
   'online.victoryFinished': 'Sieg ! Die Partie ist beendet.',
   'online.gameFinished': 'Die Partie ist beendet.',
   'online.turnDeadlineLabel': 'Zugfrist',
@@ -252,7 +275,30 @@ const Map<String, String> onlineEn = {
   // Match screen (online_match_screen.dart)
   'online.matchTitle': 'Online game',
   'online.refresh': 'Refresh',
-  'online.isFighting': '{name} ({realm}) is fighting {enemy} …',
+  'online.warDeclaredWaiting':
+      '⚔️ {a} declares war on {b}. {name} is still deciding.',
+  'online.warStartsAt':
+      '⚔️ {a} against {b}, begins: {time}',
+  'online.warStartsAtDeadline':
+      '⚔️ {a} against {b}, begins when the time runs out',
+  'online.warRound':
+      '⚔️ {a} against {b}, round {round} of 20',
+  'online.warRoundAwaited':
+      '⚔️ {a} against {b}, round {round} of 20. {name} is up.',
+  'online.warSettlement':
+      '⚔️ {a} has defeated {b} and is choosing the spoils.',
+  'online.warCardPreparation':
+      'War in preparation',
+  'online.warCardRounds':
+      'War, round {round} of 20 · battles: {battles}',
+  'online.warAttacker':
+      'Attacker',
+  'online.warDefender':
+      'Defender',
+  'online.warMenLost':
+      'Losses: {n} men',
+  'online.warComputer':
+      'computer',
   'online.victoryFinished': 'Victory! The game is over.',
   'online.gameFinished': 'The game is over.',
   'online.turnDeadlineLabel': 'Turn deadline',

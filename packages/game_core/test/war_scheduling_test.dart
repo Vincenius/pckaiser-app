@@ -395,6 +395,23 @@ void main() {
       final asDefender = visibleStateFor(state, 2);
       expect(asDefender.activeWar!.planSlots[1], [1000, 2000]);
     });
+
+    test('bystanders see the agreed start but not the proposals', () {
+      final state = _game(humanSlots: const [1, 2, 3]);
+      _prepareWar(state, 1, 2);
+      final war = startWar(state, 1, 2, Rng(1));
+      for (final slot in [1, 2]) {
+        answer(state, slot, {
+          'auto': false,
+          'slots': [1000],
+        });
+      }
+      expect(war.scheduledStartMs, 1000);
+
+      final seen = visibleStateFor(state, 3).activeWar!;
+      expect(seen.scheduledStartMs, 1000);
+      expect(seen.planSlots, isEmpty);
+    });
   });
 
   // `[DESIGNED 2026-08-24, user request]` The preparation panel names the

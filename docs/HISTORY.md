@@ -6,6 +6,22 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-03 — Victim may strike back (user feedback, modern only)
+
+The post-war truce binds only the attacker (`_clearWar`); a counter-attack
+binds the former victim in turn and does not free the first attacker. Entries
+that older saves wrote for the defender expire on their own within a year.
+
+## 2026-12-03 — Bystanders see online wars (user request)
+
+Match lists, match screen and map viewer name both realms and the stage of the
+war (`widgets/war_status.dart`; the match list carries a public `war` object).
+The match screen adds a card with round, battles and losses, and one popup for
+the start or end of foreign wars involving a human (`isForeignWarNews`). The
+agreed start is no longer hidden from bystanders: the match deadline showed it
+anyway, while the status line claimed there was none. Proposed times stay
+hidden. Draw, peace and winter events now name both sides.
+
 ## 2026-12-03 — Uprising costs the realm (user request, modern only)
 
 Ending a turn below popularity 20 hands the realm to a new AI house, whatever

@@ -72,6 +72,14 @@ const Map<String, String> eventsDe = {
   'ev.peaceAgreed': 'Friedensschluss: der Krieg endet ohne Gebietsänderungen',
   'ev.winterEndsWar':
       'Der Krieg musste wegen des hereinbrechenden Winters beendet werden',
+  'ev.warNewsTitle':
+      'Kriegsnachrichten',
+  'ev.warDrawBetween':
+      'Der Krieg zwischen {a} und {b} endet unentschieden',
+  'ev.peaceAgreedBetween':
+      '{a} und {b} schließen Frieden. Kein Feld wechselt den Besitzer',
+  'ev.winterEndsWarBetween':
+      'Der Winter beendet den Krieg zwischen {a} und {b}',
   'ev.peaceWish': '{realm} wünscht ein Ende des Krieges',
   'ev.tileConquered': '{realm} erobert ({x}, {y}) von {from}',
   'ev.plunder': '{realm} plündert ({x}, {y}), Opfer: {victim}',
@@ -324,6 +332,14 @@ const Map<String, String> eventsEn = {
   'ev.warDraw': 'The war ends in a draw',
   'ev.peaceAgreed': 'Peace is made: the war ends without territorial changes',
   'ev.winterEndsWar': 'The war had to end with the onset of winter',
+  'ev.warNewsTitle':
+      'War news',
+  'ev.warDrawBetween':
+      'The war between {a} and {b} ends in a draw',
+  'ev.peaceAgreedBetween':
+      '{a} and {b} make peace. No land changes hands',
+  'ev.winterEndsWarBetween':
+      'Winter ends the war between {a} and {b}',
   'ev.peaceWish': '{realm} wishes for an end to the war',
   'ev.tileConquered': '{realm} conquers ({x}, {y}) from {from}',
   'ev.plunder': '{realm} plunders ({x}, {y}), victim: {victim}',

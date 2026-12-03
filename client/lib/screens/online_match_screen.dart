@@ -11,8 +11,10 @@ import '../services/online_game_session.dart';
 import '../services/online_service.dart';
 import '../state/game_controller.dart';
 import '../widgets/connection_error.dart';
-import '../widgets/decisions.dart' show formatWarStartTime, promptDecisionsFor;
-import '../widgets/event_feed.dart' show showDramaPopupsFor;
+import '../widgets/decisions.dart' show promptDecisionsFor;
+import '../widgets/event_feed.dart'
+    show isForeignWarNews, showDramaPopupsFor, showWarNews;
+import '../widgets/war_status.dart';
 import '../widgets/room_card.dart' show roomIcon, roomStartLine, roomTitle;
 import '../widgets/update_banner.dart';
 import 'game_screen.dart';
@@ -109,9 +111,6 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
   Future<void> _maybeShowDrama(Map<String, dynamic> view) async {
     if (_playing || _promptingDecisions) return;
     if (view['status'] != 'active') return;
-    // On the player's own turn the turn-start recap (GameScreen handoff)
-    // shows these popups — don't also pop them here right before they play.
-    if (view['your_turn'] == true) return;
     final stateJson = view['state'];
     if (stateJson == null) return;
     final session = OnlineGameSession(
@@ -125,8 +124,10 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     final base = state.prunedEventCount;
 
     // First load: remember the whole history as "seen" so we never replay
-    // drama from before the screen was opened.
-    if (!_dramaSeeded) {
+    // drama from before the screen was opened. On the player's own turn the
+    // turn-start recap (GameScreen handoff) tells the news, so it counts as
+    // seen too and must not pop up here after the turn.
+    if (!_dramaSeeded || view['your_turn'] == true) {
       _dramaSeeded = true;
       for (var i = 0; i < state.events.length; i++) {
         _shownDrama.add(base + i);
@@ -148,16 +149,20 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       'seatLost',
     };
     final fresh = <gc.GameEvent>[];
+    final warNews = <gc.GameEvent>[];
+    final mine = gc.humanControlledSlots(state, mySlot);
     for (var i = 0; i < state.events.length; i++) {
       final pos = base + i;
       if (!_shownDrama.add(pos)) continue; // already handled
       final e = state.events[i];
       if (strong.contains(e.type)) fresh.add(e);
+      if (isForeignWarNews(state, e, mine)) warNews.add(e);
     }
-    if (fresh.isEmpty || !mounted) return;
+    if ((fresh.isEmpty && warNews.isEmpty) || !mounted) return;
     _promptingDecisions = true; // reuse the lock so dialogs never overlap
     try {
       await showDramaPopupsFor(context, fresh, mySlot);
+      if (mounted) await showWarNews(context, warNews);
     } finally {
       _promptingDecisions = false;
     }
@@ -281,10 +286,8 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     );
   }
 
-  /// The status-card line of an ACTIVE match. War-aware: during the rounds
-  /// the awaited player "fights" rather than "takes a turn"; while a
-  /// both-live duel waits for its start NOBODY is awaited — that wait says
-  /// when the war begins instead of a misleading "Warten auf Mitspieler".
+  /// The status-card line of an ACTIVE match: the running war if there is
+  /// one (the whole match waits for it), else whose turn it is.
   String _activeTitle({
     required bool yourTurn,
     required String? awaitedName,
@@ -292,28 +295,13 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     required Map? warJson,
   }) {
     if (yourTurn) return tr('onlineYourTurn');
-    final phase = warJson?['phase'];
+    final war = warStatusLine(warJson, awaitedName: awaitedName);
+    if (war != null) return war;
     if (awaitedName != null) {
-      if (awaitedSlot == null) return '$awaitedName ${tr('onlineIsPlaying')}';
-      final attacker = warJson?['attackerSlot'] as int?;
-      final defender = warJson?['defenderSlot'] as int?;
-      if (phase == 'rounds' &&
-          (awaitedSlot == attacker || awaitedSlot == defender)) {
-        final enemy = awaitedSlot == attacker ? defender : attacker;
-        return tr('online.isFighting', {
-          'name': awaitedName,
-          'realm': realmName(awaitedSlot),
-          'enemy': realmName(enemy!),
-        });
-      }
-      return '$awaitedName (${realmName(awaitedSlot)}) '
-          '${tr('onlineIsPlaying')}';
-    }
-    if (phase == 'preparation') {
-      final scheduledMs = warJson?['scheduledStartMs'] as int?;
-      return scheduledMs != null && scheduledMs > 0
-          ? '${tr('onlineWarScheduledPrefix')}${formatWarStartTime(scheduledMs)}'
-          : tr('onlineWarPending');
+      return awaitedSlot == null
+          ? '$awaitedName ${tr('onlineIsPlaying')}'
+          : '$awaitedName (${realmName(awaitedSlot)}) '
+                '${tr('onlineIsPlaying')}';
     }
     return tr('onlineInProgress');
   }
@@ -441,6 +429,16 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
                   ),
           ),
         ),
+        if (status == 'active' && warJson != null)
+          WarStatusCard(
+            war: warJson,
+            playerOf: (slot) {
+              for (final row in rows) {
+                if (row.slot == slot) return row.name;
+              }
+              return null;
+            },
+          ),
         if (updateRequired)
           UpdateRequiredBanner(
             serverVersion: view['server_app_version'] as String?,
@@ -630,16 +628,25 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     );
     // Who the match is waiting for, mirrored from the status card above.
     String? waitingFor;
+    String? awaitedName;
     final awaitedSlot = view['awaited_slot'] as int?;
     for (final p in (view['players'] as List).cast<Map>()) {
       if (p['player_id'] == view['awaited_player_id']) {
         final name = p['display_name'] as String?;
+        awaitedName = name;
         if (name != null && awaitedSlot != null) {
           waitingFor =
               '$name (${realmName(awaitedSlot)}) ${tr('onlineIsPlaying')}';
         }
       }
     }
+    // Combatants have the war panel in the viewer instead.
+    final warStatus = _iAmWarParticipant(view)
+        ? null
+        : warStatusLine(
+            (view['state'] as Map?)?['activeWar'] as Map?,
+            awaitedName: awaitedName,
+          );
     _playing = true;
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -647,6 +654,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
           session: session,
           viewerSlot: session.yourSlot,
           waitingFor: waitingFor,
+          warStatus: warStatus,
         ),
       ),
     );

@@ -274,9 +274,9 @@ class Realm {
 
   /// `[DESIGNED 2026-08-08, user feedback]` Truce per opponent slot: the
   /// LAST year (inclusive) in which this realm may not declare war on that
-  /// slot. Written symmetrically for both combatants when a war ends
-  /// ([truceYears]) and enforced in `declareWarBlocker` for humans and AI
-  /// alike, so the same pair cannot grind each other down year after year.
+  /// slot. Written for the attacker when a war ends ([truceYears]) and
+  /// enforced in `declareWarBlocker` for humans and AI alike, so nobody can
+  /// attack the same victim year after year.
   /// Entries simply expire by year — a stale one from a vacated (and later
   /// re-founded) slot can block nothing for long.
   final Map<int, int> truceUntilYear;

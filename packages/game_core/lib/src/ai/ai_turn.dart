@@ -581,7 +581,7 @@ int? _pickWarTarget(GameState state, int slot, Rng rng, AiTuning tuning,
   ];
   // `[DESIGNED 2026-08-08, user feedback]` Recovery grace: leave a realm
   // that was ATTACKED this year or last year alone. The truce only binds
-  // the PAIR — but the AI hunts the weakest neighbour, and a realm just
+  // the last ATTACKER — but the AI hunts the weakest neighbour, and a realm just
   // beaten down by one neighbour is the weakest for all the others too, so
   // without this the same victim was attacked year after year by a fresh
   // aggressor and never got a turn to act. Keyed on `lastDefendedYear`,
