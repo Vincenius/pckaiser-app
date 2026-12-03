@@ -1,7 +1,7 @@
 ---
-title: Umsturz, Aufstand, Bankrott
+title: Umsturz und Bankrott
 description: Wie du dein Reich verlieren kannst.
-summary: "Unter Beliebtheit 20 droht Aufstand oder Umsturz. Zu viele Schulden kosten dich das Reich."
+summary: "Beendest du deinen Zug mit Beliebtheit unter 20, verlierst du dein Reich. Auch zu viele Schulden kosten es dich."
 keywords: "Revolution, Rebellion, Putsch, pleite, Schulden, verloren, Bürgerkrieg"
 sources:
   - packages/game_core/lib/src/rules/events.dart
@@ -11,21 +11,17 @@ sources:
 
 import V from '../../components/V.astro';
 
-Das Spiel prüft am Ende deines Zuges. In der [Schutzzeit](/turn/#schutzzeit) passiert nichts.
+Das Spiel prüft am Ende deines Zuges. In der [Schutzzeit](/turn/#schutzzeit) gibt es Umstürze, aber keinen Bankrott.
 
 ## Umsturz
 
-Beliebtheit unter 20 und mindestens 4 Mitglieder in der Dynastie: Ein zufälliges anderes Mitglied übernimmt. **Als Mensch verlierst du das Reich an den Computer.** Die Beliebtheit springt auf 50.
+Beendest du deinen Zug mit Beliebtheit unter <V k="uprisingPopularity" />, **verlierst du dein Reich**. Die Größe deiner Dynastie spielt keine Rolle.
 
-## Bauernaufstand
+- Eine neue Dynastie des Computers übernimmt das Reich. Land, Einwohner, Truppen und Taler bleiben ihm, Schulden verfallen.
+- Deine Dynastie verschwindet. Regierst du noch andere Reiche, fallen sie an einen zufälligen Herrscher.
+- Die Beliebtheit springt auf 50.
 
-Beliebtheit unter 20 und höchstens 3 Mitglieder. Du behältst das Reich, verlierst aber:
-
-- <V k="peasantRevoltDesertionPercent" /> % der regulären Truppen
-- <V k="peasantRevoltTownLossPercent" /> % der Einwohner, Quartiere und Besatzung im größten Ort
-- <V k="peasantRevoltTreasuryLossPercent" /> % deiner Taler
-
-Danach liegt die Beliebtheit bei <V k="peasantRevoltVentedPopularity" />.
+Bricht der Umsturz in einem geerbten Reich aus, verlierst du nur dieses Reich.
 
 ## Bankrott
 

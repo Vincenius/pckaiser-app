@@ -9,7 +9,6 @@ import 'package:test/test.dart';
 ///  - the AI's post-war recovery grace (a realm that just fought is left
 ///    alone for a year, so the same victim is not everyone's prey),
 ///  - the war-weariness recovery CEILING and its slower decay,
-///  - the peasant revolt for a house with no pretender,
 ///  - the world-size-scaled §18.2 outbreak threshold.
 /// The freed defender war slot and the pair truce are pinned in war_test.
 void main() {
@@ -193,90 +192,6 @@ void main() {
           reason: 'one quiet year after the war is not enough');
       state = _advanceYears(state, 1);
       expect(state.realm(1).recentWars, 0, reason: 'the second one pays it off');
-    });
-  });
-
-  group('peasant revolt (house without a pretender)', () {
-    GameState revoltReadyGame() {
-      var state = startGame(
-              newGame(GameSetup(
-                humans: const [],
-                reformationYear: 1020,
-                ottomanYear: 1040,
-                seed: 14,
-              )),
-              Rng(14))
-          .state;
-      state.year = 1015; // past the protect-new-players window
-      final realm = state.realm(1);
-      realm.treasury = 10000;
-      realm.towns.single.troopCapacity = 200;
-      realm.troopCapacity = 200;
-      state = applyAction(
-              state,
-              RecruitTroops(
-                  slot: 1,
-                  men: 100,
-                  troopClass: TroopClass.infanterie,
-                  name: 'Heer'),
-              Rng(state.rngSeed))
-          .state;
-      state.realm(1).treasury = 1000;
-      state.realm(1).popularity = 10; // below the §19.1 strife line
-      return state;
-    }
-
-    test('breaks out, costs men, people and money, then burns itself out', () {
-      final state = revoltReadyGame();
-      final realm = state.realm(1);
-      expect(state.dynasty(1).memberIds.length, lessThanOrEqualTo(3),
-          reason: 'no rival branch — the §19.1 coup cannot fire');
-      final armyBefore = realm.armySize;
-      final peopleBefore = realm.population;
-      final rulerBefore = realm.rulerId;
-
-      final events = <GameEvent>[];
-      runEliminationChecks(state, 1, Rng(3), events);
-
-      final revolt = events.singleWhere((e) => e.type == 'peasantRevolt');
-      expect(revolt.payload['men'],
-          armyBefore * peasantRevoltDesertionPercent ~/ 100);
-      expect(realm.armySize, lessThan(armyBefore));
-      expect(realm.population, lessThan(peopleBefore));
-      expect(realm.treasury, 1000 - 1000 * peasantRevoltTreasuryLossPercent ~/ 100);
-      expect(realm.popularity, peasantRevoltVentedPopularity,
-          reason: 'vented above the strife line — recurring, not a spiral');
-      expect(realm.rulerId, rulerBefore,
-          reason: 'a revolt never takes the realm away — that stays the '
-              'pretender\'s privilege (§19.1)');
-    });
-
-    test('a realm already in debt is not handed money by the mob', () {
-      final state = revoltReadyGame();
-      state.realm(1).treasury = -500;
-      runEliminationChecks(state, 1, Rng(3), <GameEvent>[]);
-      expect(state.realm(1).treasury, -500);
-    });
-
-    test('with a pretender the §19.1 coup fires instead', () {
-      final state = revoltReadyGame();
-      for (var i = 0; i < 4; i++) {
-        final person = Person(
-          id: state.nextPersonId++,
-          name: 'Rivale $i',
-          age: 30,
-          dynasty: 1,
-          gender: 0,
-        );
-        state.persons[person.id] = person;
-        state.dynasty(1).memberIds.add(person.id);
-      }
-      final events = <GameEvent>[];
-      runEliminationChecks(state, 1, Rng(3), events);
-      expect(events.any((e) => e.type == 'internalStrife'), isTrue);
-      expect(events.any((e) => e.type == 'peasantRevolt'), isFalse);
-      expect(state.realm(1).recentWars, 0,
-          reason: 'the pretender does not inherit the deposed ruler\'s wars');
     });
   });
 

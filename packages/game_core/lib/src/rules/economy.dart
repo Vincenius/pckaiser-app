@@ -4,6 +4,7 @@ import '../state/constants.dart';
 import '../state/game_event.dart';
 import '../state/game_state.dart';
 import '../state/realm.dart';
+import 'population.dart';
 
 /// What the economy upkeep did this turn — feeds the §21.1 status report.
 class EconomyReport {
@@ -11,6 +12,9 @@ class EconomyReport {
   int tribute = 0;
   int harborIncome = 0;
   int wages = 0;
+
+  /// Taxes the hungry could not pay.
+  int hungerTaxLoss = 0;
 
   /// The popularity change the tax RATE caused this turn (positive =
   /// goodwill from low taxes, negative = resentment from high taxes).
@@ -25,7 +29,11 @@ class EconomyReport {
 /// auto-collected here anymore: the office holder empties it with the
 /// explicit `CollectTribute` action ("Staatskasse plündern"); AI office
 /// holders trigger that at turn start.
-EconomyReport runEconomy(GameState state, Realm realm, Rng rng) {
+///
+/// `[DESIGNED 2026-12-03, user request]` Only fed people pay taxes (modern):
+/// [food] is what this turn's food step reported.
+EconomyReport runEconomy(GameState state, Realm realm, Rng rng,
+    {FoodReport? food}) {
   final report = EconomyReport();
 
   // §7.1 Tax: uniform [pop, 2×pop), scaled by the tax rate (§7.1 tuning).
@@ -35,6 +43,11 @@ EconomyReport runEconomy(GameState state, Realm realm, Rng rng) {
     final base = rng.nextInt(realm.population) + realm.population;
     final rate = state.isClassic ? taxRateDefault : realm.taxRate;
     report.tax = base * rate ~/ taxRateDefault;
+    if (!state.isClassic && food != null && food.hungry) {
+      final paid = report.tax * food.foodStock ~/ food.foodNeed;
+      report.hungerTaxLoss = report.tax - paid;
+      report.tax = paid;
+    }
     realm.treasury += report.tax;
   }
   realm.lastTax = report.tax;

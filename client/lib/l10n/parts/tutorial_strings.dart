@@ -27,7 +27,8 @@ const Map<String, String> tutorialDe = {
       'Dein Reich wächst, indem du auf freien Feldern neben deinem Gebiet '
       'baust: Kornfelder (100 T) und Weiden (150 T) ernähren das Volk, '
       'Dörfer (1000 T) bringen Einwohner und Steuern, Häfen (700 T) erlauben '
-      'Handelsschiffe.\n\nIn einem Hafen kannst du auch ein Schiff kaufen '
+      'Handelsschiffe. Ein Dorf braucht etwa 3 Felder. Hungert dein Volk, '
+      'zahlt es weniger Steuern und wird unzufrieden.\n\nIn einem Hafen kannst du auch ein Schiff kaufen '
       '(700 T) und über See steuern (1 Zug pro Feld). Steuerst du ein freies '
       'Landfeld an, gründet das Schiff dort ein Dorf. So kolonisierst du zum '
       'Beispiel Inseln.',
@@ -123,7 +124,8 @@ const Map<String, String> tutorialEn = {
       'Your realm grows by building on free tiles next to your territory: '
       'grain fields (100 T) and pastures (150 T) feed the people, villages '
       '(1000 T) bring inhabitants and taxes, harbors (700 T) allow trade '
-      'ships.\n\nIn a harbor you can also buy a ship (700 T) and steer it '
+      'ships. A village needs about 3 fields. Hungry people pay less in '
+      'taxes and grow unhappy.\n\nIn a harbor you can also buy a ship (700 T) and steer it '
       'across the sea (1 move per tile). Steer it onto a free land tile and '
       'the ship founds a village there. That is how you colonize islands, '
       'for example.',

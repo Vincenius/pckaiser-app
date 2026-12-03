@@ -2,8 +2,8 @@ import '../state/game_state.dart';
 
 /// Protect-new-players rule (PROJECT_REQUIREMENTS.md): in the first ten
 /// in-game years (1000–1009) random deaths (aging rolls, disease) and
-/// eliminations (popularity crisis, bankruptcy) are suppressed — for AI
-/// realms too. Deliberate assassinations still resolve normally, and wars
+/// bankruptcies are suppressed — for AI realms too. Uprisings are
+/// not (since 2026-12-03). Deliberate assassinations still resolve normally, and wars
 /// are gated to year ≥ 1010 anyway (§11.1).
 ///
 /// The classic ruleset has no such protection.

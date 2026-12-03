@@ -43,6 +43,18 @@ Kriegsmüdigkeit kann das Ziel senken. Deine Beliebtheit geht ein Viertel des We
 | 0 % | 50 |
 | −30 % oder weniger | 0 |
 
+### Langer Hunger
+
+Reicht der Vorrat nicht für alle Einwohner, hungert dein Volk. Hungerjahre in Folge kosten zusätzlich:
+
+| Hungerjahr | Zusätzliche Änderung |
+|---|---|
+| 1. | keine |
+| 2. | −<V k="hungerSecondYearPopularity" /> |
+| ab dem 3. | −<V k="hungerLaterYearsPopularity" /> pro Jahr |
+
+Ein Jahr mit genug Essen setzt die Zählung zurück.
+
 ## 2. Balance von Korn und Vieh
 
 Du hast Korn und Vieh im Vorrat, gezählt nach der Ernte und vor dem Essen:
@@ -89,14 +101,13 @@ Liegst du darüber, zieht dich der Schritt „Essen“ nach unten.
 - Mehr [Züge](/moves/).
 - Über 50 kämpfen deine Truppen [stärker](/combat/#kampfmoral).
 - Sie erhöht dein [Ansehen](/titles/).
-- Unter 20 drohen [Umsturz oder Aufstand](/collapse/).
+- Beendest du deinen Zug unter <V k="uprisingPopularity" />, [verlierst du dein Reich](/collapse/#umsturz).
 
 ## Sonderfälle
 
 | Ereignis | Beliebtheit danach |
 |---|---|
 | Umsturz | 50 |
-| Bauernaufstand | <V k="peasantRevoltVentedPopularity" /> |
 | Neue Dynastie | 50 |
 | Reich mit höchstens 1 Einwohner | 50, danach Steuern |
 | [Reiche zusammengelegt](/transfers/) | Schnitt, gewichtet nach Einwohnern; ohne Einwohner im Zielreich 50 |

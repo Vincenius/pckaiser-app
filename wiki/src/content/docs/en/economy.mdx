@@ -26,6 +26,12 @@ You set the rate from 0 to <V k="taxRateMax" />%. It applies from your next turn
 
 Example: 1,000 inhabitants at 100% bring 1,000 to 1,999 Taler.
 
+If your people [go hungry](/en/food/#famine), only the fed pay. The stock after the harvest counts against the inhabitants before growth:
+
+$$
+\text{taxes} \cdot \frac{\text{stock}}{\text{inhabitants}}
+$$
+
 ## Tribute
 
 After taxes you pay 5% of your Taler into the state treasury: Christians to the Kaiser's, Muslims to the Sultan's. If the office is empty, you pay nothing. The office holder does not pay. In debt you pay nothing.

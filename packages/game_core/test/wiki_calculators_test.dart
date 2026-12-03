@@ -35,7 +35,7 @@ void main() {
       'recentWars': 0, 'grainFields': 20, 'pastures': 10,
       'grain': 0, 'livestock': 0,
     });
-    expect(range(result['harvest'])['min'], 667 + 333);
-    expect(range(result['harvest'])['max'], 1133 + 483);
+    expect(range(result['harvest'])['min'], 533 + 267);
+    expect(range(result['harvest'])['max'], 907 + 387);
   });
 }

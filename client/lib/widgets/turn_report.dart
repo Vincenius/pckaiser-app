@@ -52,14 +52,12 @@ Future<void> showTurnReport(
   int n(String key) => (p[key] as num?)?.toInt() ?? 0;
 
   final ruler = state.person(realm.rulerId);
-  // Forward-looking food check: does THIS turn's harvest cover the
-  // population? (The realm's `grainHarvest`/`livestockHarvest` is the
-  // leftover AFTER everyone already ate — for a hand-to-mouth realm always
-  // ~0, so it made a useless, alarming-looking warning. Production vs.
-  // population is the number that actually tells you whether your fields
-  // keep up.)
-  final production = n('grainYield') + n('livestockYield');
-  final foodShort = production < realm.population;
+  // Stores plus harvest against the mouths they had to feed this year. A
+  // game saved before these keys existed has no upkeep to judge yet.
+  final foodStock = n('foodStock');
+  final foodNeed = n('foodNeed');
+  final foodShort = foodStock < foodNeed;
+  final missing = foodShort ? gc.missingFields(state, realm) : 0;
   final morale = moraleBonus(state, slot);
   final theme = Theme.of(context);
 
@@ -178,23 +176,42 @@ Future<void> showTurnReport(
                       ? ' (${n('populationDelta') > 0 ? '+' : ''}${n('populationDelta')})'
                       : ''),
             ),
-            row(
-              Icons.agriculture,
-              foodShort
-                  ? tr('game.foodShortLine', {
-                      'production': production,
-                      'population': realm.population,
-                    })
-                  : tr('game.foodOkLine', {
-                      'production': production,
-                      'population': realm.population,
-                    }),
-              color: foodShort ? theme.colorScheme.error : null,
-            ),
+            if (foodNeed > 0)
+              row(
+                Icons.agriculture,
+                foodShort
+                    ? tr('game.foodShortLine', {
+                        'fed': foodStock,
+                        'need': foodNeed,
+                        'percent': foodStock * 100 ~/ foodNeed,
+                      })
+                    : tr('game.foodOkLine', {
+                        'stock': foodStock,
+                        'need': foodNeed,
+                      }),
+                color: foodShort ? theme.colorScheme.error : null,
+              ),
             if (foodShort)
               row(
                 Icons.warning_amber,
-                tr('game.foodWarning'),
+                switch (missing) {
+                  null => tr('game.foodTooManySoldiers'),
+                  0 => tr('game.foodBadHarvest'),
+                  1 => tr('game.foodMissingOne'),
+                  _ => tr('game.foodMissingMany', {'n': missing}),
+                },
+                color: theme.colorScheme.error,
+              ),
+            if (n('hungerTaxLoss') > 0)
+              row(
+                Icons.money_off,
+                tr('game.foodTaxLoss', {'tax': n('hungerTaxLoss')}),
+                color: theme.colorScheme.error,
+              ),
+            if (foodShort && n('foodPopularity') < 0)
+              row(
+                Icons.heart_broken,
+                tr('game.foodPopularityLoss', {'pop': n('foodPopularity')}),
                 color: theme.colorScheme.error,
               ),
             if (n('famineLoss') > 0)
@@ -210,6 +227,12 @@ Future<void> showTurnReport(
               color: lowPopularity ? theme.colorScheme.error : null,
               trailing: const WikiButton('popularity'),
             ),
+            if (lowPopularity && !state.isClassic)
+              row(
+                Icons.local_fire_department,
+                tr('game.uprisingRisk', {'limit': gc.uprisingPopularity}),
+                color: theme.colorScheme.error,
+              ),
             // The combat morale a high mood buys (2026-08-24). Only shown
             // once there IS a bonus — at or below 50 the line would be a
             // row of zeroes every single turn.

@@ -25,6 +25,7 @@ class Realm {
     this.debtTurns = 0,
     this.guardLevel = 0,
     this.popularity = 50,
+    this.hungerYears = 0,
     this.taxRate = taxRateDefault,
     this.movementPoints = 0,
     this.bonusMovementPoints = 0,
@@ -84,6 +85,8 @@ class Realm {
         debtTurns: json['debtTurns'] as int? ?? 0,
         guardLevel: json['guardLevel'] as int? ?? 0,
         popularity: json['popularity'] as int? ?? 50,
+        // Additive field (2026-12-03): older saves were never hungry.
+        hungerYears: json['hungerYears'] as int? ?? 0,
         // Additive field — older saves keep the original tax rate (100%).
         taxRate: json['taxRate'] as int? ?? taxRateDefault,
         movementPoints: json['movementPoints'] as int? ?? 0,
@@ -218,6 +221,9 @@ class Realm {
   /// [movementPoints] directly lost them every time.
   int bonusMovementPoints;
 
+  /// Hungry years in a row (modern ruleset, rules/population.dart).
+  int hungerYears;
+
   int lastTax;
   int lastTribute;
 
@@ -335,6 +341,7 @@ class Realm {
         debtTurns: debtTurns,
         guardLevel: guardLevel,
         popularity: popularity,
+        hungerYears: hungerYears,
         taxRate: taxRate,
         movementPoints: movementPoints,
         bonusMovementPoints: bonusMovementPoints,
@@ -381,6 +388,7 @@ class Realm {
         'debtTurns': debtTurns,
         'guardLevel': guardLevel,
         'popularity': popularity,
+        'hungerYears': hungerYears,
         'taxRate': taxRate,
         'movementPoints': movementPoints,
         'bonusMovementPoints': bonusMovementPoints,

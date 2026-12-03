@@ -43,6 +43,18 @@ War weariness can lower the target. Your popularity moves a quarter of the way t
 | 0% | 50 |
 | −30% or less | 0 |
 
+### Long hunger
+
+If the stock does not cover all inhabitants, your people go hungry. Consecutive hungry years cost extra:
+
+| Hungry year | Extra change |
+|---|---|
+| 1st | none |
+| 2nd | −<V k="hungerSecondYearPopularity" /> |
+| from the 3rd on | −<V k="hungerLaterYearsPopularity" /> per year |
+
+One year with enough food resets the count.
+
 ## 2. Balance of grain and livestock
 
 You have both grain and livestock in stock, counted after the harvest and before eating:
@@ -74,7 +86,7 @@ If your popularity is already below the limit, nothing changes.
 
 ## War weariness
 
-Each war you declare raises it by 1. Being attacked does not count. Each <V k="wearinessDecayYears" /> years in a row without war lower it by 1. A year in which you defend yourself restarts the count. A coup or new dynasty sets it to 0.
+Each war you declare raises it by 1. Being attacked does not count. Each <V k="wearinessDecayYears" /> years in a row without war lower it by 1. A year in which you defend yourself restarts the count. An uprising or new dynasty sets it to 0.
 
 It limits how far food and balance can lift your popularity:
 
@@ -89,14 +101,13 @@ If you are above it, the food step pulls you down.
 - More [moves](/en/moves/).
 - Above 50 your troops fight [harder](/en/combat/#morale).
 - It raises your [prestige](/en/titles/).
-- Below 20 you face a [coup or revolt](/en/collapse/).
+- If you end your turn below <V k="uprisingPopularity" />, you [lose your realm](/en/collapse/#uprising).
 
 ## Special cases
 
 | Event | Popularity afterwards |
 |---|---|
-| Coup | 50 |
-| Peasant revolt | <V k="peasantRevoltVentedPopularity" /> |
+| Uprising | 50 |
 | New dynasty | 50 |
 | Realm with at most 1 inhabitant | 50, then taxes |
 | [Realms merged](/en/transfers/) | Average, weighted by inhabitants; 50 if the target has none |

@@ -186,7 +186,7 @@ const int taxPopularityHighStep = 10;
 
 /// `[DESIGNED 2026-08-24, user request]` Beliebtheit as the counter-weight
 /// to size. Until now popularity was a pure RISK meter: it could kill a
-/// realm (§19.1 strife, peasant revolt) but being LOVED bought nothing,
+/// realm (§19.1 strife) but being LOVED bought nothing,
 /// while both the action budget and the war machine scaled with realm size.
 /// The two constants below give the stat an upside that a big, war-weary
 /// realm structurally cannot have — the war-weariness ceiling

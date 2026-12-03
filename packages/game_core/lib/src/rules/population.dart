@@ -48,6 +48,20 @@ const double grainYieldMean = grainYieldBase + (grainYieldSpan - 1) / 2;
 const double livestockYieldMean =
     livestockYieldBase + (livestockYieldSpan - 1) / 2;
 
+/// `[DESIGNED 2026-12-03, user request]` Modern labour: one worker harvests
+/// less than in the original (2.2 instead of 2.7 food) and a field tops out
+/// at about 46 people instead of 52, so villages need fields behind them.
+/// The classic ruleset keeps 10 and 2.0 in its own file.
+const double workersPerLabor = 12.5;
+const double minLabor = 0.5;
+const double maxLabor = 1.75;
+
+/// `[DESIGNED 2026-12-03, user request]` Extra popularity lost in the second
+/// and in every later hungry year in a row. The first year is free: one bad
+/// harvest must stay forgivable.
+const int hungerSecondYearPopularity = 3;
+const int hungerLaterYearsPopularity = 6;
+
 /// `[DESIGNED 2026-07-14]` Growth plateaus at this share of the EXPECTED
 /// yield — the remaining margin accumulates as the harvest stock that
 /// buffers bad rolls (the famine-trickle fix, see the growth block).
@@ -65,6 +79,54 @@ class FoodReport {
   int surplusPercent = 0;
   int populationDelta = 0;
   int famineLoss = 0;
+
+  /// Food on hand after the harvest, and the mouths it has to feed.
+  int foodStock = 0;
+  int foodNeed = 0;
+
+  /// The popularity change from food alone, long hunger included.
+  int foodPopularity = 0;
+
+  bool get hungry => foodStock < foodNeed;
+}
+
+/// The fields of [realm] that yield food this year (devastated ones do not).
+({int grain, int livestock}) workingFields(GameState state, Realm realm) {
+  var grain = realm.tileCount[Building.kornfeld];
+  var livestock = realm.tileCount[Building.weide];
+  final map = state.map;
+  for (var i = 0; i < map.terrain.length; i++) {
+    // Cheapest reject first: almost every tile is intact (0 = never
+    // devastated), so this one comparison skips the owner/building reads
+    // for the whole map in the common no-recent-war case.
+    if (map.devastatedUntil[i] <= state.year) continue;
+    if (map.owner[i] != realm.slot) continue;
+    if (map.building[i] == Building.kornfeld) grain--;
+    if (map.building[i] == Building.weide) livestock--;
+  }
+  return (grain: grain, livestock: livestock);
+}
+
+double _labor(Realm realm, int fields) => fields <= 0
+    ? 0
+    : ((realm.population - realm.armySize) / fields / workersPerLabor)
+        .clamp(minLabor, maxLabor);
+
+/// How many more Kornfelder feed [realm] in an average year: 0 when its
+/// fields suffice (only the harvest was bad), null when more fields cannot
+/// help because too many people are soldiers.
+int? missingFields(GameState state, Realm realm) {
+  final fields = workingFields(state, realm);
+  // Past this point extra fields only pay off through [minLabor], which is
+  // no advice to give a player.
+  final most = realm.population ~/ 20 + 1;
+  for (var extra = 0; extra <= most; extra++) {
+    final grain = fields.grain + extra;
+    final expected = _labor(realm, grain + fields.livestock) *
+        (grainYieldMean * grain + livestockYieldMean * fields.livestock);
+    if (expected >= realm.population) return extra;
+  }
+  return null;
 }
 
 /// `[DESIGNED 2026-08-08, user feedback]` The highest popularity a realm's
@@ -90,10 +152,20 @@ FoodReport runFoodAndPopulation(
       town.population = 0;
     }
     realm.popularity = 50;
+    realm.hungerYears = 0;
     runTownTransitions(state, realm, events);
     return report;
   }
-  if (state.isClassic) return runClassicFood(state, realm, rng, events);
+  report.foodNeed = realm.population;
+  if (state.isClassic) {
+    final before = realm.grainHarvest + realm.livestockHarvest;
+    final popularity = realm.popularity;
+    final classic = runClassicFood(state, realm, rng, events);
+    return classic
+      ..foodNeed = report.foodNeed
+      ..foodStock = before + classic.grainYield + classic.livestockYield
+      ..foodPopularity = realm.popularity - popularity;
+  }
 
   // §8.1 Food production. [DEVIATION 2026-07-14, user report] The original
   // rounded the labour efficiency to a whole factor (e ∈ {1, 2}), so
@@ -105,27 +177,13 @@ FoodReport runFoodAndPopulation(
   // War-devastated fields (2026-07-19) lie fallow: they keep owner and
   // building — titles, settlement values and the map are untouched — but
   // yield nothing until they recover (`WorldMap.devastatedUntil`).
-  var devastatedGrain = 0;
-  var devastatedLivestock = 0;
-  final map = state.map;
-  for (var i = 0; i < map.terrain.length; i++) {
-    // Cheapest reject first: almost every tile is intact (0 = never
-    // devastated), so this one comparison skips the owner/building reads
-    // for the whole map in the common no-recent-war case.
-    if (map.devastatedUntil[i] <= state.year) continue;
-    if (map.owner[i] != realm.slot) continue;
-    if (map.building[i] == Building.kornfeld) devastatedGrain++;
-    if (map.building[i] == Building.weide) devastatedLivestock++;
-  }
-  final grainFields = realm.tileCount[Building.kornfeld] - devastatedGrain;
-  final livestockFields =
-      realm.tileCount[Building.weide] - devastatedLivestock;
+  final working = workingFields(state, realm);
+  final grainFields = working.grain;
+  final livestockFields = working.livestock;
 
   final fields = grainFields + livestockFields;
-  var efficiency = 0.0;
+  final efficiency = _labor(realm, fields);
   if (fields > 0) {
-    efficiency =
-        ((realm.population - realm.armySize) / fields / 10).clamp(0.5, 2.0);
     report.grainYield = (efficiency *
             (rng.nextInt(grainYieldSpan) + grainYieldBase) *
             grainFields)
@@ -140,6 +198,7 @@ FoodReport runFoodAndPopulation(
 
   // §8.2 Surplus percent, clamped FIRST.
   final stock = realm.grainHarvest + realm.livestockHarvest;
+  report.foodStock = stock;
   report.surplusPercent =
       ((stock - realm.population) * 100 ~/ realm.population).clamp(-30, 15);
   final s = report.surplusPercent;
@@ -166,6 +225,14 @@ FoodReport runFoodAndPopulation(
   if (step == 0 && gap != 0) step = gap.sign; // always close the last point
   step = step.clamp(-foodSatisfactionStepCap, foodSatisfactionStepCap);
   realm.popularity = (oldStat + step).clamp(0, 100);
+  realm.hungerYears = report.hungry ? realm.hungerYears + 1 : 0;
+  final longHunger = switch (realm.hungerYears) {
+    0 || 1 => 0,
+    2 => hungerSecondYearPopularity,
+    _ => hungerLaterYearsPopularity,
+  };
+  realm.popularity = math.max(0, realm.popularity - longHunger);
+  report.foodPopularity = realm.popularity - oldStat;
 
   // §8.2 Growth. Floored on the famine side so a single bad harvest can
   // never erase a third of the realm (see [famineGrowthFloor]); the +10%/turn

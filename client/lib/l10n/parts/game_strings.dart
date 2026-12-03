@@ -10,6 +10,7 @@ const Map<String, String> gameDe = {
   'game.selectTroopFirst': 'Wähle zuerst eine deiner Truppen !',
   'game.dangerouslyLow': 'gefährlich niedrig',
   'game.popularityDangerLow': 'Beliebtheit gefährlich niedrig!',
+  'game.uprisingRisk': 'Beendest du einen Zug unter {limit}, verlierst du dein Reich !',
   'game.leaveGameQuestion': 'Spiel verlassen?',
   'game.leaveGameOnlineBody':
       'Die Partie läuft auf dem Server weiter. Du kannst jederzeit '
@@ -33,7 +34,7 @@ const Map<String, String> gameDe = {
       'Keine menschliche Dynastie hält mehr die Macht. Eure Herrschaft ist '
       'Geschichte.',
   'game.defeatInternalStrife':
-      'Ein Volksaufstand hat deine Dynastie entthront (Beliebtheit unter 20).',
+      'Ein Umsturz hat deine Dynastie entthront (Beliebtheit unter 20).',
   'game.defeatBankruptcy':
       'Dein Reich ist bankrott gegangen und einem neuen Herrscherhaus zugefallen.',
   'game.defeatSuccessionCrisis':
@@ -118,12 +119,19 @@ const Map<String, String> gameDe = {
   'game.tributeWagesLine': 'Tribut: −{tribute} T — Sold: −{wages} T',
   'game.populationLine': 'Bevölkerung: {population} Einwohner',
   'game.foodShortLine':
-      'Deine Felder ernähren nur {production} von {population} Leuten !',
+      'Nahrung reicht nur für {fed} von {need} Leuten ({percent} %) !',
   'game.foodOkLine':
-      'Deine Felder ernähren die Bevölkerung ({production} ≥ {population}).',
-  'game.foodWarning':
-      'Nahrung wird knapp. Baue mehr Kornfelder/Weiden, sonst drohen '
-      'Hungersnot und Desertion !',
+      'Nahrung reicht für alle ({stock} für {need} Leute).',
+  'game.foodMissingOne':
+      'Es fehlt etwa 1 Feld. Baue ein Kornfeld oder eine Weide !',
+  'game.foodMissingMany':
+      'Es fehlen etwa {n} Felder. Baue Kornfelder und Weiden !',
+  'game.foodBadHarvest':
+      'In einem normalen Jahr reichen deine Felder. Lege mehr Vorrat an.',
+  'game.foodTooManySoldiers':
+      'Zu viele Leute sind Soldaten, sie fehlen bei der Ernte !',
+  'game.foodTaxLoss': 'Hunger: {tax} T weniger Steuern',
+  'game.foodPopularityLoss': 'Hunger: Beliebtheit {pop}',
   'game.famineLine': 'Hungersnot: {loss} Soldaten desertieren !',
   'game.movesLeftQuestion': 'Zug beenden?',
   'game.movesLeftOne':
@@ -155,6 +163,7 @@ const Map<String, String> gameEn = {
   'game.selectTroopFirst': 'Select one of your troops first!',
   'game.dangerouslyLow': 'dangerously low',
   'game.popularityDangerLow': 'Popularity dangerously low!',
+  'game.uprisingRisk': 'If you end a turn below {limit}, you lose your realm!',
   'game.leaveGameQuestion': 'Leave the game?',
   'game.leaveGameOnlineBody':
       'The game continues on the server. You can return at any time.',
@@ -258,12 +267,19 @@ const Map<String, String> gameEn = {
   'game.tributeWagesLine': 'Tribute: −{tribute} T — wages: −{wages} T',
   'game.populationLine': 'Population: {population} inhabitants',
   'game.foodShortLine':
-      'Your fields feed only {production} of {population} people!',
+      'There is food for only {fed} of {need} people ({percent}%)!',
   'game.foodOkLine':
-      'Your fields feed the population ({production} ≥ {population}).',
-  'game.foodWarning':
-      'Food is running short. Build more grain fields and pastures, or '
-      'famine and desertion threaten!',
+      'There is food for everyone ({stock} for {need} people).',
+  'game.foodMissingOne':
+      'You are short of about 1 field. Build a grain field or a pasture!',
+  'game.foodMissingMany':
+      'You are short of about {n} fields. Build grain fields and pastures!',
+  'game.foodBadHarvest':
+      'In a normal year your fields are enough. Keep more food in store.',
+  'game.foodTooManySoldiers':
+      'Too many of your people are soldiers and missing from the harvest!',
+  'game.foodTaxLoss': 'Hunger: {tax} T less in taxes',
+  'game.foodPopularityLoss': 'Hunger: popularity {pop}',
   'game.famineLine': 'Famine: {loss} soldiers desert!',
   'game.movesLeftQuestion': 'End the turn?',
   'game.movesLeftOne':

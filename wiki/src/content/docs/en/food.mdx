@@ -12,10 +12,10 @@ import V from '../../../components/V.astro';
 ## Harvest
 
 $$
-\text{labor} = \frac{\text{inhabitants} - \text{regular troops}}{10 \cdot \text{fields}}
+\text{labor} = \frac{\text{inhabitants} - \text{regular troops}}{12.5 \cdot \text{fields}}
 $$
 
-Labor lies between 0.5 and 2. Without fields there is no harvest.
+Labor lies between 0.5 and 1.75. Without fields there is no harvest.
 
 | Field | Yield per turn |
 |---|---|
@@ -24,7 +24,7 @@ Labor lies between 0.5 and 2. Without fields there is no harvest.
 
 Devastated fields do not count and yield nothing. The game rolls once per type, and that roll applies to all your fields of the type.
 
-You reach full labor at 20 inhabitants per field who are not soldiers.
+You reach full labor at about 22 inhabitants per field who are not soldiers.
 
 ## Food and storage
 
@@ -57,6 +57,14 @@ Quarters change by a quarter of that, decimals dropped. At the start of a year t
 
 ## Famine
 
+Your people go hungry if the stock after the harvest does not cover all inhabitants. The shortfall has these effects:
+
+- You collect only the fed share of your [taxes](/en/economy/#taxes). With food for 80% you get 80%.
+- From the second hungry year in a row on you lose extra [popularity](/en/popularity/#1-food).
+- Your people can shrink.
+
+The report at the start of your turn shows how much food is missing and about how many fields you need.
+
 If your people shrink, regular soldiers desert: a quarter of the inhabitants lost, rounded down. At most <V k="famineDesertionCapPercent" />% of your army leaves per turn, and <V k="famineArmyFloor" /> men are spared.
 
 ## Settlements
@@ -73,7 +81,7 @@ A market or town is never downgraded. A new village has 75 to 124 inhabitants an
 
 Empty stores, one settlement, 600 inhabitants, 100 regular soldiers, 20 grain fields, 10 pastures.
 
-1. Labor: (600 − 100) / (10 × 30) = 1.67.
-2. Grain: 20 × 1.67 × (20 to 34) = 667 to 1,133.
-3. Livestock: 10 × 1.67 × (20 to 29) = 333 to 483.
-4. Your people grow to 607 to 673 and then eat that much. At least 327 is left.
+1. Labor: (600 − 100) / (12.5 × 30) = 1.33.
+2. Grain: 20 × 1.33 × (20 to 34) = 533 to 907.
+3. Livestock: 10 × 1.33 × (20 to 29) = 267 to 387.
+4. Your people grow to 607 to 673 and then eat that much. At least 127 is left.

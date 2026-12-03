@@ -14,7 +14,7 @@ import '../state/town.dart';
 import '../state/troop.dart';
 import 'costs.dart' show religionAvailable;
 import 'dynasty.dart' as dyn;
-import 'population.dart' show cutGarrisonTroops, removeArmyMen;
+import 'population.dart' show cutGarrisonTroops;
 import 'protection.dart';
 import 'troops.dart' show disbandJanissaries;
 import 'titles.dart'
@@ -545,6 +545,7 @@ Person foundReplacementDynasty(
   realm.rulerId = founder.id;
   realm.titleClass = (muslim ? 9 : 1) + (gender == 1 ? 12 : 0);
   realm.popularity = 50;
+  realm.hungerYears = 0;
   // The old house's tax policy dies with it (§7.1 tuning, 2026-08-13) —
   // the new one starts on the original formula.
   realm.taxRate = taxRateDefault;
@@ -571,32 +572,41 @@ Person foundReplacementDynasty(
   return founder;
 }
 
-/// `[DESIGNED 2026-08-08, user feedback]` Peasant revolt tuning: what an
-/// uprising costs the realm it breaks out in (see [_peasantRevolt]).
-/// A share of the standing army deserts to the mob or melts away, the
-/// biggest town loses people, and the year's takings are looted.
-const int peasantRevoltDesertionPercent = 20;
-const int peasantRevoltTownLossPercent = 10;
-const int peasantRevoltTreasuryLossPercent = 10;
-
-/// Popularity the realm is left with once an uprising has burnt itself
-/// out. Above the §19.1 strife line (20) so the revolt is a recurring
-/// scourge, not a per-turn death spiral: keep warring or starving and the
-/// people rise again in a few years.
-const int peasantRevoltVentedPopularity = 30;
+/// §19.1: a realm that ends its turn below this popularity is overthrown.
+const int uprisingPopularity = 20;
 
 /// §19.1 internal strife + §19.2 bankruptcy, run in the end-of-turn
-/// elimination check for [slot]. Both are suppressed in the
-/// protect-new-players window.
+/// elimination check for [slot]. The protect-new-players window holds back
+/// bankruptcy, but not the uprising (2026-12-03, user request: starving the
+/// people must not be free in the first decade).
 void runEliminationChecks(
     GameState state, int slot, Rng rng, List<GameEvent> events) {
-  if (newPlayerProtectionActive(state)) return;
   final realm = state.realm(slot);
   final dynasty = state.dynasty(slot);
   if (realm.isVacant) return;
 
-  // §19.1 popularity crisis: the realm collapses to the rival branch.
-  if (realm.popularity < 20 && dynasty.memberIds.length > 3) {
+  // `[DESIGNED 2026-12-03, user request]` Modern: an unpopular ruler loses the
+  // realm to a new house, however big the old one is. The original's coup
+  // spared small houses and left big ones on the throne.
+  if (!state.isClassic && realm.popularity < uprisingPopularity) {
+    final wasHuman = dynasty.status == DynastyStatus.human;
+    final founder = foundReplacementDynasty(state, slot, rng, events,
+        treasury: math.max(0, realm.treasury));
+    realm.debtTurns = 0;
+    if (wasHuman) state.humanLossReason = 'internalStrife';
+    events.add(GameEvent(
+      year: state.year,
+      slot: slot,
+      type: 'internalStrife',
+      visibility: EventVisibility.public,
+      // 'human': keys the client's "you lost your realm" popup.
+      payload: {'newRuler': founder.name, 'human': wasHuman},
+    ));
+    return;
+  }
+
+  // §19.1 popularity crisis (classic): the realm collapses to the rival branch.
+  if (realm.popularity < uprisingPopularity && dynasty.memberIds.length > 3) {
     final rivals = [
       for (final id in dynasty.memberIds)
         if (id != realm.rulerId && state.persons[id] != null) id,
@@ -635,18 +645,7 @@ void runEliminationChecks(
     }
   }
 
-  // `[DESIGNED 2026-08-08, user feedback]` The coup above needs a rival
-  // BRANCH (> 3 members, at least one non-ruler alive). A young or thinned
-  // house could therefore sit at popularity 5 indefinitely with no
-  // consequence whatsoever — which is why an expansionist player never met
-  // the unrest the original punished them with. A realm below the strife
-  // line whose house cannot produce a pretender now faces a PEASANT
-  // REVOLT: it costs, it repeats while the cause persists, and it never
-  // takes the realm away (that stays the pretender's privilege).
-  // (No early return: the realm keeps its ruler, so the §19.2 debt check
-  // below still applies this turn — the revolt's looting can even be what
-  // tips it over.)
-  if (!state.isClassic && realm.popularity < 20) _peasantRevolt(state, realm, events);
+  if (newPlayerProtectionActive(state)) return;
 
   // §19.2 bankruptcy.
   const thresholds = [
@@ -734,51 +733,4 @@ void runEliminationChecks(
   // A seizure that took the realm's LAST tiles leaves the fresh founder
   // landless — vacate immediately (no-op when land remains).
   checkLandLoss(state, realm, events);
-}
-
-/// `[DESIGNED 2026-08-08, user feedback]` A peasant revolt: the fallback
-/// consequence for a realm below the §19.1 strife line whose house holds no
-/// pretender to depose the ruler (see the caller). The uprising costs
-/// soldiers (deserted or lost to the mob), townspeople and the treasury,
-/// then burns itself out at [peasantRevoltVentedPopularity] — well above
-/// the strife line, so this is a recurring scourge for a ruler who keeps
-/// warring or starving their people, never a per-turn spiral. It never
-/// changes who rules: losing the realm stays the pretender's privilege.
-void _peasantRevolt(GameState state, Realm realm, List<GameEvent> events) {
-  final deserted = realm.armySize * peasantRevoltDesertionPercent ~/ 100;
-  if (deserted > 0) removeArmyMen(realm, deserted);
-
-  // The biggest town is where the mob gathers.
-  var townLoss = 0;
-  if (realm.towns.isNotEmpty) {
-    var biggest = realm.towns.first;
-    for (final town in realm.towns) {
-      if (town.population > biggest.population) biggest = town;
-    }
-    townLoss = biggest.population * peasantRevoltTownLossPercent ~/ 100;
-    // `_damageTown` keeps the town/realm population, capacity and garrison
-    // bookkeeping in sync (and may dissolve a town that empties out).
-    if (townLoss > 0) _damageTown(state, realm, biggest, townLoss);
-  }
-
-  // Only a POSITIVE treasury can be looted — a realm already in debt must
-  // not gain money here (`~/` on a negative would subtract a negative).
-  final looted = realm.treasury > 0
-      ? realm.treasury * peasantRevoltTreasuryLossPercent ~/ 100
-      : 0;
-  realm.treasury -= looted;
-
-  realm.popularity = peasantRevoltVentedPopularity;
-
-  events.add(GameEvent(
-    year: state.year,
-    slot: realm.slot,
-    type: 'peasantRevolt',
-    visibility: EventVisibility.public,
-    payload: {
-      'men': deserted,
-      'people': townLoss,
-      'taler': looted,
-    },
-  ));
 }

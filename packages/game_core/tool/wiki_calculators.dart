@@ -143,7 +143,7 @@ Map<String, Object?> _popularity(int Function(String) get) {
     realm.tileCount[Building.weide] = get('pastures');
     final state = _emptyWorld([realm]);
     final food = runFoodAndPopulation(state, realm, rng, []);
-    runEconomy(state, realm, rng);
+    runEconomy(state, realm, rng, food: food);
     popularity.add(realm.popularity);
     harvest.add(food.grainYield + food.livestockYield);
     surplus.add(food.surplusPercent);

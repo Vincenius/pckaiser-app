@@ -20,6 +20,12 @@ const Map<String, String> whatsnewDe = {
   'whatsnew.1_0_0.3':
       'Kavallerie: +2 Züge im Krieg, stärker auf offenem Feld, schwächer beim '
       'Verteidigen von Burgen und Palästen',
+  'whatsnew.1_0_0.5':
+      'Nahrung zählt mehr: kleinere Ernten, Hungernde zahlen keine Steuern, '
+      'langer Hunger kostet Beliebtheit',
+  'whatsnew.1_0_0.6':
+      'Wer seinen Zug mit Beliebtheit unter 20 beendet, verliert sein Reich. '
+      'Bauernaufstände gibt es nicht mehr',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
       'Neu: die PCKaiser-Weltmeisterschaft, eine Partie im Jahr für bis zu '
@@ -67,6 +73,12 @@ const Map<String, String> whatsnewEn = {
   'whatsnew.1_0_0.3':
       'Cavalry: +2 moves in war, stronger in the open, weaker at defending '
       'castles and palaces',
+  'whatsnew.1_0_0.5':
+      'Food matters more: smaller harvests, the hungry pay no taxes, long '
+      'hunger costs popularity',
+  'whatsnew.1_0_0.6':
+      'End your turn with popularity below 20 and you lose your realm. '
+      'Peasant revolts are gone',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
       'New: the PCKaiser World Championship, one game a year for up to 16 '

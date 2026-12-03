@@ -30,6 +30,8 @@ const List<ReleaseNote> releaseNotes = [
     'whatsnew.1_0_0.2',
     'whatsnew.1_0_0.3',
     'whatsnew.1_0_0.4',
+    'whatsnew.1_0_0.5',
+    'whatsnew.1_0_0.6',
   ]),
   ReleaseNote('0.3.0', [
     'whatsnew.0_3_0.0',

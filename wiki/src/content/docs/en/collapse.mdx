@@ -1,8 +1,8 @@
 ---
-title: Coup, revolt, bankruptcy
+title: Uprising and bankruptcy
 description: How you can lose your realm.
-summary: "Below popularity 20 you face a revolt or coup. Too much debt costs you the realm."
-keywords: "revolution, rebellion, uprising, broke, debt, lost, civil war"
+summary: "End your turn with popularity below 20 and you lose your realm. Too much debt costs you the realm too."
+keywords: "revolution, rebellion, coup, broke, debt, lost, civil war"
 sources:
   - packages/game_core/lib/src/rules/events.dart
   - packages/game_core/lib/src/rules/protection.dart
@@ -11,21 +11,17 @@ sources:
 
 import V from '../../../components/V.astro';
 
-The game checks at the end of your turn. Nothing happens during [protection](/en/turn/#protection).
+The game checks at the end of your turn. During [protection](/en/turn/#protection) uprisings can happen, bankruptcy cannot.
 
-## Coup
+## Uprising
 
-Popularity below 20 and at least 4 members in the dynasty: a random other member takes over. **As a person you lose the realm to the computer.** Popularity jumps to 50.
+If you end your turn with popularity below <V k="uprisingPopularity" />, **you lose your realm**. The size of your dynasty does not matter.
 
-## Peasant revolt
+- A new computer dynasty takes over the realm. It keeps the land, people, troops and Taler. Debts are cancelled.
+- Your dynasty disappears. Any other realms you rule go to a random ruler.
+- Popularity jumps to 50.
 
-Popularity below 20 and at most 3 members. You keep the realm but lose:
-
-- <V k="peasantRevoltDesertionPercent" />% of your regular troops
-- <V k="peasantRevoltTownLossPercent" />% of the inhabitants, quarters and garrison of your biggest settlement
-- <V k="peasantRevoltTreasuryLossPercent" />% of your Taler
-
-Popularity is then <V k="peasantRevoltVentedPopularity" />.
+If the uprising breaks out in a realm you inherited, you lose only that realm.
 
 ## Bankruptcy
 

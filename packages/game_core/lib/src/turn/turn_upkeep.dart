@@ -19,7 +19,7 @@ void runTurnUpkeep(
   // Classic: the office holder collects automatically (§17.5); modern
   // makes it a deliberate action.
   if (state.isClassic) events.addAll(collectCrownPots(state, realm));
-  final economy = runEconomy(state, realm, rng);
+  final economy = runEconomy(state, realm, rng, food: food);
   checkTitlePromotion(state, realm, events); // §16.2: every turn
 
   realm.movementPoints =
@@ -43,6 +43,10 @@ void runTurnUpkeep(
       'surplusPercent': food.surplusPercent,
       'populationDelta': food.populationDelta,
       'famineLoss': food.famineLoss,
+      'foodStock': food.foodStock,
+      'foodNeed': food.foodNeed,
+      'foodPopularity': food.foodPopularity,
+      'hungerTaxLoss': economy.hungerTaxLoss,
       'tax': economy.tax,
       'tribute': economy.tribute,
       'harborIncome': economy.harborIncome,

@@ -208,78 +208,89 @@ void main() {
   });
 
   group('elimination (§19)', () {
-    test('popularity crisis hands the realm to a rival branch', () {
-      final state = freshGame();
-      state.year = 1010;
-      final dynasty = state.dynasty(1);
-      final realm = state.realm(1);
-      realm.popularity = 10;
-      // Grow the dynasty above 3 members.
-      for (var i = 0; i < 4; i++) {
-        final p = Person(
-            id: state.nextPersonId++,
-            name: 'Mitglied$i',
-            age: 20,
-            dynasty: 1,
-            gender: 0);
-        state.persons[p.id] = p;
-        dynasty.memberIds.add(p.id);
+    test('below 20 a new house takes the realm, whatever the family size', () {
+      for (final extra in [0, 4]) {
+        final state = freshGame();
+        final dynasty = state.dynasty(1);
+        final realm = state.realm(1);
+        for (var i = 0; i < extra; i++) {
+          final p = Person(
+              id: state.nextPersonId++,
+              name: 'M$i',
+              age: 20,
+              dynasty: 1,
+              gender: 0);
+          state.persons[p.id] = p;
+          dynasty.memberIds.add(p.id);
+        }
+        realm
+          ..popularity = 19
+          ..treasury = 1234
+          ..hungerYears = 3
+          ..recentWars = 2;
+        final oldMembers = List.of(dynasty.memberIds);
+        final population = realm.population;
+        final events = <GameEvent>[];
+        runEliminationChecks(state, 1, Rng(3), events);
+        final uprising = events.singleWhere((e) => e.type == 'internalStrife');
+        expect(uprising.payload['human'], isTrue,
+            reason: 'the flag keys the client\'s "you lost your realm" popup');
+        expect(state.year, 1000, reason: 'the protection does not cover it');
+        expect(dynasty.status, DynastyStatus.ai);
+        expect(state.humanLossReason, 'internalStrife');
+        expect(dynasty.memberIds, [realm.rulerId]);
+        expect(oldMembers.any(state.persons.containsKey), isFalse);
+        expect(realm.popularity, 50);
+        expect(realm.treasury, 1234);
+        expect(realm.population, population);
+        expect([realm.hungerYears, realm.recentWars], [0, 0]);
       }
-      final oldRuler = realm.rulerId;
-      final events = <GameEvent>[];
-      runEliminationChecks(state, 1, Rng(3), events);
-      expect(events.single.type, 'internalStrife');
-      expect(events.single.payload['human'], isTrue,
-          reason: 'the flag keys the client\'s "you lost your realm" '
-              'popup (2026-07-13: the loss used to pass silently)');
-      expect(realm.rulerId, isNot(oldRuler));
-      expect(realm.popularity, 50);
-      expect(dynasty.status, DynastyStatus.ai, reason: 'player eliminated');
     });
 
-    test('an AI realm\'s popularity crisis is not flagged as a human loss',
-        () {
+    test('at exactly 20 nothing happens', () {
       final state = freshGame();
-      state.year = 1010;
-      final dynasty = state.dynasty(2);
-      dynasty.status = DynastyStatus.ai;
-      dynasty.humanPlayer = null;
-      state.realm(2).popularity = 10;
-      for (var i = 0; i < 4; i++) {
-        final p = Person(
-            id: state.nextPersonId++,
-            name: 'M$i',
-            age: 20,
-            dynasty: 2,
-            gender: 0);
-        state.persons[p.id] = p;
-        dynasty.memberIds.add(p.id);
-      }
-      final events = <GameEvent>[];
-      runEliminationChecks(state, 2, Rng(3), events);
-      expect(events.single.type, 'internalStrife');
-      expect(events.single.payload['human'], isFalse);
-    });
-
-    test('crisis is suppressed in the protection window', () {
-      final state = freshGame();
-      expect(state.year, 1000);
-      final dynasty = state.dynasty(1);
-      state.realm(1).popularity = 10;
-      for (var i = 0; i < 4; i++) {
-        final p = Person(
-            id: state.nextPersonId++,
-            name: 'M$i',
-            age: 20,
-            dynasty: 1,
-            gender: 0);
-        state.persons[p.id] = p;
-        dynasty.memberIds.add(p.id);
-      }
+      state.realm(1).popularity = 20;
       final events = <GameEvent>[];
       runEliminationChecks(state, 1, Rng(3), events);
       expect(events, isEmpty);
-      expect(dynasty.status, DynastyStatus.human);
+    });
+
+    test('an AI realm falls too, without debts for the new house', () {
+      final state = freshGame();
+      final dynasty = state.dynasty(2);
+      dynasty.status = DynastyStatus.ai;
+      dynasty.humanPlayer = null;
+      state.realm(2)
+        ..popularity = 10
+        ..treasury = -500;
+      final oldRuler = state.realm(2).rulerId;
+      final events = <GameEvent>[];
+      runEliminationChecks(state, 2, Rng(3), events);
+      final uprising = events.singleWhere((e) => e.type == 'internalStrife');
+      expect(uprising.payload['human'], isFalse);
+      expect(state.realm(2).rulerId, isNot(oldRuler));
+      expect(state.realm(2).treasury, 0);
+    });
+
+    test('an uprising in an inherited realm spares the ruler\'s own house', () {
+      final state = freshGame();
+      final ruler = state.realm(1).rulerId;
+      state.realm(2)
+        ..rulerId = ruler
+        ..popularity = 10;
+      runEliminationChecks(state, 2, Rng(3), <GameEvent>[]);
+      expect(state.realm(2).rulerId, isNot(ruler));
+      expect(state.realm(1).rulerId, ruler);
+      expect(state.dynasty(1).status, DynastyStatus.human);
+    });
+
+    test('bankruptcy stays suppressed in the protection window', () {
+      final state = freshGame();
+      state.realm(1).treasury = -50000;
+      final events = <GameEvent>[];
+      runEliminationChecks(state, 1, Rng(3), events);
+      expect(events, isEmpty);
+      expect(state.realm(1).debtTurns, 0);
     });
 
     test('bankruptcy seizes tiles and installs a replacement dynasty', () {

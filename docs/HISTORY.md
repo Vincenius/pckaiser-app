@@ -6,6 +6,31 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-03 — Uprising costs the realm (user request, modern only)
+
+Ending a turn below popularity 20 hands the realm to a new AI house, whatever
+the family size, from year 1000 and for AI realms too. Replaces the coup (a
+relative took over) and the 2026-08-08 peasant revolt. The old house vanishes
+like in a bankruptcy; the realm keeps its treasury, debts are cancelled. The
+turn report warns below 30. Measured (100 games x 100 years on Mittel): 6.0
+uprisings per game (before: 2.5 coups + 6.0 revolts), 19 realms alive as
+before, none before 1010.
+
+## 2026-12-03 — Hunger matters, early coups (user request, modern only)
+
+Labour / 12.5 (was 10), cap 1.75 (was 2.0); tax × stock / population for a
+hungry realm; −3 popularity in the 2nd hungry year in a row, −6 from the 3rd
+(`Realm.hungerYears`). The turn report warns only when food ran short. Coups
+strike in years 1000–1009 too (reworked the same day, see above).
+Simulated first (60 maps, 20 years, no wars): village rushes were already the
+weakest opening, a mix of villages and fields the best. Rejected: labour / 15
+with cap 1.5 (halved every income), rising village prices (no effect),
+settlers drawn from old towns, a field requirement per village (helped the
+rusher), lower taxes without field work (hard to explain). AI left alone:
+planning 7, 8 or 9 people per Kornfeld made no difference over 100 games
+(peasant revolts per 100 years on Mittel: 3.2 before, 6 to 8 now). No
+phase-in for running games.
+
 ## 2026-12-03 — Fair start of human wars (user request, modern only)
 
 The earlier seat in the turn order fought with one turn of income and levy

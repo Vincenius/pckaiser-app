@@ -12,10 +12,10 @@ import V from '../../components/V.astro';
 ## Ernte
 
 $$
-\text{Arbeit} = \frac{\text{Einwohner} - \text{reguläre Truppen}}{10 \cdot \text{Felder}}
+\text{Arbeit} = \frac{\text{Einwohner} - \text{reguläre Truppen}}{12{,}5 \cdot \text{Felder}}
 $$
 
-Arbeit liegt zwischen 0,5 und 2. Ohne Felder gibt es keine Ernte.
+Arbeit liegt zwischen 0,5 und 1,75. Ohne Felder gibt es keine Ernte.
 
 | Feld | Ertrag pro Zug |
 |---|---|
@@ -24,7 +24,7 @@ Arbeit liegt zwischen 0,5 und 2. Ohne Felder gibt es keine Ernte.
 
 Verwüstete Felder zählen nicht und bringen nichts. Für jede Art würfelt das Spiel einmal, der Wert gilt für alle deine Felder dieser Art.
 
-Volle Arbeit hast du ab 20 Einwohnern je Feld, die keine Soldaten sind.
+Volle Arbeit hast du ab etwa 22 Einwohnern je Feld, die keine Soldaten sind.
 
 ## Essen und Lager
 
@@ -57,6 +57,14 @@ Quartiere ändern sich um ein Viertel davon, ohne Nachkommastellen. Zu Jahresbeg
 
 ## Hunger
 
+Dein Volk hungert, wenn der Vorrat nach der Ernte nicht für alle Einwohner reicht. Das hat Folgen:
+
+- Du bekommst nur den satten Anteil deiner [Steuern](/economy/#steuern). Reicht das Essen für 80 %, sind es 80 %.
+- Ab dem zweiten Hungerjahr in Folge verlierst du zusätzlich [Beliebtheit](/popularity/#1-essen).
+- Dein Volk kann schrumpfen.
+
+Der Bericht zu Beginn deines Zuges zeigt, wie viel Essen fehlt und wie viele Felder du etwa brauchst.
+
 Schrumpft dein Volk, desertieren reguläre Soldaten: ein Viertel der verlorenen Einwohner, abgerundet. Höchstens <V k="famineDesertionCapPercent" /> % deiner Armee gehen pro Zug, und <V k="famineArmyFloor" /> Mann bleiben verschont.
 
 ## Orte
@@ -73,7 +81,7 @@ Ein Markt oder eine Stadt wird nicht zurückgestuft. Ein neues Dorf hat 75 bis 1
 
 Leeres Lager, ein Ort, 600 Einwohner, 100 reguläre Soldaten, 20 Kornfelder, 10 Weiden.
 
-1. Arbeit: (600 − 100) / (10 × 30) = 1,67.
-2. Korn: 20 × 1,67 × (20 bis 34) = 667 bis 1.133.
-3. Vieh: 10 × 1,67 × (20 bis 29) = 333 bis 483.
-4. Dein Volk wächst auf 607 bis 673 und isst dann genauso viel. Es bleiben mindestens 327.
+1. Arbeit: (600 − 100) / (12,5 × 30) = 1,33.
+2. Korn: 20 × 1,33 × (20 bis 34) = 533 bis 907.
+3. Vieh: 10 × 1,33 × (20 bis 29) = 267 bis 387.
+4. Dein Volk wächst auf 607 bis 673 und isst dann genauso viel. Es bleiben mindestens 127.

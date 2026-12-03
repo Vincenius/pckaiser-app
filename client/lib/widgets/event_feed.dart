@@ -623,9 +623,7 @@ bool _popupWorthy(gc.GameEvent e, int slot) => switch (e.type) {
   // flipped to the AI and they "never got told why" — these popups are
   // that answer, for the victim above all.
   'internalStrife' => e.payload['human'] == true,
-  // Your own people in open revolt — the consequence of a ruler who wars
-  // or starves them (2026-08-08). The realm is NOT lost, so it is a popup
-  // only for the realm it happens in, not for the whole table.
+  // Removed from the rules on 2026-12-03; running games still hold such events.
   'peasantRevolt' => e.slot == slot,
   'bankruptcy' => e.payload['human'] == true,
   'islamicSuccessionCrisis' => e.payload['human'] == true,

@@ -124,12 +124,12 @@ const Map<String, String> eventsDe = {
   'ev.islamicSuccessionCrisisHuman':
       '{realm}: Erbfolgekrise, {heir} setzt sich durch; der Spieler verliert '
       'die Kontrolle über das Reich !',
-  'ev.internalStrife': '{realm}: Volksaufstand, {newRuler} ergreift die Macht',
+  'ev.internalStrife': '{realm}: Umsturz, {newRuler} ergreift die Macht',
   'ev.peasantRevolt':
       '{realm}: Bauernaufstand. {men} Soldaten desertieren, {people} '
       'Einwohner kommen um, {taler} T werden geplündert',
   'ev.internalStrifeHuman':
-      '{realm}: Volksaufstand, {newRuler} ergreift die Macht; der Spieler '
+      '{realm}: Umsturz, {newRuler} ergreift die Macht; der Spieler '
       'verliert die Kontrolle über das Reich !',
   'ev.seatLost':
       'Durch Erbfolge fällt {realm} an ein fremdes Herrscherhaus. Der '
@@ -209,10 +209,10 @@ const Map<String, String> eventsDe = {
   'ev.dramaRulerCapturedBodyNamed':
       '{realm} nimmt den Herrscher von {loser} ({ruler}) gefangen !',
   'ev.dramaInternalStrifeYouBody':
-      'Volksaufstand in {realm}: die Zustimmung deines Volkes ist unter 20 '
+      'Umsturz in {realm}: die Zustimmung deines Volkes ist unter 20 '
       'gefallen. {newRuler} ergreift die Macht ! Du hast die Kontrolle über '
       'das Reich verloren; der Computer regiert es fortan.',
-  'ev.dramaInternalStrifeTitle': 'Volksaufstand !',
+  'ev.dramaInternalStrifeTitle': 'Umsturz !',
   'ev.dramaInternalStrifeOtherBody':
       '{realm}: die Zustimmung fiel unter 20. {newRuler} entthront den '
       'Spieler und ergreift die Macht !',
