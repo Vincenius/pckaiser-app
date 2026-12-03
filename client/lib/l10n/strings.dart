@@ -49,9 +49,9 @@ final Map<String, Map<String, String>> _table = {
 
 const Map<String, String> _coreEn = {
   'appTitle': 'PCKaiser',
-  'tagline': 'From knight to emperor — conquer the realm',
+  'tagline': 'From knight to emperor: conquer the realm',
   'newGame': 'New game',
-  'tutorial': 'Tutorial — learn the game',
+  'tutorial': 'Tutorial: learn the game',
   'online': 'Play online',
   'onlineGames': 'Online games',
   'onlineYourTurn': 'Your turn!',
@@ -60,8 +60,8 @@ const Map<String, String> _coreEn = {
   // line instead of the old, misleading "waiting for the other players".
   'onlineInProgress': 'Game in progress …',
   // Duel scheduling: the agreed start time is appended.
-  'onlineWarScheduledPrefix': '⚔️ War agreed — begins: ',
-  'onlineWarPending': '⚔️ War ahead — begins when the time runs out',
+  'onlineWarScheduledPrefix': '⚔️ War agreed, begins: ',
+  'onlineWarPending': '⚔️ War ahead, begins when the time runs out',
   // Suffixed to the awaited player's name: "Anna is taking her turn …"
   'onlineIsPlaying': 'is taking their turn …',
   'onlineLoading': 'Loading online games …',
@@ -70,7 +70,7 @@ const Map<String, String> _coreEn = {
   'noSaves': 'No saved games yet.',
   'noSavesHint': 'Start a new game, or learn the basics in the tutorial.',
   'saveNeedsUpdate':
-      'Saved with a newer app version — update the app to play it.',
+      'Saved with a newer app version. Update the app to play it.',
   'slotSubtitlePlayers': '{n} players',
   'slotSubtitleYear': 'Anno {year}',
   'deleteSlotQuestion': 'Delete "{name}"?',
@@ -78,10 +78,9 @@ const Map<String, String> _coreEn = {
   'about': 'About',
   'wikiRules': 'Rules in the wiki',
   'aboutDescription':
-      'A mobile remake of the 1992 DOS strategy classic "PCKaiser++": '
-      'lead a small realm in the medieval Holy Roman Empire — '
-      'build, trade, marry, scheme and wage war until the '
-      'electors crown you Kaiser.',
+      'A mobile remake of the 1992 DOS strategy classic "PCKaiser++": lead a '
+      'small realm in the medieval Holy Roman Empire. Build, trade, marry, '
+      'scheme and wage war until the electors crown you Kaiser.',
   // Split so the game title can be rendered as a link to the archive
   // (see AboutScreen); the three pieces concatenate to the full credit.
   'creditsOriginalPrefix': 'Original game: ',
@@ -102,12 +101,12 @@ const Map<String, String> _coreEn = {
       'Optional messages. Turn-of-play reminders for online games are '
       'always sent.',
   'notifySyncFailed':
-      'Could not reach the server — the change applies on the next launch.',
+      'Could not reach the server. The change applies on the next launch.',
   'notify.war_started.title': 'Declaration of war',
   'notify.war_started.subtitle': 'Someone has declared war on you.',
   'notify.war_start_fixed.title': 'War appointment set',
   'notify.war_start_fixed.subtitle':
-      'Both sides have chosen — the start time is fixed.',
+      'Both sides have chosen. The start time is fixed.',
   'notify.war_start_soon.title': 'Reminder before the war',
   'notify.war_start_soon.subtitle': 'About 15 minutes before an agreed start.',
   'notify.championship.title': 'World Championship',
@@ -146,26 +145,26 @@ const Map<String, String> _coreEn = {
 
 const Map<String, String> _coreDe = {
   'appTitle': 'PCKaiser',
-  'tagline': 'Vom Ritter zum Kaiser — erobere das Reich',
+  'tagline': 'Vom Ritter zum Kaiser: erobere das Reich',
   'newGame': 'Neues Spiel',
-  'tutorial': 'Tutorial — das Spiel lernen',
+  'tutorial': 'Tutorial: das Spiel lernen',
   'online': 'Online spielen',
   'onlineGames': 'Online-Partien',
   'onlineYourTurn': 'Du bist am Zug !',
   'onlineWaitingForPlayers': 'Wartet auf Spieler',
   'onlineInProgress': 'Die Partie läuft …',
-  'onlineWarScheduledPrefix': '⚔️ Krieg vereinbart — Beginn: ',
-  'onlineWarPending': '⚔️ Krieg steht bevor — Beginn nach Ablauf der Frist',
+  'onlineWarScheduledPrefix': '⚔️ Krieg vereinbart, Beginn: ',
+  'onlineWarPending': '⚔️ Krieg steht bevor, Beginn nach Ablauf der Frist',
   'onlineIsPlaying': 'ist am Zug …',
   'onlineLoading': 'Online-Partien werden geladen …',
   'onlineRoom': 'Raum {id}',
   'savedGames': 'Spielstände',
   'noSaves': 'Noch keine Spielstände.',
   'noSavesHint':
-      'Starte ein neues Spiel — oder lerne die Grundlagen im Tutorial.',
+      'Starte ein neues Spiel oder lerne die Grundlagen im Tutorial.',
   'saveNeedsUpdate':
-      'Mit neuerer App-Version gespeichert — App aktualisieren, '
-      'um weiterzuspielen.',
+      'Mit neuerer App-Version gespeichert. App aktualisieren, um '
+      'weiterzuspielen.',
   'slotSubtitlePlayers': '{n} Spieler',
   'slotSubtitleYear': 'Anno {year}',
   'deleteSlotQuestion': '„{name}" löschen?',
@@ -173,10 +172,10 @@ const Map<String, String> _coreDe = {
   'about': 'Über das Spiel',
   'wikiRules': 'Regeln im Wiki',
   'aboutDescription':
-      'Ein mobiles Remake des DOS-Strategieklassikers „PCKaiser++" von '
-      '1992: Führe ein Kleinstaat-Reich im mittelalterlichen '
-      'Heiligen Römischen Reich — baue, handle, heirate, intrigiere '
-      'und führe Krieg, bis die Kurfürsten dich zum Kaiser wählen.',
+      'Ein mobiles Remake des DOS-Strategieklassikers „PCKaiser++" von 1992: '
+      'Führe ein kleines Reich im mittelalterlichen Heiligen Römischen '
+      'Reich. Baue, handle, heirate, intrigiere und führe Krieg, bis die '
+      'Kurfürsten dich zum Kaiser wählen.',
   // Split so the game title links to the archive (see AboutScreen).
   'creditsOriginalPrefix': 'Originalspiel: ',
   'creditsOriginalGame': '„PCKaiser++"',
@@ -193,12 +192,12 @@ const Map<String, String> _coreDe = {
       'Optionale Meldungen. Dass du in einer Online-Partie am Zug bist, '
       'wird immer gemeldet.',
   'notifySyncFailed':
-      'Server nicht erreichbar — die Änderung greift beim nächsten Start.',
+      'Server nicht erreichbar. Die Änderung greift beim nächsten Start.',
   'notify.war_started.title': 'Kriegserklärung',
   'notify.war_started.subtitle': 'Jemand hat dir den Krieg erklärt.',
   'notify.war_start_fixed.title': 'Kriegstermin steht',
   'notify.war_start_fixed.subtitle':
-      'Beide Seiten haben gewählt — der Beginn steht fest.',
+      'Beide Seiten haben gewählt. Der Beginn steht fest.',
   'notify.war_start_soon.title': 'Erinnerung vor dem Krieg',
   'notify.war_start_soon.subtitle':
       'Etwa 15 Minuten vor einem vereinbarten Beginn.',
@@ -210,7 +209,7 @@ const Map<String, String> _coreDe = {
   'population': 'Bevölkerung',
   'food': 'Nahrung',
   'popularity': 'Beliebtheit',
-  'moves': 'Ziehen',
+  'moves': 'Züge',
   'commerce': 'Handel',
   'military': 'Militär',
   'espionage': 'Spionage',

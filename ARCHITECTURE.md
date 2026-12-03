@@ -39,6 +39,7 @@ Key API: `applyAction(GameState, PlayerAction, Rng)`, `runAiTurn`, `advanceUntil
 players       (id UUID PK, display_name TEXT, fcm_token TEXT,
                push_opt_out TEXT[],     -- optional notification kinds switched off
                app_version TEXT,        -- build last launched (reported since 0.3.0; null = older)
+               locale TEXT,             -- 'de'/'en' for push texts, from Accept-Language (null = de)
                created_at)
 matches       (id TEXT PK,                -- 5-letter room code (legacy rows: UUID)
                current_turn UUID→players, state JSONB,
@@ -254,7 +255,7 @@ Rejected: parallel war track (shared-state mutation breaks replay), WEGO plans (
 
 ## FCM
 
-HTTP v1 API via a Dart client (service-account creds from env). Send after state save in the turn handler; on failure log and continue (never fail the turn request). Token updated on launch via `PATCH /players/:id`.
+HTTP v1 API via a Dart client (service-account creds from env). Send after state save in the turn handler; on failure log and continue (never fail the turn request). Token updated on launch via `PATCH /players/:id`. Texts are de/en (`push_messages.dart`): registering or patching a player stores the request's `Accept-Language` as `locale` (null = German).
 
 Client (`client/lib/services/push_service.dart`, firebase_messaging): permission is requested via the system dialog when the player uses online play (home screen with a configured profile, or right after online setup); the token is uploaded then and on every rotation. Tapping a notification (`data.match_id`) opens the match screen. Push is optional end to end — without the platform Firebase config `PushService.init()` yields nothing and the game runs unchanged (desktop dev builds included); setup steps in README "Push notifications".
 

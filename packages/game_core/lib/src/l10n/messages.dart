@@ -32,8 +32,9 @@ const Map<String, Map<String, String>> _messages = {
     'shipsOnlyOnWater': 'Schiffe fahren nur auf dem Wasser !',
     'notReachableBySea': 'Dieses Feld ist über See nicht erreichbar !',
     'shipAlreadyThere': 'Da liegt das Schiff doch schon !',
-    'shipTooFar': 'So weit kommt das Schiff nicht mehr — die Fahrt kostet '
-        '{distance} Züge !',
+    'shipTooFar':
+        'So weit kommt das Schiff nicht mehr. Die Fahrt kostet {distance} '
+        'Züge !',
     'modernRulesOnly': 'Das gibt es nur im modernen Regelwerk !',
     'shipMustBeAdjacent': 'Das Schiff muß direkt neben dem Feld liegen !',
     'colonizeFreeLandOnly': 'Kolonisiert wird ein freies Landfeld !',
@@ -48,17 +49,18 @@ const Map<String, Map<String, String>> _messages = {
     'cannotMergeRealms': 'Diese Reiche können nicht zusammengelegt werden !',
     'cannotTransferRealm': 'Das Reich kann nicht übertragen werden !',
     'cannotTransferTile': 'Das Feld kann nicht übertragen werden !',
-    'cannotTransferCapital': 'Die Hauptstadt kann nicht übertragen werden !',
+    'cannotTransferCapital': 'Der Königssitz kann nicht übertragen werden !',
     'tileHasTroops': 'Auf dem Feld stehen Truppen !',
     'tileHasShips': 'Auf dem Feld liegt ein Schiff !',
     'alreadySoldThisTurn': 'Du hast diese Runde schon verkauft !!!',
     'notPossible': 'Das geht nicht !!!',
     'alreadyInvestedThisTurn': 'Du hast diese Runde schon investiert !',
     'invalidTargetRealm': 'Ungültiges Zielreich !',
-    'alreadyYourSeat': 'Das ist bereits dein Sitz !',
-    'seatOnOwnTerritory': 'Der neue Sitz muss auf deinem Territorium liegen !',
+    'alreadyYourSeat': 'Das ist bereits dein Königssitz !',
+    'seatOnOwnTerritory':
+        'Der neue Königssitz muss auf deinem Territorium liegen !',
     'seatNeedsSeatBuilding':
-        'Der neue Sitz braucht eine Stadt, Burg oder einen Palast !',
+        'Der neue Königssitz braucht eine Stadt, Burg oder einen Palast !',
     'onlyKaiserOrSultan': 'Nur der Kaiser oder Sultan darf das !',
     'stateTreasuryEmpty': 'Die Staatskasse ist leer !',
     'alreadyProposedThisTurn':
@@ -105,7 +107,7 @@ const Map<String, Map<String, String>> _messages = {
     'notAtWar': 'Du führst keinen Krieg !',
     'wrongWarPhase': 'Falsche Kriegsphase !',
     'opponentActing': 'Dein Gegner ist gerade am Zug !',
-    'notDelegated': 'Deine Truppen werden nicht von der KI geführt !',
+    'notDelegated': 'Deine Truppen werden nicht vom Computer geführt !',
     'cannotStartWarNow':
         'Sofort beginnen geht nur, wenn dein Gegner den Computer führen lässt !',
     'impassable': 'Unpassierbar !',
@@ -114,7 +116,7 @@ const Map<String, Map<String, String>> _messages = {
             'Hafen an Bord !',
     'noWarTransitForeignRealms':
         'Durch fremde Reiche darf man im Krieg nicht ziehen !',
-    'oneTilePerMove': 'Nur ein Feld pro Zug — gerade, nicht diagonal !',
+    'oneTilePerMove': 'Nur ein Feld pro Zug und nicht diagonal !',
     'troopCannotMoveThisRound':
         'Diese Truppe kann in dieser Runde nicht weiter ziehen !',
     'troopAlreadyThere': 'Da steht die Truppe doch schon !',
@@ -157,8 +159,8 @@ const Map<String, Map<String, String>> _messages = {
     'shipsOnlyOnWater': 'Ships sail only on water!',
     'notReachableBySea': 'That tile cannot be reached by sea!',
     'shipAlreadyThere': 'The ship is already there!',
-    'shipTooFar': 'The ship cannot sail that far — the voyage costs '
-        '{distance} moves!',
+    'shipTooFar':
+        'The ship cannot sail that far. The voyage costs {distance} moves!',
     'modernRulesOnly': 'Only the modern rules have this!',
     'shipMustBeAdjacent': 'The ship must lie right next to that tile!',
     'colonizeFreeLandOnly': 'Only a free land tile can be colonized!',
@@ -173,16 +175,17 @@ const Map<String, Map<String, String>> _messages = {
     'cannotMergeRealms': 'These realms cannot be merged!',
     'cannotTransferRealm': 'The realm cannot be transferred!',
     'cannotTransferTile': 'This tile cannot be transferred!',
-    'cannotTransferCapital': 'The capital cannot be transferred!',
+    'cannotTransferCapital': 'The royal seat cannot be transferred!',
     'tileHasTroops': 'Troops are stationed on this tile!',
     'tileHasShips': 'A ship is on this tile!',
     'alreadySoldThisTurn': 'You have already sold this round!!!',
     'notPossible': 'That cannot be done!!!',
     'alreadyInvestedThisTurn': 'You have already invested this round!',
     'invalidTargetRealm': 'Invalid target realm!',
-    'alreadyYourSeat': 'That is already your seat!',
-    'seatOnOwnTerritory': 'The new seat must lie on your territory!',
-    'seatNeedsSeatBuilding': 'The new seat needs a city, castle or palace!',
+    'alreadyYourSeat': 'That is already your royal seat!',
+    'seatOnOwnTerritory': 'The new royal seat must lie on your territory!',
+    'seatNeedsSeatBuilding':
+        'The new royal seat needs a town, castle or palace!',
     'onlyKaiserOrSultan': 'Only the Kaiser or the Sultan may do that!',
     'stateTreasuryEmpty': 'The state treasury is empty!',
     'alreadyProposedThisTurn':
@@ -208,8 +211,8 @@ const Map<String, Map<String, String>> _messages = {
     'notEnoughQuarters': 'Not enough quarters in your settlements!',
     'stationOnOwnTerritory':
         'You must station your troops on your own territory!',
-    'onlyRegularsTrain': 'Only regular troops can be trained!',
-    'troopFullyDrilled': 'This troop is already fully trained!',
+    'onlyRegularsTrain': 'Only regular troops can be drilled!',
+    'troopFullyDrilled': 'This troop is already fully drilled!',
     'troopAlreadyTrained': 'This troop already has that training!',
     'troopNeedsName': 'The troop needs a name!',
     'unknownTroopStance': 'Unknown troop stance!',
@@ -227,7 +230,7 @@ const Map<String, Map<String, String>> _messages = {
     'notAtWar': 'You are not waging a war!',
     'wrongWarPhase': 'Wrong war phase!',
     'opponentActing': 'Your opponent is making their move!',
-    'notDelegated': 'Your troops are not led by the AI!',
+    'notDelegated': 'Your troops are not led by the computer!',
     'cannotStartWarNow':
         'You can only start at once while your opponent lets the computer '
             'command!',
@@ -236,7 +239,7 @@ const Map<String, Map<String, String>> _messages = {
         'Troops can only embark through your own or an enemy harbor!',
     'noWarTransitForeignRealms':
         'You may not march through foreign realms in war!',
-    'oneTilePerMove': 'Only one tile per move — straight, not diagonal!',
+    'oneTilePerMove': 'Only one tile per move and not diagonally!',
     'troopCannotMoveThisRound':
         'This troop cannot move any further this round!',
     'troopAlreadyThere': 'The troop is already there!',

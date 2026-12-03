@@ -112,6 +112,7 @@ class MatchService {
     String? id,
     required String displayName,
     String? fcmToken,
+    String? locale,
   }) {
     if (displayName.trim().isEmpty) {
       throw ApiException(400, 'api.nameRequired');
@@ -131,6 +132,7 @@ class MatchService {
         // silently switch every notification the player turned off back on.
         pushOptOut: existing?.pushOptOut,
         appVersion: existing?.appVersion,
+        locale: locale ?? existing?.locale,
         createdAt: existing?.createdAt,
       );
       await _store.savePlayer(player);
@@ -148,6 +150,7 @@ class MatchService {
     String? fcmToken,
     Set<String>? pushOptOut,
     String? appVersion,
+    String? locale,
   }) {
     return _locked(_playersKey, () async {
       final player = await _requirePlayer(id);
@@ -158,6 +161,7 @@ class MatchService {
         player.displayName = displayName.trim();
       }
       if (fcmToken != null) player.fcmToken = fcmToken;
+      if (locale != null) player.locale = locale;
       if (pushOptOut != null) {
         player.pushOptOut
           ..clear()

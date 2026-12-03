@@ -48,12 +48,20 @@ class Api {
         'schema_version': gc.currentSchemaVersion,
       });
 
+  /// The player's language for push texts; null (keep the stored one) when
+  /// the build sends no header.
+  String? _reportedLocale(Request request) {
+    final header = request.headers['accept-language'];
+    return header == null ? null : resolveApiLocale(header);
+  }
+
   Future<Response> _registerPlayer(Request request) => _guard(request, ()async {
         final body = await _json(request);
         final player = await _service.registerPlayer(
           id: body['id'] as String?,
           displayName: body['display_name'] as String? ?? '',
           fcmToken: body['fcm_token'] as String?,
+          locale: _reportedLocale(request),
         );
         return player.toJson();
       });
@@ -66,6 +74,7 @@ class Api {
           id,
           displayName: body['display_name'] as String?,
           fcmToken: body['fcm_token'] as String?,
+          locale: _reportedLocale(request),
           // Reported on launch since 0.3.0 (championship one-off targeting).
           appVersion: body['app_version'] as String?,
           // The client sends the FULL set of muted notification kinds

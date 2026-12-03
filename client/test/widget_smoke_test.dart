@@ -39,7 +39,7 @@ void main() {
     expect(find.text('Spiel starten'), findsOneWidget);
     // Advanced options are collapsed by default and expand on tap. The
     // card sits below the fold since the color picker row (2026-07-27).
-    expect(find.text('Stärke der KI-Gegner'), findsNothing);
+    expect(find.text('Stärke der Computergegner'), findsNothing);
     await tester.scrollUntilVisible(
       find.text('Erweiterte Optionen'),
       200,
@@ -47,7 +47,7 @@ void main() {
     );
     await tester.tap(find.text('Erweiterte Optionen'));
     await tester.pumpAndSettle();
-    expect(find.text('Stärke der KI-Gegner'), findsOneWidget);
+    expect(find.text('Stärke der Computergegner'), findsOneWidget);
     expect(find.text('Frauen können überall herrschen'), findsOneWidget);
   });
 

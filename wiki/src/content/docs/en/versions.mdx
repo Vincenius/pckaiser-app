@@ -1,0 +1,372 @@
+---
+title: What changed in each version
+description: Changes in each app version and the reasons.
+summary: "All versions, newest first: what is new and why."
+keywords: "changelog, changes, update, release notes, patch notes, history, balance, bugfix"
+sources:
+  - packages/game_core/lib/src/state/versioning.dart
+---
+
+Each game uses the latest rules of its [ruleset](/en/rulesets/), so older entries may be outdated. Rule changes from 1.0.0 on apply to the modern ruleset only.
+
+## 1.0.0
+
+In progress, December 2026
+
+| Change | Reason |
+|---|---|
+| "Classic" ruleset for local games | You can also play by the rules of the original. |
+| Before a war between two people, both may raise troops. If the defender has not moved this year, their turn start runs early. | Whoever came earlier in the turn order had one more turn of income and recruits. |
+| Cavalry: +2 moves in war, 5% stronger in the open, 15% weaker when defending a castle or palace | It is meant for fast raids. 10% in the open would have been too much: infantry would have lost most of its advantage. |
+| Wiki with rules and calculators | All rules are in one place. |
+| The computer now builds castles and palaces. | It put a village on each suitable tile first. |
+| The bonus moves for merging realms depend on rank. | A calculation error gave female rulers 12 moves too many. The bonus also got lost at the next roll. |
+| Notifications use the language of the app. | Almost all of them were in German. |
+| Many texts are shorter and use the same terms throughout. | Some were long, contradictory or wrong. |
+| If an elector does not vote, the game votes for them. | Online matches froze otherwise. |
+
+## 0.3.0
+
+October 2026
+
+| Change | Reason |
+|---|---|
+| Yearly [World Championship](/en/online/) for up to 16 players, starting 1 November | One fixed date a year when all players can meet. |
+| Hall of fame with all rankings | The results stay visible forever. |
+| Anyone who misses three turns in a row in the championship is removed. | Otherwise the first person to sign up would have decided who gets kicked. |
+
+## 0.2.9
+
+October 2026
+
+| Change | Reason |
+|---|---|
+| If the opponent lets the computer command, the war starts at your time. | It started at once and you missed your own appointment. |
+| "Start the war now" button | If only you play by hand, you do not have to wait. |
+| The app runs on Linux. | Community contribution. |
+
+## 0.2.8
+
+September 2026
+
+| Change | Reason |
+|---|---|
+| Family tree of the dynasty | The list made it hard to see who descends from whom and who inherits. |
+| Whoever reaches the enemy royal seat first keeps the lead. | An opponent with a higher score could take it away with a counterattack. |
+| Attack orders with their own target tile | The enemy royal seat was the only target before. |
+| Warning about unused moves | Unused moves expire. One wrong tap cost a whole year of building. |
+| The computer builds on each tile it takes. | Poor realms claimed bare land until their moves ran out. |
+| A lack of money alone no longer drives the computer to war. | Only a lack of space should do that. |
+
+## 0.2.7
+
+August 2026
+
+| Change | Reason |
+|---|---|
+| Moves depend on [popularity](/en/popularity/). | Your title used to count. Large realms grew fastest and were hard to catch. |
+| Popularity above 50 strengthens your troops: up to 12% in attack, up to 20% in defense. | Being popular brought almost nothing before. There is no penalty below 50, so weak realms do not fall further. |
+| Troops walk to distant tiles and pick the best route. | They stood still if the target was too far away. |
+| The computer uses harbors and shortest paths. | It never crossed water and often took detours. |
+| Double time for your first war move online | Many players missed the start and the computer took over. |
+| You can take back control in the middle of a war. | After a missed start the computer played until the end. |
+| Three kinds of war notifications can be switched off. | There are more notices about war starts, and not all players want them. |
+| The "To arms" and "winter" messages only appear when they fit. | "To arms" came each round, "winter" came for other people's wars too. |
+
+## 0.2.6
+
+August 2026
+
+| Change | Reason |
+|---|---|
+| Adjustable [taxes](/en/economy/) from 0 to 200% | You choose between money and popularity. |
+| Above 100%, each 10 points cost 1 popularity a year. | A test realm at 150% became popular faster than one at 100%. |
+| Having only grain or only cattle no longer costs popularity. | A start without mountains was a lasting penalty for bad luck. |
+| You can [give away](/en/transfers/) troops and single tiles. | Before, you could only give money or your whole realm. |
+| The war date can be changed until the war starts. | You could not take back a hasty answer. |
+| You see which times your opponent offered. | Finding a shared time was guesswork. |
+| Giving away your last tile eliminates you. | A realm without land would have blocked the win of the others. |
+| "What's new?" window | After an update you see what changed. |
+
+## 0.2.5
+
+August 2026
+
+| Change | Reason |
+|---|---|
+| If you are attacked, you may still attack in the same year. | One player was attacked five years in a row and could never act. |
+| Truce after each war, for the rest of the year and one more | A neighbor could attack the same victim each year. |
+| The computer spares realms that were just attacked. | It picks the weakest neighbor, so the same realm was hit again and again. |
+| [War weariness](/en/popularity/#war-weariness) limits popularity and fades more slowly. | Constant war cost almost nothing at home. Games were decided around 1020, before the Reformation or the Ottomans came. |
+| [Peasant revolt](/en/collapse/#peasant-revolt) | Small dynasties could stay unpopular with no consequence. |
+| The plague depends on the number of realms. | It could never break out on small maps. |
+| At the start of a war the attacker's troops are set to "attack". | If the computer fought the war, they stood still for 20 rounds. |
+| Two absent players no longer block an online match. | A war could take about 20 days or hang forever. |
+| Clear error messages | Technical texts helped nobody. |
+
+## 0.2.4
+
+July 2026
+
+| Change | Reason |
+|---|---|
+| Assassinations succeed less often and bodyguards protect better. | They were almost as safe as spying: 68% with a full squad. Now it is 53%. |
+| Only one assassination per target realm and round | Several orders merged into one squad of 90. The limit is 30. |
+| Janissaries only hit computer realms, are smaller and disband when the realm changes hands. | A player suddenly had 1,000 elite soldiers they had never raised. |
+| Three public rooms: Blitz, Standard and Kaiserreich | Before, you needed a room code or another player's room. |
+| Realm and numbers float over the map. | The text was cut off on almost all phones. |
+| Old online matches are deleted. | Abandoned matches stayed forever. |
+
+## 0.2.3
+
+July 2026
+
+| Change | Reason |
+|---|---|
+| A war ends once you have taken all tiles. | Online, the game got stuck after that. |
+| The computer always guards its royal seat. | With a single troop it left the seat empty. |
+| With only one troop the computer does not declare war. | That troop stays home as a guard, so it could not win. |
+| Choose your realm color | Player request. |
+| Causes of death fit the age. | Even children died of old age. |
+
+## 0.2.2
+
+July 2026
+
+| Change | Reason |
+|---|---|
+| Long-press and drag to build on fields or take them after a war | Tapping each tile took too long. |
+| With gender-equal succession, female rulers keep their own line. | Children with a foreign king counted as his dynasty. If he died, the game was over for the queen. |
+| Realms are spread evenly on small maps. | All land was in the top left. |
+| Troops walk as close as they can to unreachable targets. | Before, you only got an error. |
+| "Now" as a war date only counts for the current hour. | A defender could delay the answer and start the war by surprise. |
+| Without a shared time the war starts after the full turn time. | It was half of it before. |
+
+## 0.2.1
+
+July 2026
+
+| Change | Reason |
+|---|---|
+| Outmatched troops do more damage. | Large armies beat small ones with almost no losses. 100 men cost an army of 500 only about 17 men. |
+| A troop is wiped out only at double strength. | It happened in closer wins before. |
+| Choose the map size and number of realms | Player request. |
+| You can hand over your whole realm. | Player request. |
+| Taken countries are gray when joining. | The error came only after you chose. |
+
+## 0.2.0
+
+July 2026
+
+| Change | Reason |
+|---|---|
+| The strength you see decides the [battle](/en/combat/). | Hidden factors made the result hard to predict. |
+| Infantry beats cavalry, cavalry beats artillery, artillery beats infantry. Only castle (15%) and palace (25%) give protection. | Replaces the old table of tile defense. |
+| The war score counts occupied tiles and battles won. | Large armies were rewarded twice. |
+| Attacker and defender take turns opening a round. | Fairer wars. |
+| Plunder depends on strength. | Many tiny troops could plunder all they reached. |
+| Plundered fields lie fallow for three years. | They used to be destroyed. A realm could lose all its land during a war. |
+| At most 10% of your people (at least 100) may become soldiers per year. | Late in the game computer realms raised huge armies in a short time. |
+| The population grows only to 90% of the expected harvest. Stores cover bad years. | Famine kept coming despite new fields. |
+| Troops may use enemy harbors in war. | Player request. |
+| Automatic takeover after a war | Tapping many tiles was tedious. |
+| Provisional heirs cannot become Kaiser. | There could be a Kaiser without a realm. |
+| Full English translation | Player request. |
+
+## 0.1.18
+
+July 2026
+
+| Change | Reason |
+|---|---|
+| To get the whole realm you must occupy the royal seat and each town, castle and palace. Villages, markets and harbors no longer count. | Player request. |
+| Conquered land joins your realm. | The winner used to steer a second realm, which was confusing. |
+| Message when you lose a realm | A player lost their realm to a coup and never learned why. |
+| Orders for each troop before a war | One order used to apply to all. |
+
+## 0.1.17
+
+July 2026
+
+| Change | Reason |
+|---|---|
+| Only occupying all important places wins the whole realm. The royal seat alone gives a claim. | In 0.1.16 the royal seat was enough for the whole realm. |
+| Menus and game setup rearranged | Player feedback. |
+| Random country option | It only existed online before. |
+
+## 0.1.16
+
+July 2026
+
+| Change | Reason |
+|---|---|
+| Computer opponents in easy, medium and hard | The computer plays smarter or weaker without free Taler or troops. |
+| A realm with land always has a royal seat. | Without a valid seat a war could not be won. |
+| You can change religion in the year of the Reformation. | The choice appeared a year late. |
+| A widower inherits before his wife's sons. | That is the succession of the original. With gender-equal succession this differs since 0.2.2. |
+| Each family member may propose once per turn. | It was one proposal per realm. |
+| Each troop may plunder once per round. | It was once per side. |
+
+## 0.1.15
+
+July 2026
+
+| Change | Reason |
+|---|---|
+| Size counts more in battle and losses depend on the opponent. | Ten men could cost any army 10 to 25% of its men. |
+| With two thirds more strength you are sure to win. | It took three times the strength before. |
+| Suggest start times for wars | The war started after a fixed time, even if someone was not available. |
+| The computer stands in for anyone who misses the start. | The opponent should not have to wait each round. |
+
+## 0.1.14
+
+This version number was skipped.
+
+## 0.1.13
+
+July 2026
+
+| Change | Reason |
+|---|---|
+| Each further declaration of war costs more popularity. | War could never cause a revolt and was even cheaper at low popularity. |
+| Preparation time before wars between people | Nobody should miss the start. |
+| Kaiser and Sultan collect their money themselves. | When to collect is now a decision. |
+| War summary with losses and loot | Player feedback. |
+| You can marry again after an inheritance. | Whoever inherited a realm could not marry there. |
+| Anyone waiting for an answer to a proposal does not marry someone else meanwhile. | Accepted proposals were reported as rejected. |
+| Important decisions come at once, also for inherited realms. | Some players ruled for whole turns before learning their ruler had died. |
+| You can view your realm while others play. | Player request. |
+| The online recap shows all events again. | It was empty after a few years. |
+
+## 0.1.12
+
+July 2026. Fixes a problem with building the app. The game did not change.
+
+## 0.1.11
+
+June and July 2026
+
+| Change | Reason |
+|---|---|
+| The population grows only as far as the harvest can feed it. | Large realms grew too fast and then starved without warning. |
+| Famine costs at most about 12% of the people and 25% of the army per turn. 100 men always stay. | One realm lost a third of its people, then its army, then its royal seat without a fight. |
+| Early famine warning | The old number said nothing about the next year. |
+| Gender-equal succession option | A female heir should not cost you your realm. |
+| The year of the first war can be set. | Player request. |
+| Public rooms | Before, you needed a code. |
+| Anyone who misses three turns can be removed. | Single players held up all the others. |
+| Small wins no longer bring an expensive tile. | A narrow win could bring a town. |
+| Online, the server no longer sends the random seed to the app. | It let you predict the map and early rolls. |
+
+## 0.1.10
+
+June 2026
+
+| Change | Reason |
+|---|---|
+| Enemy strength stays secret without spying. | It was shown openly in war. |
+| Correct reason for a defeat | The game sometimes named someone else's war. |
+| "End round" fits small screens. | The button was cut off. |
+
+## 0.1.9
+
+June 2026
+
+| Change | Reason |
+|---|---|
+| The player list shows the real turn order. | It showed who joined when. |
+| View the map while others play | Player request. |
+
+## 0.1.8
+
+June 2026
+
+| Change | Reason |
+|---|---|
+| You can take very small realms whole. A win covers at least the cheapest border tile. | The cap could be below the cheapest tile. |
+| Victory is announced at once. | It appeared at the end of the next turn. |
+| Realms without land are out. | They counted as rivals and blocked the win. |
+| Troop orders online only | Offline you move each troop yourself. |
+
+## 0.1.7
+
+June 2026. Corrected app icons. The game did not change.
+
+## 0.1.6
+
+June 2026. New images and a corrected icon color. The game did not change.
+
+## 0.1.5
+
+June 2026
+
+| Change | Reason |
+|---|---|
+| Computer families marry commoners if they find no royal partner. | Of 30 dynasties only about 3 were left by 1200. Players then found no royal partners. |
+
+## 0.1.4
+
+June 2026
+
+| Change | Reason |
+|---|---|
+| Online, you get as much time against the computer as for a normal turn. | The war was over before you opened the app. |
+| "Hold" and "attack" orders | They apply when the computer plays for you. |
+| The computer leaves a guard behind. | Its royal seat stood empty. |
+| You can merge realms ruled by different heirs of your family. | Inherited neighboring realms were locked. |
+
+## 0.1.3
+
+June 2026
+
+| Change | Reason |
+|---|---|
+| Trade ships at sea survive a merge. | Their stake was lost. |
+| A conquest can no longer cause negative stores. | The royal seat counts double and could take more than there was. |
+| A double tap sends an action once. | Online it was sent twice. |
+
+## 0.1.2
+
+June 2026
+
+| Change | Reason |
+|---|---|
+| War never costs you more money than you have. | After a defeat players were stuck with huge debts. |
+| The Kaiser election works without money. | The confirm button was locked. |
+| One report per war round | The "War!" message came again each round. |
+| Sides without troops are skipped. | They held up the war. |
+
+## 0.1.1
+
+June 2026
+
+| Change | Reason |
+|---|---|
+| Without a Kaiser no tribute piles up. | The first Kaiser became unbeatably rich at once. |
+| Changing religion costs 25 popularity (70 before) and asks first. | One wrong tap could ruin a realm. |
+| Food changes popularity in small steps only. | A realm can recover fairly. |
+| Earthquakes from 1010 on | The first ten years should be free of disasters. |
+| Conquered and inherited realms are playable online. | The server only knew your first realm. |
+| The computer moves troops, sometimes sends assassins and wages war a bit more often. | Feedback from test games. |
+| Disbanding a troop asks first. | A wrong tap destroyed it. |
+| All games use the latest rules. | Online, both players need the same app version. |
+
+## 0.1.0
+
+June 2026, development up to the first numbered release
+
+| Change | Reason |
+|---|---|
+| Remake of the original with 30 realms, local for up to 16 players | Basis of the game. |
+| Online play with room codes and wars between people | The same rules apply locally and online. |
+| Hidden information, undo and tutorial | Modern controls. |
+| The royal seat must be held for a full round. | The computer could win with the same tap that ended your round. |
+| A win brings at most 50 to 80% of the land's value. | A single war wiped out a realm. |
+| Debts no longer move with a conquest. | Winners suddenly had debts. |
+| War and levies cost popularity. | Players expect both to have consequences. |
+| Tribute to the Kaiser cut from 10 to 5% | The Kaiser was hard to catch. |
+| Training up to level 99 at rising cost. New recruits lower the level. | Elite troops should need upkeep. |
+| Three turns of grace before bankruptcy | It came at once, with no time to recover. |
+| Trade ships return next turn. | It was an instant gamble. |
+| Guards no longer catch all spies. | Against 50 guards about 70% of missions failed at once. |
+| Troops cross the sea and free land in war. | The sea route was almost unusable. |

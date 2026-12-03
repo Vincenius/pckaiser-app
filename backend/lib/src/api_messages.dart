@@ -22,16 +22,16 @@ const Map<String, Map<String, String>> _apiMessages = {
         'Der laufende Krieg muss erst enden, bevor der Zug beendet '
             'werden kann.',
     'api.actionNotAwaited':
-        'Diese Aktion ist gerade nicht möglich — vermutlich ist die Partie '
-            'inzwischen weitergelaufen. Die Ansicht wird aktualisiert.',
+        'Diese Aktion ist gerade nicht möglich. Vermutlich ist die Partie '
+        'inzwischen weitergelaufen. Die Ansicht wird aktualisiert.',
     'api.updateRequired':
         'Diese Partie läuft auf App-Version {version}. Bitte '
             'aktualisiere die App, um deinen Zug zu machen.',
 
     // Joining and starting.
     'api.matchNotOpen':
-        'Dieser Partie kann nicht mehr beigetreten werden — sie hat '
-            'bereits begonnen oder ist vorbei.',
+        'Dieser Partie kann nicht mehr beigetreten werden. Sie hat bereits '
+        'begonnen oder ist vorbei.',
     'api.alreadyJoined': 'Du bist dieser Partie bereits beigetreten.',
     'api.matchFull': 'Diese Partie ist schon voll besetzt.',
     'api.matchAlreadyStarted': 'Diese Partie hat bereits begonnen.',
@@ -41,14 +41,14 @@ const Map<String, Map<String, String>> _apiMessages = {
     'api.onlyCreatorStarts':
         'Nur wer die Partie erstellt hat, kann sie starten.',
     'api.matchNotActive':
-        'Diese Partie läuft nicht — sie ist entweder noch nicht gestartet '
-            'oder schon vorbei.',
+        'Diese Partie läuft nicht. Sie ist entweder noch nicht gestartet '
+        'oder schon vorbei.',
     'api.slotTaken':
-        'Dieses Reich hat sich schon ein anderer Spieler ausgesucht — '
-            'bitte wähle ein anderes.',
+        'Dieses Reich hat sich schon ein anderer Spieler ausgesucht. Bitte '
+        'wähle ein anderes.',
     'api.slotInvalid':
-        'Dieses Reich gibt es in dieser Partie nicht — bitte wähle ein '
-            'anderes.',
+        'Dieses Reich gibt es in dieser Partie nicht. Bitte wähle ein '
+        'anderes.',
     'api.setupNamesRequired':
         'Bitte gib einen Namen für deinen Herrscher und dein Dorf an.',
     'api.nameRequired': 'Bitte gib einen Spielernamen ein.',
@@ -59,11 +59,11 @@ const Map<String, Map<String, String>> _apiMessages = {
     'api.onlyCreatorKicks':
         'Nur wer die Partie erstellt hat, kann Spieler entfernen.',
     'api.creatorCannotKickSelf':
-        'Du kannst dich nicht selbst entfernen — verlasse stattdessen '
-            'die Partie.',
+        'Du kannst dich nicht selbst entfernen. Verlasse stattdessen die '
+        'Partie.',
     'api.notIdleEnough':
-        'Dieser Spieler kann noch nicht ersetzt werden — er hat seinen '
-            'Zug noch nicht lange genug versäumt.',
+        'Dieser Spieler kann noch nicht ersetzt werden. Er hat seinen Zug '
+        'noch nicht lange genug versäumt.',
 
     // Lookups.
     'api.unknownMatch':
@@ -80,7 +80,7 @@ const Map<String, Map<String, String>> _apiMessages = {
             'die App und versuche es noch einmal.',
     'api.internalError':
         'Auf dem Server ist ein Fehler aufgetreten. Deine Partie ist nicht '
-            'verloren — bitte versuche es gleich noch einmal.',
+        'verloren. Bitte versuche es gleich noch einmal.',
   },
   'en': {
     'api.notYourTurn':
@@ -89,45 +89,45 @@ const Map<String, Map<String, String>> _apiMessages = {
     'api.warBlocksTurn':
         'The war under way has to end before the turn can.',
     'api.actionNotAwaited':
-        'That is not possible right now — the game has probably moved on '
-            'in the meantime. The view will refresh.',
+        'That is not possible right now. The game has probably moved on in '
+        'the meantime. The view will refresh.',
     'api.updateRequired':
-        'This match runs on app version {version}. Please update the app '
-            'to take your turn.',
+        'This game runs on app version {version}. Please update the app to '
+        'take your turn.',
     'api.matchNotOpen':
-        'This match can no longer be joined — it has already started or '
-            'is over.',
-    'api.alreadyJoined': 'You have already joined this match.',
-    'api.matchFull': 'This match is already full.',
-    'api.matchAlreadyStarted': 'This match has already started.',
+        'This game can no longer be joined. It has already started or is '
+        'over.',
+    'api.alreadyJoined': 'You have already joined this game.',
+    'api.matchFull': 'This game is already full.',
+    'api.matchAlreadyStarted': 'This game has already started.',
     'api.matchStartsAutomatically':
-        'This match starts on its own once enough players have joined.',
+        'This game starts on its own once enough players have joined.',
     'api.onlyCreatorStarts':
-        'Only the player who created the match can start it.',
+        'Only the player who created the game can start it.',
     'api.matchNotActive':
-        'This match is not running — it has either not started yet or is '
-            'already over.',
+        'This game is not running. It has either not started yet or is '
+        'already over.',
     'api.slotTaken':
-        'Another player has already picked that realm — please choose a '
-            'different one.',
+        'Another player has already picked that realm. Please choose a '
+        'different one.',
     'api.slotInvalid':
-        'That realm does not exist in this match — please choose a '
-            'different one.',
+        'That realm does not exist in this game. Please choose a different '
+        'one.',
     'api.setupNamesRequired':
         'Please enter a name for your ruler and your village.',
     'api.nameRequired': 'Please enter a player name.',
-    'api.notInMatch': 'You are not a participant of this match.',
-    'api.playerNotInMatch': 'That player is not part of this match.',
+    'api.notInMatch': 'You are not a participant of this game.',
+    'api.playerNotInMatch': 'That player is not part of this game.',
     'api.onlyCreatorKicks':
-        'Only the player who created the match can remove players.',
+        'Only the player who created the game can remove players.',
     'api.creatorCannotKickSelf':
-        'You cannot remove yourself — leave the match instead.',
+        'You cannot remove yourself. Leave the game instead.',
     'api.notIdleEnough':
-        'That player cannot be replaced yet — they have not missed their '
-            'turn for long enough.',
+        'That player cannot be replaced yet. They have not missed their turn '
+        'for long enough.',
     'api.unknownMatch':
-        'This match could not be found. It may have been deleted, or the '
-            'room code is wrong.',
+        'This game could not be found. It may have been deleted, or the room '
+        'code is wrong.',
     'api.unknownPlayer':
         'Your player account was not found on the server. Open the online '
             'settings to sign in again.',
@@ -135,8 +135,8 @@ const Map<String, Map<String, String>> _apiMessages = {
         'The app sent an invalid request. Please update the app and try '
             'again.',
     'api.internalError':
-        'Something went wrong on the server. Your match is not lost — '
-            'please try again in a moment.',
+        'Something went wrong on the server. Your game is not lost. Please '
+        'try again in a moment.',
   },
 };
 

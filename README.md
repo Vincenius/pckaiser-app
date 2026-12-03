@@ -332,6 +332,10 @@ The calculators run the real engine: `npm run engine` (part of `dev` and
 `public/engine.js`. `test/wiki_calculators_test.dart` checks worked examples
 from the pages.
 
+`versions.mdx` lists the changes of each app version and the reason for each,
+newest first. Add to it whenever a rule or feature changes; a new `appVersion`
+makes `npm run check` ask for it.
+
 Page frontmatter: `summary` is the short answer below the title, `keywords`
 are extra search terms that are not shown.
 

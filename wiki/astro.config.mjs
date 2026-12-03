@@ -50,6 +50,7 @@ export default defineConfig({
 				group('Politik', 'Politics', ['espionage', 'transfers']),
 				group('Gefahren', 'Dangers', ['collapse', 'disasters']),
 				group('Mitspieler', 'Players', ['ai', 'online']),
+				group('Versionen', 'Versions', ['versions']),
 			],
 		}),
 	],

@@ -5,42 +5,40 @@ const Map<String, String> gameDe = {
   // --- game_screen.dart ---
   'game.loadFailed': 'Spiel konnte nicht geladen werden: {error}',
   'game.selectTroopFirstEnemy':
-      'Wähle zuerst eine deiner Truppen — dann tippe die '
-      'feindliche Armee an, um sie anzugreifen !',
+      'Wähle zuerst eine deiner Truppen, dann tippe die feindliche Armee an, '
+      'um sie anzugreifen !',
   'game.selectTroopFirst': 'Wähle zuerst eine deiner Truppen !',
   'game.dangerouslyLow': 'gefährlich niedrig',
   'game.popularityDangerLow': 'Beliebtheit gefährlich niedrig!',
   'game.leaveGameQuestion': 'Spiel verlassen?',
   'game.leaveGameOnlineBody':
-      'Die Partie läuft auf dem Server weiter — du kannst '
-      'jederzeit zurückkehren.',
+      'Die Partie läuft auf dem Server weiter. Du kannst jederzeit '
+      'zurückkehren.',
   'game.leaveGameLocalBody': 'Der letzte abgeschlossene Zug ist gespeichert.',
   'game.leaveGame': 'Spiel verlassen',
   'game.annoRealm': 'Anno {year} — {realm}',
   'game.anno': 'Anno {year}',
   'game.warTitle': 'Krieg !',
   'game.warBriefing':
-      '{attacker} ist mit Armeen in dein Land eingefallen !\n\n'
-      'Tippe eine deiner Truppen an (Schild auf farbigem Wappen) '
-      'und dann ein Ziel auf der Karte: feindliche Armeen werden '
-      'angegriffen. Einmal pro Runde kannst du auf feindlichem '
-      'Boden plündern.\n\n'
-      'Der Krieg endet, wenn beide Seiten Frieden wünschen '
-      '(ohne Gebietsänderungen), spätestens im Winter — oder '
-      'wenn eine Armee den gegnerischen Königssitz (Fahne) über '
-      'eine volle Runde hält: ihr Herrscher wird gefangen '
-      'genommen, und der Sieger wählt, welche Felder er '
-      'übernimmt.',
+      '{attacker} ist mit Armeen in dein Land eingefallen !\n\nTippe eine '
+      'deiner Truppen an (Schild auf farbigem Wappen) und dann ein Ziel auf '
+      'der Karte: feindliche Armeen werden angegriffen. Einmal pro Runde '
+      'kannst du auf feindlichem Boden plündern.\n\nDer Krieg endet, wenn '
+      'beide Seiten Frieden wünschen (ohne Gebietsänderungen), spätestens im '
+      'Winter, oder wenn eine Armee den gegnerischen Königssitz (Fahne) über '
+      'eine volle Runde hält: ihr Herrscher wird gefangen genommen, und der '
+      'Sieger wählt, welche Felder er übernimmt.',
   'game.toArms': 'Zu den Waffen !',
   'game.defeatTail':
-      'Keine menschliche Dynastie hält mehr die Macht — '
-      'eure Herrschaft ist Geschichte.',
+      'Keine menschliche Dynastie hält mehr die Macht. Eure Herrschaft ist '
+      'Geschichte.',
   'game.defeatInternalStrife':
-      'Ein Volksaufstand hat deine Dynastie entthront (Popularität unter 20).',
+      'Ein Volksaufstand hat deine Dynastie entthront (Beliebtheit unter 20).',
   'game.defeatBankruptcy':
       'Dein Reich ist bankrott gegangen und einem neuen Herrscherhaus zugefallen.',
   'game.defeatSuccessionCrisis':
-      'Eine Thronfolgekrise hat dein Reich unter fremde (computergesteuerte) Kontrolle gebracht.',
+      'Durch eine Thronfolgekrise ist dein Reich unter die Kontrolle des '
+      'Computers gefallen.',
   'game.defeatRealmInherited':
       'Beim Tod deines Herrschers ging dein Reich durch Erbfolge an ein '
       'fremdes Herrscherhaus über.',
@@ -48,7 +46,7 @@ const Map<String, String> gameDe = {
       'Dein Herrscher wurde im Krieg gefangen genommen und das Reich erobert.',
   'game.defeatRealmOverrun': 'Dein Reich wurde im Krieg vollständig überrannt.',
   'game.defeatDynastyExtinct': 'Deine Dynastie ist ausgestorben.',
-  'game.drawBody': 'Alle Dynastien sind erloschen — das Land bleibt herrenlos.',
+  'game.drawBody': 'Alle Dynastien sind erloschen. Das Land bleibt herrenlos.',
   'game.victoryBody':
       '{realm} ist der alleinige Herrscher des ganzen Landes!',
   'game.backToMainMenu': 'Zurück zum Hauptmenü',
@@ -61,17 +59,17 @@ const Map<String, String> gameDe = {
   'game.claimTileCost':
       '1 Zug',
   'game.buyShipHint':
-      'Das Schiff geht hier im Hafen vor Anker — tippe es '
-      'danach an, um es zu steuern',
+      'Das Schiff geht hier im Hafen vor Anker. Tippe es danach an, um es zu '
+      'steuern',
   'game.steerShip': 'Schiff steuern',
   'game.steerShipHint':
-      '1 Zug pro Wasserfeld — ein freies Landfeld '
-      'als Ziel gründet dort ein Dorf',
+      '1 Zug pro Wasserfeld. Ist das Ziel ein freies Landfeld, gründet das '
+      'Schiff dort ein Dorf',
   'game.steerShipPickHint':
-      'Schiff steuern: Wasserfeld antippen (1 Zug pro Feld) '
-      '— ein freies Landfeld wird kolonisiert',
-  'game.colonize': 'Kolonisieren — Dorf gründen',
-  'game.colonizeHint': 'Das Schiff wird dabei aufgelöst — die Siedler bleiben',
+      'Schiff steuern: Wasserfeld antippen (1 Zug pro Feld). Ein freies '
+      'Landfeld wird kolonisiert',
+  'game.colonize': 'Kolonisieren: Dorf gründen',
+  'game.colonizeHint': 'Das Schiff wird dabei aufgelöst, die Siedler bleiben',
   'game.troopTileTitle': '„{name}" — {men} Mann',
   'game.troopTileSubtitle': 'Info, Verlegen & Bearbeiten',
   'game.spiedArmyTitle': 'Spionage: Armee von {realm}',
@@ -86,12 +84,12 @@ const Map<String, String> gameDe = {
   // releasing opens the batch-build sheet).
   'game.fieldSheetTitle': '{count} Felder ausgewählt',
   'game.shipsWaterOnly':
-      'Schiffe fahren nur auf dem Wasser — oder kolonisieren ein '
-      'freies Landfeld !',
+      'Schiffe fahren nur auf dem Wasser oder kolonisieren ein freies '
+      'Landfeld !',
   'game.notReachableBySea': 'Dieses Feld ist über See nicht erreichbar !',
   'game.voyageCostsMoves':
-      'Fahrt und Dorfgründung kosten {moves} Züge — so viele hast '
-      'du nicht mehr !',
+      'Fahrt und Dorfgründung kosten {moves} Züge. So viele hast du nicht '
+      'mehr !',
   'game.askTownName': 'Wie soll dein Dorf heißen?',
   'game.ok': 'OK',
   // --- turn_report.dart ---
@@ -112,11 +110,11 @@ const Map<String, String> gameDe = {
   'game.harborIncomeSuffix': ' — Häfen: +{income} T',
   'game.taxPopularityLine': 'Steuersatz {rate} %: {pop} Beliebtheit',
   'game.kaiserPotLine':
-      'Kronschatz: {amount} T warten — '
-      '„Staatskasse plündern" im Dynastie-Menü !',
+      'Kronschatz: {amount} T warten. Nutze „Staatskasse plündern" im '
+      'Dynastie-Menü !',
   'game.sultanPotLine':
-      'Sultansschatz: {amount} T warten — '
-      '„Staatskasse plündern" im Dynastie-Menü !',
+      'Sultansschatz: {amount} T warten. Nutze „Staatskasse plündern" im '
+      'Dynastie-Menü !',
   'game.tributeWagesLine': 'Tribut: −{tribute} T — Sold: −{wages} T',
   'game.populationLine': 'Bevölkerung: {population} Einwohner',
   'game.foodShortLine':
@@ -124,8 +122,8 @@ const Map<String, String> gameDe = {
   'game.foodOkLine':
       'Deine Felder ernähren die Bevölkerung ({production} ≥ {population}).',
   'game.foodWarning':
-      'Nahrung wird knapp — baue mehr Kornfelder/Weiden, sonst '
-      'drohen Hungersnot und Desertion !',
+      'Nahrung wird knapp. Baue mehr Kornfelder/Weiden, sonst drohen '
+      'Hungersnot und Desertion !',
   'game.famineLine': 'Hungersnot: {loss} Soldaten desertieren !',
   'game.movesLeftQuestion': 'Zug beenden?',
   'game.movesLeftOne':
@@ -153,40 +151,35 @@ const Map<String, String> gameEn = {
   // --- game_screen.dart ---
   'game.loadFailed': 'Could not load the game: {error}',
   'game.selectTroopFirstEnemy':
-      'Select one of your troops first — then tap the '
-      'enemy army to attack it!',
+      'Select one of your troops first, then tap the enemy army to attack it!',
   'game.selectTroopFirst': 'Select one of your troops first!',
   'game.dangerouslyLow': 'dangerously low',
   'game.popularityDangerLow': 'Popularity dangerously low!',
   'game.leaveGameQuestion': 'Leave the game?',
   'game.leaveGameOnlineBody':
-      'The match continues on the server — you can '
-      'return at any time.',
+      'The game continues on the server. You can return at any time.',
   'game.leaveGameLocalBody': 'The last completed turn is saved.',
   'game.leaveGame': 'Leave game',
   'game.annoRealm': 'Anno {year} — {realm}',
   'game.anno': 'Anno {year}',
   'game.warTitle': 'War!',
   'game.warBriefing':
-      '{attacker} has invaded your land with armies!\n\n'
-      'Tap one of your troops (a shield on a colored crest), '
-      'then a target on the map: enemy armies will be attacked. '
-      'Once per round you may plunder on enemy soil.\n\n'
-      'The war ends when both sides desire peace '
-      '(with no change of territory), at the latest in winter — or '
-      'when an army holds the enemy royal seat (the flag) for '
-      'a full round: its ruler is taken captive, and the victor '
-      'chooses which fields to take.',
+      '{attacker} has invaded your land with armies!\n\nTap one of your '
+      'troops (a shield on a colored crest), then a target on the map: enemy '
+      'armies will be attacked. Once per round you may plunder on enemy '
+      'soil.\n\nThe war ends when both sides desire peace (with no change of '
+      'territory), at the latest in winter, or when an army holds the enemy '
+      'royal seat (the flag) for a full round: its ruler is taken captive, '
+      'and the victor chooses which tiles to take.',
   'game.toArms': 'To arms!',
   'game.defeatTail':
-      'No human dynasty holds power any longer — '
-      'your reign is history.',
+      'No human dynasty holds power any longer. Your reign is history.',
   'game.defeatInternalStrife':
       'A popular uprising has dethroned your dynasty (popularity below 20).',
   'game.defeatBankruptcy':
       'Your realm went bankrupt and fell to a new ruling house.',
   'game.defeatSuccessionCrisis':
-      'A succession crisis has placed your realm under foreign (computer-controlled) control.',
+      'A succession crisis has put your realm under computer control.',
   'game.defeatRealmInherited':
       'Upon your ruler\'s death, your realm passed by inheritance to a '
       'foreign ruling house.',
@@ -195,7 +188,7 @@ const Map<String, String> gameEn = {
   'game.defeatRealmOverrun': 'Your realm was completely overrun in war.',
   'game.defeatDynastyExtinct': 'Your dynasty has died out.',
   'game.drawBody':
-      'All dynasties have died out — the land remains without a master.',
+      'All dynasties have died out. The land remains without a master.',
   'game.victoryBody': '{realm} is the sole ruler of the whole land!',
   'game.backToMainMenu': 'Back to the main menu',
   // --- tile_sheet.dart ---
@@ -207,18 +200,17 @@ const Map<String, String> gameEn = {
   'game.claimTileCost':
       '1 move',
   'game.buyShipHint':
-      'The ship drops anchor here in the harbor — tap it '
-      'afterwards to steer it',
+      'The ship drops anchor here in the harbor. Tap it afterwards to steer '
+      'it',
   'game.steerShip': 'Steer ship',
   'game.steerShipHint':
-      '1 move per water tile — a free land tile '
-      'as the target founds a village there',
+      '1 move per water tile. If the target is a free land tile, the ship '
+      'founds a village there',
   'game.steerShipPickHint':
-      'Steer ship: tap a water tile (1 move per tile) '
-      '— a free land tile will be colonized',
-  'game.colonize': 'Colonize — found a village',
-  'game.colonizeHint':
-      'The ship is disbanded in the process — the settlers remain',
+      'Steer ship: tap a water tile (1 move per tile). A free land tile will '
+      'be colonized',
+  'game.colonize': 'Colonize: found a village',
+  'game.colonizeHint': 'The ship is used up, the settlers remain',
   'game.troopTileTitle': '"{name}" — {men} men',
   'game.troopTileSubtitle': 'Info, redeploy & edit',
   'game.spiedArmyTitle': 'Espionage: army of {realm}',
@@ -233,11 +225,11 @@ const Map<String, String> gameEn = {
   // releasing opens the batch-build sheet).
   'game.fieldSheetTitle': '{count} tiles selected',
   'game.shipsWaterOnly':
-      'Ships sail only on water — or colonize a free land tile!',
+      'Ships sail only on water or colonize a free land tile!',
   'game.notReachableBySea': 'This tile cannot be reached by sea!',
   'game.voyageCostsMoves':
-      'The voyage and founding the village cost {moves} moves — '
-      'you do not have that many left!',
+      'The voyage and founding the village cost {moves} moves. You do not '
+      'have that many left!',
   'game.askTownName': 'What shall your village be called?',
   'game.ok': 'OK',
   // --- turn_report.dart ---
@@ -258,11 +250,11 @@ const Map<String, String> gameEn = {
   'game.harborIncomeSuffix': ' — harbors: +{income} T',
   'game.taxPopularityLine': 'Tax rate {rate}%: {pop} popularity',
   'game.kaiserPotLine':
-      'Crown treasure: {amount} T await — '
-      '"Plunder the state coffers" in the Dynasty menu!',
+      'Crown treasure: {amount} T await. Use "Plunder the state coffers" in '
+      'the Dynasty menu!',
   'game.sultanPotLine':
-      'The Sultan\'s treasure: {amount} T await — '
-      '"Plunder the state coffers" in the Dynasty menu!',
+      'The Sultan\'s treasure: {amount} T await. Use "Plunder the state '
+      'coffers" in the Dynasty menu!',
   'game.tributeWagesLine': 'Tribute: −{tribute} T — wages: −{wages} T',
   'game.populationLine': 'Population: {population} inhabitants',
   'game.foodShortLine':
@@ -270,8 +262,8 @@ const Map<String, String> gameEn = {
   'game.foodOkLine':
       'Your fields feed the population ({production} ≥ {population}).',
   'game.foodWarning':
-      'Food is running short — build more grain fields and pastures, '
-      'or famine and desertion threaten!',
+      'Food is running short. Build more grain fields and pastures, or '
+      'famine and desertion threaten!',
   'game.famineLine': 'Famine: {loss} soldiers desert!',
   'game.movesLeftQuestion': 'End the turn?',
   'game.movesLeftOne':
@@ -281,8 +273,8 @@ const Map<String, String> gameEn = {
       'You still have {moves} moves left to build with. Unused moves '
       'expire at the end of the round.',
   'game.movesLeftBuild': 'Keep building',
-  'game.buildsThisRoundOne': 'You can build on {moves} field this round.',
-  'game.buildsThisRoundMany': 'You can build on {moves} fields this round.',
+  'game.buildsThisRoundOne': 'You can build on {moves} tile this round.',
+  'game.buildsThisRoundMany': 'You can build on {moves} tiles this round.',
   'game.continueButton': 'Continue',
   // --- empire_card.dart ---
   'game.male': 'Male',

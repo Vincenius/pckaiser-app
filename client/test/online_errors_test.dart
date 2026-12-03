@@ -24,7 +24,7 @@ void main() {
           body: ConnectionErrorTile(
             error: ApiError(
               0,
-              'Keine Internetverbindung. Prüfe WLAN oder mobile Daten — '
+              'Keine Internetverbindung. Prüfe WLAN oder mobile Daten. '
                   'dein Zug wurde nicht gesendet.',
               failure: ApiFailure.offline,
             ),

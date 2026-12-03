@@ -36,7 +36,7 @@ const Map<String, String> setupDe = {
       'Regeln und Berechnungen wie im Original. Verliert dein Herrscher den Königssitz, ist das ganze Reich verloren, und es gibt keinen Schutz in den ersten zehn Jahren.',
   'setup.advancedOptions': 'Erweiterte Optionen',
   'setup.advancedOptionsSubtitle':
-      'Kartengröße, Ereignis-Jahre, KI-Stärke, Regeln',
+      'Kartengröße, Ereignis-Jahre, Computergegner, Regeln',
   'setup.mapSizeLabel': 'Kartengröße',
   'setup.mapSizeSmall': 'Klein',
   'setup.mapSizeMedium': 'Mittel',
@@ -44,13 +44,13 @@ const Map<String, String> setupDe = {
   'setup.mapSizeHint': '{width} × {height} Felder',
   'setup.realmCountLabel': 'Reiche: {count}',
   'setup.realmCountHint':
-      'Reiche insgesamt ({min}–{max}) — nicht von Spielern '
-      'besetzte Reiche übernimmt die KI.',
+      'Reiche insgesamt ({min}–{max}). Nicht von Spielern besetzte Reiche '
+      'übernimmt der Computer.',
   'setup.errorTooManyPlayers':
       'Zu viele Spieler: {players} Spieler, aber nur {realms} Reiche',
   'setup.errorCountryOutOfRange':
       'Ein gewähltes Land liegt außerhalb der {realms} Reiche',
-  'setup.aiStrengthLabel': 'Stärke der KI-Gegner',
+  'setup.aiStrengthLabel': 'Stärke der Computergegner',
   'setup.reformationYearLabel': 'Jahr der Reformation',
   'setup.ottomanInvasionLabel': 'Osmanen-Invasion',
   'setup.warStartYearLabel': 'Krieg möglich ab Jahr',
@@ -65,21 +65,21 @@ const Map<String, String> setupDe = {
       'islamische Reiche erben, ohne auszuscheiden.',
   'setup.childNamesTitle': 'Namensvorschläge für Kinder',
   'setup.childNamesSubtitle':
-      'Bei Geburten einen zufälligen Namen vorschlagen — '
-      'ausgeschaltet bleibt das Namensfeld leer.',
+      'Bei Geburten einen zufälligen Namen vorschlagen. Ausgeschaltet bleibt '
+      'das Namensfeld leer.',
   // AI difficulty picker
   'setup.aiEasy': 'Leicht',
   'setup.aiMedium': 'Mittel',
   'setup.aiHard': 'Schwer',
   'setup.aiEasyDesc':
-      'Die KI wirtschaftet nachlässig, rüstet halbherzig '
-      'und verübt keine Attentate.',
+      'Der Computer wirtschaftet nachlässig, rüstet halbherzig und verübt '
+      'keine Attentate.',
   'setup.aiMediumDesc':
-      'Die KI spielt wie das Original — gelegentliche '
-      'Kriege und seltene Attentate.',
+      'Der Computer spielt wie das Original: gelegentliche Kriege und '
+      'seltene Attentate.',
   'setup.aiHardDesc':
-      'Die KI plant Wirtschaft und Militär, bildet '
-      'Truppen aus und greift gezielt Schwächere an.',
+      'Der Computer plant Wirtschaft und Militär, bildet Truppen aus und '
+      'greift gezielt Schwächere an.',
   // Online map viewer
   'setup.mapTitle': 'Karte — Anno {year}',
   'setup.switchRealm': 'Reich wechseln',
@@ -132,7 +132,7 @@ const Map<String, String> setupEn = {
       'Rules and calculations as in the original. Lose the royal seat and the whole realm is gone, and the first ten years are not protected.',
   'setup.advancedOptions': 'Advanced options',
   'setup.advancedOptionsSubtitle':
-      'Map size, event years, AI strength, rules',
+      'Map size, event years, computer opponents, rules',
   'setup.mapSizeLabel': 'Map size',
   'setup.mapSizeSmall': 'Small',
   'setup.mapSizeMedium': 'Medium',
@@ -140,13 +140,13 @@ const Map<String, String> setupEn = {
   'setup.mapSizeHint': '{width} × {height} tiles',
   'setup.realmCountLabel': 'Realms: {count}',
   'setup.realmCountHint':
-      'Total realms ({min}–{max}) — realms not taken by '
-      'players are run by the AI.',
+      'Total realms ({min}–{max}). Realms not taken by players are run by '
+      'the computer.',
   'setup.errorTooManyPlayers':
       'Too many players: {players} players but only {realms} realms',
   'setup.errorCountryOutOfRange':
       'A chosen realm lies outside the {realms} realms in play',
-  'setup.aiStrengthLabel': 'AI opponent strength',
+  'setup.aiStrengthLabel': 'Computer opponent strength',
   'setup.reformationYearLabel': 'Year of the Reformation',
   'setup.ottomanInvasionLabel': 'Ottoman invasion',
   'setup.warStartYearLabel': 'War possible from year',
@@ -161,21 +161,21 @@ const Map<String, String> setupEn = {
       'Islamic realms without being eliminated.',
   'setup.childNamesTitle': 'Name suggestions for children',
   'setup.childNamesSubtitle':
-      'Suggest a random name at each birth — '
-      'when off, the name field stays empty.',
+      'Suggest a random name at each birth. When off, the name field stays '
+      'empty.',
   // AI difficulty picker
   'setup.aiEasy': 'Easy',
   'setup.aiMedium': 'Medium',
   'setup.aiHard': 'Hard',
   'setup.aiEasyDesc':
-      'The AI manages its economy carelessly, arms half-heartedly '
-      'and carries out no assassinations.',
+      'The computer manages its economy carelessly, arms half-heartedly and '
+      'carries out no assassinations.',
   'setup.aiMediumDesc':
-      'The AI plays like the original — occasional '
-      'wars and rare assassinations.',
+      'The computer plays like the original: occasional wars and rare '
+      'assassinations.',
   'setup.aiHardDesc':
-      'The AI plans economy and military, drills its '
-      'troops and deliberately attacks the weak.',
+      'The computer plans economy and military, drills its troops and '
+      'deliberately attacks the weak.',
   // Online map viewer
   'setup.mapTitle': 'Map — Anno {year}',
   'setup.switchRealm': 'Switch realm',
@@ -188,7 +188,7 @@ const Map<String, String> setupEn = {
   // Update-required banner
   'setup.updateRequiredTitle': 'App update required',
   'setup.updateRequiredBody':
-      'This match runs on version {version}. Please '
-      'update the app to take your turn.',
+      'This game runs on version {version}. Please update the app to take '
+      'your turn.',
   'setup.updatePlayStore': 'Update in the Play Store',
 };

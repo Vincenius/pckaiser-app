@@ -12,7 +12,7 @@ const Map<String, String> whatsnewDe = {
   'whatsnew.1_0_0.0':
       'Neu: Regelwerk „Klassisch“ mit den Regeln des Originals (lokale Spiele)',
   'whatsnew.1_0_0.1': 'Neu: Wiki mit allen Regeln und Rechnern',
-  'whatsnew.1_0_0.2': 'Bugfix: Die KI baut jetzt Burgen und Paläste',
+  'whatsnew.1_0_0.2': 'Bugfix: Der Computer baut jetzt Burgen und Paläste',
   'whatsnew.1_0_0.4':
       'Kriege zwischen Spielern: Vor der ersten Runde dürfen beide Truppen '
       'ausheben. Wer dieses Jahr noch nicht dran war, bekommt vorher sein '
@@ -22,7 +22,7 @@ const Map<String, String> whatsnewDe = {
       'Verteidigen von Burgen und Palästen',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
-      'Neu: die PCKaiser-Weltmeisterschaft — eine Partie im Jahr für bis zu '
+      'Neu: die PCKaiser-Weltmeisterschaft, eine Partie im Jahr für bis zu '
       '16 Spieler. Anmeldung jetzt offen, Start am 1. November!',
   'whatsnew.0_3_0.1':
       'Neu: die Ruhmeshalle mit den Ranglisten aller Weltmeisterschaften '
@@ -34,12 +34,13 @@ const Map<String, String> whatsnewDe = {
   // --- v0.2.8 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_2_8.0': 'Angriffsbefehl mit eigenem Marschziel auf der Karte',
   'whatsnew.0_2_8.1': 'Warnung, wenn noch Bauzüge offen sind',
-  'whatsnew.0_2_8.2': 'KI lässt kein Land mehr unbebaut liegen',
+  'whatsnew.0_2_8.2': 'Der Computer lässt kein Land mehr unbebaut liegen',
   'whatsnew.0_2_8.3': 'Stammbaum: die eigene Dynastie als zoombarer Baum',
   // --- v0.2.7 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_2_7.0':
-      'Truppen laufen auch zu weit entfernten Feldern – beste Route automatisch',
-  'whatsnew.0_2_7.1': 'KI-Truppen nutzen Häfen und die kürzesten Wege',
+      'Truppen laufen auch zu weit entfernten Feldern und finden die beste '
+      'Route selbst',
+  'whatsnew.0_2_7.1': 'Computer-Truppen nutzen Häfen und die kürzesten Wege',
   'whatsnew.0_2_7.2': 'Beliebtheit bestimmt Züge und Kampfmoral',
   'whatsnew.0_2_7.3':
       'Mehr Zeit für den Kriegsstart, abschaltbare Benachrichtigungen',
@@ -47,7 +48,7 @@ const Map<String, String> whatsnewDe = {
   // --- v0.2.6 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_2_6.0': 'Steuern sind einstellbar (Geld gegen Beliebtheit)',
   'whatsnew.0_2_6.1': 'Truppen können an andere Reiche verschenkt werden',
-  'whatsnew.0_2_6.2': 'Einzelne Felder sind übertragen',
+  'whatsnew.0_2_6.2': 'Einzelne Felder lassen sich übertragen',
   'whatsnew.0_2_6.3': 'Kriegstermin bis zum Beginn änderbar',
   'whatsnew.0_2_6.4': 'Geschlecht der Nachkommen wird angezeigt',
 };
@@ -59,7 +60,7 @@ const Map<String, String> whatsnewEn = {
   'whatsnew.1_0_0.0':
       'New: "Classic" rules from the original game (local games)',
   'whatsnew.1_0_0.1': 'New: wiki with all rules and calculators',
-  'whatsnew.1_0_0.2': 'Bugfix: the AI now builds castles and palaces',
+  'whatsnew.1_0_0.2': 'Bugfix: the computer now builds castles and palaces',
   'whatsnew.1_0_0.4':
       'Wars between players: both may raise troops before the first round. '
       'A defender who has not moved this year gets their income first',
@@ -68,7 +69,7 @@ const Map<String, String> whatsnewEn = {
       'castles and palaces',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
-      'New: the PCKaiser World Championship — one game a year for up to 16 '
+      'New: the PCKaiser World Championship, one game a year for up to 16 '
       'players. Sign-up is open, it starts on 1 November!',
   'whatsnew.0_3_0.1':
       'New: the hall of fame with the rankings of every championship '
@@ -80,12 +81,12 @@ const Map<String, String> whatsnewEn = {
   // --- v0.2.8 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_2_8.0': 'Attack orders can name their own march target',
   'whatsnew.0_2_8.1': 'A warning when build moves are still unspent',
-  'whatsnew.0_2_8.2': 'The AI no longer leaves its land uncultivated',
+  'whatsnew.0_2_8.2': 'The computer no longer leaves its land uncultivated',
   'whatsnew.0_2_8.3': 'Family tree: your dynasty as a zoomable tree',
   // --- v0.2.7 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_2_7.0':
-      'March to distant tiles — troops take the best route on their own',
-  'whatsnew.0_2_7.1': 'AI troops use harbors and the shortest paths',
+      'March to distant tiles: troops take the best route on their own',
+  'whatsnew.0_2_7.1': 'Computer troops use harbors and the shortest paths',
   'whatsnew.0_2_7.2': 'Popularity now drives movement points and combat morale',
   'whatsnew.0_2_7.3': 'More time for war starts, switchable notifications',
   'whatsnew.0_2_7.4': 'Take your side back after a missed war start',

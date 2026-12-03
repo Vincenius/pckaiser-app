@@ -1,0 +1,372 @@
+---
+title: Was sich je Version geändert hat
+description: Änderungen jeder App-Version und ihre Gründe.
+summary: "Alle Versionen, die neueste zuerst: was neu ist und warum."
+keywords: "Changelog, Änderungen, Update, Versionshinweise, Patchnotes, Neuerungen, Historie, Balance, Bugfix"
+sources:
+  - packages/game_core/lib/src/state/versioning.dart
+---
+
+Jedes Spiel nutzt die neuesten Regeln seines [Regelwerks](/rulesets/). Ältere Einträge können deshalb überholt sein. Regeländerungen ab 1.0.0 betreffen nur das moderne Regelwerk.
+
+## 1.0.0
+
+In Arbeit, Dezember 2026
+
+| Änderung | Grund |
+|---|---|
+| Regelwerk „Klassisch“ für lokale Spiele | Du kannst auch nach den Regeln des Originals spielen. |
+| Vor einem Krieg zwischen zwei Menschen dürfen beide Truppen ausheben. War der Verteidiger in diesem Jahr noch nicht dran, beginnt sein Zug vorab. | Wer in der Reihenfolge früher kam, hatte das Einkommen und die Rekruten eines Zuges mehr. |
+| Kavallerie: +2 Züge im Krieg, 5 % stärker im offenen Feld, 15 % schwächer als Verteidiger auf Burg oder Palast | Sie soll schnelle Überfälle reiten. 10 % im offenen Feld wären zu viel gewesen: Infanterie hätte ihren Vorteil fast verloren. |
+| Wiki mit Regeln und Rechnern | Alle Regeln stehen an einem Ort. |
+| Der Computer baut jetzt Burgen und Paläste. | Er baute auf jedem passenden Feld zuerst ein Dorf. |
+| Beim Zusammenlegen von Reichen zählt für die Bonuszüge der Rang. | Eine Herrscherin bekam durch einen Rechenfehler 12 Züge zu viel. Außerdem ging der Bonus beim nächsten Würfeln verloren. |
+| Benachrichtigungen kommen in der Sprache der App. | Bisher waren fast alle deutsch. |
+| Viele Texte sind kürzer und nutzen einheitliche Begriffe. | Einige waren lang, widersprüchlich oder fehlerhaft. |
+| Fehlt die Stimme eines Kurfürsten, stimmt das Spiel für ihn ab. | Online blieb die Partie sonst stehen. |
+
+## 0.3.0
+
+Oktober 2026
+
+| Änderung | Grund |
+|---|---|
+| Jährliche [Weltmeisterschaft](/online/) für bis zu 16 Spieler, Start am 1. November | Ein fester Termin im Jahr, an dem alle zusammen spielen können. |
+| Ruhmeshalle mit allen Ranglisten | Die Ergebnisse bleiben für immer sichtbar. |
+| Wer in der Weltmeisterschaft drei Züge in Folge verpasst, scheidet automatisch aus. | Sonst hätte der erste Angemeldete entscheiden dürfen, wer fliegt. |
+
+## 0.2.9
+
+Oktober 2026
+
+| Änderung | Grund |
+|---|---|
+| Lässt der Gegner den Computer führen, beginnt der Krieg erst zu deiner Zeit. | Er begann sofort, und du hast deinen Termin verpasst. |
+| Knopf „Krieg jetzt beginnen“ | Wer als Einziger selbst spielt, muss nicht warten. |
+| Die App läuft unter Linux. | Beitrag aus der Community. |
+
+## 0.2.8
+
+September 2026
+
+| Änderung | Grund |
+|---|---|
+| Stammbaum der Dynastie | Aus der Liste war schwer zu sehen, wer von wem abstammt und wer erbt. |
+| Wer zuerst auf dem feindlichen Königssitz steht, behält den Vorsprung. | Ein Gegner mit mehr Punkten konnte ihn durch einen Gegenangriff wegnehmen. |
+| Angriffsbefehl mit eigenem Zielfeld | Vorher gab es nur den feindlichen Königssitz als Ziel. |
+| Warnung bei übrigen Zügen | Übrige Züge verfallen. Ein falscher Tipp kostete ein ganzes Baujahr. |
+| Der Computer bebaut jedes Feld, das er sich nimmt. | Arme Reiche nahmen sich leeres Land, bis alle Züge weg waren. |
+| Geldmangel allein treibt den Computer nicht mehr in den Krieg. | Nur fehlender Platz soll ihn dazu bringen. |
+
+## 0.2.7
+
+August 2026
+
+| Änderung | Grund |
+|---|---|
+| Die Züge hängen von der [Beliebtheit](/popularity/) ab. | Vorher zählte der Titel. Große Reiche wuchsen dadurch am schnellsten und waren kaum einzuholen. |
+| Beliebtheit über 50 stärkt deine Truppen: bis 12 % im Angriff, bis 20 % in der Verteidigung. | Beliebt zu sein brachte vorher fast nichts. Unter 50 gibt es keinen Abzug, damit schwache Reiche nicht weiter abstürzen. |
+| Truppen laufen auch zu weit entfernten Feldern und wählen den besten Weg. | Bei zu fernen Zielen blieben sie stehen. |
+| Der Computer nutzt Häfen und kürzeste Wege. | Er überquerte kein Wasser und lief oft Umwege. |
+| Doppelte Zeit für den ersten Kriegszug online | Viele verpassten den Start, dann übernahm der Computer. |
+| Du kannst die Kontrolle mitten im Krieg zurückholen. | Nach einem verpassten Start führte der Computer bis zum Ende. |
+| Drei Arten von Kriegsnachrichten sind abschaltbar. | Es gibt mehr Hinweise zum Kriegsstart, und nicht jeder will alle. |
+| Die Meldungen „Zu den Waffen“ und „Winter“ erscheinen nur noch, wenn sie passen. | „Zu den Waffen“ kam jede Runde, „Winter“ auch bei fremden Kriegen. |
+
+## 0.2.6
+
+August 2026
+
+| Änderung | Grund |
+|---|---|
+| Einstellbare [Steuern](/economy/) von 0 bis 200 % | Du wählst zwischen Geld und Beliebtheit. |
+| Über 100 % kosten je 10 Prozentpunkte 1 Beliebtheit pro Jahr. | Ein Testreich mit 150 % wurde schneller beliebt als eines mit 100 %. |
+| Wer nur Korn oder nur Vieh hat, verliert dadurch keine Beliebtheit mehr. | Ein Start ohne Berge war ein dauerhafter Nachteil durch Pech. |
+| Truppen und einzelne Felder lassen sich [übertragen](/transfers/). | Vorher konntest du nur Geld oder das ganze Reich abgeben. |
+| Der Kriegstermin bleibt bis zum Beginn änderbar. | Eine vorschnelle Antwort ließ sich nicht zurücknehmen. |
+| Du siehst, welche Zeiten der Gegner angeboten hat. | Ohne das war eine gemeinsame Zeit reines Raten. |
+| Wer sein letztes Feld verschenkt, scheidet aus. | Ein Reich ohne Land hätte den Sieg der anderen verhindert. |
+| Fenster „Was ist neu?“ | Du siehst nach einem Update, was sich geändert hat. |
+
+## 0.2.5
+
+August 2026
+
+| Änderung | Grund |
+|---|---|
+| Wer angegriffen wird, darf im selben Jahr noch selbst angreifen. | Ein Spieler wurde fünf Jahre in Folge angegriffen und konnte nie handeln. |
+| Waffenstillstand nach jedem Krieg, für den Rest des Jahres und ein weiteres | Ein Nachbar konnte dasselbe Opfer jedes Jahr angreifen. |
+| Der Computer verschont Reiche, die gerade angegriffen wurden. | Er wählt den schwächsten Nachbarn, also traf es immer denselben. |
+| [Kriegsmüdigkeit](/popularity/#kriegsmüdigkeit) begrenzt die Beliebtheit und klingt langsamer ab. | Dauerkrieg kostete zu Hause fast nichts. Spiele waren um 1020 entschieden, bevor Reformation oder Osmanen kamen. |
+| [Bauernaufstand](/collapse/#bauernaufstand) | Kleine Dynastien konnten unbeliebt bleiben, ohne dass etwas passierte. |
+| Die Seuche richtet sich nach der Zahl der Reiche. | Auf kleinen Karten konnte sie nie ausbrechen. |
+| Zu Kriegsbeginn stehen die Truppen des Angreifers auf „Angreifen“. | Führte der Computer den Krieg, blieben sie 20 Runden lang stehen. |
+| Zwei abwesende Spieler blockieren die Online-Partie nicht mehr. | Ein Krieg konnte rund 20 Tage dauern oder für immer hängen. |
+| Verständliche Fehlermeldungen | Technische Texte halfen niemandem weiter. |
+
+## 0.2.4
+
+Juli 2026
+
+| Änderung | Grund |
+|---|---|
+| Attentate gelingen seltener, Leibwachen schützen besser. | Ein Attentat war fast so sicher wie Spionage: 68 % mit vollem Trupp. Jetzt sind es 53 %. |
+| Nur ein Attentat je Zielreich und Runde | Mehrere Aufträge wurden zu einem Trupp mit 90 Mann. Erlaubt sind 30. |
+| Janitscharen treffen nur Computerreiche, sind kleiner und lösen sich bei einem Besitzerwechsel auf. | Ein Spieler hatte plötzlich 1.000 Elitesoldaten, die er nie ausgehoben hatte. |
+| Drei öffentliche Räume: Blitz, Standard und Kaiserreich | Vorher brauchtest du einen Raumcode oder den Raum eines anderen Spielers. |
+| Reich und Werte stehen über der Karte. | Auf fast jedem Handy war der Text abgeschnitten. |
+| Alte Online-Partien werden gelöscht. | Verlassene Partien blieben für immer liegen. |
+
+## 0.2.3
+
+Juli 2026
+
+| Änderung | Grund |
+|---|---|
+| Ein Krieg endet, wenn du alle Felder übernommen hast. | Online blieb das Spiel danach hängen. |
+| Der Computer bewacht immer seinen Königssitz. | Mit nur einer Truppe ließ er ihn leer stehen. |
+| Mit nur einer Truppe erklärt der Computer keinen Krieg. | Sie bleibt als Wache zu Hause, er könnte also nicht gewinnen. |
+| Wählbare Reichsfarben | Spielerwunsch. |
+| Todesursachen passen zum Alter. | Selbst Kinder starben an Altersschwäche. |
+
+## 0.2.2
+
+Juli 2026
+
+| Änderung | Grund |
+|---|---|
+| Felder durch langes Drücken und Ziehen bebauen oder nach dem Krieg übernehmen | Jedes Feld einzeln anzutippen dauerte zu lange. |
+| Herrscherinnen behalten bei gleichberechtigter Erbfolge ihre eigene Linie. | Kinder mit einem fremden König zählten zu seiner Dynastie. Starb er, war das Spiel für die Königin vorbei. |
+| Reiche verteilen sich gleichmäßig auf kleinen Karten. | Alles Land lag links oben. |
+| Truppen gehen so nah wie möglich an unerreichbare Ziele. | Vorher kam nur eine Fehlermeldung. |
+| „Sofort“ gilt beim Kriegstermin nur für die laufende Stunde. | Ein Verteidiger konnte mit der Antwort warten und den Krieg überraschend starten. |
+| Ohne gemeinsame Zeit beginnt der Krieg nach der vollen Zugzeit. | Vorher war es nur die halbe. |
+
+## 0.2.1
+
+Juli 2026
+
+| Änderung | Grund |
+|---|---|
+| Unterlegene Truppen richten mehr Schaden an. | Große Armeen schlugen kleine fast ohne Verluste. 100 Mann kosteten 500 Gegner nur etwa 17 Mann. |
+| Erst bei doppelter Übermacht wird eine Truppe ganz vernichtet. | Vorher geschah das schon bei knapperen Siegen. |
+| Kartengrößen und Zahl der Reiche wählbar | Spielerwunsch. |
+| Du kannst dein ganzes Reich übertragen. | Spielerwunsch. |
+| Vergebene Länder sind beim Beitritt grau. | Der Fehler kam erst nach der Auswahl. |
+
+## 0.2.0
+
+Juli 2026
+
+| Änderung | Grund |
+|---|---|
+| Die angezeigte Stärke entscheidet den [Kampf](/combat/). | Versteckte Faktoren machten das Ergebnis schwer vorhersehbar. |
+| Infanterie schlägt Kavallerie, Kavallerie schlägt Artillerie, Artillerie schlägt Infanterie. Nur Burg (15 %) und Palast (25 %) geben Schutz. | Ersetzt die alte Tabelle der Feldverteidigung. |
+| Kriegspunkte zählen besetzte Felder und gewonnene Kämpfe. | Große Armeen wurden doppelt belohnt. |
+| Angreifer und Verteidiger beginnen abwechselnd die Runde. | Fairere Kriege. |
+| Plündern hängt von der Stärke ab. | Viele winzige Truppen konnten alles plündern. |
+| Geplünderte Felder liegen drei Jahre brach. | Vorher wurden sie zerstört. Ein Reich konnte so im Krieg alles Land verlieren. |
+| Höchstens 10 % der Einwohner (mindestens 100) dürfen pro Jahr Soldaten werden. | Computerreiche stellten spät im Spiel riesige Armeen in kurzer Zeit auf. |
+| Die Bevölkerung wächst nur bis 90 % der erwarteten Ernte. Ein Vorrat fängt schlechte Jahre auf. | Trotz neuer Felder kam es ständig zu Hunger. |
+| Truppen dürfen im Krieg feindliche Häfen nutzen. | Spielerwunsch. |
+| Automatische Übernahme nach dem Krieg | Viele Felder einzeln anzutippen war mühsam. |
+| Vorläufige Erben dürfen nicht Kaiser werden. | Es konnte einen Kaiser ohne Reich geben. |
+| Komplett auf Englisch | Spielerwunsch. |
+
+## 0.1.18
+
+Juli 2026
+
+| Änderung | Grund |
+|---|---|
+| Für das ganze Reich musst du Königssitz und jede Stadt, Burg und jeden Palast besetzen. Dörfer, Märkte und Häfen zählen nicht mehr. | Spielerwunsch. |
+| Erobertes Land kommt direkt zu deinem Reich. | Vorher steuerte der Sieger ein zweites Reich. Das verwirrte. |
+| Meldung, wenn du ein Reich verlierst | Ein Spieler verlor sein Reich durch einen Umsturz und erfuhr nie, warum. |
+| Befehle für jede Truppe vor dem Krieg | Vorher galt ein Befehl für alle. |
+
+## 0.1.17
+
+Juli 2026
+
+| Änderung | Grund |
+|---|---|
+| Nur wer alle wichtigen Orte besetzt, bekommt das ganze Reich. Für den Königssitz allein gibt es einen Anspruch. | In 0.1.16 reichte der Königssitz für das ganze Reich. |
+| Menüs und Spielerstellung neu geordnet | Rückmeldung von Spielern. |
+| Zufälliges Land wählbar | Gab es vorher nur online. |
+
+## 0.1.16
+
+Juli 2026
+
+| Änderung | Grund |
+|---|---|
+| Computer in Leicht, Mittel und Schwer | Der Computer spielt klüger oder schwächer, ohne geschenkte Taler oder Truppen. |
+| Ein Reich mit Land hat immer einen Königssitz. | Ohne gültigen Sitz war ein Krieg nicht zu gewinnen. |
+| Religionswechsel schon im Jahr der Reformation | Die Auswahl erschien erst ein Jahr später. |
+| Ein Witwer erbt vor den Söhnen seiner Frau. | So gilt die Erbfolge des Originals. Bei gleichberechtigter Erbfolge gilt seit 0.2.2 etwas anderes. |
+| Jedes Familienmitglied darf pro Zug einen Antrag machen. | Vorher war es einer je Reich. |
+| Jede Truppe darf einmal je Runde plündern. | Vorher war es einmal je Seite. |
+
+## 0.1.15
+
+Juli 2026
+
+| Änderung | Grund |
+|---|---|
+| Im Kampf zählt die Größe mehr, und Verluste richten sich nach dem Gegner. | Zehn Mann konnten jeder Armee 10 bis 25 % ihrer Männer kosten. |
+| Mit zwei Dritteln mehr Stärke ist dir der Sieg sicher. | Vorher brauchtest du das Dreifache. |
+| Startzeiten für Kriege vorschlagen | Der Krieg begann nach einer festen Frist, auch wenn jemand keine Zeit hatte. |
+| Wer den Start verpasst, wird vom Computer vertreten. | Der Gegner soll nicht jede Runde warten müssen. |
+
+## 0.1.14
+
+Diese Versionsnummer gab es nicht.
+
+## 0.1.13
+
+Juli 2026
+
+| Änderung | Grund |
+|---|---|
+| Jede weitere Kriegserklärung kostet mehr Beliebtheit. | Krieg konnte nie einen Aufstand auslösen und war bei niedriger Beliebtheit sogar billiger. |
+| Vorbereitungszeit vor Kriegen zwischen Menschen | Niemand soll den Beginn verpassen. |
+| Kaiser und Sultan holen ihr Geld selbst ab. | Der Zeitpunkt ist eine Entscheidung. |
+| Kriegsbilanz mit Verlusten und Beute | Rückmeldung von Spielern. |
+| Heirat nach einer Erbschaft ist wieder möglich. | Wer ein Reich geerbt hatte, durfte dort nicht heiraten. |
+| Wer auf eine Antwort zum Heiratsantrag wartet, heiratet nicht nebenbei. | Angenommene Anträge wurden als abgelehnt gemeldet. |
+| Wichtige Entscheidungen kommen sofort, auch für geerbte Reiche. | Manche regierten ganze Züge, bevor sie vom Tod ihres Herrschers erfuhren. |
+| Du kannst dein Reich ansehen, während andere dran sind. | Spielerwunsch. |
+| Der Rückblick online zeigt wieder alle Ereignisse. | Nach einigen Jahren war er leer. |
+
+## 0.1.12
+
+Juli 2026. Behebt ein Problem beim Erstellen der App. Am Spiel hat sich nichts geändert.
+
+## 0.1.11
+
+Juni und Juli 2026
+
+| Änderung | Grund |
+|---|---|
+| Die Bevölkerung wächst nur so weit, wie die Ernte reicht. | Große Reiche wuchsen zu schnell und verhungerten plötzlich. |
+| Hunger kostet höchstens etwa 12 % der Einwohner und 25 % der Armee pro Zug. 100 Mann bleiben immer. | Ein Reich verlor ein Drittel der Leute, dann die Armee, dann kampflos den Königssitz. |
+| Frühe Warnung vor Hunger | Die alte Anzeige sagte nichts über das nächste Jahr aus. |
+| Gleichberechtigte Erbfolge wählbar | Eine Erbin soll dich nicht dein Reich kosten. |
+| Das Jahr des ersten Krieges ist einstellbar. | Spielerwunsch. |
+| Öffentliche Räume | Vorher ging es nur mit Code. |
+| Wer drei Züge verpasst, kann entfernt werden. | Einzelne hielten alle anderen auf. |
+| Kleine Siege bringen nicht mehr automatisch ein teures Feld. | Ein knapper Sieg konnte eine Stadt einbringen. |
+| Online sendet der Server den Zufallsstartwert nicht mehr an die App. | Damit ließen sich Karte und frühe Würfe vorhersagen. |
+
+## 0.1.10
+
+Juni 2026
+
+| Änderung | Grund |
+|---|---|
+| Die Stärke des Gegners bleibt ohne Spionage geheim. | Sie stand im Krieg offen da. |
+| Richtiger Grund für die Niederlage | Das Spiel nannte manchmal den Krieg eines anderen. |
+| „Runde beenden“ passt auf kleine Bildschirme. | Der Knopf war abgeschnitten. |
+
+## 0.1.9
+
+Juni 2026
+
+| Änderung | Grund |
+|---|---|
+| Die Spielerliste zeigt die echte Zugreihenfolge. | Sie zeigte, wer wann beigetreten war. |
+| Karte ansehen, während andere dran sind | Spielerwunsch. |
+
+## 0.1.8
+
+Juni 2026
+
+| Änderung | Grund |
+|---|---|
+| Sehr kleine Reiche kannst du ganz übernehmen. Ein Sieg reicht mindestens für das billigste Grenzfeld. | Die Obergrenze konnte unter dem billigsten Feld liegen. |
+| Der Sieg wird sofort gemeldet. | Er erschien erst am Ende des nächsten Zuges. |
+| Reiche ohne Land scheiden aus. | Sie zählten als Rivalen und verhinderten den Sieg. |
+| Truppenbefehle nur online | Offline bewegst du jede Truppe selbst. |
+
+## 0.1.7
+
+Juni 2026. Korrigierte App-Symbole. Am Spiel hat sich nichts geändert.
+
+## 0.1.6
+
+Juni 2026. Neue Bilder und eine korrigierte Symbolfarbe. Am Spiel hat sich nichts geändert.
+
+## 0.1.5
+
+Juni 2026
+
+| Änderung | Grund |
+|---|---|
+| Computerfamilien heiraten Bürgerliche, wenn sie keinen adligen Partner finden. | Von 30 Dynastien blieben um 1200 nur etwa 3 übrig. Spieler fanden dann keine adligen Partner mehr. |
+
+## 0.1.4
+
+Juni 2026
+
+| Änderung | Grund |
+|---|---|
+| Online hast du gegen den Computer so viel Zeit wie für einen normalen Zug. | Der Krieg war vorbei, bevor du die App geöffnet hattest. |
+| Befehle „Halten“ und „Angreifen“ | Sie gelten, wenn der Computer für dich spielt. |
+| Der Computer lässt eine Wache zurück. | Sein Königssitz stand leer. |
+| Du kannst Reiche zusammenlegen, die verschiedene Erben deiner Familie regieren. | Geerbte Nachbarreiche waren gesperrt. |
+
+## 0.1.3
+
+Juni 2026
+
+| Änderung | Grund |
+|---|---|
+| Handelsschiffe auf See bleiben beim Zusammenlegen erhalten. | Ihr Einsatz ging verloren. |
+| Eine Eroberung kann keine negativen Vorräte mehr verursachen. | Der Königssitz zählt doppelt und konnte mehr abziehen, als da war. |
+| Doppeltes Tippen sendet eine Aktion nur einmal. | Online wurde sie sonst zweimal gesendet. |
+
+## 0.1.2
+
+Juni 2026
+
+| Änderung | Grund |
+|---|---|
+| Durch Krieg verlierst du nie mehr Geld, als du hast. | Nach einer Niederlage blieben Spieler mit riesigen Schulden hängen. |
+| Kaiserwahl auch ohne Geld möglich | Der Knopf zum Bestätigen war gesperrt. |
+| Ein Bericht je Kriegsrunde | Die Meldung „Krieg!“ kam jede Runde neu. |
+| Seiten ohne Truppen werden übersprungen. | Sie hielten den Krieg auf. |
+
+## 0.1.1
+
+Juni 2026
+
+| Änderung | Grund |
+|---|---|
+| Ohne Kaiser sammelt sich keine Abgabe mehr an. | Der erste Kaiser wurde sofort unschlagbar reich. |
+| Religionswechsel kostet 25 statt 70 Beliebtheit und fragt vorher nach. | Ein falscher Tipp konnte ein Reich ruinieren. |
+| Essen ändert die Beliebtheit nur noch in kleinen Schritten. | So kann sich ein Reich fair erholen. |
+| Erdbeben erst ab 1010 | Die ersten zehn Jahre sollen ohne Katastrophen sein. |
+| Eroberte und geerbte Reiche sind online spielbar. | Der Server kannte nur dein erstes Reich. |
+| Der Computer verlegt Truppen, schickt manchmal Attentäter und führt etwas öfter Krieg. | Rückmeldung aus Testspielen. |
+| Das Auflösen einer Truppe fragt nach. | Ein falscher Tipp zerstörte sie. |
+| Alle Spiele nutzen die neuesten Regeln. | Online müssen beide dieselbe App-Version haben. |
+
+## 0.1.0
+
+Juni 2026, Entwicklung bis zur ersten nummerierten Fassung
+
+| Änderung | Grund |
+|---|---|
+| Nachbau des Originals mit 30 Reichen, lokal für bis zu 16 Spieler | Grundlage des Spiels. |
+| Onlinespiel mit Raumcodes und Kriegen zwischen Menschen | Lokal und online gelten dieselben Regeln. |
+| Verdeckte Informationen, Rückgängig und Tutorial | Moderne Bedienung. |
+| Der Königssitz muss eine volle Runde gehalten werden. | Der Computer konnte mit demselben Tipp gewinnen, mit dem du die Runde beendet hast. |
+| Ein Sieg bringt höchstens 50 bis 80 % des Landwerts ein. | Ein einziger Krieg löschte sonst ein Reich aus. |
+| Schulden gehen bei einer Eroberung nicht mehr über. | Sieger standen plötzlich mit Schulden da. |
+| Krieg und Aushebung kosten Beliebtheit. | Spieler erwarten, dass beides Folgen hat. |
+| Abgabe an den Kaiser von 10 auf 5 % gesenkt | Der Kaiser war kaum einzuholen. |
+| Ausbilden bis Stufe 99, mit steigenden Kosten. Neue Rekruten senken die Stufe. | Elitetruppen sollen Pflege brauchen. |
+| Drei Runden Frist vor dem Bankrott | Er kam sofort, ohne Zeit zur Rettung. |
+| Handelsschiffe kehren erst im nächsten Zug zurück. | Vorher war es ein sofortiges Glücksspiel. |
+| Wachen fangen nicht mehr alle Spione. | Gegen 50 Wachen scheiterten rund 70 % der Einsätze sofort. |
+| Truppen fahren im Krieg übers Meer und ziehen über freies Land. | Der Seeweg war kaum nutzbar. |

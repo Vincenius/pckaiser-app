@@ -80,6 +80,7 @@ class PlayerRecord {
     this.fcmToken,
     Set<String>? pushOptOut,
     this.appVersion,
+    this.locale,
     DateTime? createdAt,
   })  : pushOptOut = pushOptOut ?? <String>{},
         createdAt = createdAt ?? DateTime.now().toUtc();
@@ -96,6 +97,8 @@ class PlayerRecord {
         },
         // Additive field (2026-10-26): builds before 0.3.0 never report it.
         appVersion: json['app_version'] as String?,
+        // Additive field (2026-12-03): null until the app next reports it.
+        locale: json['locale'] as String?,
         createdAt: DateTime.parse(json['created_at'] as String),
       );
 
@@ -117,6 +120,10 @@ class PlayerRecord {
   /// `MatchService.announceChampionshipToOldBuilds`).
   String? appVersion;
 
+  /// UI language ('de'/'en') of the app's last profile request, so a push
+  /// reads in the player's language. Null = never reported (German).
+  String? locale;
+
   final DateTime createdAt;
 
   /// Whether [kind] may be sent to this player — the ONE gate every
@@ -130,6 +137,7 @@ class PlayerRecord {
         'fcm_token': fcmToken,
         'push_opt_out': pushOptOut.toList()..sort(),
         if (appVersion != null) 'app_version': appVersion,
+        if (locale != null) 'locale': locale,
         'created_at': createdAt.toIso8601String(),
       };
 }

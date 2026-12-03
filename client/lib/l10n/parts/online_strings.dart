@@ -12,14 +12,13 @@ const Map<String, String> onlineDe = {
   'online.playerNameTooltip': 'Spielername',
   'online.newMatch': 'Neue Partie',
   'online.joinByCode': 'Beitreten per Code',
-  'online.pitchTitle': 'Asynchrones Mehrspieler-Kaisern',
+  'online.pitchTitle': 'Online gegen andere spielen',
   'online.pitchBody':
-      'Wähle deinen Spielernamen, erstelle eine Partie und teile '
-      'den Raum-Code — gespielt wird, wenn du am Zug bist.',
+      'Wähle deinen Spielernamen, erstelle eine Partie und teile den '
+      'Raum-Code. Gespielt wird, wenn du am Zug bist.',
   'online.signedInAs': 'Angemeldet als {name}',
   'online.noMatchesYet':
-      'Noch keine Online-Partien — erstelle eine oder '
-      'tritt per Raum-Code bei.',
+      'Noch keine Online-Partien. Erstelle eine oder tritt per Raum-Code bei.',
   'online.waitingJoined': 'Wartet auf Spieler ({n} beigetreten)',
   'online.finished': 'Beendet',
   'online.warStartLabel': 'Kriegsbeginn',
@@ -51,8 +50,8 @@ const Map<String, String> onlineDe = {
   'online.countdownHours': '{h} h',
   'online.countdownMinutes': '{m} min',
   'online.roomWaiting':
-      'Startet automatisch, sobald {n} Spieler dabei sind — '
-      'die übrigen Reiche führt der Computer.',
+      'Startet automatisch, sobald {n} Spieler dabei sind. Die übrigen '
+      'Reiche führt der Computer.',
   // Leave/delete dialogs (lobby + match screen)
   'online.deleteGameQ': 'Partie löschen?',
   'online.deleteWaitingBody':
@@ -60,8 +59,8 @@ const Map<String, String> onlineDe = {
   'online.leaveGameQ': 'Partie verlassen?',
   'online.leaveWaitingBody': 'Dein Platz wird wieder frei.',
   'online.leaveActiveBody':
-      'Dein Reich wird ab sofort vom Computer weitergespielt — '
-      'eine Rückkehr ist nicht möglich.',
+      'Dein Reich wird ab sofort vom Computer weitergespielt. Eine Rückkehr '
+      'ist nicht möglich.',
   'online.removeGameQ': 'Partie entfernen?',
   'online.removeFinishedBody':
       'Die beendete Partie verschwindet aus deiner Liste.',
@@ -84,8 +83,8 @@ const Map<String, String> onlineDe = {
   'online.eliminated': 'ausgeschieden',
   'online.startGame': 'Spiel starten',
   'online.soloStartHint':
-      'Du kannst auch allein gegen die 29 Computer-Reiche '
-      'starten — danach kann niemand mehr beitreten.',
+      'Du kannst auch allein gegen die Computer-Reiche starten. Danach kann '
+      'niemand mehr beitreten.',
   'online.waitForHost': 'Warte, bis der Gastgeber das Spiel startet …',
   'online.playTurn': 'Zug spielen',
   'online.warPrepDeploy': 'Kriegsvorbereitung: Truppen aufstellen',
@@ -121,25 +120,25 @@ const Map<String, String> onlineDe = {
   // cause AND what the player can do — a bare "Server nicht erreichbar"
   // left them guessing whether it was their phone or the server.
   'online.errOffline':
-      'Keine Internetverbindung. Prüfe WLAN oder mobile Daten — '
-          'dein Zug wurde nicht gesendet.',
+      'Keine Internetverbindung. Prüfe WLAN oder mobile Daten. Dein Zug '
+      'wurde nicht gesendet.',
   'online.errUnknownHost':
       'Server "{url}" nicht gefunden. Prüfe die Server-Adresse in den '
           'Online-Einstellungen und deine Internetverbindung.',
   'online.errRefused':
-      'Der Server nimmt gerade keine Verbindungen an — vermutlich ist er '
-          'offline oder startet neu. Bitte versuche es in ein paar Minuten '
-          'erneut.',
+      'Der Server nimmt gerade keine Verbindungen an. Vermutlich ist er '
+      'offline oder startet neu. Bitte versuche es in ein paar Minuten '
+      'erneut.',
   'online.errTimeout':
-      'Der Server antwortet nicht (Zeitüberschreitung). Deine Verbindung '
-          'ist sehr langsam oder der Server ist überlastet — dein Zug wurde '
-          'nicht gesendet.',
+      'Der Server antwortet nicht (Zeitüberschreitung). Deine Verbindung ist '
+      'sehr langsam oder der Server ist überlastet. Dein Zug wurde nicht '
+      'gesendet.',
   'online.errTls':
       'Gesicherte Verbindung zum Server fehlgeschlagen. Prüfe die '
           'Server-Adresse (http/https) und die Uhrzeit deines Geräts.',
   'online.errBadResponse':
-      'Unerwartete Antwort vom Server. Prüfe die Server-Adresse — dort '
-          'antwortet gerade kein PCKaiser-Server.',
+      'Unerwartete Antwort vom Server. Prüfe die Server-Adresse. Dort '
+      'antwortet gerade kein PCKaiser-Server.',
   'online.errServerDown':
       'Der Server hat einen Fehler gemeldet und ist momentan nicht '
           'verfügbar. Bitte versuche es später noch einmal.',
@@ -156,7 +155,7 @@ const Map<String, String> onlineDe = {
   'championship.title': 'Weltmeisterschaft',
   'championship.titleYear': 'PCKaiser-Weltmeisterschaft {year}',
   'championship.pitch':
-      'Einmal im Jahr: eine Partie, bis zu 16 Spieler — wer am längsten '
+      'Einmal im Jahr: eine Partie, bis zu 16 Spieler. Wer am längsten '
       'durchhält, wird Weltmeister.',
   'championship.startsAt': 'Start: {time}',
   'championship.signUp': 'Anmelden',
@@ -164,13 +163,13 @@ const Map<String, String> onlineDe = {
   'championship.full': 'Ausgebucht',
   'championship.seatsLeft': 'Noch {n} Plätze frei',
   'championship.roomWaiting':
-      'Startet am {time} mit allen Angemeldeten — die übrigen Reiche '
-      'führt der Computer. Wer 3 Züge in Folge verpasst, scheidet aus.',
+      'Startet am {time} mit allen Angemeldeten. Die übrigen Reiche führt '
+      'der Computer. Wer 3 Züge in Folge verpasst, scheidet aus.',
   'championship.consentTitle': 'PCKaiser-Weltmeisterschaft',
   'championship.consentBody':
-      'Einmal im Jahr spielen bis zu 16 Spieler online um den Titel. '
-      'Sollen wir dir Bescheid geben, wenn die Anmeldung öffnet? '
-      '(Höchstens einmal im Jahr — abschaltbar unter Optionen.)',
+      'Einmal im Jahr spielen bis zu 16 Spieler online um den Titel. Sollen '
+      'wir dir Bescheid geben, wenn die Anmeldung öffnet? (Höchstens einmal '
+      'im Jahr, abschaltbar unter Optionen.)',
   'championship.consentYes': 'Ja, Bescheid geben',
   'championship.consentNo': 'Nein danke',
   'championship.hallOfFame': 'Ruhmeshalle',
@@ -197,13 +196,13 @@ const Map<String, String> onlineEn = {
   'online.playerNameTooltip': 'Player name',
   'online.newMatch': 'New game',
   'online.joinByCode': 'Join by code',
-  'online.pitchTitle': 'Asynchronous multiplayer Kaiser',
+  'online.pitchTitle': 'Play online against others',
   'online.pitchBody':
-      'Pick your player name, create a game and share the room code — '
-      'you play whenever it is your turn.',
+      'Pick your player name, create a game and share the room code. You '
+      'play whenever it is your turn.',
   'online.signedInAs': 'Signed in as {name}',
   'online.noMatchesYet':
-      'No online games yet — create one or join with a room code.',
+      'No online games yet. Create one or join with a room code.',
   'online.waitingJoined': 'Waiting for players ({n} joined)',
   'online.finished': 'Finished',
   'online.warStartLabel': 'War begins',
@@ -235,8 +234,8 @@ const Map<String, String> onlineEn = {
   'online.countdownHours': '{h} h',
   'online.countdownMinutes': '{m} min',
   'online.roomWaiting':
-      'Starts automatically once {n} players have joined — '
-      'the remaining realms are run by the computer.',
+      'Starts automatically once {n} players have joined. The remaining '
+      'realms are run by the computer.',
   // Leave/delete dialogs (lobby + match screen)
   'online.deleteGameQ': 'Delete game?',
   'online.deleteWaitingBody':
@@ -244,8 +243,8 @@ const Map<String, String> onlineEn = {
   'online.leaveGameQ': 'Leave game?',
   'online.leaveWaitingBody': 'Your seat becomes free again.',
   'online.leaveActiveBody':
-      'Your realm will be played by the computer from now on — '
-      'there is no way back.',
+      'Your realm will be played by the computer from now on. There is no '
+      'way back.',
   'online.removeGameQ': 'Remove game?',
   'online.removeFinishedBody':
       'The finished game disappears from your list.',
@@ -268,8 +267,8 @@ const Map<String, String> onlineEn = {
   'online.eliminated': 'eliminated',
   'online.startGame': 'Start game',
   'online.soloStartHint':
-      'You can also start alone against the 29 computer realms — '
-      'after that, nobody else can join.',
+      'You can also start alone against the computer realms. After that, '
+      'nobody else can join.',
   'online.waitForHost': 'Waiting for the host to start the game …',
   'online.playTurn': 'Play turn',
   'online.warPrepDeploy': 'War preparation: deploy troops',
@@ -302,23 +301,23 @@ const Map<String, String> onlineEn = {
 
   // Connection problems (services/api_client.dart) — see the German part.
   'online.errOffline':
-      'No internet connection. Check Wi-Fi or mobile data — your move was '
-          'not sent.',
+      'No internet connection. Check Wi-Fi or mobile data. Your move was not '
+      'sent.',
   'online.errUnknownHost':
       'Server "{url}" not found. Check the server address in the online '
           'settings and your internet connection.',
   'online.errRefused':
-      'The server is not accepting connections right now — it is probably '
-          'offline or restarting. Please try again in a few minutes.',
+      'The server is not accepting connections right now. It is probably '
+      'offline or restarting. Please try again in a few minutes.',
   'online.errTimeout':
       'The server is not responding (timed out). Your connection is very '
-          'slow or the server is overloaded — your move was not sent.',
+      'slow or the server is overloaded. Your move was not sent.',
   'online.errTls':
       'Secure connection to the server failed. Check the server address '
           '(http/https) and your device clock.',
   'online.errBadResponse':
-      'Unexpected answer from the server. Check the server address — no '
-          'PCKaiser server is responding there.',
+      'Unexpected answer from the server. Check the server address. No '
+      'PCKaiser server is responding there.',
   'online.errServerDown':
       'The server reported an error and is currently unavailable. Please '
           'try again later.',
@@ -330,7 +329,7 @@ const Map<String, String> onlineEn = {
   'championship.title': 'World Championship',
   'championship.titleYear': 'PCKaiser World Championship {year}',
   'championship.pitch':
-      'Once a year: one game, up to 16 players — whoever lasts longest '
+      'Once a year: one game, up to 16 players. Whoever lasts longest '
       'becomes world champion.',
   'championship.startsAt': 'Starts: {time}',
   'championship.signUp': 'Sign up',
@@ -338,13 +337,13 @@ const Map<String, String> onlineEn = {
   'championship.full': 'Full',
   'championship.seatsLeft': '{n} seats left',
   'championship.roomWaiting':
-      'Starts on {time} with everyone signed up — the computer plays the '
+      'Starts on {time} with everyone signed up. The computer plays the '
       'remaining realms. Miss 3 turns in a row and you are out.',
   'championship.consentTitle': 'PCKaiser World Championship',
   'championship.consentBody':
-      'Once a year, up to 16 players compete online for the title. '
-      'Shall we let you know when sign-up opens? '
-      '(At most once a year — switch it off any time in Options.)',
+      'Once a year, up to 16 players compete online for the title. Shall we '
+      'let you know when sign-up opens? (At most once a year. You can switch '
+      'it off in Options.)',
   'championship.consentYes': 'Yes, notify me',
   'championship.consentNo': 'No thanks',
   'championship.hallOfFame': 'Hall of fame',

@@ -12,6 +12,7 @@ import 'dart:convert';
 import 'package:googleapis_auth/auth_io.dart';
 
 import 'models.dart';
+import 'push_messages.dart';
 import 'push_service.dart';
 
 class FcmPushService implements PushService {
@@ -111,7 +112,7 @@ class FcmPushService implements PushService {
         match,
         PushKind.yourTurn,
         'PCKaiser',
-        'Du bist am Zug !',
+        pushText('push.yourTurn', player.locale),
       );
 
   @override
@@ -120,7 +121,7 @@ class FcmPushService implements PushService {
         match,
         PushKind.yourDecision,
         'PCKaiser',
-        'Eine Entscheidung wartet auf dich.',
+        pushText('push.yourDecision', player.locale),
       );
 
   @override
@@ -129,7 +130,7 @@ class FcmPushService implements PushService {
         match,
         PushKind.warStarted,
         'PCKaiser',
-        'Krieg ! Dein Reich wird angegriffen.',
+        pushText('push.warStarted', player.locale),
       );
 
   @override
@@ -146,26 +147,14 @@ class FcmPushService implements PushService {
         // The exact time is shown in-app in the player's local timezone —
         // a push body can't carry it, so it only announces THAT it is set.
         // The attacker (who chose first) is told the defender has now chosen.
-        opponentDelegated
-            ? (agreed
-                ? 'Dein Gegner lässt den Computer führen — der Krieg beginnt '
-                    'zu deiner gewählten Zeit. Im Spiel kannst du ihn auch '
-                    'sofort beginnen.'
-                : 'Dein Gegner lässt den Computer führen — der Krieg beginnt '
-                    'nach Ablauf der Vorbereitungsfrist. Im Spiel kannst du '
-                    'ihn auch sofort beginnen.')
-            : agreed
-            ? (toAttacker
-                ? 'Kriegstermin steht ! Der Verteidiger hat gewählt — '
-                    'die Uhrzeit siehst du im Spiel.'
-                : 'Kriegstermin steht ! Ihr habt euch auf eine Zeit '
-                    'geeinigt — die Uhrzeit siehst du im Spiel.')
-            : (toAttacker
-                ? 'Der Verteidiger hat gewählt — kein gemeinsamer '
-                    'Kriegstermin. Der Krieg beginnt nach Ablauf der '
-                    'Vorbereitungsfrist.'
-                : 'Kein gemeinsamer Kriegstermin — der Krieg beginnt nach '
-                    'Ablauf der Vorbereitungsfrist.'),
+        pushText(
+          opponentDelegated
+              ? (agreed ? 'push.delegatedAgreed' : 'push.delegatedFallback')
+              : agreed
+                  ? (toAttacker ? 'push.agreedAttacker' : 'push.agreed')
+                  : (toAttacker ? 'push.noTimeAttacker' : 'push.noTime'),
+          player.locale,
+        ),
       );
 
   @override
@@ -174,7 +163,7 @@ class FcmPushService implements PushService {
         match,
         PushKind.warStartSoon,
         'PCKaiser',
-        'Dein Krieg beginnt in Kürze — mach dich bereit !',
+        pushText('push.warStartSoon', player.locale),
       );
 
   @override
@@ -183,8 +172,7 @@ class FcmPushService implements PushService {
         match,
         PushKind.matchExpiring,
         'PCKaiser',
-        'Eure Partie ruht seit langem und wird bald gelöscht — '
-            'spielt einen Zug, um sie zu behalten.',
+        pushText('push.matchExpiring', player.locale),
       );
 
   /// One message per language topic — a topic broadcast cannot be
@@ -198,7 +186,7 @@ class FcmPushService implements PushService {
       PushKind.championship,
       'PCKaiser-Weltmeisterschaft $year',
       'Die Anmeldung ist offen ! Start am ${de.day}.${de.month}.${de.year} '
-          'um ${de.hour}:00 Uhr — 16 Plätze.',
+          'um ${de.hour}:00 Uhr, 16 Plätze.',
     );
     await _sendTopic(
       'championship_en',
@@ -207,7 +195,7 @@ class FcmPushService implements PushService {
       'Sign-up is open! Starts ${de.year}-'
           '${de.month.toString().padLeft(2, '0')}-'
           '${de.day.toString().padLeft(2, '0')} at '
-          '${de.hour}:00 CET — 16 seats.',
+          '${de.hour}:00 CET, 16 seats.',
     );
   }
 
@@ -222,8 +210,8 @@ class FcmPushService implements PushService {
       null,
       PushKind.championship,
       'PCKaiser-Weltmeisterschaft $year',
-      'Anmeldung offen bis ${de.day}.${de.month}. — App aktualisieren und '
-          'mitspielen ! / Sign-up is open — update the app to join!',
+      'Anmeldung offen bis ${de.day}.${de.month}.: App aktualisieren und '
+          'mitspielen ! / Sign-up is open, update the app to join!',
     );
   }
 
@@ -233,7 +221,7 @@ class FcmPushService implements PushService {
         player,
         match,
         PushKind.championshipStarted,
-        'PCKaiser-Weltmeisterschaft',
-        'Die Weltmeisterschaft hat begonnen — viel Erfolg !',
+        pushText('push.championshipTitle', player.locale),
+        pushText('push.championshipStarted', player.locale),
       );
 }

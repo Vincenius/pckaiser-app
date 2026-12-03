@@ -19,14 +19,12 @@ const Map<String, String> miscDe = {
       '\n\nBis zum Kriegsbeginn kannst du außerdem Truppen ausheben.',
   'dec.warPlanLater': 'Erst mobilmachen',
   'dec.warPlanBody':
-      '{declaration} Willst du deine Truppen selbst befehligen?\n\n'
-      'Bei „Nein" übernimmt der Computer diesen Krieg: deine Truppen '
-      'folgen ihrer Haltung. Bis zum Kriegsbeginn kannst du jede Truppe '
-      'einzeln auf der Karte einstellen (Stellung halten oder '
-      'angreifen) — im Kriegsvorbereitungs-Menü über der Karte. Der '
-      'Krieg beginnt, sobald beide Seiten gewählt haben — online, sobald '
-      'jemand selbst steuert, erst zum gewählten Zeitpunkt oder nach '
-      'Ablauf der Vorbereitungsfrist.',
+      '{declaration} Willst du deine Truppen selbst befehligen?\n\nBei '
+      '„Nein" führt der Computer sie nach ihrer Haltung. Die Haltung jeder '
+      'Truppe kannst du bis zum Kriegsbeginn auf der Karte ändern (halten '
+      'oder angreifen).\n\nDer Krieg beginnt, sobald beide Seiten gewählt '
+      'haben. Will online jemand selbst befehligen, beginnt er zum gewählten '
+      'Zeitpunkt oder nach Ablauf der Vorbereitungsfrist.',
   'dec.warDefenseBody':
       '{realm} hat dir den Krieg erklärt ! Willst du deine Truppen '
       'selbst befehligen?\n\nBei „Nein" übernimmt der Computer '
@@ -45,10 +43,12 @@ const Map<String, String> miscDe = {
   'dec.coerceStripSeat': 'Willst du {name} den Kurfürstensitz aberkennen?',
   'dec.coerceOther': 'Willst du {name} zwingen ({option})?',
   'dec.convertOrDieTitle': 'Bekehrung oder Tod',
-  'dec.convertOrDieBody': 'Sterben oder sich bekehren — bekehrst du dich?',
-  'dec.relocateSeatTitle': 'Dein Sitz ist verloren — wähle einen neuen',
+  'dec.convertOrDieBody':
+      'Du musst dich bekehren oder sterben. Bekehrst du dich?',
+  'dec.relocateSeatTitle': 'Dein Königssitz ist verloren. Wähle einen neuen',
   'dec.relocateSeatMapHint':
-      'Sitz verloren — tippe auf der Karte eine Stadt, Burg oder einen Palast',
+      'Königssitz verloren: tippe auf der Karte eine Stadt, Burg oder einen '
+      'Palast',
   'dec.troopTransferTitle': 'Truppen erhalten',
   'dec.troopTransferBody':
       '{source} hat dir {men} Soldaten ({name}) geschickt. Wähle einen Standort.',
@@ -67,21 +67,20 @@ const Map<String, String> miscDe = {
   'dec.warStartTime': '{day} {time} Uhr',
   'dec.warStartTitle': 'Wann soll der Krieg beginnen?',
   'dec.warStartHint':
-      'Wähle die Zeitpunkte, die dir passen. Passt einer auch '
-      'deinem Gegner, beginnt der Krieg zum frühesten '
-      'gemeinsamen Zeitpunkt — sonst nach Ablauf der '
-      'Vorbereitungsfrist. Ohne Auswahl gilt die Frist.',
+      'Wähle die Zeitpunkte, die dir passen. Passt einer auch deinem Gegner, '
+      'beginnt der Krieg zum frühesten gemeinsamen Zeitpunkt, sonst nach '
+      'Ablauf der Vorbereitungsfrist. Ohne Auswahl gilt die Frist.',
   'dec.warStartNow': 'Sofort (diese Stunde)',
   // Was der Gegner angeboten hat (2026-08-09): ohne diesen Hinweis mussten
   // zwei Spieler blind raten, welche Stunde sie noch hinzunehmen sollen.
   'dec.warStartEnemyPending': 'Dein Gegner hat noch nicht gewählt.',
   'dec.warStartEnemyTimes': 'Die mit ✓ markierten Zeiten passen deinem Gegner.',
   'dec.warStartEnemyNoTimes':
-      'Dein Gegner hat keine Zeit vorgeschlagen — dann gilt die '
+      'Dein Gegner hat keine Zeit vorgeschlagen. Es gilt die '
       'Vorbereitungsfrist.',
   'dec.warStartEnemyDelegated':
-      'Dein Gegner lässt den Computer führen — deine früheste Zeit wird '
-      'der Kriegsbeginn. Ohne Auswahl gilt die Vorbereitungsfrist.',
+      'Dein Gegner lässt den Computer führen. Deine früheste Zeit wird der '
+      'Kriegsbeginn. Ohne Auswahl gilt die Vorbereitungsfrist.',
   'dec.warStartEnemyFits': 'Diese Zeit passt deinem Gegner',
   // An agreed start that already lies in the past — the server starts the
   // duel on its next sweep (within a minute), so it is not "20:00 Uhr"
@@ -94,9 +93,9 @@ const Map<String, String> miscDe = {
   'dec.warStartYouFirst': ' Du ziehst zuerst.',
   'dec.warStartEnemyFirst': ' {realm} zieht zuerst.',
   'dec.warStartSaved':
-      'Deine Auswahl ist gespeichert. Sobald dein Gegner gewählt hat, '
-      'siehst du den Termin — gibt es keinen gemeinsamen, beginnt der '
-      'Krieg nach Ablauf der Vorbereitungsfrist.',
+      'Deine Auswahl ist gespeichert. Sobald dein Gegner gewählt hat, siehst '
+      'du den Termin. Gibt es keinen gemeinsamen, beginnt der Krieg nach '
+      'Ablauf der Vorbereitungsfrist.',
   'dec.confirm': 'Bestätigen',
   'dec.cancel': 'Abbrechen',
   'dec.ok': 'OK',
@@ -104,8 +103,8 @@ const Map<String, String> miscDe = {
   'dec.no': 'Nein',
   'dec.bribeTitle': 'Bestechung der Kurfürsten',
   'dec.bribeBroke':
-      'Deine Schatzkammer ist leer — du kannst diesmal niemanden '
-      'bestechen. Bestätige ohne Geschenk.',
+      'Deine Schatzkammer ist leer. Du kannst diesmal niemanden bestechen. '
+      'Bestätige ohne Geschenk.',
   'dec.bribeBudget': 'Ausgegeben: {spent} T   ·   Verbleibend: {remaining} T',
   'dec.bribeNone': 'Ohne Bestechung',
 };
@@ -126,14 +125,12 @@ const Map<String, String> miscEn = {
       '\n\nUntil the war begins you can also raise troops.',
   'dec.warPlanLater': 'Mobilize first',
   'dec.warPlanBody':
-      '{declaration} Do you want to command your troops yourself?\n\n'
-      'If you choose "No", the computer takes over this war: your troops '
-      'follow their stance. Until the war begins you can set each troop '
-      'individually on the map (hold position or attack) — in the '
-      'war-preparation menu above the map. The war begins as soon as '
-      'both sides have chosen — if both want to command in person, '
-      'online, once someone commands in person, only at the chosen time '
-      'or when the preparation deadline expires.',
+      '{declaration} Do you want to command your troops yourself?\n\nIf you '
+      'choose "No", the computer leads them by their stance. You can change '
+      "each troop's stance on the map until the war begins (hold or "
+      'attack).\n\nThe war begins as soon as both sides have chosen. If '
+      'someone commands in person online, it begins at the chosen time or '
+      'when the preparation deadline expires.',
   'dec.warDefenseBody':
       '{realm} has declared war on you! Do you want to command your '
       'troops yourself?\n\nIf you choose "No", the computer takes over '
@@ -151,10 +148,10 @@ const Map<String, String> miscEn = {
   'dec.coerceStripSeat': 'Do you want to strip {name} of the Elector seat?',
   'dec.coerceOther': 'Do you want to coerce {name} ({option})?',
   'dec.convertOrDieTitle': 'Conversion or death',
-  'dec.convertOrDieBody': 'Die or convert — do you convert?',
-  'dec.relocateSeatTitle': 'Your seat is lost — choose a new one',
+  'dec.convertOrDieBody': 'You must convert or die. Do you convert?',
+  'dec.relocateSeatTitle': 'Your royal seat is lost. Choose a new one',
   'dec.relocateSeatMapHint':
-      'Seat lost — tap a city, castle or palace on the map',
+      'Royal seat lost: tap a town, castle or palace on the map',
   'dec.troopTransferTitle': 'Troops received',
   'dec.troopTransferBody':
       '{source} sent you {men} soldiers ({name}). Choose a position.',
@@ -172,20 +169,17 @@ const Map<String, String> miscEn = {
   'dec.warStartTime': '{day} {time}',
   'dec.warStartTitle': 'When should the war begin?',
   'dec.warStartHint':
-      'Pick the times that suit you. If one also suits your opponent, '
-      'the war begins at the earliest shared time — otherwise when the '
-      'preparation deadline expires. With no selection, the deadline '
-      'applies.',
+      'Pick the times that suit you. If one also suits your opponent, the '
+      'war begins at the earliest shared time, otherwise when the '
+      'preparation deadline expires. With no selection, the deadline applies.',
   'dec.warStartNow': 'Immediately (this hour)',
   'dec.warStartEnemyPending': 'Your opponent has not chosen yet.',
   'dec.warStartEnemyTimes': 'The times marked ✓ suit your opponent.',
   'dec.warStartEnemyNoTimes':
-      'Your opponent proposed no time — then the preparation deadline '
-      'applies.',
+      'Your opponent proposed no time. The preparation deadline applies.',
   'dec.warStartEnemyDelegated':
-      'Your opponent lets the computer command — your earliest time '
-      'becomes the start of the war. With no selection, the deadline '
-      'applies.',
+      'Your opponent lets the computer command. Your earliest time becomes '
+      'the start of the war. With no selection, the deadline applies.',
   'dec.warStartEnemyFits': 'This time suits your opponent',
   'dec.warStartImminent': 'any moment now',
   'dec.warStartNoProposal': 'No time proposal',
@@ -193,9 +187,9 @@ const Map<String, String> miscEn = {
   'dec.warStartYouFirst': ' You move first.',
   'dec.warStartEnemyFirst': ' {realm} moves first.',
   'dec.warStartSaved':
-      'Your choice is saved. Once your opponent has chosen you will see '
-      'the appointment — if there is no shared one, the war begins when '
-      'the preparation deadline expires.',
+      'Your choice is saved. Once your opponent has chosen you will see the '
+      'appointment. If there is no shared one, the war begins when the '
+      'preparation deadline expires.',
   'dec.confirm': 'Confirm',
   'dec.cancel': 'Cancel',
   'dec.ok': 'OK',
@@ -203,8 +197,8 @@ const Map<String, String> miscEn = {
   'dec.no': 'No',
   'dec.bribeTitle': 'Bribing the Electors',
   'dec.bribeBroke':
-      'Your treasury is empty — you cannot bribe anyone this time. '
-      'Confirm without a gift.',
+      'Your treasury is empty. You cannot bribe anyone this time. Confirm '
+      'without a gift.',
   'dec.bribeBudget': 'Spent: {spent} T   ·   Remaining: {remaining} T',
   'dec.bribeNone': 'Without a bribe',
 };

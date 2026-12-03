@@ -30,10 +30,9 @@ const Map<String, String> menusDe = {
       'Nur eigene Felder können übertragen werden',
   'menus.notMidWar': 'Nicht mitten im Krieg !',
   'menus.yields': 'bringt {amount} T',
-  'menus.investDetailClassic':
-      'Einsatz {amount} T — der Ertrag kommt sofort',
+  'menus.investDetailClassic': 'Einsatz {amount} T, der Ertrag kommt sofort',
   'menus.investDetail':
-      'Einsatz {amount} T — der Ertrag kehrt nächste Runde zurück',
+      'Einsatz {amount} T, der Ertrag kehrt nächste Runde zurück',
   // --- Military ---
   'menus.recruitSubtitleClassic':
       '{cost} T pro Mann — freie Kapazität: {capacity}',
@@ -45,9 +44,9 @@ const Map<String, String> menusDe = {
   'menus.costPerMan': '{cost} T pro Mann',
   'menus.troopList': 'Truppenliste ({n})',
   'menus.armyMen': 'Armee: {n} Mann',
-  'menus.warOncePerYear': 'Einmal pro Jahr — nur Nachbarn',
+  'menus.warOncePerYear': 'Einmal pro Jahr, nur Nachbarn',
   'menus.stationWhere': 'Wo soll die Truppe stationiert werden?',
-  'menus.capital': 'Hauptsitz',
+  'menus.capital': 'Königssitz',
   'menus.tileAt': 'Feld ({x}, {y})',
   'menus.pickTile': 'Feld auswählen',
   'menus.pickTileSubtitle': 'Ein eigenes Feld auf der Karte antippen',
@@ -71,10 +70,10 @@ const Map<String, String> menusDe = {
       'Verteidigt die Basis; greift erst an, wenn der Gegner '
       'keine Truppen mehr hat.',
   'menus.stanceAttackDesc':
-      'Marschiert sofort auf das gewählte Marschziel — '
-      'ohne eigenes Ziel auf den gegnerischen Königssitz.',
+      'Marschiert sofort auf das gewählte Marschziel. Ohne eigenes Ziel geht '
+      'es zum gegnerischen Königssitz.',
   'menus.moveTroop': 'Truppe verlegen',
-  'menus.moveTroopSubtitle': 'Kostenlos — Zielfeld auf der Karte antippen',
+  'menus.moveTroopSubtitle': 'Kostenlos: Zielfeld auf der Karte antippen',
   'menus.moveTroopHint': 'Zielfeld für „{name}" antippen',
   'menus.transferTroop': 'Truppe übertragen',
   'menus.transferTroopSubtitle': 'An ein anderes Reich übergeben',
@@ -88,7 +87,7 @@ const Map<String, String> menusDe = {
   'menus.drillDetail': '{cost} T — Qualität {from} → {to}',
   'menus.retrainTroop': 'Truppe umrüsten',
   'menus.soeldnerNoRetrain': 'Söldner können nicht umgerüstet werden',
-  'menus.retrainSubtitle': 'Gattung wechseln — {cost} T pro Mann plus Aufpreis',
+  'menus.retrainSubtitle': 'Gattung wechseln: {cost} T pro Mann plus Aufpreis',
   'menus.mergeWithTroop': 'Vereinigen mit „{name}" ({men} Mann)',
   'menus.renameTroop': 'Truppe umbenennen',
   'menus.disbandTroop': 'Truppe auflösen',
@@ -115,25 +114,25 @@ const Map<String, String> menusDe = {
   'menus.spiesUnderway': 'Die Spione sind unterwegs …',
   'menus.spyCaughtOne':
       'Die Mission ist gescheitert ! Einer deiner Spione wurde '
-      'gefangengenommen — er gesteht unter Folter, aus {realm} '
-      'geschickt worden zu sein !!!',
+      'gefangengenommen. Er gesteht unter Folter, aus {realm} geschickt '
+      'worden zu sein !!!',
   'menus.spyCaughtMany':
       'Die Mission ist gescheitert ! {caught} deiner Spione wurden '
-      'gefangengenommen — einer gesteht unter Folter, aus {realm} '
-      'geschickt worden zu sein !!!',
+      'gefangengenommen. Einer gesteht unter Folter, aus {realm} geschickt '
+      'worden zu sein !!!',
   'menus.spyNothing': 'Deine Spione konnten nichts in Erfahrung bringen !',
   'menus.spySuccess':
       'Mission erfolgreich ! Den Bericht findest du unter Info → Dynastien.',
-  'menus.assassinConfirm': 'Anschlag auf {realm} — wirklich?',
+  'menus.assassinConfirm': 'Wirklich einen Anschlag auf {realm} verüben?',
   'menus.assassinOrdered': 'Anschlag in Auftrag gegeben',
   'menus.assassinUnderway':
       'Die Attentäter sind auf dem Weg !!!\n\n'
       'Ob der Anschlag gelingt, erfährst du in einem der nächsten Züge.',
   'menus.assassinAlready': 'Diesen Zug schon Attentäter entsandt',
   'menus.assassinRisk':
-      'Ein Anschlag bleibt ein Wagnis — je mehr Attentäter, desto besser '
-      'die Aussichten, doch die Leibwache des Ziels fängt viele ab. Wird '
-      'einer gefasst, nennt er dich unter Folter vor aller Welt.',
+      'Ein Anschlag bleibt ein Wagnis: je mehr Attentäter, desto besser die '
+      'Aussichten, doch die Leibwache des Ziels fängt viele ab. Wird einer '
+      'gefasst, nennt er dich unter Folter vor aller Welt.',
   // --- Dynasty & misc ---
   'menus.nobodyMarriageable': 'Niemand in deiner Dynastie kann heiraten !',
   'menus.allProposed': 'Alle haben diesen Zug schon einen Antrag gestellt !',
@@ -146,9 +145,9 @@ const Map<String, String> menusDe = {
   'menus.plunderTreasury': 'Staatskasse plündern',
   'menus.kaiserPot': '{amount} T im Kronschatz',
   'menus.sultanPot': '{amount} T im Sultansschatz',
-  'menus.relocateSeat': 'Sitz verlegen',
+  'menus.relocateSeat': 'Königssitz verlegen',
   'menus.relocateSeatLost':
-      'Sitz verloren — neue Stadt, Burg oder Palast wählen (gratis)',
+      'Königssitz verloren: neue Stadt, Burg oder Palast wählen (gratis)',
   'menus.relocateSeatSubtitle':
       '{cost} T — eigene Stadt, Burg oder Palast wählen',
   'menus.relocateSeatMapHint':
@@ -185,7 +184,7 @@ const Map<String, String> menusDe = {
   'menus.partnerFor': 'Partner für {name} ({age})',
   'menus.marriageProposal': 'Heiratsantrag',
   'menus.proposalPending':
-      'Der Antrag wird überbracht — die Antwort folgt im nächsten Zug.',
+      'Der Antrag wird überbracht. Die Antwort folgt im nächsten Zug.',
   'menus.proposalUnderway': 'Der Antrag wird überbracht …',
   'menus.accepted': 'Angenommen !',
   'menus.rejected': 'Abgelehnt !',
@@ -270,9 +269,8 @@ const Map<String, String> menusEn = {
       'Only your own tiles can be transferred',
   'menus.notMidWar': 'Not in the midst of war!',
   'menus.yields': 'yields {amount} T',
-  'menus.investDetailClassic':
-      'Stake {amount} T — the returns arrive at once',
-  'menus.investDetail': 'Stake {amount} T — the returns arrive next turn',
+  'menus.investDetailClassic': 'Stake {amount} T, the returns arrive at once',
+  'menus.investDetail': 'Stake {amount} T, the returns arrive next turn',
   // --- Military ---
   'menus.recruitSubtitleClassic':
       '{cost} T per man — free capacity: {capacity}',
@@ -283,9 +281,9 @@ const Map<String, String> menusEn = {
   'menus.costPerMan': '{cost} T per man',
   'menus.troopList': 'Troop roster ({n})',
   'menus.armyMen': 'Army: {n} men',
-  'menus.warOncePerYear': 'Once per year — neighbors only',
+  'menus.warOncePerYear': 'Once per year, neighbors only',
   'menus.stationWhere': 'Where shall the troops be stationed?',
-  'menus.capital': 'Capital',
+  'menus.capital': 'Royal seat',
   'menus.tileAt': 'Tile ({x}, {y})',
   'menus.pickTile': 'Choose a tile',
   'menus.pickTileSubtitle': 'Tap one of your own tiles on the map',
@@ -307,10 +305,10 @@ const Map<String, String> menusEn = {
   'menus.stanceHoldDesc':
       'Defends the base; attacks only once the enemy has no troops left.',
   'menus.stanceAttackDesc':
-      'Marches at once upon the chosen march target — '
-      'without one, upon the enemy royal seat.',
+      'Marches at once on the chosen march target. Without one, it heads for '
+      'the enemy royal seat.',
   'menus.moveTroop': 'Relocate troops',
-  'menus.moveTroopSubtitle': 'Free — tap the destination tile on the map',
+  'menus.moveTroopSubtitle': 'Free: tap the destination tile on the map',
   'menus.moveTroopHint': 'Tap the destination tile for "{name}"',
   'menus.transferTroop': 'Transfer troop',
   'menus.transferTroopSubtitle': 'Hand over to another realm',
@@ -324,7 +322,7 @@ const Map<String, String> menusEn = {
   'menus.drillDetail': '{cost} T — quality {from} → {to}',
   'menus.retrainTroop': 'Retrain troops',
   'menus.soeldnerNoRetrain': 'Söldner cannot be retrained',
-  'menus.retrainSubtitle': 'Change class — {cost} T per man plus surcharge',
+  'menus.retrainSubtitle': 'Change class: {cost} T per man plus surcharge',
   'menus.mergeWithTroop': 'Merge with "{name}" ({men} men)',
   'menus.renameTroop': 'Rename troops',
   'menus.disbandTroop': 'Disband troops',
@@ -349,24 +347,24 @@ const Map<String, String> menusEn = {
   'menus.spyTitle': 'Espionage — {realm}',
   'menus.spiesUnderway': 'The spies are on their way …',
   'menus.spyCaughtOne':
-      'The mission has failed! One of your spies was captured — under '
-      'torture he confesses to having been sent from {realm}!!!',
+      'The mission has failed! One of your spies was captured. Under torture '
+      'he confesses to having been sent from {realm}!!!',
   'menus.spyCaughtMany':
-      'The mission has failed! {caught} of your spies were captured — one '
+      'The mission has failed! {caught} of your spies were captured. One '
       'confesses under torture to having been sent from {realm}!!!',
   'menus.spyNothing': 'Your spies could learn nothing!',
   'menus.spySuccess':
       'Mission successful! Find the report under Info → Dynasties.',
-  'menus.assassinConfirm': 'Assassination attempt on {realm} — really?',
+  'menus.assassinConfirm': 'Really stage an assassination attempt on {realm}?',
   'menus.assassinOrdered': 'Assassination ordered',
   'menus.assassinUnderway':
       'The assassins are on their way!!!\n\n'
       'Whether the deed succeeds you will learn in one of the coming turns.',
   'menus.assassinAlready': 'Assassins already sent this turn',
   'menus.assassinRisk':
-      'An attempt stays a gamble — more assassins improve the odds, but '
-      'the target\'s bodyguard catches many of them. If one is caught, he '
-      'names you under torture for all the world to hear.',
+      'An attempt stays a gamble: more assassins improve the odds, but the '
+      "target's bodyguard catches many of them. If one is caught, he names "
+      'you under torture for all the world to hear.',
   // --- Dynasty & misc ---
   'menus.nobodyMarriageable': 'No one in your dynasty can marry!',
   'menus.allProposed': 'Everyone has already proposed this turn!',
@@ -379,9 +377,9 @@ const Map<String, String> menusEn = {
   'menus.plunderTreasury': 'Plunder the state coffers',
   'menus.kaiserPot': '{amount} T in the crown treasure',
   'menus.sultanPot': "{amount} T in the Sultan's treasure",
-  'menus.relocateSeat': 'Relocate seat',
+  'menus.relocateSeat': 'Relocate royal seat',
   'menus.relocateSeatLost':
-      'Seat lost — choose a new town, castle or palace (free)',
+      'Royal seat lost: choose a new town, castle or palace (free)',
   'menus.relocateSeatSubtitle':
       '{cost} T — choose one of your towns, castles or palaces',
   'menus.relocateSeatMapHint':
@@ -417,7 +415,7 @@ const Map<String, String> menusEn = {
   'menus.partnerFor': 'A match for {name} ({age})',
   'menus.marriageProposal': 'Marriage proposal',
   'menus.proposalPending':
-      'The proposal is being delivered — the answer follows next turn.',
+      'The proposal is being delivered. The answer follows next turn.',
   'menus.proposalUnderway': 'The proposal is being delivered …',
   'menus.accepted': 'Accepted!',
   'menus.rejected': 'Rejected!',

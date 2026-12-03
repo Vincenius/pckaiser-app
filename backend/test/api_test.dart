@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:backend/backend.dart';
+import 'package:backend/src/push_messages.dart';
 import 'package:game_core/game_core.dart' show appVersion;
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
@@ -165,6 +166,28 @@ void main() {
 
     // No raw catalog key may ever leak to a player.
     expect('${de['error']}${en['error']}', isNot(contains('api.')));
+  });
+
+  test('the player record keeps the reported language for pushes', () async {
+    final (_, created) = await call('POST', '/api/v1/players',
+        body: {'display_name': 'Anna'}, headers: {'accept-language': 'en'});
+    final id = created['data']['id'];
+    expect(created['data']['locale'], 'en');
+
+    // A build that sends no header must not reset it.
+    final (_, kept) = await call('PATCH', '/api/v1/players/$id',
+        body: {'display_name': 'Anne'});
+    expect(kept['data']['locale'], 'en');
+
+    final (_, german) = await call('PATCH', '/api/v1/players/$id',
+        body: {'display_name': 'Anne'}, headers: {'accept-language': 'de'});
+    expect(german['data']['locale'], 'de');
+  });
+
+  test('push texts exist in both languages, German by default', () {
+    expect(pushMessages['en']!.keys, pushMessages['de']!.keys);
+    expect(pushText('push.yourTurn', 'en'), 'It is your turn!');
+    expect(pushText('push.yourTurn', null), 'Du bist am Zug !');
   });
 
   test('malformed JSON is a 400, not a crash', () async {

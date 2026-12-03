@@ -128,7 +128,7 @@
     "packages/game_core/lib/src/state/constants.dart": "284595326c165067"
   },
   "en/online.mdx": {
-    "backend/lib/src/match_service.dart": "-7099a283a3e3ab3e",
+    "backend/lib/src/match_service.dart": "-4ab995458ee88c0e",
     "backend/lib/src/match_templates.dart": "4ea003ac1f90510b",
     "backend/lib/src/championship.dart": "-2fb5d7a4e1e32bbe"
   },
@@ -194,6 +194,9 @@
     "packages/game_core/lib/src/rules/victory.dart": "3a884f7d730777be",
     "packages/game_core/lib/src/setup/new_game.dart": "-7286c7cb7cb5734d"
   },
+  "en/versions.mdx": {
+    "packages/game_core/lib/src/state/versioning.dart": "-5de88c948a48de5f"
+  },
   "en/visibility.mdx": {
     "packages/game_core/lib/src/rules/espionage.dart": "-3a37957f0b80378",
     "packages/game_core/lib/src/rules/offices.dart": "03366e4ff1bae699",
@@ -242,7 +245,7 @@
     "packages/game_core/lib/src/state/constants.dart": "284595326c165067"
   },
   "online.mdx": {
-    "backend/lib/src/match_service.dart": "-7099a283a3e3ab3e",
+    "backend/lib/src/match_service.dart": "-4ab995458ee88c0e",
     "backend/lib/src/match_templates.dart": "4ea003ac1f90510b",
     "backend/lib/src/championship.dart": "-2fb5d7a4e1e32bbe"
   },
@@ -307,6 +310,9 @@
     "packages/game_core/lib/src/rules/protection.dart": "-69f96077cd0dda10",
     "packages/game_core/lib/src/rules/victory.dart": "3a884f7d730777be",
     "packages/game_core/lib/src/setup/new_game.dart": "-7286c7cb7cb5734d"
+  },
+  "versions.mdx": {
+    "packages/game_core/lib/src/state/versioning.dart": "-5de88c948a48de5f"
   },
   "visibility.mdx": {
     "packages/game_core/lib/src/rules/espionage.dart": "-3a37957f0b80378",
