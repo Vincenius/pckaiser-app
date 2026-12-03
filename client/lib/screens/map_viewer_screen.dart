@@ -69,12 +69,17 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
     // Picking an army from the panel's list centers the map on it here
     // too — lining up troops happens mostly from this read-only viewer.
     _controller.focusTile = _game.focusOnTile;
-    // Placing a mobilized troop needs a tap on the map; without an armed
-    // pick the tap does nothing.
-    _game.onTileTap = _controller.resolveTilePick;
+    _game.onTileTap = _onTileTap;
     if (widget.chooseSeat) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _chooseSeat());
     }
+  }
+
+  /// An armed pick (placing a mobilized troop, march target) takes the tap
+  /// first; otherwise it selects an own troop during a war preparation.
+  Future<void> _onTileTap(int x, int y) async {
+    if (await _controller.resolveTilePick(x, y)) return;
+    _controller.selectPrepTroopAt(x, y);
   }
 
   Future<void> _chooseSeat() async {

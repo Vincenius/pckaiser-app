@@ -3,6 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart' as gc;
+import 'package:flame/game.dart';
+import 'package:pckaiser/game/map_game.dart';
+import 'package:pckaiser/screens/game_screen.dart';
+import 'package:pckaiser/screens/map_viewer_screen.dart';
 import 'package:pckaiser/services/local_game_session.dart';
 import 'package:pckaiser/services/save_service.dart';
 import 'package:pckaiser/state/game_controller.dart';
@@ -17,7 +21,7 @@ import 'package:pckaiser/widgets/war_panel.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<GameController> prepController(WidgetTester tester) async {
+  Future<LocalGameSession> prepSession(WidgetTester tester) async {
     late LocalGameSession session;
     late Directory tmp;
     await tester.runAsync(() async {
@@ -62,8 +66,11 @@ void main() {
       planAnsweredSlots: {1},
       planSlots: {1: const [0]},
     );
-    return GameController(session);
+    return session;
   }
+
+  Future<GameController> prepController(WidgetTester tester) async =>
+      GameController(await prepSession(tester));
 
   testWidgets('the preparation panel is a header, one status line and the '
       'controls — the explanation sits behind the ⓘ', (tester) async {
@@ -183,7 +190,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Truppe wählen, um ihre Haltung zu setzen.'),
+    expect(find.text('Wähle eine Truppe, auch auf der Karte.'),
         findsOneWidget);
     await tester.tap(find.textContaining('Heerhaufen'));
     await tester.pumpAndSettle();
@@ -293,5 +300,204 @@ void main() {
     final troop = controller.state.realm(1).troops.last;
     expect((troop.stanceTargetX, troop.stanceTargetY), (x, y));
     expect(find.text('Marschziel: Feld (${x + 1}, ${y + 1})'), findsOneWidget);
+  });
+
+  gc.Troop troopAt(String name, int x, int y) => gc.Troop(
+    name: name,
+    men: 500,
+    troopClass: gc.TroopClass.infanterie,
+    quality: gc.TroopQuality.regular,
+    garrisonCounted: false,
+    x: x,
+    y: y,
+  );
+
+  Future<void> settle(WidgetTester tester) async {
+    // The Flame map never settles.
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  MapGame mapOf(WidgetTester tester) => tester
+      .widget<GameWidget<MapGame>>(find.byType(GameWidget<MapGame>))
+      .game!;
+
+  testWidgets('map taps walk through a stack, then clear the selection', (
+    tester,
+  ) async {
+    final controller = await prepController(tester);
+    final troops = controller.state.realm(1).troops
+      ..clear()
+      ..addAll([
+        troopAt('A', 3, 3),
+        troopAt('B', 4, 3),
+        troopAt('C', 3, 3),
+      ]);
+    expect(controller.selectPrepTroopAt(3, 3), isTrue);
+    expect(controller.selectedWarUnit, 0);
+    expect(controller.selectPrepTroopAt(3, 3), isTrue);
+    expect(controller.selectedWarUnit, 2);
+    expect(controller.selectPrepTroopAt(3, 3), isFalse);
+    expect(controller.selectedWarUnit, isNull);
+
+    // A selection elsewhere starts the stack from its first troop, and an
+    // empty tile leaves the selection alone.
+    controller.selectPrepTroopAt(4, 3);
+    expect(controller.selectPrepTroopAt(3, 3), isTrue);
+    expect(controller.selectedWarUnit, 0);
+    expect(controller.selectPrepTroopAt(9, 9), isFalse);
+    expect(controller.selectedWarUnit, 0);
+
+    controller.state.activeWar = null;
+    expect(controller.selectPrepTroopAt(3, 3), isFalse);
+    expect(troops, hasLength(3));
+  });
+
+  testWidgets('the collapsed panel still orders the selected troop', (
+    tester,
+  ) async {
+    final controller = await prepController(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => WarPanel(controller: controller),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.expand_less));
+    await tester.pumpAndSettle();
+    expect(find.text('Angreifen'), findsNothing);
+
+    controller.selectPrepTroopAt(3, 3);
+    await tester.pumpAndSettle();
+    expect(find.text('Truppenhaltung'), findsNothing);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Angreifen'));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await tester.pumpAndSettle();
+    expect(
+      controller.state.realm(1).troops[controller.selectedWarUnit!].stance,
+      gc.TroopStance.attack,
+    );
+  });
+
+  testWidgets('the list scrolls to a troop selected on the map', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 740);
+    addTearDown(tester.view.reset);
+    final controller = await prepController(tester);
+    controller.state.realm(1).troops
+      ..clear()
+      ..addAll([for (var i = 0; i < 12; i++) troopAt('Trupp$i', 3 + i, 3)]);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => WarPanel(controller: controller),
+          ),
+        ),
+      ),
+    );
+    final chip = find.ancestor(
+      of: find.textContaining('Trupp11'),
+      matching: find.byType(ChoiceChip),
+    );
+    expect(chip.hitTestable(), findsNothing);
+    controller.selectPrepTroopAt(14, 3);
+    await tester.pumpAndSettle();
+    expect(chip.hitTestable(), findsOneWidget);
+  });
+
+  /// Own land with a single own troop, for taps that need a real tile.
+  (int, int) loneTroop(gc.GameState state) {
+    final index = state.map.owner.indexOf(1);
+    final (x, y) = (index % state.map.width, index ~/ state.map.width);
+    state.realm(1).troops
+      ..clear()
+      ..add(troopAt('Heerhaufen', x, y));
+    return (x, y);
+  }
+
+  testWidgets('the off-turn viewer selects troops by tapping the map', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.reset);
+    final session = await prepSession(tester);
+    final (x, y) = loneTroop(session.state);
+    session.state.realm(1).troops.single.stance = gc.TroopStance.attack;
+    await tester.pumpWidget(
+      MaterialApp(home: MapViewerScreen(session: session, viewerSlot: 1)),
+    );
+    await settle(tester);
+    final game = mapOf(tester);
+    game.onTileTap!(x, y);
+    await settle(tester);
+    expect(game.selectedTile, (x, y));
+    expect(find.text('Heerhaufen: '), findsOneWidget);
+
+    // Picking a march target takes the tap, even on an own troop's tile.
+    await tester.tap(find.text('Auf Karte wählen'));
+    await settle(tester);
+    await tester.runAsync(() async {
+      game.onTileTap!(x, y);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await settle(tester);
+    expect(session.state.realm(1).troops.single.stanceTargetX, x);
+    expect(game.selectedTile, (x, y));
+
+    // The next tap is free again: no further troop here, so it deselects.
+    game.onTileTap!(x, y);
+    await settle(tester);
+    expect(game.selectedTile, isNull);
+  });
+
+  testWidgets('in the own turn the tap after the last troop opens the tile', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.reset);
+    final session = await prepSession(tester);
+    final (x, y) = loneTroop(session.state);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: GameScreen.online(
+          session: session,
+        ),
+      ),
+    );
+    await settle(tester);
+    // Pass the handoff screen and close the year report after it.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(GameScreen),
+        matching: find.byType(FilledButton),
+      ).last,
+    );
+    await settle(tester);
+    tester.state<NavigatorState>(find.byType(Navigator).first).popUntil(
+      (route) => route.isFirst,
+    );
+    await settle(tester);
+    final game = mapOf(tester);
+    game.onTileTap!(x, y);
+    await settle(tester);
+    expect(game.selectedTile, (x, y));
+    expect(find.byType(BottomSheet), findsNothing);
+    game.onTileTap!(x, y);
+    await settle(tester);
+    expect(game.selectedTile, isNull);
+    expect(find.byType(BottomSheet), findsOneWidget);
   });
 }

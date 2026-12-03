@@ -1024,6 +1024,8 @@ class MatchService {
             'player_id': p.playerId,
             'display_name':
                 (await _store.player(p.playerId))?.displayName ?? p.founderName,
+            // Shown in the waiting room, where there is no state with rulers.
+            'founder_name': p.founderName,
             'turn_order': p.turnOrder,
             // The seat's HOME slot (where they started).
             'dynasty_index': p.slot,

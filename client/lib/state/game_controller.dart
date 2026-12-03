@@ -728,6 +728,27 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A map tap during the war preparation: selects the own troop on the
+  /// tile, each further tap the next one of a stack; after the last the
+  /// selection is cleared. Returns whether a troop was selected, so the
+  /// screen knows if the tap is still free for something else.
+  bool selectPrepTroopAt(int x, int y) {
+    final slot = warPrepSlot;
+    if (slot == null) return false;
+    final troops = state.realm(slot).troops;
+    final here = [
+      for (var i = 0; i < troops.length; i++)
+        if (troops[i].x == x && troops[i].y == y) i,
+    ];
+    if (here.isEmpty) return false;
+    final selected = selectedWarUnit;
+    // indexOf is -1 for a selection elsewhere: the stack starts at 0.
+    final next = selected == null ? 0 : here.indexOf(selected) + 1;
+    final found = next < here.length;
+    selectWarUnit(found ? here[next] : null);
+    return found;
+  }
+
   /// War actions from the war panel (move, plunder, peace wish,
   /// settlement picks). A settlement finish can end the war and return
   /// the seat to the paused turn's player — hot-seat then needs a

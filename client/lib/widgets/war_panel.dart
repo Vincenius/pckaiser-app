@@ -32,6 +32,10 @@ class _WarPanelState extends State<WarPanel> {
   bool _prepCollapsed = false;
   bool _settlementCollapsed = false;
 
+  /// Chip of each own troop in the preparation list, to scroll to it.
+  final Map<int, GlobalKey> _prepChipKeys = {};
+  int? _prepScrolledTo;
+
   GameController get controller => widget.controller;
 
   /// The war-start preparation window for the seated player's own war
@@ -70,6 +74,8 @@ class _WarPanelState extends State<WarPanel> {
     final selectedTroop = selected != null && selected < realm.troops.length
         ? realm.troops[selected]
         : null;
+
+    _scrollToPrepChip(_prepCollapsed ? null : selected);
 
     final header = Padding(
       padding: const EdgeInsets.only(left: 12, right: 4),
@@ -166,19 +172,25 @@ class _WarPanelState extends State<WarPanel> {
                           runSpacing: -8,
                           children: [
                             for (var i = 0; i < realm.troops.length; i++)
-                              _unitChip(
-                                theme,
-                                state,
-                                realm.troops[i],
-                                enemySlot,
-                                movesLeft: null, // no war moves yet
-                                selected: i == selected,
-                                // focusMap: the army may stand anywhere on
-                                // the map — picking it from the list
-                                // scrolls there.
-                                onTap: () => controller.selectWarUnit(
-                                  i == selected ? null : i,
-                                  focusMap: true,
+                              KeyedSubtree(
+                                key: _prepChipKeys.putIfAbsent(
+                                  i,
+                                  GlobalKey.new,
+                                ),
+                                child: _unitChip(
+                                  theme,
+                                  state,
+                                  realm.troops[i],
+                                  enemySlot,
+                                  movesLeft: null, // no war moves yet
+                                  selected: i == selected,
+                                  // focusMap: the army may stand anywhere on
+                                  // the map — picking it from the list
+                                  // scrolls there.
+                                  onTap: () => controller.selectWarUnit(
+                                    i == selected ? null : i,
+                                    focusMap: true,
+                                  ),
                                 ),
                               ),
                           ],
@@ -204,11 +216,44 @@ class _WarPanelState extends State<WarPanel> {
                   ],
                 ),
               ),
-            ],
+            ] else if (selectedTroop != null && selected != null)
+              // A troop picked on the map stays orderable while the panel
+              // is collapsed to keep the map visible.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _stanceToggle(
+                    context,
+                    slot,
+                    selected,
+                    selectedTroop,
+                    label: selectedTroop.name,
+                  ),
+                ),
+              ),
           ],
         ),
       ),
     );
+  }
+
+  /// Brings a newly selected troop's chip into view: a troop picked on the
+  /// map may sit outside the capped list. Only on a change, so it never
+  /// fights the player's own scrolling.
+  void _scrollToPrepChip(int? index) {
+    if (index == _prepScrolledTo) return;
+    _prepScrolledTo = index;
+    if (index == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final chip = _prepChipKeys[index]?.currentContext;
+      if (!mounted || chip == null) return;
+      Scrollable.ensureVisible(
+        chip,
+        alignment: 0.5,
+        duration: const Duration(milliseconds: 200),
+      );
+    });
   }
 
   /// The one status line of the preparation window: the agreed start, who

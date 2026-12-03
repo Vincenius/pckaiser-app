@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart' as gc;
 
-import '../l10n/labels.dart' show realmName;
+import '../l10n/labels.dart' show realmName, titleName;
 import '../l10n/strings.dart' show formatTimestamp, tr;
 import '../services/api_client.dart';
 import '../services/online_game_session.dart';
@@ -358,6 +358,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
             int slot,
             String realm,
             String? name,
+            String? ruler,
             String? playerId,
             int idleTurns,
             bool isYou,
@@ -380,6 +381,15 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
           slot: s,
           realm: realmName(s),
           name: name,
+          ruler: started
+              ? _rulerLine(view, s)
+              // An older server omits founder_name.
+              : switch (p['founder_name']) {
+                  final String founder => tr('online.rulerLine', {
+                    'name': founder,
+                  }),
+                  _ => null,
+                },
           playerId: p['player_id'] as String?,
           idleTurns: p['idle_turns'] as int? ?? 0,
           isYou: isYou,
@@ -521,9 +531,12 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
             ),
             subtitle: started
                 ? Text(
+                    '${r.ruler != null ? '${r.ruler} · ' : ''}'
                     '${tr('online.turnNumber', {'n': i + 1})}'
                     '${r.idleTurns >= 3 ? ' · ${tr('online.idleTurns', {'n': r.idleTurns})}' : ''}',
                   )
+                : r.ruler != null
+                ? Text(r.ruler!)
                 : null,
             trailing:
                 iAmCreator && !r.isYou && r.idleTurns >= 3 && r.playerId != null
@@ -641,6 +654,24 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     }
     return mySlots.contains(warJson['attackerSlot'] as int?) ||
         mySlots.contains(warJson['defenderSlot'] as int?);
+  }
+
+  /// Title and name of the realm's current ruler; null when it has none or
+  /// the view carries no state.
+  String? _rulerLine(Map<String, dynamic> view, int slot) {
+    final state = view['state'] as Map?;
+    if (state == null) return null;
+    for (final realm in (state['realms'] as List).cast<Map>()) {
+      if (realm['slot'] != slot) continue;
+      final rulerId = realm['rulerId'];
+      if (rulerId == null) return null;
+      for (final p in (state['persons'] as List).cast<Map>()) {
+        if (p['id'] == rulerId) {
+          return '${titleName(realm['titleClass'] as int? ?? 0)} ${p['name']}';
+        }
+      }
+    }
+    return null;
   }
 
   /// Own realms that may choose a new royal seat right now.

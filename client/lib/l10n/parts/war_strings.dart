@@ -15,7 +15,7 @@ const Map<String, String> warDe = {
   'war.prepWaitingBoth': 'Der Krieg beginnt, sobald beide Seiten bereit sind.',
   'war.prepOwesPlan': 'Lege fest, wer dein Heer führt.',
   'war.stanceSection': 'Truppenhaltung',
-  'war.tapTroopHint': 'Truppe wählen, um ihre Haltung zu setzen.',
+  'war.tapTroopHint': 'Wähle eine Truppe, auch auf der Karte.',
   'war.choose': 'Kriegsplan wählen',
   // Revisable plan (2026-08-09): Führung umstellen + Zeiten anpassen,
   // solange die Vorbereitung läuft.
@@ -56,7 +56,8 @@ const Map<String, String> warDe = {
   'war.prepHelpBody':
       '• Führung: „Selbst führen" (du befiehlst jede Kriegsrunde selbst) '
       'oder „Computer führt" (dein Heer kämpft nach den '
-      'Truppenhaltungen).\n\n• Haltung: Truppe antippen, dann „Halten" '
+      'Truppenhaltungen).\n\n• Haltung: Truppe in der Liste oder auf der Karte antippen, '
+      'dann „Halten" '
       '(verteidigt ihre Stellung) oder „Angreifen" (marschiert auf den '
       'feindlichen Königssitz). Sie gilt, wenn der Computer führt oder deine '
       'Zeit abläuft.\n\n• Beginn: Online schlagen beide Seiten Zeiten vor; '
@@ -291,7 +292,7 @@ const Map<String, String> warEn = {
   'war.prepWaitingBoth': 'The war begins as soon as both sides are ready.',
   'war.prepOwesPlan': 'Decide who commands your army.',
   'war.stanceSection': 'Troop stances',
-  'war.tapTroopHint': 'Pick a troop to set its stance.',
+  'war.tapTroopHint': 'Pick a troop, on the map too.',
   'war.choose': 'Choose war plan',
   'war.planLive': 'Command myself',
   'war.planAuto': 'Computer commands',
@@ -325,7 +326,7 @@ const Map<String, String> warEn = {
   'war.prepHelpBody':
       '• Command: "Command myself" (you give the orders every war round) or '
       '"Computer commands" (your army follows the troop stances).\n\n• '
-      'Stance: tap a troop, then "Hold" (defends its position) or "Attack" '
+      'Stance: tap a troop in the list or on the map, then "Hold" (defends its position) or "Attack" '
       '(marches on the enemy royal seat). It applies when the computer '
       'commands or your time runs out.\n\n• Start: online both sides propose '
       'times; the earliest shared hour becomes the start of the war. If the '

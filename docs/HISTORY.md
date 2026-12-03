@@ -6,6 +6,19 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-03 — Ruler in the online player list (user request)
+
+Each row of the match screen shows title and ruler, read from the state per
+realm. Before the start the server sends `founder_name` per seat; an older
+server omits it and the row stays as it was.
+
+## 2026-12-03 — Troop selection on the map in the war preparation (user request)
+
+The off-turn map viewer ignored taps on own troops. Both screens now use
+`GameController.selectPrepTroopAt`: each tap takes the next troop of a stack,
+then the selection clears and the own turn opens the tile sheet. The collapsed
+panel shows the selected troop's stance; the list scrolls to its chip.
+
 ## 2026-12-03 — March target pick (user report)
 
 0.2.8 to 0.3.0: the off-turn map viewer had no `onTileTap`, so "Auf Karte

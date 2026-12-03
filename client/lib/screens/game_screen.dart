@@ -232,23 +232,11 @@ class _GameScreenState extends State<GameScreen> {
       await _onWarTileTap(controller, x, y);
       return;
     }
-    // War PREPARATION window: tapping an own army selects it (tap again to
-    // deselect) so its stance (Angreifen / Position halten) can be set right
-    // from the map, mirroring the WarPanel unit chips. Anything else falls
-    // through to the normal peacetime tile sheet — the turn continues.
-    if (war != null && war.phase == gc.WarPhase.preparation) {
-      final slot = controller.warPrepSlot;
-      if (slot != null) {
-        final troops = controller.state.realm(slot).troops;
-        final tapped = troops.indexWhere((t) => t.x == x && t.y == y);
-        if (tapped >= 0) {
-          controller.selectWarUnit(
-            tapped == controller.selectedWarUnit ? null : tapped,
-          );
-          return;
-        }
-      }
-    }
+    // War PREPARATION window: tapping an own army selects it, so its stance
+    // can be set right from the map, mirroring the WarPanel unit chips. The
+    // tap after the stack's last army opens the normal tile sheet, like a
+    // tap on any other tile — the turn continues.
+    if (controller.selectPrepTroopAt(x, y)) return;
     if (mounted) await showTileActionSheet(context, controller, x, y);
   }
 

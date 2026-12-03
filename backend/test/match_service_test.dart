@@ -101,10 +101,14 @@ void main() {
       final created = await service.createMatch(
         playerId: a.id,
         settings: MatchSettings(seed: 42),
-        setup: setupFor('Anna', 1),
+        setup: setupFor('Ludwig', 1),
       );
       expect(created.status, MatchStatus.waiting);
       expect((await service.view(created.id, a.id))['state'], isNull);
+      final seat =
+          ((await service.view(created.id, a.id))['players'] as List).single;
+      expect(seat['display_name'], 'Anna');
+      expect(seat['founder_name'], 'Ludwig');
       expect((await service.view(created.id, a.id))['creator_id'], a.id);
 
       await service.joinMatch(
