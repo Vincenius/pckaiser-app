@@ -228,7 +228,12 @@ class OnlineGameSession implements LiveGameSession {
     _submitting++;
     try {
       final view = endTurn
-          ? await api.endTurn(matchId: matchId, playerId: playerId)
+          ? await api.endTurn(
+              matchId: matchId,
+              playerId: playerId,
+              turnYear: _state.year,
+              turnSlot: _state.currentPlayer,
+            )
           : await api.submitAction(
               matchId: matchId,
               playerId: playerId,
@@ -244,6 +249,19 @@ class OnlineGameSession implements LiveGameSession {
       // lets every in-game handler (menus, war panel, tile sheet) show it
       // like any rejected action instead of dropping an uncaught ApiError
       // (an offline "Zug beenden" used to silently look like a no-op).
+      //
+      // A server-answered rejection means this copy may be stale: the turn
+      // timer or a lost response can have moved the match on, and every
+      // further try would answer 403 again. Resync first, so the screen
+      // sees `awaitingRemote` and hands back instead of staying stuck.
+      if (!e.isOffline && _pendingAnnexes.isEmpty) {
+        try {
+          _ingest(await api.match(matchId, playerId));
+        } on ApiError {
+          // The rejection below still reaches the player; the next poll
+          // resyncs.
+        }
+      }
       throw ActionException(e.message);
     } finally {
       _submitting--;

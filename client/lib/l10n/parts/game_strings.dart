@@ -4,6 +4,9 @@
 const Map<String, String> gameDe = {
   // --- game_screen.dart ---
   'game.loadFailed': 'Spiel konnte nicht geladen werden: {error}',
+  'game.saveFailed':
+      'Spielstand konnte nicht gespeichert werden. Das Spiel läuft weiter, '
+      'prüfe den freien Speicherplatz.',
   'game.selectTroopFirstEnemy':
       'Wähle zuerst eine deiner Truppen, dann tippe die feindliche Armee an, '
       'um sie anzugreifen\u00A0!',
@@ -226,6 +229,8 @@ const Map<String, String> gameDe = {
 const Map<String, String> gameEn = {
   // --- game_screen.dart ---
   'game.loadFailed': 'Could not load the game: {error}',
+  'game.saveFailed':
+      'Could not save the game. Play goes on; check the free storage.',
   'game.selectTroopFirstEnemy':
       'Select one of your troops first, then tap the enemy army to attack it!',
   'game.selectTroopFirst': 'Select one of your troops first!',

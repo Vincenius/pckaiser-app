@@ -190,6 +190,10 @@ class LocalGameSession implements GameSession {
   @override
   Future<void> save() async {
     if (!persist) return;
-    await _saves.save(slotName, _state);
+    try {
+      await _saves.save(slotName, _state);
+    } on Object catch (e) {
+      throw SaveFailedException(e);
+    }
   }
 }

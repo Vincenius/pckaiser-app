@@ -235,9 +235,14 @@ class ApiClient {
     },
   );
 
+  /// [turnYear]/[turnSlot] name the turn being ended, so a repeated
+  /// request (double tap, retry after a lost answer) is refused with 409
+  /// instead of ending the player's next turn as well.
   Future<Map<String, dynamic>> endTurn({
     required String matchId,
     required String playerId,
+    required int turnYear,
+    required int turnSlot,
   }) => _request(
     'POST',
     '/api/v1/matches/$matchId/turn',
@@ -246,6 +251,8 @@ class ApiClient {
       'app_version': appVersion,
       'locale': appLocale.value,
       'end_turn': true,
+      'turn_year': turnYear,
+      'turn_slot': turnSlot,
     },
   );
 

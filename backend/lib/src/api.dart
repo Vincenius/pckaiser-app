@@ -276,6 +276,11 @@ class Api {
           clientLocale: body['locale'] as String?,
           actionJson: (body['action'] as Map?)?.cast<String, dynamic>(),
           endTurn: body['end_turn'] == true,
+          // The turn an end_turn is meant for (optional, additive): a
+          // repeated request for a turn already ended is rejected instead of
+          // ending the player's next turn too.
+          turnYear: body['turn_year'] is int ? body['turn_year'] as int : null,
+          turnSlot: body['turn_slot'] is int ? body['turn_slot'] as int : null,
         );
       });
 
@@ -319,6 +324,18 @@ class Api {
         e.statusCode,
         body: jsonEncode(
             {'data': null, 'error': apiMessage(e.message, locale, e.params)}),
+        headers: {'content-type': 'application/json'},
+      );
+    } on TypeError catch (e, stack) {
+      // A field of the wrong type (`"id": 5`, a decision choice with a
+      // string where a number belongs) fails a cast somewhere below: the
+      // request is malformed, not the server broken. Logged in case a real
+      // bug hides behind it.
+      print('[api] bad request (type error): $e\n$stack');
+      return Response(
+        400,
+        body: jsonEncode(
+            {'data': null, 'error': apiMessage('api.badRequest', locale)}),
         headers: {'content-type': 'application/json'},
       );
     } catch (e, stack) {

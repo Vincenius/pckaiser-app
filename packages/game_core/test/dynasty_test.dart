@@ -252,8 +252,10 @@ void main() {
       expect(state.realm(9).rulerId, son.id);
     });
 
-    test('extinct AI dynasty passes everything to a random living ruler', () {
-      final state = startGame(freshGame(), Rng(1)).state;
+    test('classic: extinct AI dynasty passes everything to a random living '
+        'ruler', () {
+      final state =
+          startGame(freshGame(ruleset: Ruleset.classic), Rng(1)).state;
       state.year = 1010;
       final ruler = state.person(state.realm(2).rulerId)!;
       final events = <GameEvent>[];

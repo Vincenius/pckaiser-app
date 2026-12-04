@@ -1355,6 +1355,19 @@ void main() {
       }
     });
 
+    test('plundering is round input too: not during the opponent\'s half', () {
+      // 2026-12-04: WarPlunder skipped the acting-side check.
+      final r1 = war.realm(1);
+      expect(
+        () => applyAction(
+            war,
+            WarPlunder(slot: 2, x: r1.capitalX, y: r1.capitalY),
+            Rng(war.rngSeed)),
+        throwsA(isA<ActionException>().having(
+            (e) => e.message, 'message', coreMessage('opponentActing'))),
+      );
+    });
+
     test('mutual peace wishes end the war at the defender\'s round end', () {
       var s = applyAction(
               war, WarPeaceWish(slot: 1, wantsPeace: true), Rng(war.rngSeed))

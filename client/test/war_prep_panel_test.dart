@@ -383,6 +383,27 @@ void main() {
     expect(troops, hasLength(3));
   });
 
+  testWidgets('the selection follows the unit, not its list position', (
+    tester,
+  ) async {
+    final controller = await prepController(tester);
+    final troops = controller.state.realm(1).troops
+      ..clear()
+      ..addAll([
+        troopAt('A', 3, 3)..id = 11,
+        troopAt('B', 4, 3)..id = 12,
+        troopAt('C', 5, 3)..id = 13,
+      ]);
+    controller.selectWarUnit(2);
+    // A unit before it leaves the list (destroyed in battle).
+    troops.removeAt(0);
+    expect(controller.selectedWarUnit, 1);
+    // The selected unit itself is gone: nothing is selected, the ring must
+    // not jump to another unit.
+    troops.removeAt(1);
+    expect(controller.selectedWarUnit, isNull);
+  });
+
   testWidgets('the collapsed panel still orders the selected troop', (
     tester,
   ) async {

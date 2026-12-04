@@ -1,6 +1,7 @@
 import '../state/dynasty.dart';
 import '../state/game_event.dart';
 import '../state/game_state.dart';
+import '../state/pending_ship_return.dart';
 import '../state/realm.dart';
 import '../state/troop.dart';
 
@@ -47,15 +48,23 @@ Set<int> humanControlledSlots(GameState state, int viewerSlot) {
 /// intel reports.
 /// Espionage reveals them as fuzzed [IntelReport]s in the viewer's own
 /// realm instead.
-GameState visibleStateFor(GameState state, int viewerSlot) {
+GameState visibleStateFor(GameState state, int viewerSlot) =>
+    // Every realm of the same human player is the viewer's own (control
+    // follows the ruler, §15.4).
+    _filterFor(state, humanControlledSlots(state, viewerSlot));
+
+/// The view of a seat that rules no realm any more (online: its home realm
+/// was inherited by another player or fell to the AI). Every realm is
+/// foreign — filtering for the lost home slot would show the new owner's
+/// realms unredacted.
+GameState visibleStateForSpectator(GameState state) =>
+    _filterFor(state, const {});
+
+GameState _filterFor(GameState state, Set<int> ownSlots) {
   final filtered = state.copy();
 
   // Never ship the RNG seed — it would make every future roll predictable.
   filtered.rngSeed = 0;
-
-  // Every realm of the same human player is the viewer's own (control
-  // follows the ruler, §15.4).
-  final ownSlots = humanControlledSlots(state, viewerSlot);
 
   // Slots whose troops the viewer may see: their own realms, plus BOTH
   // sides of an active war they fight in — combatants see each other's
@@ -70,6 +79,16 @@ GameState visibleStateFor(GameState state, int viewerSlot) {
 
   for (var i = 0; i < filtered.realms.length; i++) {
     final slot = filtered.realms[i].slot;
+    // A voyage's outcome is rolled at departure but stays hidden until the
+    // ships come home — even from their owner (2026-12-04).
+    final voyages = filtered.realms[i].pendingShipReturns;
+    for (var v = 0; v < voyages.length; v++) {
+      voyages[v] = PendingShipReturn(
+        invested: voyages[v].invested,
+        returned: 0,
+        returnYear: voyages[v].returnYear,
+      );
+    }
     if (!ownSlots.contains(slot)) {
       // The opponent in a war the viewer fights keeps its troop list and
       // army size (visible to combatants); every other foreign realm is

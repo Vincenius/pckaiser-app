@@ -239,7 +239,7 @@ void main() {
       expect(events.any((e) => e.type == 'succession'), isTrue);
     });
 
-    test('a wiped-out royal house passes to a random living ruler', () {
+    test('a wiped-out royal house leaves the realm to a new AI house', () {
       final ruler = state.person(state.realm(2).rulerId)!;
       expect(state.dynasty(2).memberIds, [ruler.id],
           reason: 'precondition: the founder is the sole member');
@@ -248,14 +248,11 @@ void main() {
       handleDeath(state, ruler, Rng(1), events);
 
       expect(events.any((e) => e.type == 'dynastyExtinct'), isTrue);
-      final inheritor = state.realm(2).rulerId;
-      expect(inheritor, isNotNull,
-          reason: 'the realm is inherited, never left vacant');
-      expect(state.persons[inheritor], isNotNull);
-      expect(state.persons[inheritor]!.dynasty, isNot(2));
-      // Control follows the new ruler (alignSlotControl).
-      expect(state.dynasty(2).status,
-          state.dynasty(state.persons[inheritor]!.dynasty).status);
+      final newRuler = state.person(state.realm(2).rulerId);
+      expect(newRuler, isNotNull,
+          reason: 'the realm gets a new house, never left vacant');
+      expect(newRuler!.dynasty, 2);
+      expect(state.dynasty(2).status, DynastyStatus.ai);
     });
   });
 }

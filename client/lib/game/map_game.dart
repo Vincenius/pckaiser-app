@@ -364,6 +364,15 @@ class MapGame extends FlameGame with ScaleDetector {
   /// whose zoom the screen stores when the next turn starts).
   int? focusedSlot;
 
+  /// The seat looking at the map (own men badges, brass plaque rim). Set
+  /// by the game screen: the focused realm is not always the own one —
+  /// online the camera follows the opponent's turn (online test
+  /// 2026-12-04). Unset, the focused realm stands in.
+  int Function()? viewerSlot;
+
+  int get _ownSlot =>
+      viewerSlot?.call() ?? focusedSlot ?? _state.currentPlayer;
+
   /// Centers the camera on [slot]'s royal seat — called at the start of
   /// every player turn. [zoom] restores the seat's remembered scale; null
   /// uses [readableZoom]. The view no longer refits the realm every turn,
@@ -406,7 +415,7 @@ class MapGame extends FlameGame with ScaleDetector {
 
   void _rebuild() {
     final troops = _shownTroops();
-    final ownSlot = focusedSlot ?? _state.currentPlayer;
+    final ownSlot = _ownSlot;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     final map = _state.map;
@@ -464,7 +473,7 @@ class MapGame extends FlameGame with ScaleDetector {
     }
     _drawShips(canvas, paint);
     _drawSpiedTroops(canvas, paint);
-    _drawRealmLabels(canvas);
+    _labelSpots = _realmLabelSpots();
     // Release the previous rasterization's native memory right away —
     // _rebuild runs on every state notification.
     _picture?.dispose();
@@ -507,7 +516,8 @@ class MapGame extends FlameGame with ScaleDetector {
   /// The men shown on the army badge of [owner] at [x],[y] for the viewer
   /// [ownSlot]: the summed men of the viewer's own troops there, null for
   /// a foreign army (its strength is hidden information, espionage only)
-  /// or an empty field.
+  /// or an empty field. Every realm the viewer's player holds counts as
+  /// own (control follows the ruler).
   @visibleForTesting
   static int? menBadgeCount(
     gc.GameState state,
@@ -516,9 +526,9 @@ class MapGame extends FlameGame with ScaleDetector {
     int x,
     int y,
   ) {
-    if (owner != ownSlot) return null;
+    if (!gc.humanControlledSlots(state, ownSlot).contains(owner)) return null;
     var men = 0;
-    for (final t in state.realm(ownSlot).troops) {
+    for (final t in state.realm(owner).troops) {
       if (t.x == x && t.y == y) men += t.men;
     }
     return men > 0 ? men : null;
@@ -687,19 +697,32 @@ class MapGame extends FlameGame with ScaleDetector {
   }
 
   /// Below this zoom the realm name plaques are hidden (see
-  /// [_drawRealmLabels]).
+  /// [_paintRealmLabels]).
   static const double _plaqueMinZoom = 0.5;
 
-  /// Country-name plaque per realm: under the capital flag while
-  /// the realm still owns that tile, otherwise on the owned tile nearest
-  /// its territory's centroid. Realms without any land get no label — a
-  /// conquered (or overrun) realm must not haunt the map at its old seat.
-  void _drawRealmLabels(Canvas canvas) {
+  /// Where each realm's plaque goes, refreshed with the map picture.
+  List<(int slot, int x, int y)> _labelSpots = const [];
+
+  /// The plaques are painted every frame, NOT into the cached map
+  /// picture: their size follows the current zoom, and a picture recorded
+  /// at another zoom blew them up (online test 2026-12-04).
+  void _paintRealmLabels(Canvas canvas) {
     // Far out the plaques would cover the map and shrink below a readable
     // size: hide them instead of scaling them down.
     if (zoom < _plaqueMinZoom) return;
     final unit = 1 / zoom;
-    final ownSlot = focusedSlot ?? _state.currentPlayer;
+    final ownSlot = _ownSlot;
+    for (final (slot, x, y) in _labelSpots) {
+      _drawPlaque(canvas, slot, x, y, unit, own: slot == ownSlot);
+    }
+  }
+
+  /// Country-name plaque spot per realm: under the capital flag while
+  /// the realm still owns that tile, otherwise on the owned tile nearest
+  /// its territory's centroid. Realms without any land get no label — a
+  /// conquered (or overrun) realm must not haunt the map at its old seat.
+  List<(int, int, int)> _realmLabelSpots() {
+    final spots = <(int, int, int)>[];
     final map = _state.map;
     final owned = <int, List<(int, int)>>{};
     for (var y = 0; y < map.height; y++) {
@@ -712,7 +735,6 @@ class MapGame extends FlameGame with ScaleDetector {
     }
     for (final realm in _state.realms) {
       if (realm.isVacant) continue;
-      final own = realm.slot == ownSlot;
       final tiles = owned[realm.slot];
       if (tiles == null || tiles.isEmpty) continue;
       int labelX;
@@ -740,8 +762,9 @@ class MapGame extends FlameGame with ScaleDetector {
         }
         (labelX, labelY) = best;
       }
-      _drawPlaque(canvas, realm.slot, labelX, labelY, unit, own: own);
+      spots.add((realm.slot, labelX, labelY));
     }
+    return spots;
   }
 
   /// Name plaque under a realm's label tile (design 2026-12-04): shield in
@@ -921,6 +944,7 @@ class _MapLayer extends PositionComponent with TapCallbacks {
     _renderDragSelection(canvas);
     _renderOutlineSelection(canvas);
     _renderSelection(canvas);
+    game._paintRealmLabels(canvas);
   }
 
   /// Path and ring of the latest march, the marching unit, battle flash.

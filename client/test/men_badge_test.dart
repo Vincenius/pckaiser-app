@@ -48,4 +48,12 @@ void main() {
   test('another seat sees no count on my troops', () {
     expect(MapGame.menBadgeCount(state, 2, 1, 3, 4), isNull);
   });
+
+  test('a second realm the player holds shows its count too', () {
+    final held = state.copy();
+    held.dynasty(2)
+      ..status = gc.DynastyStatus.human
+      ..humanPlayer = held.dynasty(1).humanPlayer;
+    expect(MapGame.menBadgeCount(held, 1, 2, 5, 5), 300);
+  });
 }

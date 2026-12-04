@@ -6,6 +6,82 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-04 — Code audit fixes
+
+Four parallel reviews (rules, actions/AI/state, backend, client); every
+finding was checked against the code before fixing.
+
+- Backend: a seat that lost its home realm saw its new owner's hidden
+  state (`_viewSlot` fell back to `seat.slot`). It now views a realm it
+  rules, or `visibleStateForSpectator` (new in game_core) when it rules
+  none; `_submit` no longer returns the lost slot's events.
+- Backend: end_turn takes an optional turn key (`turn_year`, `turn_slot`);
+  a repeat for a turn already over gets 409 `api.turnAlreadyEnded`
+  instead of ending the same player's next turn. The client sends it.
+- Backend: TypeError → 400 in `_guard`; timers capped at 168 h / 30 min
+  (a huge value overflowed DateTime); player ids must match
+  `[A-Za-z0-9_-]{1,64}` (`*` is the group-chat address); war-start
+  reminders try/catch per match; `_writeAtomic` uses unique temp names.
+- game_core: Reformation picks only Catholic houses (modern; classic
+  frozen); Ottoman garrison in the town nearest the capital (§18.4, both);
+  win/draw re-checked and a vacant current slot skipped after
+  `_startRound` (both); `WarPlunder` checks the acting side;
+  `ResolveDecision.choice` shape validated; pending ship outcomes zeroed
+  in every view.
+- Client: rejected online submit resyncs (hand back instead of 403
+  loop); save failure keeps the hot-seat handoff + toast
+  `game.saveFailed`; toasts cleared at handoff; irreversible actions
+  saved at once (no re-roll by reload); war selection by troop id; setup
+  start double-tap guard; men badges for every own realm; one ApiClient
+  per base URL.
+- Dropped: "uprising also takes the ruler's other realms" is the
+  documented rule (collapse.mdx). Not fixed, open for decision: classic
+  plunder rolls `+1` vs the original; small-realm full takeover on a tiny
+  score; no rate limits / full-store scans / id rotation / pushes before
+  save / strict version gate in the backend.
+- `npm run reviewed` not run: the wiki also holds unreviewed pages of
+  parallel sessions.
+
+## 2026-12-04 — Turn timer from turn start, no past war starts (user decision)
+
+- Online, the normal turn deadline is armed when a turn starts and kept for
+  the rest of it (`_samePlayerTurn` in `_commit`): actions and other seats'
+  out-of-turn answers used to re-arm the full timer, so a player could
+  stretch a turn indefinitely. Same rule as the war clock fix of today.
+- War start proposals before the current hour are rejected with 400
+  `api.warStartPast` (`_sanitizeWarPlanTimes`, warPlan answer and
+  `WarPrepPlan`); before, anything up to 2 h old was accepted and the war
+  began at once. "sofort" (current hour) stays, with 5 min clock-skew grace.
+- Wiki (online, war, versions) updated; `npm run reviewed` NOT run because
+  it would also sign off a parallel session's unreviewed engine changes.
+
+## 2026-12-04 — Extinct house → new AI house (modern, user request)
+
+- A house without heirs no longer hands every realm to a random living
+  ruler (a windfall that could make an uninvolved player dominant after
+  one assassination). Modern: `replaceExtinctHouse` (events.dart) founds a
+  new AI house per slot, debt-free treasury, `dynastyExtinct` event with
+  `newRuler`/`human` (popup for a lost human seat). Same for the other
+  slots of a house replaced by uprising/bankruptcy. Classic unchanged.
+- Cross-house spouse inheritance stays (deliberate marriage strategy).
+
+## 2026-12-04 — Online test with two agents (user request)
+
+Two agents played a match on a local server (seats Mähren/Hessen, war start
+year 1001) through the HTTP API, sending what the new UI sends; the real
+GameScreen was rendered per seat from the live view. Verified: marriage
+answer in the report (+ dialog fallback), war bar in preparation and
+rounds for both sides, `warPlan` `{auto:false, slots}` matching and the
+sweep starting the war, peace by both wishes, the year turn resuming.
+Fixed: map plaques were recorded into the cached map picture at the zoom of
+the last rebuild (huge after zooming) — painted per frame now; the men
+badge / brass rim keyed off the focused realm, which online is the
+opponent — `MapGame.viewerSlot` (= `GameController.viewerSlot`, online the
+own seat); the own war's `peaceAgreed` (slot 0) counted as world news —
+participants now count as own; war panel banners used Material green/
+orange — theme palette now. Open (design questions, not changed): the
+normal turn deadline re-arms on every action (war rounds do not).
+
 ## 2026-12-04 — Handover block 3: report, war bar, campaign sheet (user request)
 
 - B1: the turn report heads with the unseen drama (`dramaRows`,

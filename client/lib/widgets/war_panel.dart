@@ -321,8 +321,8 @@ class _WarPanelState extends State<WarPanel> {
                 'realm': realmName(enemySlot),
                 'time': formatWarStartTime(startMs),
               }),
-        background: Colors.green.shade100,
-        foreground: Colors.green.shade900,
+        background: PkColors.standard.eicheHell,
+        foreground: PkColors.standard.moos,
       );
     }
     if (scheduled != null && scheduled > 0) {
@@ -346,8 +346,8 @@ class _WarPanelState extends State<WarPanel> {
             'realm': realmName(s),
           }),
         },
-        background: Colors.green.shade100,
-        foreground: Colors.green.shade900,
+        background: PkColors.standard.eicheHell,
+        foreground: PkColors.standard.moos,
       );
     }
     if (!controller.isOnline) {
@@ -700,8 +700,8 @@ class _WarPanelState extends State<WarPanel> {
           sealsNextRoundEnd
               ? tr('war.capitalHeldSealBanner')
               : tr('war.capitalHeldBanner'),
-          background: Colors.green.shade100,
-          foreground: Colors.green.shade900,
+          background: PkColors.standard.eicheHell,
+          foreground: PkColors.standard.moos,
         ),
       );
     } else if (occupier == enemySlot) {
@@ -727,8 +727,8 @@ class _WarPanelState extends State<WarPanel> {
                 ? 'war.enemyWantsPeaceBannerClassic'
                 : 'war.enemyWantsPeaceBanner',
           ),
-          background: Colors.green.shade100,
-          foreground: Colors.green.shade900,
+          background: PkColors.standard.eicheHell,
+          foreground: PkColors.standard.moos,
         ),
       );
     } else if (war.peaceWishedLastRound.contains(enemySlot)) {
@@ -769,8 +769,8 @@ class _WarPanelState extends State<WarPanel> {
           theme,
           Icons.info_outline,
           tr('war.trooplessBanner'),
-          background: Colors.orange.shade100,
-          foreground: Colors.orange.shade900,
+          background: PkColors.standard.eicheHell,
+          foreground: PkColors.standard.messing,
         ),
       );
     }
@@ -1274,7 +1274,7 @@ class _WarPanelState extends State<WarPanel> {
         tr('war.enemyArmyDestroyed'),
         style: theme.textTheme.bodySmall!.copyWith(
           fontWeight: FontWeight.w600,
-          color: Colors.green.shade800,
+          color: PkColors.standard.moos,
         ),
       );
     }
@@ -1360,7 +1360,7 @@ class _WarPanelState extends State<WarPanel> {
             if (onEnemyLand)
               Padding(
                 padding: const EdgeInsets.only(right: 2),
-                child: Icon(Icons.flag, size: 14, color: Colors.green.shade800),
+                child: Icon(Icons.flag, size: 14, color: PkColors.standard.moos),
               ),
             Padding(
               padding: const EdgeInsets.only(right: 3),
@@ -1635,7 +1635,7 @@ class _WarPanelState extends State<WarPanel> {
         Icon(
           isWinner ? Icons.emoji_events : Icons.flag,
           size: 18,
-          color: isWinner ? Colors.orange : null,
+          color: isWinner ? PkColors.standard.messing : null,
         ),
         const SizedBox(width: 6),
         Expanded(

@@ -1148,6 +1148,27 @@ List<GameEvent> _marryCommoner(
   return events;
 }
 
+/// `choice` is a free-form client payload. The cases below read its fields
+/// with plain casts, so a wrong type would surface as a TypeError (a server
+/// 500) instead of a rejected action — check every typed field up front,
+/// before anything is changed (2026-12-04).
+bool _choiceShapeValid(Map<String, dynamic> choice) {
+  bool intOrNull(String key) => choice[key] == null || choice[key] is int;
+  final gifts = choice['gifts'];
+  return intOrNull('heirId') &&
+      intOrNull('x') &&
+      intOrNull('y') &&
+      intOrNull('finalistId') &&
+      (choice['name'] == null || choice['name'] is String) &&
+      (choice['slots'] == null || choice['slots'] is List) &&
+      (gifts == null ||
+          gifts is List &&
+              gifts.every((g) =>
+                  g is Map<String, dynamic> &&
+                  g['electorId'] is int &&
+                  g['amount'] is int));
+}
+
 /// Resolves a pending decision addressed to this slot.
 List<GameEvent> _resolveDecision(
     GameState state, Realm realm, ResolveDecision action, Rng rng) {
@@ -1171,6 +1192,9 @@ List<GameEvent> _resolveDecision(
   final events = <GameEvent>[];
   final payload = decision.payload;
   final choice = action.choice;
+  if (!_choiceShapeValid(choice)) {
+    throw ActionException(coreMessage('notPossible'));
+  }
 
   switch (decision.type) {
     case 'marriageConsent':

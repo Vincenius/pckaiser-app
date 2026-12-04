@@ -141,6 +141,11 @@ const Map<String, String> eventsDe = {
       '{realm} wechselt die Religion (−{popularityLost} Beliebtheit)',
   'ev.dynastyConverted': '{realm}: die Dynastie konvertiert',
   'ev.dynastyExtinct': '{realm}: die Dynastie ist erloschen',
+  'ev.dynastyExtinctNewHouse':
+      '{realm}: die Dynastie ist erloschen, {newRuler} gründet ein neues Haus',
+  'ev.dynastyExtinctNewHouseHuman':
+      '{realm}: die Dynastie ist erloschen, {newRuler} gründet ein neues '
+      'Haus. Der Spieler verliert die Kontrolle über das Reich\u00A0!',
   'ev.realmInherited': 'Durch Erbfolge fällt {realms} an {heir} von {realm}',
   'ev.islamicSuccessionCrisis':
       '{realm}: Erbfolgekrise, {heir} setzt sich durch',
@@ -427,6 +432,11 @@ const Map<String, String> eventsEn = {
       '{realm} changes its religion (−{popularityLost} popularity)',
   'ev.dynastyConverted': '{realm}: the dynasty converts',
   'ev.dynastyExtinct': '{realm}: the dynasty has died out',
+  'ev.dynastyExtinctNewHouse':
+      '{realm}: the dynasty has died out, {newRuler} founds a new house',
+  'ev.dynastyExtinctNewHouseHuman':
+      '{realm}: the dynasty has died out, {newRuler} founds a new house. The '
+      'player loses control of the realm!',
   'ev.realmInherited': 'By succession, {realms} falls to {heir} of {realm}',
   'ev.islamicSuccessionCrisis': '{realm}: succession crisis, {heir} prevails',
   'ev.islamicSuccessionCrisisHuman':

@@ -190,6 +190,36 @@ void main() {
     expect(find.text('Ein neuer Kaiser\u00A0!'), findsNothing);
   });
 
+  // Online test 2026-12-04: the peace of the player's own war is posted at
+  // world level (slot 0) and landed under "Aus aller Welt".
+  test('the end of the own war counts as own news', () {
+    final state = gc.newGame(
+      gc.GameSetup(
+        humans: [
+          gc.HumanPlayerSetup(
+            founderName: 'Anna',
+            gender: 1,
+            countrySlot: 1,
+            dorfName: 'A',
+          ),
+        ],
+        reformationYear: 1020,
+        ottomanYear: 1040,
+        seed: 7,
+      ),
+    );
+    final peace = gc.GameEvent(
+      year: state.year,
+      slot: 0,
+      type: 'peaceAgreed',
+      visibility: gc.EventVisibility.public,
+      participants: const [1, 2],
+      payload: const {},
+    );
+    final sections = recapSections(state, [peace], 1);
+    expect(sections.own, [peace]);
+  });
+
   test('a refused proposal names both partners and their realms', () {
     final e = gc.GameEvent(
       year: 1001,

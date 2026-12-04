@@ -92,6 +92,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   MapZoomMemory? _zoomMemory;
   bool _poppedForRemote = false;
 
+  /// Whether the handoff blocker was up at the last controller notification
+  /// (see [_clearToastsOnHandoff]).
+  bool _handoffWasPending = false;
+
   /// The running online match, for the messages; null in local games.
   OnlineGameSession? _online;
   bool _messagesOpen = false;
@@ -155,6 +159,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           focusSlot: fixedFocus ? controller.currentSlot : null,
           initialZoom: zoomMemory?.read(focusSlot),
         );
+        game.viewerSlot = () => controller.viewerSlot;
         game.onTileTap = (x, y) => _onTileTap(controller, x, y);
         game.onLongPressTile = (x, y) => _onLongPressTile(controller, x, y);
         game.onBoxDrag = (x, y) => _onBoxDrag(controller, x, y);
@@ -176,7 +181,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         _markWarStepsSeen(controller, game);
         _syncWarOverlay(controller, game);
         _syncDragMode(controller);
+        _handoffWasPending = controller.handoffPending;
         controller.addListener(() {
+          _clearToastsOnHandoff(controller);
           _showNewWarSteps(controller, game);
           game.updateState(controller.visibleState);
           game.highlightTiles = controller.seatPickCandidates;
@@ -488,6 +495,14 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       'own': own,
       'enemy': enemy,
     });
+  }
+
+  /// The previous player's notices must not greet the next one: clears
+  /// the toast stack the moment the handoff blocker goes up.
+  void _clearToastsOnHandoff(GameController controller) {
+    final pending = controller.handoffPending;
+    if (pending && !_handoffWasPending) clearGameToasts();
+    _handoffWasPending = pending;
   }
 
   void _maybeHandBack(GameController controller) {

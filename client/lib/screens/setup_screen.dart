@@ -163,7 +163,22 @@ class _SetupScreenState extends State<SetupScreen> {
     super.dispose();
   }
 
+  /// Set before the first await of [_start]: `_starting` only turns on
+  /// after the overwrite check, so a quick double tap ran [_start] twice
+  /// and created two games in the same slot.
+  bool _startInFlight = false;
+
   Future<void> _start() async {
+    if (_startInFlight) return;
+    _startInFlight = true;
+    try {
+      await _startGame();
+    } finally {
+      _startInFlight = false;
+    }
+  }
+
+  Future<void> _startGame() async {
     // Empty names are marked at their field (and focused) instead of in a
     // snackbar the player would have to map back to the right card.
     final emptyName = [

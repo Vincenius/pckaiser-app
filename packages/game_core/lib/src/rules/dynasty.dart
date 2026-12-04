@@ -10,6 +10,7 @@ import '../state/realm.dart';
 import 'offices.dart';
 import 'protection.dart';
 import 'titles.dart' show regenderTitle;
+import 'events.dart' show replaceExtinctHouse;
 import 'troops.dart' show disbandJanissaries;
 
 /// Cause strings (stored German, see `deathCauseName` client-side) for
@@ -634,6 +635,17 @@ void handleDeath(
           'slots': ruledSlots,
         },
       ));
+    }
+    return;
+  }
+
+  // `[DESIGNED 2026-12-04, user request]` Modern: each realm of a house
+  // without heirs goes to a new computer house. Under the original rule a
+  // random ruler got everything, so a single assassination could make an
+  // uninvolved player dominant by pure luck.
+  if (!state.isClassic) {
+    for (final slot in ruledSlots) {
+      replaceExtinctHouse(state, slot, rng, events, deceased: deceased.name);
     }
     return;
   }

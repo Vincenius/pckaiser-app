@@ -158,6 +158,8 @@ class MatchService {
 
   // --- Players ----------------------------------------------------------
 
+  static final _playerIdPattern = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
+
   Future<PlayerRecord> registerPlayer({
     String? id,
     required String displayName,
@@ -166,6 +168,12 @@ class MatchService {
   }) {
     if (displayName.trim().isEmpty) {
       throw ApiException(400, 'api.nameRequired');
+    }
+    // The app sends a UUID. Anything else is refused: an id of `*` (the
+    // group-chat address, [ChatMessage.everyone]) turned private messages
+    // to that seat into messages to everyone.
+    if (id != null && !_playerIdPattern.hasMatch(id)) {
+      throw ApiException(400, 'api.badRequest');
     }
     // All players share one document; serialize writes so concurrent
     // registrations / token refreshes don't clobber each other.
@@ -1073,6 +1081,7 @@ class MatchService {
     // The realm this seat's view is filtered for, so the player can see and
     // play (or decide on) whichever of their realms is up — control follows
     // the ruler, so one player can hold several. See [_viewSlot].
+    // Null: the seat rules no realm any more and sees a spectator view.
     final playSlot = _viewSlot(state, seat, awaited, playerId);
     // A player id is the player's only credential: others get a stand-in.
     String? idFor(String? id) =>
@@ -1116,7 +1125,7 @@ class MatchService {
       'turn_deadline': match.turnDeadline?.toIso8601String(),
       'winner': idFor(match.winnerPlayerId),
       // The realm the client should play/show this turn (see [playSlot]).
-      'your_slot': playSlot,
+      'your_slot': playSlot ?? seat.slot,
       // The exact realm whose input is awaited (may differ from the
       // awaited player's home slot when they hold several realms).
       'awaited_slot': state == null ? null : _awaitedSlot(state),
@@ -1125,7 +1134,12 @@ class MatchService {
       'server_app_version': appVersion,
       'update_required':
           clientAppVersion != null && clientAppVersion != appVersion,
-      'state': state == null ? null : visibleStateFor(state, playSlot).toJson(),
+      'state': state == null
+          ? null
+          : (playSlot == null
+                  ? visibleStateForSpectator(state)
+                  : visibleStateFor(state, playSlot))
+              .toJson(),
     };
   }
 
@@ -1134,17 +1148,20 @@ class MatchService {
   /// Off-turn: a controlled realm with a pending decision they must answer,
   /// so an out-of-turn decision on a conquered/inherited realm is visible
   /// and promptable instead of stuck until that realm's own turn — else
-  /// their home seat.
-  int _viewSlot(
+  /// their home seat while they still rule it, else another realm they
+  /// rule. Null when they rule none: the home slot may now belong to
+  /// another player or the AI, and filtering for it would reveal that
+  /// owner's hidden state.
+  int? _viewSlot(
       GameState? state, MatchPlayer seat, String? awaited, String playerId) {
     if (state == null) return seat.slot;
     if (awaited == playerId) return _awaitedSlot(state)!;
+    final controlled = _controlledSlots(state, seat.turnOrder, seat.slot);
     for (final d in state.pendingDecisions) {
-      if (state.dynasty(d.decidingSlot).humanPlayer == seat.turnOrder) {
-        return d.decidingSlot;
-      }
+      if (controlled.contains(d.decidingSlot)) return d.decidingSlot;
     }
-    return seat.slot;
+    if (controlled.contains(seat.slot)) return seat.slot;
+    return controlled.isEmpty ? null : controlled.first;
   }
 
   /// The realm slots the seat with [turnOrder] currently plays as a human.
@@ -1309,6 +1326,8 @@ class MatchService {
     String? clientLocale,
     Map<String, dynamic>? actionJson,
     bool endTurn = false,
+    int? turnYear,
+    int? turnSlot,
   }) {
     return _locked(
         _canonicalId(matchId),
@@ -1319,6 +1338,8 @@ class MatchService {
               clientLocale: clientLocale,
               actionJson: actionJson,
               endTurn: endTurn,
+              turnYear: turnYear,
+              turnSlot: turnSlot,
             ));
   }
 
@@ -1329,6 +1350,8 @@ class MatchService {
     String? clientLocale,
     Map<String, dynamic>? actionJson,
     bool endTurn = false,
+    int? turnYear,
+    int? turnSlot,
   }) async {
     final match = await _requireMatch(matchId);
     final seat = match.playerById(playerId);
@@ -1362,6 +1385,14 @@ class MatchService {
     int? actorSlot;
 
     if (endTurn) {
+      // A double tap or a retry after a lost response repeats the end_turn.
+      // When the same player is up again (alone against the AI, or holding
+      // several realms) it would end their NEXT turn unseen. Older clients
+      // send no turn key and keep the old behaviour.
+      if (turnYear != null &&
+          (turnYear != state.year || turnSlot != state.currentPlayer)) {
+        throw ApiException(409, 'api.turnAlreadyEnded');
+      }
       if (awaited != playerId) throw ApiException(403, 'api.notYourTurn');
       if (state.activeWar != null) {
         throw ApiException(400, 'api.warBlocksTurn');
@@ -1518,15 +1549,15 @@ class MatchService {
     // Filter the returned events against EVERY realm this seat controls, not
     // just its home slot — control follows the ruler, so a player on a
     // conquered/inherited realm must still receive that realm's own (owner /
-    // participants) battle reports and spy reveals. `seat.slot` is always
-    // included so public events survive even if the seat lost its realms.
-    final visibleSlots = {
-      seat.slot,
-      ..._controlledSlots(state, seat.turnOrder, seat.slot),
-    };
+    // participants) battle reports and spy reveals. A lost home slot is NOT
+    // included: its events belong to its new owner. Public events reach
+    // every seat, realm or not.
+    final visibleSlots = _controlledSlots(state, seat.turnOrder, seat.slot);
     result['events'] = [
       for (final e in emitted)
-        if (visibleSlots.any(e.visibleTo)) e.toJson(),
+        if (e.visibility == EventVisibility.public ||
+            visibleSlots.any(e.visibleTo))
+          e.toJson(),
     ];
     return result;
   }
@@ -1638,8 +1669,18 @@ class MatchService {
           candidate.turnDeadline!.isBefore(now)) {
         continue; // actually expired — sweepExpired handles it
       }
-      await _locked(candidate.id, () async {
-        final match = await _store.match(candidate.id);
+      // One broken match must not cancel the reminders of all later ones.
+      try {
+        await _remindWarStart(candidate.id, now);
+      } on Object catch (e, stack) {
+        print('[sweep] war reminder for ${candidate.id} failed: $e\n$stack');
+      }
+    }
+  }
+
+  Future<void> _remindWarStart(String matchId, DateTime now) =>
+      _locked(matchId, () async {
+        final match = await _store.match(matchId);
         if (match == null ||
             match.status != MatchStatus.active ||
             match.turnDeadline == null ||
@@ -1665,8 +1706,6 @@ class MatchService {
           if (p != null) await _push.warStartSoon(p, match);
         }
       });
-    }
-  }
 
   // --- Retention (ARCHITECTURE.md "Retention") ---------------------------
 
@@ -1986,12 +2025,18 @@ class MatchService {
   /// turn, so an unbounded appointment parks the whole match.
   static const Duration _warPlanHorizon = Duration(hours: 48);
 
-  /// Drops out-of-range start proposals from a war-plan submission. Both
-  /// carriers are covered: the [WarPrepPlan] revision and the `warPlan`
-  /// decision answer, which use the same `'slots'` payload (epoch ms UTC).
-  /// The past is allowed a small margin — "sofort" is the top of the
-  /// answering side's CURRENT hour and so already lies behind us, plus
-  /// whatever clock skew the device carries. Nothing else is touched.
+  /// How far a device clock may lag the server's when it picks "sofort":
+  /// a client still in the previous hour may send that hour's top.
+  static const Duration _warPlanClockSkew = Duration(minutes: 5);
+
+  /// Checks the start proposals of a war-plan submission. Both carriers
+  /// are covered: the [WarPrepPlan] revision and the `warPlan` decision
+  /// answer, which use the same `'slots'` payload (epoch ms UTC).
+  /// `[DESIGNED 2026-12-04, user request]` A start before the current hour
+  /// is rejected (400 `api.warStartPast`), so no appointment lies in the
+  /// past. "sofort" is the top of the CURRENT hour and stays allowed, with
+  /// [_warPlanClockSkew] for a lagging device clock. Proposals beyond the
+  /// horizon are dropped. Nothing else is touched.
   ///
   /// Non-integer entries are dropped here too. `List.cast<int>()` is LAZY —
   /// it never throws where it is written, only where the list is later
@@ -2000,10 +2045,20 @@ class MatchService {
   /// The filter therefore tests each element itself.
   PlayerAction _sanitizeWarPlanTimes(PlayerAction action) {
     final now = _clock().toUtc();
-    final from = now.subtract(const Duration(hours: 2)).millisecondsSinceEpoch;
+    final lagged = now.subtract(_warPlanClockSkew);
+    final from =
+        DateTime.utc(lagged.year, lagged.month, lagged.day, lagged.hour)
+            .millisecondsSinceEpoch;
     final to = now.add(_warPlanHorizon).millisecondsSinceEpoch;
-    List<int> keep(List<dynamic> slots) =>
-        [for (final ms in slots) if (ms is int && ms >= from && ms <= to) ms];
+    List<int> keep(List<dynamic> slots) {
+      if (slots.any((ms) => ms is int && ms < from)) {
+        throw ApiException(400, 'api.warStartPast');
+      }
+      return [
+        for (final ms in slots)
+          if (ms is int && ms <= to) ms
+      ];
+    }
 
     if (action is WarPrepPlan) {
       final slots = action.slots;
@@ -2073,6 +2128,22 @@ class MatchService {
         slot == _awaitedSlot(previous!) &&
         _warIsHumanVsHuman(previous) &&
         _warIsHumanVsHuman(state);
+  }
+
+  /// True when [state] continues the same normal (peacetime) turn as
+  /// [previous]: same year, same realm moving, same awaited realm. Out of
+  /// turn answers by other seats keep the awaited player's turn too.
+  bool _samePlayerTurn(GameState? previous, GameState state) {
+    if (previous == null ||
+        previous.activeWar != null ||
+        state.activeWar != null) {
+      return false;
+    }
+    final slot = _awaitedSlot(state);
+    return slot != null &&
+        slot == _awaitedSlot(previous) &&
+        previous.year == state.year &&
+        previous.currentPlayer == state.currentPlayer;
   }
 
   bool _warIsHumanVsHuman(GameState state) {
@@ -2265,7 +2336,8 @@ class MatchService {
       } else {
         timeout = turnTimeout;
       }
-      if (_sameWarClockTurn(previous, state) &&
+      if ((_sameWarClockTurn(previous, state) ||
+              _samePlayerTurn(previous, state)) &&
           (match.turnDeadline?.isAfter(_clock()) ?? false)) {
         // `[FIX 2026-12-04]` The war clock is a deadline for the side's
         // whole round, armed when the round or the acting side changes —
@@ -2274,6 +2346,9 @@ class MatchService {
         // (it then counts as having acted) and let a live player stretch
         // a round indefinitely. An already expired deadline is re-armed,
         // so a sweep that left the round unchanged cannot fire in a loop.
+        // `[DESIGNED 2026-12-04, user request]` The same holds for a
+        // normal turn: its timer runs from the turn's start, so building
+        // or answering decisions no longer buys another full turn.
       } else {
         match.turnDeadline = timeout == null || (awaited == null && !prep)
             ? null

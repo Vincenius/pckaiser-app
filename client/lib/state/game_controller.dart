@@ -81,6 +81,13 @@ class GameController extends ChangeNotifier {
     return null;
   }
 
+  /// The realm the person at this screen plays: online the own seat
+  /// (also while another realm moves), locally the seat at the turn.
+  int get viewerSlot {
+    final session = _session;
+    return session is LiveGameSession ? session.yourSlot : currentSlot;
+  }
+
   /// Online: the war opponent is moving and this seat watches on the map.
   bool get watchingWar => _session.awaitingRemote && liveWarSlot != null;
 
@@ -139,7 +146,37 @@ class GameController extends ChangeNotifier {
 
   /// The war unit the player has selected on the map (index into the
   /// human war side's troop list); null = nothing selected.
-  int? selectedWarUnit;
+  ///
+  /// Kept by the unit's id, not its index: a unit destroyed in battle
+  /// leaves the list, and the index then pointed at a unit the player never
+  /// picked (the next map tap marched it). Units without an id (0, hand-
+  /// built or pre-id saves) fall back to the index.
+  int? get selectedWarUnit {
+    final index = _selectedUnitIndex;
+    final id = _selectedUnitId;
+    if (index == null || id == null || id == 0) return index;
+    final at = _selectionTroops.indexWhere((t) => t.id == id);
+    return at < 0 ? null : at;
+  }
+
+  set selectedWarUnit(int? index) {
+    _selectedUnitIndex = index;
+    final troops = _selectionTroops;
+    _selectedUnitId = index != null && index >= 0 && index < troops.length
+        ? troops[index].id
+        : null;
+  }
+
+  int? _selectedUnitIndex;
+  int? _selectedUnitId;
+
+  /// The troop list [selectedWarUnit] indexes, as in [selectWarUnit].
+  List<Troop> get _selectionTroops {
+    final slot = state.activeWar?.phase == WarPhase.preparation
+        ? warPrepSlot
+        : warHumanSlot;
+    return slot == null ? const [] : state.realm(slot).troops;
+  }
 
   /// Tile indices (`y * width + x`) the winner has drag-selected to annex
   /// in the post-war settlement. Lives on the controller (not the screen)
@@ -484,6 +521,28 @@ class GameController extends ChangeNotifier {
   List<GameEvent> warRecapFor(int slot) =>
       recapEventsFor(state, slot, owed: false);
 
+  bool _saveFailed = false;
+
+  /// Runs [step], which auto-saves at its end. A failed save (disk full, no
+  /// permission) must not abort the turn flow: the state already moved on,
+  /// and skipping the handoff after it showed the next seat the previous
+  /// player's screen. Play goes on in memory; [_reportSaveFailure] tells.
+  Future<void> _saveTolerant(Future<Object?> Function() step) async {
+    try {
+      await step();
+    } on SaveFailedException {
+      _saveFailed = true;
+    }
+  }
+
+  /// Called after the final notification, so the notice outlives the
+  /// toast clearing at a handoff.
+  void _reportSaveFailure() {
+    if (!_saveFailed) return;
+    _saveFailed = false;
+    onFeedback?.call(tr('game.saveFailed'));
+  }
+
   void confirmHandoff() {
     _handoffPending = false;
     _lastSeat = currentSlot;
@@ -631,10 +690,15 @@ class GameController extends ChangeNotifier {
       final result = await _session.apply(action);
       _clearUndo(blocked: true);
       _feedback(action, result, treasuryBefore);
+      // Random outcomes are saved at once: otherwise leaving the game and
+      // reloading the turn-start save rolled a failed spy or marriage again.
+      // Not while a seat choice pauses an AI turn (see [resolveDecision]).
+      if (_seatChoiceSlot == null) await _saveTolerant(_session.save);
       return result;
     } finally {
       _busy = false;
       notifyListeners();
+      _reportSaveFailure();
     }
   }
 
@@ -666,7 +730,7 @@ class GameController extends ChangeNotifier {
     notifyListeners();
     final watch = _fallenWatch();
     try {
-      await _session.endTurnAndAdvance();
+      await _saveTolerant(_session.endTurnAndAdvance);
       _handoffToSlot = state.currentPlayer;
       if (_session.isOnline) {
         // One device seats exactly one player online: a handoff appears
@@ -688,6 +752,7 @@ class GameController extends ChangeNotifier {
     } finally {
       _busy = false;
       notifyListeners();
+      _reportSaveFailure();
     }
   }
 
@@ -739,6 +804,7 @@ class GameController extends ChangeNotifier {
     } finally {
       _busy = false;
       notifyListeners();
+      _reportSaveFailure();
     }
     return [...events, ..._enemyMovementEvents(beforePositions)];
   }
@@ -860,6 +926,7 @@ class GameController extends ChangeNotifier {
     } finally {
       _busy = false;
       notifyListeners();
+      _reportSaveFailure();
     }
   }
 
@@ -867,7 +934,7 @@ class GameController extends ChangeNotifier {
   /// (local; the server does this inside the submission online).
   Future<void> _resumeAfterWarIfOver() async {
     if (state.activeWar != null) {
-      await _session.save();
+      await _saveTolerant(_session.save);
       return;
     }
     await _askLostSeats();
@@ -876,7 +943,7 @@ class GameController extends ChangeNotifier {
     final pausedAiTurn =
         !_session.isOnline &&
         state.dynasty(state.currentPlayer).status != DynastyStatus.human;
-    await _session.resumeAfterWar();
+    await _saveTolerant(_session.resumeAfterWar);
     if (pausedAiTurn) {
       _handoffPending = true;
       _handoffToSlot = state.currentPlayer;
@@ -1017,10 +1084,11 @@ class GameController extends ChangeNotifier {
       _maybeRequestSeatHandoff();
       // A seat choice pauses an AI turn: a save from here would replay that
       // turn. The resumed advance saves right after.
-      if (_seatChoiceSlot == null) await _session.save();
+      if (_seatChoiceSlot == null) await _saveTolerant(_session.save);
     } finally {
       _busy = false;
       notifyListeners();
+      _reportSaveFailure();
     }
   }
 }

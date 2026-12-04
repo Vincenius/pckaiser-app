@@ -58,10 +58,16 @@ class OnlineService {
   bool get isConfigured =>
       serverUrl != null && displayName != null && playerId != null;
 
+  /// One client per server URL: every poll and rebuild reads [api], and a
+  /// fresh client each time left an unclosed HttpClient behind.
+  ApiClient? _api;
+
   ApiClient get api {
     final url = serverUrl;
     if (url == null) throw StateError('online profile not configured');
-    return ApiClient(url);
+    final cached = _api;
+    if (cached != null && cached.baseUrl == url) return cached;
+    return _api = ApiClient(url);
   }
 
   /// First-run setup (and later edits): stores the profile and registers

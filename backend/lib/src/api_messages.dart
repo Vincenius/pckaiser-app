@@ -21,9 +21,13 @@ const Map<String, Map<String, String>> _apiMessages = {
     'api.warBlocksTurn':
         'Der laufende Krieg muss erst enden, bevor der Zug beendet '
             'werden kann.',
+    'api.turnAlreadyEnded':
+        'Dieser Zug ist schon beendet. Die Ansicht wird aktualisiert.',
     'api.actionNotAwaited':
         'Diese Aktion ist gerade nicht möglich. Vermutlich ist die Partie '
         'inzwischen weitergelaufen. Die Ansicht wird aktualisiert.',
+    'api.warStartPast':
+        'Diese Startzeit liegt in der Vergangenheit. Wähle eine neue.',
     'api.updateRequired':
         'Diese Partie läuft auf App-Version {version}. Bitte '
             'aktualisiere die App, um deinen Zug zu machen.',
@@ -101,9 +105,13 @@ const Map<String, Map<String, String>> _apiMessages = {
             'it is.',
     'api.warBlocksTurn':
         'The war under way has to end before the turn can.',
+    'api.turnAlreadyEnded':
+        'This turn has already ended. The view will refresh.',
     'api.actionNotAwaited':
         'That is not possible right now. The game has probably moved on in '
         'the meantime. The view will refresh.',
+    'api.warStartPast':
+        'That start time is in the past. Pick a new one.',
     'api.updateRequired':
         'This game runs on app version {version}. Please update the app to '
         'take your turn.',

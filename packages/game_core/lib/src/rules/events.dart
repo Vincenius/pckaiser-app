@@ -341,9 +341,15 @@ void _maybeDisease(GameState state, Rng rng, List<GameEvent> events) {
 /// evangelischen Glauben über"].
 void _maybeReformation(GameState state, Rng rng, List<GameEvent> events) {
   if (state.year != state.reformationYear) return;
+  // Modern: only a Catholic house converts. When the Ottoman year comes
+  // first, a Muslim house turned Protestant kept its Muslim title class,
+  // and the Christian ladder never promoted it again (2026-12-04). Classic
+  // stays frozen.
   final aiSlots = [
     for (final d in state.dynasties)
-      if (d.status == DynastyStatus.ai && !state.realm(d.index).isVacant)
+      if (d.status == DynastyStatus.ai &&
+          (state.isClassic || d.religion == Religion.katholisch) &&
+          !state.realm(d.index).isVacant)
         d.index,
   ];
   int? convertSlot;
@@ -410,8 +416,13 @@ void _maybeOttomanInvasion(GameState state, Rng rng, List<GameEvent> events) {
   // §14.4 — incompatible marriages dissolve on conversion.
   dyn.divorceIncompatibleCouples(state, slot, events);
 
-  // The capital town: nearest town to the capital (usually the first Dorf).
-  final town = realm.towns.first;
+  // The capital town (§18.4): the town nearest the capital. Not simply the
+  // first one: conquered towns are appended, and once the founding Dorf is
+  // lost the first town can lie far away (2026-12-04).
+  int distance(Town t) =>
+      (t.x - realm.capitalX).abs() + (t.y - realm.capitalY).abs();
+  final town =
+      realm.towns.reduce((best, t) => distance(t) < distance(best) ? t : best);
   town.name = '${ruler?.name ?? 'Sultan'}sburg';
 
   // The guard scales with the world: twice the average standing army of
@@ -512,7 +523,12 @@ Person foundReplacementDynasty(
     for (final r in state.realms)
       if (r.slot != slot && removedIds.contains(r.rulerId)) r.slot,
   ];
-  if (aliasedSlots.isNotEmpty) {
+  if (aliasedSlots.isNotEmpty && !state.isClassic) {
+    // Modern: no windfall for a random ruler (see `handleDeath`).
+    for (final aliased in aliasedSlots) {
+      replaceExtinctHouse(state, aliased, rng, events);
+    }
+  } else if (aliasedSlots.isNotEmpty) {
     final livingRulers = <int>{
       for (final r in state.realms)
         if (r.rulerId != null && !removedIds.contains(r.rulerId)) r.rulerId!,
@@ -596,6 +612,32 @@ Person foundReplacementDynasty(
     }
     realm.treasury = ((territoryValue * 1.2) / 2).round().clamp(500, 25000);
   }
+  return founder;
+}
+
+/// Modern: [slot] lost its ruler and no heir is left, so a new computer
+/// house takes it over with its land, troops and (debt-free) treasury.
+/// Emits `dynastyExtinct`; `human` keys the client's realm-loss popup.
+Person replaceExtinctHouse(
+    GameState state, int slot, Rng rng, List<GameEvent> events,
+    {String? deceased}) {
+  final realm = state.realm(slot);
+  final wasHuman = state.dynasty(slot).status == DynastyStatus.human;
+  state.noteHumanSeatLost(slot, 'dynastyExtinct');
+  final founder = foundReplacementDynasty(state, slot, rng, events,
+      treasury: math.max(0, realm.treasury));
+  realm.debtTurns = 0;
+  events.add(GameEvent(
+    year: state.year,
+    slot: slot,
+    type: 'dynastyExtinct',
+    visibility: EventVisibility.public,
+    payload: {
+      if (deceased != null) 'deceased': deceased,
+      'newRuler': founder.name,
+      'human': wasHuman,
+    },
+  ));
   return founder;
 }
 

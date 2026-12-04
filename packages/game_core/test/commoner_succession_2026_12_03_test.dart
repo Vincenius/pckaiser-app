@@ -46,11 +46,11 @@ void main() {
     test('a commoner spouse never inherits (ruler $gender)', () {
       final s = _game(gender: gender);
       final ruler = _ruler(s);
-      _wedCommoner(s, ruler);
+      final spouse = _wedCommoner(s, ruler);
       expect(presumptiveHeir(s, 1), isNull);
       final events = <GameEvent>[];
       handleDeath(s, ruler, Rng(1), events);
-      expect(_ruler(s).dynasty, isNot(1));
+      expect(_ruler(s).id, isNot(spouse.id));
       expect(events.map((e) => e.type), contains('dynastyExtinct'));
       expect(s.dynasty(1).status, DynastyStatus.ai);
     });

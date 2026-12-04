@@ -228,18 +228,28 @@ class MatchSettings {
     int? seed,
   }) : seed = seed ?? Random.secure().nextInt(1 << 31);
 
+  /// Longest turn timer the app offers (7 days).
+  static const maxTurnTimeoutHours = 168;
+
+  /// Longest war-round timer the app offers (30 minutes).
+  static const maxWarRoundTimeoutSeconds = 30 * 60;
+
   factory MatchSettings.fromJson(Map<String, dynamic> json) => MatchSettings(
         // Floored at the boundary: a zero/negative timer off the wire would
         // arm every deadline already expired, so the sweep auto-plays the
         // whole match. (Like ai_difficulty, normalized here so the views
-        // never echo a value the game doesn't actually play.)
+        // never echo a value the game doesn't actually play.) Capped at the
+        // longest the app offers: a huge value pushed every deadline past
+        // DateTime's range, so starting or advancing the match threw.
         turnTimeoutHours: switch (json['turn_timeout_hours'] as int?) {
           null => null,
           final h when h < 1 => 1,
+          final h when h > maxTurnTimeoutHours => maxTurnTimeoutHours,
           final h => h,
         },
         warRoundTimeoutSeconds: switch (json['war_round_timeout'] as int? ?? 600) {
           final s when s < 60 => 60,
+          final s when s > maxWarRoundTimeoutSeconds => maxWarRoundTimeoutSeconds,
           final s => s,
         },
         reformationYear: json['reformation_year'] as int? ?? 1020,

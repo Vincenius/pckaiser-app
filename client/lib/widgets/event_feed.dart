@@ -330,7 +330,13 @@ String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
             })
           : tr('ev.religionChanged', {'realm': realm}),
     'dynastyConverted' => tr('ev.dynastyConverted', {'realm': realm}),
-    'dynastyExtinct' => tr('ev.dynastyExtinct', {'realm': realm}),
+    'dynastyExtinct' => p['newRuler'] == null
+        ? tr('ev.dynastyExtinct', {'realm': realm})
+        : tr(
+            p['human'] == true
+                ? 'ev.dynastyExtinctNewHouseHuman'
+                : 'ev.dynastyExtinctNewHouse',
+            {'realm': realm, 'newRuler': p['newRuler']}),
     'realmInherited' => tr('ev.realmInherited', {
       'realm': realm,
       'heir': p['heir'],
@@ -819,6 +825,7 @@ bool _popupWorthy(gc.GameEvent e, int slot) => switch (e.type) {
   'peasantRevolt' => e.slot == slot,
   'bankruptcy' => e.payload['human'] == true,
   'islamicSuccessionCrisis' => e.payload['human'] == true,
+  'dynastyExtinct' => e.payload['human'] == true,
   'seatLost' => true, // only ever emitted for a human seat's loss
   // An idle player replaced by the AI — the whole table should be told.
   'playerKicked' => true,
@@ -1306,9 +1313,11 @@ RecapSections recapSections(
           _isRelevant(e, slot))
         e,
   ];
-  // A wedding is the player's own news when either partner is theirs.
+  // A wedding is the player's own news when either partner is theirs, a
+  // war's end when they fought it (world-level event naming its sides,
+  // online test 2026-12-04).
   bool involvesSlot(gc.GameEvent e) {
-    if (e.slot == slot) return true;
+    if (e.slot == slot || e.participants.contains(slot)) return true;
     for (final key in const ['aId', 'bId']) {
       final id = e.payload[key] as int?;
       if (id != null && state.person(id)?.dynasty == slot) return true;

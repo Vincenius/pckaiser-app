@@ -151,6 +151,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       'internalStrife',
       'bankruptcy',
       'islamicSuccessionCrisis',
+      'dynastyExtinct',
       'seatLost',
       // A player's answer to the own marriage proposal.
       'wedding',

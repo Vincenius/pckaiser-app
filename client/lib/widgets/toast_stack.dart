@@ -57,6 +57,16 @@ class ToastStackState extends State<ToastStack> {
     });
   }
 
+  void _clear() {
+    if (_toasts.isEmpty) return;
+    setState(() {
+      for (final t in _toasts) {
+        t.timer.cancel();
+      }
+      _toasts.clear();
+    });
+  }
+
   void _dismiss(int id) {
     if (!mounted) return;
     setState(() {
@@ -131,4 +141,12 @@ void showGameToast(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// Drops every notice still on screen. Hot-seat calls it when the device is
+/// handed over: a toast like "Steuersatz 30 %" is the previous player's
+/// hidden information and outlived a quick "your turn" tap.
+void clearGameToasts() {
+  final stack = ToastStackState._active;
+  if (stack != null && stack.mounted) stack._clear();
 }

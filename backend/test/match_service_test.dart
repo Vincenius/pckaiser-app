@@ -1103,6 +1103,118 @@ void main() {
           reason: 'the opening move of the war gets a double war clock');
     });
 
+    // `[DESIGNED 2026-12-04, user request]` A war start may not lie in the
+    // past: hours before the current one are rejected, "sofort" (the top
+    // of the current hour) stays allowed.
+    test('a start proposal before the current hour is rejected', () async {
+      final start = DateTime.utc(2026, 1, 1, 15, 20);
+      var now = start;
+      service = MatchService(store, LogPushService(), clock: () => now);
+      final (a, b) = await twoPlayers();
+      final match = await twoHumanMatch(a, b,
+          settings: MatchSettings(
+              seed: 42, turnTimeoutHours: 24, warRoundTimeoutSeconds: 600));
+      await armWar(match);
+      await service.submit(
+        matchId: match.id,
+        playerId: a.id,
+        actionJson: DeclareWar(slot: 1, targetSlot: 2).toJson(),
+      );
+      final previousHour = DateTime.utc(2026, 1, 1, 14).millisecondsSinceEpoch;
+      final sofort = DateTime.utc(2026, 1, 1, 15).millisecondsSinceEpoch;
+      await expectLater(
+        answerPlan(match, a.id, 1, {
+          'auto': false,
+          'slots': [previousHour, sofort],
+        }),
+        throwsA(isA<ApiException>()
+            .having((e) => e.statusCode, 'status', 400)
+            .having((e) => e.message, 'message', 'api.warStartPast')),
+      );
+      final st = GameState.fromJson((await store.match(match.id))!.stateJson!);
+      expect(
+          st.pendingDecisions.any(
+              (d) => d.type == 'warPlan' && d.decidingSlot == 1),
+          isTrue,
+          reason: 'the rejected answer leaves the plan open');
+
+      await answerPlan(match, a.id, 1, {
+        'auto': false,
+        'slots': [sofort],
+      });
+      final answered =
+          GameState.fromJson((await store.match(match.id))!.stateJson!);
+      expect(answered.activeWar!.planAnsweredSlots, contains(1));
+
+      // A revision is checked the same way.
+      await expectLater(
+        service.submit(
+          matchId: match.id,
+          playerId: a.id,
+          actionJson:
+              WarPrepPlan(slot: 1, auto: false, slots: [previousHour]).toJson(),
+        ),
+        throwsA(isA<ApiException>()
+            .having((e) => e.message, 'message', 'api.warStartPast')),
+      );
+    });
+
+    test('a device clock a few minutes behind may still pick "sofort"',
+        () async {
+      final start = DateTime.utc(2026, 1, 1, 15, 2);
+      var now = start;
+      service = MatchService(store, LogPushService(), clock: () => now);
+      final (a, b) = await twoPlayers();
+      final match = await twoHumanMatch(a, b,
+          settings: MatchSettings(
+              seed: 42, turnTimeoutHours: 24, warRoundTimeoutSeconds: 600));
+      await armWar(match);
+      await service.submit(
+        matchId: match.id,
+        playerId: a.id,
+        actionJson: DeclareWar(slot: 1, targetSlot: 2).toJson(),
+      );
+      // The device still shows 14:59, so its "sofort" is 14:00.
+      await answerPlan(match, a.id, 1, {
+        'auto': false,
+        'slots': [DateTime.utc(2026, 1, 1, 14).millisecondsSinceEpoch],
+      });
+      final st = GameState.fromJson((await store.match(match.id))!.stateJson!);
+      expect(st.activeWar!.planAnsweredSlots, contains(1));
+    });
+
+    // `[DESIGNED 2026-12-04, user request]` The turn timer runs from the
+    // turn's start: actions inside the turn do not re-arm it.
+    test('actions inside a turn keep the turn deadline', () async {
+      final start = DateTime.utc(2026, 1, 1);
+      var now = start;
+      service = MatchService(store, LogPushService(), clock: () => now);
+      final (a, b) = await twoPlayers();
+      final match = await twoHumanMatch(a, b,
+          settings: MatchSettings(seed: 42, turnTimeoutHours: 24));
+      final first = (await store.match(match.id))!;
+      final awaitedSlot = GameState.fromJson(first.stateJson!).currentPlayer;
+      final awaitedId = awaitedSlot == 1 ? a.id : b.id;
+      final armed = start.add(const Duration(hours: 24));
+      expect(first.turnDeadline, armed);
+
+      now = start.add(const Duration(hours: 5));
+      await service.submit(
+        matchId: match.id,
+        playerId: awaitedId,
+        actionJson: AdjustGuards(slot: awaitedSlot, delta: 1).toJson(),
+      );
+      expect((await store.match(match.id))!.turnDeadline, armed,
+          reason: 'an action does not buy another full turn');
+
+      // The next turn gets its own full timer.
+      now = start.add(const Duration(hours: 6));
+      await service.submit(
+          matchId: match.id, playerId: awaitedId, endTurn: true);
+      expect((await store.match(match.id))!.turnDeadline,
+          now.add(const Duration(hours: 24)));
+    });
+
     test('no common slot keeps the full-turn fallback', () async {
       final start = DateTime.utc(2026, 1, 1);
       var now = start;

@@ -71,3 +71,14 @@ abstract interface class LiveGameSession implements GameSession {
   /// whether the state was replaced; throws `ApiError`.
   Future<bool> waitForChange({required bool Function() accept});
 }
+
+/// A local auto-save could not be written (disk full, no permission). The
+/// state change it followed already happened in memory.
+class SaveFailedException implements Exception {
+  SaveFailedException(this.cause);
+
+  final Object cause;
+
+  @override
+  String toString() => 'save failed: $cause';
+}

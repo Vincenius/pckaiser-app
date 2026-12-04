@@ -85,40 +85,7 @@ TurnResult completeTurn(GameState state, Rng rng) {
   resolveAssassinations(next, next.currentPlayer, rng, events);
   runEliminationChecks(next, next.currentPlayer, rng, events);
 
-  final winner = checkWinCondition(next);
-  if (winner != null) {
-    // A war that overran the last rival this turn already emitted `gameWon`
-    // from the settlement (so a human sees the popup right after the war);
-    // don't emit a second one when the turn then completes — even if other
-    // events (a build, a report) landed in the log since.
-    if (!next.events.any((e) => e.type == 'gameWon')) {
-      events.add(GameEvent(
-        year: next.year,
-        slot: winner,
-        type: 'gameWon',
-        visibility: EventVisibility.public,
-      ));
-    }
-    next.rngSeed = rng.seed;
-    next.events.addAll(events);
-    _pruneEvents(next);
-    return TurnResult(next, events);
-  }
-
-  // Total extinction (every slot vacant) ends the game in a draw instead
-  // of crashing on the next-slot search.
-  if (!next.realms.any((r) => !r.isVacant)) {
-    events.add(GameEvent(
-      year: next.year,
-      slot: 0,
-      type: 'gameDraw',
-      visibility: EventVisibility.public,
-    ));
-    next.rngSeed = rng.seed;
-    next.events.addAll(events);
-    _pruneEvents(next);
-    return TurnResult(next, events);
-  }
+  if (_endedGame(next, rng, events)) return TurnResult(next, events);
 
   // Classic (§15.4): an office that fell vacant this turn is refilled at
   // once, not in the next year's office phase.
@@ -133,6 +100,13 @@ TurnResult completeTurn(GameState state, Rng rng) {
   next.currentPlayer = _nextLivingSlot(next, previous);
   if (next.currentPlayer <= previous) {
     _startRound(next, rng, events); // control wrapped: new year
+    // The year's world events (earthquake, plague) can wipe out the slot
+    // picked above, or the second-last rival: without this a dead slot got
+    // the next turn and a win was only noticed a turn late (2026-12-04).
+    if (_endedGame(next, rng, events)) return TurnResult(next, events);
+    if (next.realm(next.currentPlayer).isVacant) {
+      next.currentPlayer = _firstLivingSlot(next);
+    }
   }
   _beginTurn(next, rng, events);
 
@@ -140,6 +114,42 @@ TurnResult completeTurn(GameState state, Rng rng) {
   next.events.addAll(events);
   _pruneEvents(next);
   return TurnResult(next, events);
+}
+
+/// Ends the game when a single dynasty is left (`gameWon`) or every slot is
+/// vacant (`gameDraw`): emits the event, stores the RNG and the events, and
+/// returns true. Otherwise returns false and changes nothing.
+bool _endedGame(GameState next, Rng rng, List<GameEvent> events) {
+  final winner = checkWinCondition(next);
+  if (winner != null) {
+    // A war that overran the last rival this turn already emitted `gameWon`
+    // from the settlement (so a human sees the popup right after the war);
+    // don't emit a second one when the turn then completes — even if other
+    // events (a build, a report) landed in the log since.
+    if (!next.events.any((e) => e.type == 'gameWon')) {
+      events.add(GameEvent(
+        year: next.year,
+        slot: winner,
+        type: 'gameWon',
+        visibility: EventVisibility.public,
+      ));
+    }
+  } else if (!next.realms.any((r) => !r.isVacant)) {
+    // Total extinction (every slot vacant) ends the game in a draw instead
+    // of crashing on the next-slot search.
+    events.add(GameEvent(
+      year: next.year,
+      slot: 0,
+      type: 'gameDraw',
+      visibility: EventVisibility.public,
+    ));
+  } else {
+    return false;
+  }
+  next.rngSeed = rng.seed;
+  next.events.addAll(events);
+  _pruneEvents(next);
+  return true;
 }
 
 /// Round rollover (§6.1): year += 1, global market prices re-roll, world

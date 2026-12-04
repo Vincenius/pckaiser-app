@@ -165,8 +165,14 @@ class FileStore implements GameStore {
       ? (jsonDecode(file.readAsStringSync()) as Map).cast<String, dynamic>()
       : <String, dynamic>{};
 
+  /// Keeps temp names unique within this process.
+  var _tmpSeq = 0;
+
   Future<void> _writeAtomic(File file, Object json) async {
-    final tmp = File('${file.path}.tmp');
+    // Unique per process and write: the announce tool runs as a second
+    // process on the same store, and a shared `<file>.tmp` let one writer
+    // rename the other's half-written file.
+    final tmp = File('${file.path}.$pid.${_tmpSeq++}.tmp');
     await tmp.writeAsString(jsonEncode(json), flush: true);
     await tmp.rename(file.path);
   }

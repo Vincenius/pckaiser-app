@@ -957,6 +957,9 @@ List<GameEvent> applyWarNavalTransport(
 
 List<GameEvent> applyWarPlunder(
     GameState state, Realm realm, WarPlunder action, Rng rng) {
+  // Like every other round action: a human side plunders only on its own
+  // half of the round (2026-12-04).
+  _warFor(state, realm.slot, phase: WarPhase.rounds);
   // THE shared gate — same predicate the war panel enables its button on.
   final block = warPlunderBlocker(state, realm.slot, action.x, action.y);
   if (block != null) {
