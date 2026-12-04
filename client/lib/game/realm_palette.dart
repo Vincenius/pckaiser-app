@@ -65,10 +65,14 @@ class RealmPalette {
     final picked = state == null
         ? List<int?>.filled(World.realmCount, null)
         : [for (final realm in state.realms) realm.colorArgb];
-    final key = picked.join(',');
+    // Home positions never move, so a realm keeps its color all game long.
+    final homes = state == null
+        ? null
+        : [for (final realm in state.realms) (realm.homeX, realm.homeY)];
+    final key = '${picked.join(',')}|${homes?.join(',')}';
     if (key != _cachedKey) {
       _cachedKey = key;
-      _cachedColors = _assign(picked);
+      _cachedColors = _assign(picked, homes);
     }
     _cachedState = state;
     return _cachedColors;
@@ -78,52 +82,121 @@ class RealmPalette {
   static const Color _terrainGreen = Color(0xFF4C8C2B);
 
   /// The pool for unpicked realms: 26 hues from 170° to 420° (skipping the
-  /// 70°–170° green band of the terrain) in three lightness steps.
+  /// 70°–170° green band of the terrain) in five lightness steps. The very
+  /// dark and very light steps give neighbors room to differ.
   static final List<Color> _candidates = [
-    for (final lightness in const [0.52, 0.38, 0.66])
+    for (final lightness in const [0.52, 0.38, 0.66, 0.28, 0.78])
       for (var hue = 170; hue < 430; hue += 10)
         HSLColor.fromAHSL(1.0, hue % 360.0, 0.85, lightness).toColor(),
   ];
 
-  /// Colors per slot for the realms' [picked] colors (null = none picked).
+  /// How much one tile of distance between two home positions counts as
+  /// color difference (ΔE). Neighbors a few tiles apart must differ
+  /// clearly; realms across the map may look alike, nobody compares them.
+  static const double _deltaEPerTile = 1.5;
+
+  /// Every pair of realms, however far apart, keeps at least this color
+  /// difference when the pool allows it, so no two realms look identical.
+  static const double _minDeltaE = 6;
+
+  /// Players find their realm by the color they picked, so no computer
+  /// realm anywhere comes closer to a picked color than this.
+  static const double _minDeltaEToPicked = 10;
+
+  /// Homes closer than this count as neighbors when deciding which realm
+  /// picks its color first.
+  static const double _crowdingTiles = 12;
+
+  /// Colors per slot for the realms' [picked] colors (null = none picked)
+  /// and their [homes] (start positions; null = unknown, all treated as
+  /// neighbors).
   ///
-  /// Picked colors are fixed. Every other slot, in slot order, takes the
-  /// pool color farthest from all colors placed so far and from the
-  /// terrain. Distance is the smallest color difference under normal
-  /// vision, protanopia and deuteranopia, so realms stay apart for
-  /// red-green color-blind players too. Deterministic: every device shows
-  /// the same colors for the same game.
-  static List<Color> _assign(List<int?> picked) {
-    final placed = <_Lab3>[
-      _Lab3.of(_terrainGreen),
-      for (final argb in picked)
-        if (argb != null) _Lab3.of(Color(argb)),
+  /// Picked colors are fixed. Every other slot, most crowded neighborhood
+  /// first, takes the pool color that stays farthest from the colors of
+  /// the realms around it and from the terrain: a placed color counts with
+  /// its color difference plus [_deltaEPerTile] per tile between the two
+  /// homes, and it never comes closer than [_minDeltaE] to any placed
+  /// color ([_minDeltaEToPicked] to a player's pick) while the pool has
+  /// another choice. Color difference is the smallest one under normal vision,
+  /// protanopia and deuteranopia, so neighbors stay apart for red-green
+  /// color-blind players too. Deterministic: every device shows the same
+  /// colors for the same game.
+  static List<Color> _assign(List<int?> picked, List<(int, int)>? homes) {
+    double tiles(int a, int b) {
+      if (homes == null) return 0;
+      final dx = homes[a].$1 - homes[b].$1;
+      final dy = homes[a].$2 - homes[b].$2;
+      return math.sqrt(dx * dx + dy * dy);
+    }
+
+    final terrain = _Lab3.of(_terrainGreen);
+    final placed = <(int, _Lab3)>[
+      for (var i = 0; i < picked.length; i++)
+        if (picked[i] != null) (i, _Lab3.of(Color(picked[i]!))),
     ];
-    final pool = [for (final c in _candidates) (c, _Lab3.of(c))];
-    final result = <Color>[];
-    for (final argb in picked) {
-      if (argb != null) {
-        result.add(Color(argb));
-        continue;
+    final result = <Color?>[
+      for (final argb in picked) argb == null ? null : Color(argb),
+    ];
+    int crowding(int i) {
+      var n = 0;
+      for (var j = 0; j < picked.length; j++) {
+        if (j != i && tiles(i, j) < _crowdingTiles) n++;
       }
+      return n;
+    }
+
+    // Crowded realms choose first, while the pool still has room.
+    final open =
+        [
+          for (var i = 0; i < picked.length; i++)
+            if (picked[i] == null) i,
+        ]..sort((a, b) {
+          final c = crowding(b).compareTo(crowding(a));
+          return c != 0 ? c : a.compareTo(b);
+        });
+    final pool = [for (final c in _candidates) (c, _Lab3.of(c))];
+    for (final i in open) {
       var best = 0;
-      var bestDistance = -1.0;
-      for (var i = 0; i < pool.length; i++) {
-        var nearest = double.infinity;
-        for (final other in placed) {
-          nearest = math.min(nearest, pool[i].$2.distanceTo(other));
-          if (nearest <= bestDistance) break;
+      var bestScore = -1.0;
+      for (var k = 0; k < pool.length; k++) {
+        final lab = pool[k].$2;
+        var score = lab.distanceTo(terrain);
+        var shortfall = 0.0;
+        for (final (j, other) in placed) {
+          final d = lab.distanceTo(other);
+          final floor = picked[j] != null ? _minDeltaEToPicked : _minDeltaE;
+          shortfall = math.max(shortfall, floor - d);
+          score = math.min(score, d + _deltaEPerTile * tiles(i, j));
         }
-        if (nearest > bestDistance) {
-          best = i;
-          bestDistance = nearest;
+        // Below a floor a color only wins when every color is below one.
+        if (shortfall > 0) score = -1000 - shortfall;
+        if (score > bestScore) {
+          best = k;
+          bestScore = score;
         }
       }
       final (color, lab) = pool.removeAt(best);
-      result.add(color);
-      placed.add(lab);
+      result[i] = color;
+      placed.add((i, lab));
     }
-    return result;
+    return [for (final c in result) c!];
+  }
+
+  /// Smallest color difference between two realms whose homes are at most
+  /// [maxTiles] apart.
+  @visibleForTesting
+  static double closestNeighborDistance(GameState state, double maxTiles) {
+    final colors = _colorsFor(state);
+    var closest = double.infinity;
+    for (var a = 0; a < state.realms.length; a++) {
+      for (var b = a + 1; b < state.realms.length; b++) {
+        final ra = state.realms[a], rb = state.realms[b];
+        final dx = ra.homeX - rb.homeX, dy = ra.homeY - rb.homeY;
+        if (math.sqrt(dx * dx + dy * dy) > maxTiles) continue;
+        closest = math.min(closest, distance(colors[a], colors[b]));
+      }
+    }
+    return closest;
   }
 
   /// Smallest color difference (CIE76 ΔE, also under simulated red-green
@@ -134,8 +207,12 @@ class RealmPalette {
 
   /// Marks a realm's capital: a flag pole with a pennant in the realm
   /// color (no suitable sprite exists in the original tile set).
-  static void paintCapital(Canvas canvas, Rect cell, int slot,
-      {GameState? state}) {
+  static void paintCapital(
+    Canvas canvas,
+    Rect cell,
+    int slot, {
+    GameState? state,
+  }) {
     final s = cell.width;
     final pole = Paint()
       ..color = const Color(0xFF222222)

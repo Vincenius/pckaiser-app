@@ -135,6 +135,29 @@ class SettingsService {
     await _persist();
   }
 
+  /// Map zoom last used by a seat of a game ([key] from `MapZoomMemory`).
+  /// Kept here because an online match rebuilds its controller every turn
+  /// and runs for days across app restarts.
+  double? mapZoom(String key) =>
+      ((_data['mapZoom'] as Map?)?[key] as num?)?.toDouble();
+
+  /// Only the most recent games are kept, so the file stays small.
+  static const int _mapZoomEntries = 40;
+
+  Future<void> rememberMapZoom(String key, double zoom) async {
+    final zooms = Map<String, dynamic>.from(
+      (_data['mapZoom'] as Map?) ?? const {},
+    );
+    if (zooms[key] == zoom) return;
+    zooms.remove(key);
+    zooms[key] = zoom;
+    while (zooms.length > _mapZoomEntries) {
+      zooms.remove(zooms.keys.first);
+    }
+    _data['mapZoom'] = zooms;
+    await _persist();
+  }
+
   /// Atomic write of the whole settings JSON (tmp + rename, same pattern
   /// as SaveService) — shared by every setter.
   Future<void> _persist() async {

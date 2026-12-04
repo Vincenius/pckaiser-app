@@ -171,6 +171,8 @@ Realm _redactRealm(Realm realm, {bool keepTroops = false}) => Realm(
       // Public identity like the title: without it every OTHER player's
       // chosen setup color fell back to the slot default on the map.
       colorArgb: realm.colorArgb,
+      homeX: realm.homeX,
+      homeY: realm.homeY,
       tileCount: List.of(realm.tileCount),
       rulerId: realm.rulerId,
       popularity: 0,

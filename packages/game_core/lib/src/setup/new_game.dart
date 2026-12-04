@@ -353,6 +353,8 @@ void _placeStartingCross(
   realm
     ..capitalX = x
     ..capitalY = y
+    ..homeX = x
+    ..homeY = y
     ..cursorX = x
     ..cursorY = y;
 

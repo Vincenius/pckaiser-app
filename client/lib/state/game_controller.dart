@@ -905,12 +905,6 @@ class GameController extends ChangeNotifier {
   /// the board to a unit picked from its LIST.
   void Function(int x, int y)? focusTile;
 
-  /// Map zoom per realm slot, remembered when the device passes to the next
-  /// seat and restored at that seat's next turn start — so the map keeps
-  /// the scale each player chose instead of jumping every turn. Lives only
-  /// as long as the controller (not saved).
-  final Map<int, double> mapZoomBySlot = {};
-
   /// Selects the war unit at [index] (index into the war side's troop
   /// list); null clears the selection.
   ///

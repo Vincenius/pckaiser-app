@@ -19,7 +19,7 @@ Multiple named game slots, each auto-saved after every completed turn (no manual
 ## Input & UX
 
 - Touch/pointer input; pinch-zoom/pan map plus +/−/whole-map buttons; tap tile → action sheet with inline costs, the tile highlighted on the map, a one-line yield per build option, unaffordable options greyed with the reason (never hidden) and a header naming the tile type instead of coordinates (2026-12-04)
-- **Camera** (2026-12-04): each local seat keeps its zoom for the session; a turn starts centred on the royal seat at ≥ 48 px per tile (online: a fresh controller per turn, so the readable default). The realm chip re-centres on the royal seat
+- **Camera** (2026-12-04): every seat keeps its zoom per game, also online from turn to turn and across app restarts (`MapZoomMemory`, stored in `settings.json`, last 40 games); a turn starts centred on the royal seat, at ≥ 48 px per tile the first time. The realm chip re-centres on the royal seat
 - Sliders for numeric inputs; every cost slider live-shows the Taler cost and never exceeds treasury/caps; the tax slider previews the income range and the yearly popularity effect; spy/assassination sliders start at 1
 - Slim status row (treasury in T + Züge; popularity warning < 30; tap → popover explaining each value, with a link to "Mein Reich") + labeled bottom bar (Handel/Militär/Spionage/Sonstiges/Info). Leave game = red logout button (confirm; the dialog says the current turn's actions are lost, saving stays at turn end)
 - Actions without visible results confirm in a modal (spy suspense beat, "Attentäter unterwegs", marriage answer)
@@ -39,7 +39,7 @@ Multiple named game slots, each auto-saved after every completed turn (no manual
 
 ### Accessibility
 
-- Color-blind-safe palette **plus** country border strokes and name captions (color never the only channel); computer realm colors keep a minimum CIE76 distance to every assigned color, also under protan/deutan simulation (2026-12-04)
+- Color-blind-safe palette **plus** country border strokes and name captions (color never the only channel); computer realm colors are spread by start position (`Realm.homeX/homeY`, fixed for the game): realms that start close get the most different colors (CIE76 ΔE plus 1.5 per tile of home distance, measured also under protan/deutan simulation); every pair keeps ΔE ≥ 6 and every computer realm ΔE ≥ 10 to a player's picked color while the pool allows (2026-12-04)
 - Respect system font scale; min 48×48 dp touch targets; semantic labels on HUD/feed; Material widgets localized (de/en); the handoff screen blocks the game's semantics underneath
 
 ### Hidden information & espionage

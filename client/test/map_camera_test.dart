@@ -221,4 +221,22 @@ void main() {
     await beginTurn(tester);
     expect(game.zoom, closeTo(firstZoom, 1e-9));
   });
+
+  testWidgets('a reopened game keeps the zoom (online: every turn)', (
+    tester,
+  ) async {
+    // Online every turn builds a new screen and controller; a resumed
+    // local save does the same. The zoom must survive both.
+    final session = await startSession(tester, [17]);
+    var game = await pumpGame(tester, session);
+    await beginTurn(tester);
+    await tester.tap(find.byTooltip(tr('game.zoomOut')));
+    await tester.pump();
+    final zoom = game.zoom;
+    expect(zoom, isNot(closeTo(MapGame.readableZoom, 1e-9)));
+
+    await tester.pumpWidget(const SizedBox());
+    game = await pumpGame(tester, session);
+    expect(game.zoom, closeTo(zoom, 1e-9));
+  });
 }

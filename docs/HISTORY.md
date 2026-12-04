@@ -50,6 +50,14 @@ against the code. Implemented (UI unless noted, both rulesets):
   errors, save names count up, tutorial as primary button without saves.
 - Rule change (modern only): human dynasties no longer auto-propose in the
   §14.3 annual loop.
+Follow-up the same day (user request): the map zoom is remembered per game
+and seat in `settings.json` (`MapZoomMemory`), so it survives the per-turn
+controller of online matches and app restarts. Realm colors are spread by
+start position: additive `Realm.homeX/homeY` (set at game start; older saves
+take the current royal seat once and keep it from the next save on). Worst
+neighbor distance (homes ≤ 10 tiles apart) on the big map rose from
+ΔE 9.7 to 22.5, median 13 → 29; the pool gained a very dark and a very light
+step (five lightness levels).
 Not done: finance/history screen, "what now" hints, minimap, war autopilot
 against the AI, election tie-break (needs a decision).
 

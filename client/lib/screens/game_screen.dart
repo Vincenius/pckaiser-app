@@ -16,6 +16,7 @@ import '../services/local_game_session.dart';
 import '../services/online_game_session.dart';
 import '../services/save_service.dart';
 import '../state/game_controller.dart';
+import '../state/map_zoom_memory.dart';
 import '../tutorial/tutorial_overlay.dart';
 import '../tutorial/tutorial_steps.dart';
 import '../widgets/decisions.dart';
@@ -82,6 +83,9 @@ class GameScreen extends StatefulWidget {
 class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   GameController? _controller;
   MapGame? _game;
+
+  /// Per-seat map zoom of this game; null in the tutorial.
+  MapZoomMemory? _zoomMemory;
   bool _poppedForRemote = false;
 
   /// The running online match, for the messages; null in local games.
@@ -130,9 +134,15 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         // The tutorial is single-player: skip the hot-seat handoff blocker
         // and its recap popup so the first step card appears immediately.
         if (widget.tutorial) controller.confirmHandoff();
+        final zoomMemory = MapZoomMemory.forSession(session);
+        _zoomMemory = zoomMemory;
+        final focusSlot = controller.watchingWar
+            ? controller.currentSlot
+            : controller.visibleState.currentPlayer;
         final game = MapGame(
           initial: controller.visibleState,
           focusSlot: controller.watchingWar ? controller.currentSlot : null,
+          initialZoom: zoomMemory?.read(focusSlot),
         );
         game.onTileTap = (x, y) => _onTileTap(controller, x, y);
         game.onLongPressTile = (x, y) => _onLongPressTile(controller, x, y);
@@ -202,12 +212,24 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _rememberZoom();
     _controller?.dispose();
     super.dispose();
   }
 
+  /// Stores the zoom of the seat the map last focused on: at a handoff,
+  /// when the screen closes (online: after every turn) and when the app
+  /// goes to the background.
+  void _rememberZoom() {
+    final game = _game;
+    final slot = game?.focusedSlot;
+    if (game == null || slot == null || !game.isLoaded) return;
+    _zoomMemory?.write(slot, game.zoom);
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) _rememberZoom();
     final foreground =
         state == AppLifecycleState.resumed ||
         state == AppLifecycleState.inactive;
@@ -1672,11 +1694,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 // zoom that player left it at (remembered per seat).
                 final game = _game;
                 if (game != null) {
-                  final previous = game.focusedSlot;
-                  if (previous != null) {
-                    controller.mapZoomBySlot[previous] = game.zoom;
-                  }
-                  game.focusOnRealm(slot, zoom: controller.mapZoomBySlot[slot]);
+                  _rememberZoom();
+                  game.focusOnRealm(slot, zoom: _zoomMemory?.read(slot));
                 }
                 // Only the seat is chosen here, the turn starts later.
                 if (controller.seatChoiceSlot != null) return;

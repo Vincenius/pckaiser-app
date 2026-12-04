@@ -40,8 +40,12 @@ const double tileSize = 32.0;
 /// changes; per-frame rendering is a single drawPicture — comfortably 60
 /// fps even on low-end devices.
 class MapGame extends FlameGame with ScaleDetector {
-  MapGame({required gc.GameState initial, this.onTileTap, this.focusSlot})
-    : _state = initial;
+  MapGame({
+    required gc.GameState initial,
+    this.onTileTap,
+    this.focusSlot,
+    this.initialZoom,
+  }) : _state = initial;
 
   /// Called with tile coordinates when the player taps the map.
   void Function(int x, int y)? onTileTap;
@@ -50,6 +54,10 @@ class MapGame extends FlameGame with ScaleDetector {
   /// currently at the turn ([gc.GameState.currentPlayer]). The read-only
   /// map viewer passes the watching seat's own realm here.
   final int? focusSlot;
+
+  /// Zoom for that first focus (the seat's remembered zoom); null = the
+  /// readable default.
+  final double? initialZoom;
 
   /// Tile of the currently selected war unit (pulsing ring); null = none.
   (int, int)? selectedTile;
@@ -321,7 +329,7 @@ class MapGame extends FlameGame with ScaleDetector {
     camera.viewfinder.zoom = 0.5;
     world.add(_MapLayer(this));
     _rebuild();
-    focusOnRealm(focusSlot ?? _state.currentPlayer);
+    focusOnRealm(focusSlot ?? _state.currentPlayer, zoom: initialZoom);
   }
 
   /// Swap in a new game state and re-rasterize.

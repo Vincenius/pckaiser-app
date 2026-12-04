@@ -16,6 +16,8 @@ class Realm {
     this.cursorX = 0,
     this.cursorY = 0,
     this.colorArgb,
+    int? homeX,
+    int? homeY,
     this.population = 0,
     this.troopCapacity = 0,
     List<int>? tileCount,
@@ -50,7 +52,9 @@ class Realm {
     List<Ship>? ships,
     List<PendingShipReturn>? pendingShipReturns,
     List<IntelReport>? intelReports,
-  })  : tileCount = tileCount ?? List.filled(9, 0),
+  })  : homeX = homeX ?? capitalX,
+        homeY = homeY ?? capitalY,
+        tileCount = tileCount ?? List.filled(9, 0),
         truceUntilYear = truceUntilYear ?? {},
         proposedThisTurnIds = proposedThisTurnIds ?? [],
         assassinatedThisTurnSlots = assassinatedThisTurnSlots ?? [],
@@ -69,6 +73,10 @@ class Realm {
         cursorY: json['cursorY'] as int? ?? 0,
         // Additive field — older saves keep the slot-derived default color.
         colorArgb: json['colorArgb'] as int?,
+        // Additive field — an older save takes the current royal seat once;
+        // the next save then keeps it fixed.
+        homeX: json['homeX'] as int?,
+        homeY: json['homeY'] as int?,
         population: json['population'] as int? ?? 0,
         troopCapacity: json['troopCapacity'] as int? ?? 0,
         // 'armySize' in the document is ignored: the army is DERIVED from
@@ -160,6 +168,13 @@ class Realm {
   /// client derives a default color from the slot index. Pure display
   /// data — no rule ever reads it.
   int? colorArgb;
+
+  /// Where the realm started (its first royal seat). Pure display data:
+  /// the client spreads map colors so that realms starting close to each
+  /// other differ most. Unlike the capital it never moves, so colors stay
+  /// put for the whole game.
+  int homeX;
+  int homeY;
 
   /// Σ of this realm's towns' populations (kept in sync).
   int population;
@@ -332,6 +347,8 @@ class Realm {
         cursorX: cursorX,
         cursorY: cursorY,
         colorArgb: colorArgb,
+        homeX: homeX,
+        homeY: homeY,
         population: population,
         troopCapacity: troopCapacity,
         tileCount: List.of(tileCount),
@@ -376,6 +393,8 @@ class Realm {
         'cursorX': cursorX,
         'cursorY': cursorY,
         'colorArgb': colorArgb,
+        'homeX': homeX,
+        'homeY': homeY,
         'population': population,
         'troopCapacity': troopCapacity,
         // Derived, but still written so older builds reading this save

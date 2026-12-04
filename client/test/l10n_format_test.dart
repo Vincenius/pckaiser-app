@@ -100,9 +100,9 @@ void main() {
           if (d < nearest) nearest = d;
         }
       }
-      // The old hue stride put neighbors about 9° apart; this keeps every
-      // pair clearly apart, even with red-green color blindness.
-      expect(nearest, greaterThan(9));
+      // Every pair stays apart, even with red-green color blindness;
+      // neighbors get far more (realm_palette_test.dart).
+      expect(nearest, greaterThan(5));
     });
 
     test('computer realms keep clear of the players\' picked colors', () {
