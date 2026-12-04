@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/game.dart';
-import 'package:flutter/foundation.dart' show ValueNotifier;
+import 'package:flutter/foundation.dart' show ValueNotifier, visibleForTesting;
 import 'package:flutter/painting.dart'
     show
         Canvas,
@@ -27,6 +27,7 @@ import 'package:flutter/painting.dart'
 import 'package:game_core/game_core.dart' as gc;
 
 import '../l10n/labels.dart';
+import 'realm_arms.dart';
 import 'realm_palette.dart';
 import 'war_replay.dart';
 
@@ -405,6 +406,7 @@ class MapGame extends FlameGame with ScaleDetector {
 
   void _rebuild() {
     final troops = _shownTroops();
+    final ownSlot = focusedSlot ?? _state.currentPlayer;
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     final map = _state.map;
@@ -455,6 +457,8 @@ class MapGame extends FlameGame with ScaleDetector {
         final troop = troops[map.index(x, y)];
         if (troop != null) {
           _drawTroop(canvas, cell, paint, troop.$1, troop.$2);
+          final men = menBadgeCount(_state, ownSlot, troop.$1, x, y);
+          if (men != null) _drawMenBadge(canvas, cell, men);
         }
       }
     }
@@ -498,6 +502,63 @@ class MapGame extends FlameGame with ScaleDetector {
     );
     _drawSprite(canvas, sprite, cell.deflate(tileSize / 5), paint);
     _drawTroopClassGlyph(canvas, cell, classes);
+  }
+
+  /// The men shown on the army badge of [owner] at [x],[y] for the viewer
+  /// [ownSlot]: the summed men of the viewer's own troops there, null for
+  /// a foreign army (its strength is hidden information, espionage only)
+  /// or an empty field.
+  @visibleForTesting
+  static int? menBadgeCount(
+    gc.GameState state,
+    int ownSlot,
+    int owner,
+    int x,
+    int y,
+  ) {
+    if (owner != ownSlot) return null;
+    var men = 0;
+    for (final t in state.realm(ownSlot).troops) {
+      if (t.x == x && t.y == y) men += t.men;
+    }
+    return men > 0 ? men : null;
+  }
+
+  /// Head count of the viewer's own army on [cell]: a dark tab at the
+  /// badge's top right (design 2026-12-04, user decision).
+  void _drawMenBadge(Canvas canvas, Rect cell, int men) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: '$men',
+        style: const TextStyle(
+          color: Color(0xFFF1E6D2),
+          fontFamily: 'SourceSans3',
+          fontSize: tileSize * 0.28,
+          fontWeight: FontWeight.w700,
+          height: 1.1,
+        ),
+      ),
+      textDirection: ui.TextDirection.ltr,
+    )..layout();
+    final w = painter.width + tileSize * 0.16;
+    final h = painter.height + tileSize * 0.04;
+    final tab = Rect.fromLTWH(cell.right - w + 2, cell.top - 2, w, h);
+    final rrect = RRect.fromRectAndRadius(tab, const Radius.circular(3));
+    canvas.drawRRect(rrect, Paint()..color = const Color(0xE617110C));
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = const Color(0xFFB8893A),
+    );
+    painter.paint(
+      canvas,
+      Offset(
+        tab.center.dx - painter.width / 2,
+        tab.center.dy - painter.height / 2,
+      ),
+    );
   }
 
   /// Class letters (e.g. I/K/A, localized) on a troop badge's lower edge — the Gattung is
@@ -625,11 +686,20 @@ class MapGame extends FlameGame with ScaleDetector {
     }
   }
 
-  /// Small country-name caption per realm: under the capital flag while
+  /// Below this zoom the realm name plaques are hidden (see
+  /// [_drawRealmLabels]).
+  static const double _plaqueMinZoom = 0.5;
+
+  /// Country-name plaque per realm: under the capital flag while
   /// the realm still owns that tile, otherwise on the owned tile nearest
   /// its territory's centroid. Realms without any land get no label — a
   /// conquered (or overrun) realm must not haunt the map at its old seat.
   void _drawRealmLabels(Canvas canvas) {
+    // Far out the plaques would cover the map and shrink below a readable
+    // size: hide them instead of scaling them down.
+    if (zoom < _plaqueMinZoom) return;
+    final unit = 1 / zoom;
+    final ownSlot = focusedSlot ?? _state.currentPlayer;
     final map = _state.map;
     final owned = <int, List<(int, int)>>{};
     for (var y = 0; y < map.height; y++) {
@@ -642,6 +712,7 @@ class MapGame extends FlameGame with ScaleDetector {
     }
     for (final realm in _state.realms) {
       if (realm.isVacant) continue;
+      final own = realm.slot == ownSlot;
       final tiles = owned[realm.slot];
       if (tiles == null || tiles.isEmpty) continue;
       int labelX;
@@ -669,29 +740,72 @@ class MapGame extends FlameGame with ScaleDetector {
         }
         (labelX, labelY) = best;
       }
-      final painter = TextPainter(
-        text: TextSpan(
-          text: realmName(realm.slot),
-          style: const TextStyle(
-            color: Color(0xFFFFFFFF),
-            fontSize: tileSize * 0.38,
-            fontWeight: FontWeight.w600,
-            shadows: [
-              Shadow(blurRadius: 3, color: Color(0xDD000000)),
-              Shadow(blurRadius: 1, color: Color(0xDD000000)),
-            ],
-          ),
-        ),
-        textDirection: ui.TextDirection.ltr,
-      )..layout();
-      painter.paint(
-        canvas,
-        Offset(
-          (labelX + 0.5) * tileSize - painter.width / 2,
-          (labelY + 1) * tileSize + 1,
-        ),
-      );
+      _drawPlaque(canvas, realm.slot, labelX, labelY, unit, own: own);
     }
+  }
+
+  /// Name plaque under a realm's label tile (design 2026-12-04): shield in
+  /// the realm color + name in the title face on a dark translucent plate,
+  /// a brass rim for the viewer's own realm. [unit] is one screen pixel in
+  /// world units, so the plaque keeps its on-screen size at every zoom.
+  void _drawPlaque(
+    Canvas canvas,
+    int slot,
+    int tileX,
+    int tileY,
+    double unit, {
+    required bool own,
+  }) {
+    final painter = TextPainter(
+      text: TextSpan(
+        text: realmName(slot),
+        style: TextStyle(
+          color: const Color(0xFFF1E6D2),
+          fontFamily: 'GrenzeGotisch',
+          fontSize: 15 * unit,
+          fontWeight: FontWeight.w600,
+          height: 1.15,
+        ),
+      ),
+      textDirection: ui.TextDirection.ltr,
+    )..layout();
+    final shieldW = 13 * unit;
+    final shieldH = shieldW * 1.2;
+    final padL = 5 * unit, padR = 8 * unit, gap = 5 * unit, padV = 2 * unit;
+    final width = padL + shieldW + gap + painter.width + padR;
+    final height = math.max(painter.height, shieldH) + 2 * padV;
+    final plate = Rect.fromLTWH(
+      (tileX + 0.5) * tileSize - width / 2,
+      (tileY + 1) * tileSize + 2 * unit,
+      width,
+      height,
+    );
+    final rrect = RRect.fromRectAndRadius(plate, Radius.circular(3 * unit));
+    canvas.drawRRect(rrect, Paint()..color = const Color(0xE617110C));
+    canvas.drawRRect(
+      rrect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = unit
+        ..color = own ? const Color(0xFFB8893A) : const Color(0xFF4D3A29),
+    );
+    paintArms(
+      canvas,
+      Rect.fromLTWH(
+        plate.left + padL,
+        plate.center.dy - shieldH / 2,
+        shieldW,
+        shieldH,
+      ),
+      RealmArms.of(slot, state: _state),
+    );
+    painter.paint(
+      canvas,
+      Offset(
+        plate.left + padL + shieldW + gap,
+        plate.center.dy - painter.height / 2,
+      ),
+    );
   }
 
   void _drawSprite(Canvas canvas, int index, Rect dest, Paint paint) {

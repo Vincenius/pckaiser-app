@@ -48,3 +48,19 @@ flutter:
     - assets/tiles/small/
     # Round app icon shown on the home screen header.
     - assets/icon/icon_small.png
+  # Bundled so the game looks the same offline (SIL OFL, licenses next to
+  # the files). Grenze Gotisch = titles only; Source Sans 3 = all other text.
+  fonts:
+    - family: GrenzeGotisch
+      fonts:
+        - asset: assets/fonts/GrenzeGotisch-SemiBold.ttf
+          weight: 600
+    - family: SourceSans3
+      fonts:
+        - asset: assets/fonts/SourceSans3-Regular.ttf
+        - asset: assets/fonts/SourceSans3-Italic.ttf
+          style: italic
+        - asset: assets/fonts/SourceSans3-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/SourceSans3-Bold.ttf
+          weight: 700

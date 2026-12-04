@@ -184,4 +184,30 @@ void main() {
     await tester.pump();
     expect(viewer.transformationController!.value, isNot(before));
   });
+
+  // Design 2026-12-04: a wide house on a phone opens zoomed so every box
+  // stays a 44 pt touch target, not shrunk to fit.
+  testWidgets('a wide house opens with boxes at least 44 pt high', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 640);
+    addTearDown(tester.view.reset);
+    final state = _game();
+    final ruler = state.persons[state.realm(1).rulerId]!;
+    for (var i = 0; i < 12; i++) {
+      _add(state, 1, 'Kind $i', i % 2, 10 + i, father: ruler);
+    }
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: FamilyTreeView(state: state, slot: 1)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final viewer = tester.widget<InteractiveViewer>(
+      find.byType(InteractiveViewer),
+    );
+    final scale = viewer.transformationController!.value.getMaxScaleOnAxis();
+    expect(60 * scale, greaterThanOrEqualTo(44));
+  });
 }

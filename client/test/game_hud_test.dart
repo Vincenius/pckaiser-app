@@ -14,10 +14,10 @@ import 'package:pckaiser/services/save_service.dart';
 /// Realm name and year must stay fully readable on a narrow phone. They
 /// used to sit in the bottom status row next to the leave/undo/end-turn
 /// controls, where the ellipsis ate them on every 360 dp screen (user
-/// reports 2026-07-10 and -07-28). They are now two separate overlays
-/// over the map — realm top left, vitals top right — which must not grow
-/// into each other. Any RenderFlex overflow in the HUD fails this test
-/// on its own: the pump throws.
+/// reports 2026-07-10 and -07-28). Since 2026-12-04 they share one HUD bar
+/// with the vitals, laid out as a Wrap: the values move to a second line
+/// rather than squeezing the name. Any RenderFlex overflow in the HUD
+/// fails this test on its own: the pump throws.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -86,7 +86,8 @@ void main() {
 
     // Both must be present AND untruncated: a Text that ellipsizes still
     // matches find.text, so assert the painted glyphs fit the box.
-    for (final label in ['Mecklenburg', '${session.state.year}']) {
+    final anno = tr('game.anno', {'year': session.state.year});
+    for (final label in ['Mecklenburg', anno]) {
       final finder = find.text(label);
       expect(finder, findsOneWidget, reason: '$label belongs in the HUD');
       final rendered = tester.renderObject<RenderParagraph>(finder);
@@ -95,22 +96,22 @@ void main() {
       expect(rendered.size.width, greaterThan(0));
     }
 
-    // The two overlays must stay clear of each other: the vitals column
-    // is anchored right, the realm name grows to the right from the left
-    // edge — a name wide enough to touch the numbers would mean the cap
-    // in _realmChip is too generous for this screen width.
+    // Name and vitals must not overlap: the treasury sits either to the
+    // right of the name or on a line below it.
     final nameBox = tester.getRect(find.text('Mecklenburg'));
-    final yearBox = tester.getRect(find.text('${session.state.year}'));
-    expect(nameBox.right, lessThan(yearBox.left),
-        reason: 'realm overlay must not reach into the vitals overlay');
+    final treasury = session.state.realm(17).treasury;
+    final talerBox =
+        tester.getRect(find.text(tr('game.talerAmount', {'n': treasury})));
+    expect(
+      nameBox.right <= talerBox.left || nameBox.bottom <= talerBox.top,
+      isTrue,
+      reason: 'realm name must not run into the vitals',
+    );
 
-    // The vitals card leads to "Mein Reich" via its explanation popup (the
-    // realm chip centers the map since 2026-12, see map_camera_test).
-    await tester.tap(find.text('${session.state.year}'));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text(tr('game.hudOpenInfo')));
+    // The vitals open "Mein Reich".
+    await tester.tap(find.text(tr('game.talerAmount', {'n': treasury})));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('Mecklenburg'), findsWidgets,
-        reason: 'the vitals popup opens the realm dialog');
+        reason: 'the vitals open the realm dialog');
   });
 }

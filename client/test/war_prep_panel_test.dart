@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart' as gc;
 import 'package:flame/game.dart';
 import 'package:pckaiser/game/map_game.dart';
+import 'package:pckaiser/l10n/tile_labels.dart' show tileLocation;
 import 'package:pckaiser/screens/game_screen.dart';
 import 'package:pckaiser/screens/map_viewer_screen.dart';
 import 'package:pckaiser/services/local_game_session.dart';
@@ -293,7 +294,7 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
   });
 
-  testWidgets('the picked march target is stored and shown counting from 1', (
+  testWidgets('the picked march target is stored and shown as a place', (
     tester,
   ) async {
     final controller = await prepController(tester);
@@ -324,7 +325,10 @@ void main() {
 
     final troop = controller.state.realm(1).troops.last;
     expect((troop.stanceTargetX, troop.stanceTargetY), (x, y));
-    expect(find.text('Marschziel: Feld (${x + 1}, ${y + 1})'), findsOneWidget);
+    expect(
+      find.text('Marschziel: ${tileLocation(controller.visibleState, x, y)}'),
+      findsOneWidget,
+    );
   });
 
   gc.Troop troopAt(String name, int x, int y) => gc.Troop(

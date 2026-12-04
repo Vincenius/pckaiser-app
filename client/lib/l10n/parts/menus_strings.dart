@@ -53,13 +53,13 @@ const Map<String, String> menusDe = {
   'menus.soeldnerSubtitle': '{cost} T pro Mann (plus Sold)',
   'menus.costs': 'kostet {cost} T',
   'menus.costPerMan': '{cost} T pro Mann',
-  'menus.troopList': 'Truppenliste ({n})',
-  'menus.armyMen': 'Armee: {n} Mann',
-  'menus.armyMenSoeldner': 'Armee: {n} Mann + {s} Söldner',
+  'menus.noTroops': 'Keine Truppen',
+  'menus.whatYouKnow': 'Was du weißt',
+  'menus.nothingKnownOf': '{realms}: nichts bekannt',
+  'menus.nothingKnownCount': '{n} Reiche: nichts bekannt',
   'menus.warOncePerYear': 'Einmal pro Jahr, nur Nachbarn',
   'menus.stationWhere': 'Wo soll die Truppe stationiert werden?',
   'menus.capital': 'Königssitz',
-  'menus.tileAt': 'Feld ({x}, {y})',
   'menus.pickTile': 'Feld auswählen',
   'menus.pickTileSubtitle': 'Ein eigenes Feld auf der Karte antippen',
   'menus.pickTileHint': 'Feld für die neue Truppe antippen',
@@ -76,7 +76,7 @@ const Map<String, String> menusDe = {
       'Truppenliste — Armee: {n} Mann + {s} Söldner',
   'menus.troopTitle': '{name} — {men} Mann',
   'menus.soeldnerTag': ' (Söldner)',
-  'menus.troopSubtitle': '{cls}{tag} — Stärke {strength} — Feld ({x}, {y})',
+  'menus.troopSubtitle': '{cls}{tag} — Stärke {strength} — {place}',
   'menus.autoWarStance': 'Verhalten im automatischen Krieg',
   'menus.stanceHold': 'Halten',
   'menus.stanceAttack': 'Angreifen',
@@ -115,7 +115,6 @@ const Map<String, String> menusDe = {
   'menus.noSharedBorder':
       'Du hast keine gemeinsame Grenze mit einem anderen Reich\u00A0!',
   'menus.unknown': 'unbekannt',
-  'menus.declareWarOn': 'Krieg erklären: {realm}?',
   'menus.declareWarInLaws':
       '{a} ist mit {b} verheiratet. Du ziehst gegen Verwandte in den Krieg.',
   // --- Espionage ---
@@ -140,10 +139,9 @@ const Map<String, String> menusDe = {
   'menus.spySuccess':
       'Mission erfolgreich! Der Bericht steht auch unter Info → Dynastien.',
   'menus.assassinConfirm': 'Wirklich einen Anschlag auf {realm} verüben?',
-  'menus.assassinOrdered': 'Anschlag in Auftrag gegeben',
-  'menus.assassinUnderway':
-      'Die Attentäter sind auf dem Weg\u00A0!!!\n\n'
-      'Ob der Anschlag gelingt, erfährst du in einem der nächsten Züge.',
+  'menus.assassinOrdered':
+      'Anschlag in Auftrag gegeben. Ob er gelingt, erfährst du in einem der '
+      'nächsten Züge.',
   'menus.assassinAlready': 'Diesen Zug schon Attentäter entsandt',
   // --- Dynasty & misc ---
   'menus.nobodyMarriageable': 'Niemand in deiner Dynastie kann heiraten\u00A0!',
@@ -210,7 +208,7 @@ const Map<String, String> menusDe = {
   'menus.settlementsOf': 'Siedlungen von {realm}',
   'menus.noSettlements': 'Du hast keine Siedlungen\u00A0!',
   'menus.settlementSubtitle':
-      '{pop} Einwohner — Garnison {garrison}/{cap} — Feld ({x}, {y})',
+      '{pop} Einwohner — Garnison {garrison}/{cap}',
   'menus.ofRealm': ' von {realm}',
   'menus.noKaiserYet': 'Noch wurde kein Kaiser gekrönt.',
   'menus.chronicleGoal':
@@ -250,6 +248,21 @@ const Map<String, String> menusDe = {
   // --- Shared controls ---
   'menus.ok': 'OK',
   'menus.back': 'Zurück',
+  'menus.amountLess': 'Weniger',
+  'menus.amountMore': 'Mehr',
+  'menus.amountAll': 'Alles',
+  'menus.confirmSendMoney': '{n} T schicken',
+  'menus.confirmTax': 'Steuern auf {n} % setzen',
+  'menus.confirmSellGrain': '{n} Korn verkaufen',
+  'menus.confirmSellCattle': '{n} {n|Rind|Rinder} verkaufen',
+  'menus.confirmInvest': '{n} T investieren',
+  'menus.confirmSoeldner': '{n} Söldner anwerben',
+  'menus.confirmRecruit': '{n} Mann ausheben',
+  'menus.confirmReinforce': 'Um {n} Mann verstärken',
+  'menus.confirmGuardsHire': '{n} {n|Wache|Wachen} anstellen',
+  'menus.confirmGuardsDismiss': '{n} {n|Wache|Wachen} entlassen',
+  'menus.confirmSpies': '{n} {n|Agent|Agenten} schicken',
+  'menus.confirmAssassins': '{n} Attentäter schicken',
 };
 
 const Map<String, String> menusEn = {
@@ -303,13 +316,13 @@ const Map<String, String> menusEn = {
   'menus.soeldnerSubtitle': '{cost} T per man (plus wages)',
   'menus.costs': 'costs {cost} T',
   'menus.costPerMan': '{cost} T per man',
-  'menus.troopList': 'Troop roster ({n})',
-  'menus.armyMen': 'Army: {n} {n|man|men}',
-  'menus.armyMenSoeldner': 'Army: {n} {n|man|men} + {s} {s|mercenary|mercenaries}',
+  'menus.noTroops': 'No troops',
+  'menus.whatYouKnow': 'What you know',
+  'menus.nothingKnownOf': '{realms}: nothing known',
+  'menus.nothingKnownCount': '{n} realms: nothing known',
   'menus.warOncePerYear': 'Once per year, neighbors only',
   'menus.stationWhere': 'Where shall the troops be stationed?',
   'menus.capital': 'Royal seat',
-  'menus.tileAt': 'Tile ({x}, {y})',
   'menus.pickTile': 'Choose a tile',
   'menus.pickTileSubtitle': 'Tap one of your own tiles on the map',
   'menus.pickTileHint': 'Tap a tile for the new troops',
@@ -325,7 +338,7 @@ const Map<String, String> menusEn = {
       'Troop roster — army: {n} {n|man|men} + {s} {s|mercenary|mercenaries}',
   'menus.troopTitle': '{name} — {men} men',
   'menus.soeldnerTag': ' (Söldner)',
-  'menus.troopSubtitle': '{cls}{tag} — strength {strength} — tile ({x}, {y})',
+  'menus.troopSubtitle': '{cls}{tag} — strength {strength} — {place}',
   'menus.autoWarStance': 'Conduct in automatic war',
   'menus.stanceHold': 'Hold',
   'menus.stanceAttack': 'Attack',
@@ -362,7 +375,6 @@ const Map<String, String> menusEn = {
   'menus.retrainDetail': 'costs {cost} T — new strength {strength}',
   'menus.noSharedBorder': 'You share no border with another realm!',
   'menus.unknown': 'unknown',
-  'menus.declareWarOn': 'Declare war: {realm}?',
   'menus.declareWarInLaws':
       '{a} is married to {b}. You are going to war against relatives.',
   // --- Espionage ---
@@ -385,10 +397,9 @@ const Map<String, String> menusEn = {
   'menus.spySuccess':
       'Mission successful! The report is also under Info → Dynasties.',
   'menus.assassinConfirm': 'Really stage an assassination attempt on {realm}?',
-  'menus.assassinOrdered': 'Assassination ordered',
-  'menus.assassinUnderway':
-      'The assassins are on their way!!!\n\n'
-      'Whether the deed succeeds you will learn in one of the coming turns.',
+  'menus.assassinOrdered':
+      'Assassination ordered. You will learn in one of the coming turns '
+      'whether it succeeds.',
   'menus.assassinAlready': 'Assassins already sent this turn',
   // --- Dynasty & misc ---
   'menus.nobodyMarriageable': 'No one in your dynasty can marry!',
@@ -454,7 +465,7 @@ const Map<String, String> menusEn = {
   'menus.settlementsOf': 'Settlements of {realm}',
   'menus.noSettlements': 'You have no settlements!',
   'menus.settlementSubtitle':
-      '{pop} inhabitants — garrison {garrison}/{cap} — tile ({x}, {y})',
+      '{pop} inhabitants — garrison {garrison}/{cap}',
   'menus.ofRealm': ' of {realm}',
   'menus.noKaiserYet': 'No Kaiser has been crowned yet.',
   'menus.chronicleGoal':
@@ -495,4 +506,19 @@ const Map<String, String> menusEn = {
   // --- Shared controls ---
   'menus.ok': 'OK',
   'menus.back': 'Back',
+  'menus.amountLess': 'Less',
+  'menus.amountMore': 'More',
+  'menus.amountAll': 'All',
+  'menus.confirmSendMoney': 'Send {n} T',
+  'menus.confirmTax': 'Set taxes to {n}%',
+  'menus.confirmSellGrain': 'Sell {n} grain',
+  'menus.confirmSellCattle': 'Sell {n} cattle',
+  'menus.confirmInvest': 'Invest {n} T',
+  'menus.confirmSoeldner': 'Hire {n} mercenaries',
+  'menus.confirmRecruit': 'Raise {n} men',
+  'menus.confirmReinforce': 'Reinforce by {n} men',
+  'menus.confirmGuardsHire': 'Hire {n} {n|guard|guards}',
+  'menus.confirmGuardsDismiss': 'Dismiss {n} {n|guard|guards}',
+  'menus.confirmSpies': 'Send {n} {n|agent|agents}',
+  'menus.confirmAssassins': 'Send {n} {n|assassin|assassins}',
 };

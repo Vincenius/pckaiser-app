@@ -349,7 +349,8 @@ void main() {
         ),
       );
       final year = controller.state.year;
-      final title = tr('game.annoRealm', {'year': year, 'realm': realmName(1)});
+      // The report's ledger head: the year, the realm beside it.
+      final title = tr('game.anno', {'year': year});
       await tester.tap(find.text('Start'));
       await tester.pumpAndSettle();
       expect(inDialog(find.textContaining(title)), findsOneWidget);
@@ -456,15 +457,39 @@ void main() {
       );
     });
 
-    testWidgets('U3: the war clock runs in the own round header', (
-      tester,
-    ) async {
-      await panel(
-        tester,
-        (s) => s.activeWar!.actingSlot = 2,
-        deadline: DateTime.now().add(const Duration(minutes: 10, seconds: 2)),
+    // Design 2026-12-04: opponent, round and clock moved from the panel
+    // header into the war bar at the top.
+    testWidgets('U3: the war clock runs in the war bar', (tester) async {
+      final master = _duel()..activeWar!.actingSlot = 2;
+      final session = _FakeLive(master)
+        ..turnDeadline = DateTime.now().add(
+          const Duration(minutes: 10, seconds: 2),
+        );
+      final controller = GameController(session);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: WarBar(controller: controller, leading: const SizedBox()),
+          ),
+        ),
       );
       expect(find.text('10:01'), findsOneWidget);
+      // Seen from the own side: "gegen X" or "X greift an".
+      final war = master.activeWar!;
+      final me = controller.liveWarSlot!;
+      expect(
+        find.text(
+          war.attackerSlot == me
+              ? tr('war.barAgainst', {'realm': realmName(war.defenderSlot)})
+              : tr('war.barAttackedBy', {'realm': realmName(war.attackerSlot)}),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text(tr('war.roundCounter', {'round': master.activeWar!.round + 1})),
+        findsOneWidget,
+      );
       await tester.pump(const Duration(seconds: 1));
     });
 

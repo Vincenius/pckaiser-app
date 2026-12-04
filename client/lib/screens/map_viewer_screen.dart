@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart' as gc;
 
 import '../game/map_game.dart';
-import '../game/realm_palette.dart';
 import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../services/api_client.dart';
@@ -17,6 +16,7 @@ import '../widgets/connection_error.dart';
 import '../widgets/decisions.dart' show promptSeatChoice;
 import '../widgets/menus.dart';
 import '../widgets/message_button.dart';
+import '../widgets/realm_shield.dart';
 import '../widgets/war_panel.dart';
 
 /// What the viewer shows about the running match.
@@ -323,11 +323,7 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      CircleAvatar(
-                        radius: 6,
-                        backgroundColor: RealmPalette.colorFor(slot,
-                            state: _controller.state),
-                      ),
+                      RealmShield.of(slot, state: _controller.state, width: 14),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
@@ -353,11 +349,7 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
                       value: s,
                       child: Row(
                         children: [
-                          CircleAvatar(
-                            radius: 6,
-                            backgroundColor: RealmPalette.colorFor(s,
-                                state: _controller.state),
-                          ),
+                          RealmShield.of(s, state: _controller.state, width: 14),
                           const SizedBox(width: 8),
                           Text(realmName(s)),
                           if (s == slot) ...[

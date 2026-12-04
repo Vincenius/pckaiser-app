@@ -164,17 +164,10 @@ void main() {
     expect(game.camera.viewfinder.position.y, closeTo(seatView.y, 1e-6));
     expect(zoomBefore, lessThan(MapGame.readableZoom));
 
-    // Taler carry their unit; tapping the vitals explains them and still
-    // leads to "Mein Reich".
+    // Taler carry their unit; tapping the vitals opens "Mein Reich".
     final treasury = session.state.realm(17).treasury;
     expect(find.text(tr('game.talerAmount', {'n': treasury})), findsOneWidget);
-    await tester.tap(find.text('${session.state.year}'));
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(find.text(tr('game.hudYearInfo')), findsOneWidget);
-    expect(find.text(tr('game.hudTreasuryInfo')), findsOneWidget);
-    await tester.tap(find.text(tr('game.hudOpenInfo')));
+    await tester.tap(find.text(tr('game.talerAmount', {'n': treasury})));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

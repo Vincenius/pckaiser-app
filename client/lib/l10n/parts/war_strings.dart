@@ -8,7 +8,7 @@ const Map<String, String> warDe = {
   'war.liveOffline': 'Verbindung wird wiederhergestellt …',
   'war.showMove': 'Zum letzten Zug',
   'war.liveBattle':
-      'Gefecht bei ({x}, {y}): du verlierst {own} Mann, der Gegner {enemy}.',
+      'Gefecht ({place}): du verlierst {own} Mann, der Gegner {enemy}.',
   // --- War panel: preparation window ---
   'war.prepTitle': 'Kriegsvorbereitung',
   'war.prepVs': '{attacker} gegen {defender}',
@@ -75,7 +75,21 @@ const Map<String, String> warDe = {
       'der Krieg am Ende der Vorbereitungsfrist.',
 
   // --- War panel: header & banners ---
-  'war.headerVs': 'Krieg gegen {enemy}',
+  'war.barAgainst': 'gegen {realm}',
+  'war.barAttackedBy': '{realm} greift an',
+  'war.barSides': '{a} gegen {b}',
+  'war.barPreparation': 'Vorbereitung',
+  'war.youMove': 'Du ziehst',
+  'war.otherMoves': '{name} zieht',
+  'war.panelOrders': 'Befehle',
+  'war.planTitle': 'Feldzug planen',
+  'war.planAgainst': 'Gegen',
+  'war.planFarRealms': '{n} {n|Reich|Reiche} ohne gemeinsame Grenze',
+  'war.planCommand': 'Wer führt?',
+  'war.planCommandMe': 'Ich',
+  'war.planCommandAi': 'Computer',
+  'war.planCommandLater': 'Später',
+  'war.planStart': 'Beginn',
   'war.winterRuleTooltipClassic':
       'Nach Runde 20 beendet der Winter den Krieg. Dann entscheidet, wer mit '
       'stärkeren Truppen wertvolleres feindliches Gebiet besetzt hält.',
@@ -135,7 +149,7 @@ const Map<String, String> warDe = {
   'war.stanceAttack': 'Angreifen',
   'war.stanceTargetLabel': 'Marschziel: ',
   'war.stanceTargetSeat': 'gegnerischer Königssitz',
-  'war.stanceTargetTile': 'Feld ({x}, {y})',
+  'war.stanceTargetTile': '{place}',
   'war.stanceTargetPick': 'Auf Karte wählen',
   'war.stanceTargetReset': 'Zurücksetzen',
   'war.stanceTargetHint': 'Marschziel für „{name}" antippen',
@@ -328,7 +342,7 @@ const Map<String, String> warEn = {
   'war.liveOffline': 'Reconnecting …',
   'war.showMove': 'Show last move',
   'war.liveBattle':
-      'Battle at ({x}, {y}): you lose {own} men, the enemy {enemy}.',
+      'Battle ({place}): you lose {own} men, the enemy {enemy}.',
   // --- War panel: preparation window ---
   'war.prepTitle': 'Preparations for war',
   'war.prepVs': '{attacker} against {defender}',
@@ -383,7 +397,21 @@ const Map<String, String> warEn = {
       'end of the preparation window.',
 
   // --- War panel: header & banners ---
-  'war.headerVs': 'War against {enemy}',
+  'war.barAgainst': 'against {realm}',
+  'war.barAttackedBy': '{realm} attacks',
+  'war.barSides': '{a} against {b}',
+  'war.barPreparation': 'Preparation',
+  'war.youMove': 'Your move',
+  'war.otherMoves': '{name} moves',
+  'war.panelOrders': 'Orders',
+  'war.planTitle': 'Plan a campaign',
+  'war.planAgainst': 'Against',
+  'war.planFarRealms': '{n} {n|realm|realms} without a shared border',
+  'war.planCommand': 'Who leads?',
+  'war.planCommandMe': 'Me',
+  'war.planCommandAi': 'Computer',
+  'war.planCommandLater': 'Later',
+  'war.planStart': 'Start',
   'war.winterRuleTooltipClassic':
       'After round 20 winter ends the war. The side whose stronger troops '
       'hold more valuable enemy territory comes out ahead.',
@@ -440,7 +468,7 @@ const Map<String, String> warEn = {
   'war.stanceAttack': 'Attack',
   'war.stanceTargetLabel': 'March target: ',
   'war.stanceTargetSeat': 'enemy royal seat',
-  'war.stanceTargetTile': 'tile ({x}, {y})',
+  'war.stanceTargetTile': '{place}',
   'war.stanceTargetPick': 'Pick on map',
   'war.stanceTargetReset': 'Reset',
   'war.stanceTargetHint': 'Tap the march target for "{name}"',

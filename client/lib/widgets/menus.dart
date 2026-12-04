@@ -5,14 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart' as gc;
 
 import '../app_version.dart';
-import '../game/realm_palette.dart';
 import '../l10n/labels.dart';
 import '../l10n/strings.dart';
+import '../l10n/tile_labels.dart' show tileLocation;
 import '../state/game_controller.dart';
+import '../theme/pk_theme.dart';
 import '../wiki_link.dart';
-import 'decisions.dart' show promptDecisionsFor, seatCandidates;
+import 'campaign_sheet.dart';
+import 'decisions.dart' show seatCandidates;
 import 'event_feed.dart';
 import 'family_tree.dart' show showFamilyTree;
+import 'realm_shield.dart';
 import 'toast_stack.dart';
 
 void _toast(BuildContext context, String message) =>
@@ -82,6 +85,7 @@ void showCommerceMenu(BuildContext context, GameController controller) {
           if (!state.isClassic)
             ListTile(
               title: Text(tr('menus.taxesTitle', {'rate': realm.taxRate})),
+              trailing: WikiButton.topic(WikiTopics.taxes),
               onTap: () {
                 Navigator.pop(sheetContext);
                 _taxSheet(context, controller);
@@ -154,6 +158,7 @@ void showCommerceMenu(BuildContext context, GameController controller) {
                 controller,
                 max: realm.treasury,
                 titlePrefix: tr('menus.taler'),
+                confirmLabel: (n) => tr('menus.confirmSendMoney', {'n': n}),
                 // From 0, so no share of the treasury goes out by accident.
                 initial: 0,
                 showRulers: true,
@@ -273,7 +278,14 @@ void showCommerceMenu(BuildContext context, GameController controller) {
             ),
           if (transferable)
             ListTile(
-              title: Text(tr('menus.transferTiles')),
+              // Giving land away is as final as the realm transfer above,
+              // so it carries the same danger color.
+              title: Text(
+                tr('menus.transferTiles'),
+                style: (state.activeWar?.isParticipant(slot) ?? false)
+                    ? null
+                    : warning,
+              ),
               subtitle: (state.activeWar?.isParticipant(slot) ?? false)
                   ? Text(tr('menus.notMidWar'))
                   : Text(tr('menus.transferTilesSubtitle')),
@@ -308,6 +320,8 @@ void _taxSheet(BuildContext context, GameController controller) {
         divisions: (gc.taxRateMax - gc.taxRateMin) ~/ gc.taxRateStep,
         allowZero: true,
         unit: tr('menus.percentSuffix'),
+        confirmLabel: (rate) => tr('menus.confirmTax', {'n': rate}),
+        wiki: WikiTopics.taxes,
         detail: (rate) => taxPreview(state, realm, rate),
         onSubmit: (rate) {
           Navigator.pop(sheetContext);
@@ -560,6 +574,13 @@ void _sellSheet(
     max: stock,
     detail: (amount) =>
         tr('menus.yields', {'amount': (amount * price).round()}),
+    wiki: WikiTopics.market,
+    confirmLabel: (n) => tr(
+      good == gc.MarketGood.grain
+          ? 'menus.confirmSellGrain'
+          : 'menus.confirmSellCattle',
+      {'n': n},
+    ),
     onSubmit: (amount) => _tryAction(
       context,
       controller,
@@ -576,6 +597,7 @@ void _investSheet(BuildContext context, GameController controller) {
     title: tr('investShips'),
     max: cap < realm.treasury ? cap : realm.treasury,
     detail: (amount) => tr('menus.investDetail', {'amount': amount}),
+    confirmLabel: (n) => tr('menus.confirmInvest', {'n': n}),
     onSubmit: (amount) => _tryAction(
       context,
       controller,
@@ -674,6 +696,8 @@ void showMilitaryMenu(BuildContext context, GameController controller) {
                         gc.soeldnerCostPerMan,
                     detail: (men) =>
                         tr('menus.costs', {'cost': gc.soeldnerCost(men)}),
+                    confirmLabel: (n) => tr('menus.confirmSoeldner', {'n': n}),
+                    wiki: WikiTopics.troops,
                     onSubmit: (men) => _tryAction(
                       context,
                       controller,
@@ -695,27 +719,32 @@ void showMilitaryMenu(BuildContext context, GameController controller) {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.groups_2),
-            title: Text(tr('menus.troopList', {'n': realm.troops.length})),
-            subtitle: Text(
-              _armyText(realm, 'menus.armyMen', 'menus.armyMenSoeldner'),
-            ),
-            enabled: realm.troops.isNotEmpty,
-            onTap: () {
-              Navigator.pop(sheetContext);
-              _showTroopList(context, controller);
-            },
-          ),
-          ListTile(
             leading: const Icon(Icons.gavel),
             title: Text(tr('declareWar')),
             subtitle: Text(warBlocked ?? tr('menus.warOncePerYear')),
             enabled: warBlocked == null,
             onTap: () {
               Navigator.pop(sheetContext);
-              _declareWarSheet(context, controller);
+              showCampaignSheet(context, controller);
             },
           ),
+          // The troops themselves, not a door to them (design 2026-12-04).
+          const Divider(height: 1),
+          ListTile(
+            title: Text(
+              _armyText(
+                realm,
+                'menus.troopListTitle',
+                'menus.troopListTitleSoeldner',
+              ),
+              style: Theme.of(sheetContext).textTheme.labelMedium,
+            ),
+            trailing: WikiButton.topic(WikiTopics.troops),
+          ),
+          if (realm.troops.isEmpty)
+            ListTile(enabled: false, title: Text(tr('menus.noTroops')))
+          else
+            ..._troopRows(context, sheetContext, controller),
         ],
       ),
     ),
@@ -748,10 +777,11 @@ void _stationSheet(
             leading: const Icon(Icons.flag),
             title: Text(tr('menus.capital')),
             subtitle: Text(
-              tr('menus.tileAt', {
-                'x': realm.capitalX + 1,
-                'y': realm.capitalY + 1,
-              }),
+              tileLocation(
+                controller.visibleState,
+                realm.capitalX,
+                realm.capitalY,
+              ),
             ),
             onTap: () {
               Navigator.pop(sheetContext);
@@ -874,6 +904,7 @@ void _recruitSheet(
                       key: ValueKey(troopClass),
                       title: tr('recruit'),
                       max: maxMen,
+                      confirmLabel: (n) => tr('menus.confirmRecruit', {'n': n}),
                       detail: (men) => tr('menus.recruitCostDetail', {
                         'cost': gc.recruitCost(men, troopClass),
                         'strength': gc.previewTroopStrength(
@@ -925,56 +956,45 @@ String defaultTroopName(gc.Realm realm, String base) {
   return '$base $n';
 }
 
-/// "Truppen(l)iste": overview of all own units — tap to inspect/edit.
-void _showTroopList(BuildContext context, GameController controller) {
+/// One row per troop of the military realm: name and men, class,
+/// strength and where it stands; a tap opens the troop's actions.
+List<Widget> _troopRows(
+  BuildContext context,
+  BuildContext sheetContext,
+  GameController controller,
+) {
   final realm = controller.militaryRealm;
-  showModalBottomSheet<void>(
-    context: context,
-    builder: (sheetContext) => SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        children: [
-          ListTile(
-            title: Text(
-              _armyText(
-                realm,
-                'menus.troopListTitle',
-                'menus.troopListTitleSoeldner',
-              ),
-              style: Theme.of(sheetContext).textTheme.titleMedium,
+  return [
+    for (var i = 0; i < realm.troops.length; i++)
+      ListTile(
+        leading: const Icon(Icons.groups_2),
+        title: Text(
+          tr('menus.troopTitle', {
+            'name': realm.troops[i].name,
+            'men': realm.troops[i].men,
+          }),
+        ),
+        subtitle: Text(
+          tr('menus.troopSubtitle', {
+            'cls': troopClassName(realm.troops[i].troopClass),
+            'tag': !realm.troops[i].garrisonCounted
+                ? tr('menus.soeldnerTag')
+                : '',
+            'strength': gc.troopStrength(realm.troops[i]).round(),
+            'place': tileLocation(
+              controller.visibleState,
+              realm.troops[i].x,
+              realm.troops[i].y,
             ),
-          ),
-          const Divider(height: 1),
-          for (var i = 0; i < realm.troops.length; i++)
-            ListTile(
-              leading: const Icon(Icons.groups_2),
-              title: Text(
-                tr('menus.troopTitle', {
-                  'name': realm.troops[i].name,
-                  'men': realm.troops[i].men,
-                }),
-              ),
-              subtitle: Text(
-                tr('menus.troopSubtitle', {
-                  'cls': troopClassName(realm.troops[i].troopClass),
-                  'tag': !realm.troops[i].garrisonCounted
-                      ? tr('menus.soeldnerTag')
-                      : '',
-                  'strength': gc.troopStrength(realm.troops[i]).round(),
-                  'x': realm.troops[i].x + 1,
-                  'y': realm.troops[i].y + 1,
-                }),
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                showTroopActions(context, controller, i);
-              },
-            ),
-        ],
+          }),
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () {
+          Navigator.pop(sheetContext);
+          showTroopActions(context, controller, i);
+        },
       ),
-    ),
-  );
+  ];
 }
 
 /// Per-unit info & edit sheet (§10.2): verlegen, verstärken, vereinigen,
@@ -1043,8 +1063,11 @@ void showTroopActions(
                     'cls': troopClassName(troop.troopClass),
                     'tag': soeldner ? tr('menus.soeldnerTag') : '',
                     'strength': gc.troopStrength(troop).round(),
-                    'x': troop.x + 1,
-                    'y': troop.y + 1,
+                    'place': tileLocation(
+                      controller.visibleState,
+                      troop.x,
+                      troop.y,
+                    ),
                   }),
                 ),
               ),
@@ -1135,8 +1158,11 @@ void showTroopActions(
                           (troop.stanceTargetX != null &&
                                   troop.stanceTargetY != null
                               ? tr('war.stanceTargetTile', {
-                                  'x': troop.stanceTargetX! + 1,
-                                  'y': troop.stanceTargetY! + 1,
+                                  'place': tileLocation(
+                                    controller.visibleState,
+                                    troop.stanceTargetX!,
+                                    troop.stanceTargetY!,
+                                  ),
                                 })
                               : tr('war.stanceTargetSeat')),
                     ),
@@ -1256,6 +1282,7 @@ void showTroopActions(
                     context,
                     title: tr('menus.reinforceTroop'),
                     max: maxReinforce,
+                    confirmLabel: (n) => tr('menus.confirmReinforce', {'n': n}),
                     detail: (men) => tr('menus.costs', {
                       'cost': gc.reinforceCost(troop, men),
                     }),
@@ -1530,7 +1557,6 @@ void _renameTroopDialog(
 /// right now (null = war can be declared). Realms without a shared border
 /// are listed too, greyed out, so the player learns why they are missing;
 /// open targets come first.
-@visibleForTesting
 List<(int, String?)> declareWarTargets(gc.GameState state, int slot) {
   final own = state.realm(slot);
   final targets = [
@@ -1551,7 +1577,6 @@ List<(int, String?)> declareWarTargets(gc.GameState state, int slot) {
 /// Two people, one of the seat's house and one of [targetSlot]'s ruling
 /// house, married to each other — the ruler pair first. Null when the
 /// houses are not related by marriage.
-@visibleForTesting
 (gc.Person, gc.Person)? inLawCouple(
   gc.GameState state,
   int slot,
@@ -1569,99 +1594,6 @@ List<(int, String?)> declareWarTargets(gc.GameState state, int slot) {
     found ??= (p, spouse);
   }
   return found;
-}
-
-void _declareWarSheet(BuildContext context, GameController controller) {
-  final slot = controller.currentSlot;
-  final state = controller.visibleState;
-  final neighbors = controller.state.map.realmNeighbors(slot);
-  showModalBottomSheet<void>(
-    context: context,
-    builder: (sheetContext) => SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        children: [
-          if (neighbors.isEmpty)
-            ListTile(title: Text(tr('menus.noSharedBorder'))),
-          for (final (target, blocked) in declareWarTargets(
-            controller.state,
-            slot,
-          ))
-            // `(_)`: the sheet's own context must NOT shadow [context] —
-            // the confirmation below deliberately runs on the stable
-            // screen context (see the comment there).
-            Builder(
-              builder: (_) {
-                final realm = state.realm(target);
-                final couple = inLawCouple(state, slot, target);
-                return ListTile(
-                  enabled: blocked == null,
-                  title: Text(realmName(realm.slot)),
-                  subtitle: Text(
-                    blocked ??
-                        state.person(realm.rulerId)?.name ??
-                        tr('menus.unknown'),
-                  ),
-                  onTap: () async {
-                    // Confirm on the stable screen [context]: the sheet's own
-                    // context is unmounted once its exit animation ends, so a
-                    // mounted-check on it after the dialog would silently
-                    // swallow the war declaration.
-                    Navigator.pop(sheetContext);
-                    final sure = await showDialog<bool>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: Text(
-                          tr('menus.declareWarOn', {
-                            'realm': realmName(realm.slot),
-                          }),
-                        ),
-                        // Only a reminder: marriage ties carry no rule
-                        // effect on a war.
-                        content: couple == null
-                            ? null
-                            : Text(
-                                tr('menus.declareWarInLaws', {
-                                  'a': couple.$1.name,
-                                  'b': couple.$2.name,
-                                }),
-                              ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context, false),
-                            child: Text(tr('cancel')),
-                          ),
-                          FilledButton(
-                            onPressed: () => Navigator.pop(context, true),
-                            child: Text(tr('declareWar')),
-                          ),
-                        ],
-                      ),
-                    );
-                    if (sure == true && context.mounted) {
-                      await _tryAction(
-                        context,
-                        controller,
-                        gc.DeclareWar(slot: slot, targetSlot: realm.slot),
-                      );
-                      // A human-vs-human war opens the preparation phase:
-                      // the attacker answers their own warPlan right away
-                      // (live vs autopilot + stance) instead of waiting for
-                      // the next handoff.
-                      if (context.mounted &&
-                          controller.state.activeWar?.phase ==
-                              gc.WarPhase.preparation) {
-                        await promptDecisionsFor(context, controller, slot);
-                      }
-                    }
-                  },
-                );
-              },
-            ),
-        ],
-      ),
-    ),
-  );
 }
 
 // --- Espionage --------------------------------------------------------
@@ -1736,6 +1668,9 @@ void showEspionageMenu(BuildContext context, GameController controller) {
                 detail: (delta) => delta > 0
                     ? tr('menus.costs', {'cost': delta * gc.guardCost})
                     : tr('menus.dismissFree'),
+                confirmLabel: (delta) => delta >= 0
+                    ? tr('menus.confirmGuardsHire', {'n': delta})
+                    : tr('menus.confirmGuardsDismiss', {'n': -delta}),
                 onSubmit: (delta) => _tryAction(
                   context,
                   controller,
@@ -1744,6 +1679,15 @@ void showEspionageMenu(BuildContext context, GameController controller) {
               );
             },
           ),
+          const Divider(height: 1),
+          ListTile(
+            title: Text(
+              tr('menus.whatYouKnow'),
+              style: Theme.of(sheetContext).textTheme.labelMedium,
+            ),
+            trailing: WikiButton.topic(WikiTopics.espionage),
+          ),
+          ..._knownIntelRows(sheetContext, controller),
         ],
       ),
     ),
@@ -1765,6 +1709,8 @@ void _spySheet(
     max: math.min(30, controller.currentRealm.treasury ~/ costPerAgent),
     initial: 1,
     detail: (agents) => tr('menus.costs', {'cost': agents * costPerAgent}),
+    confirmLabel: (n) => tr('menus.confirmSpies', {'n': n}),
+    wiki: WikiTopics.espionage,
     onSubmit: (target, agents) async {
       final gc.ActionResult result;
       try {
@@ -1840,6 +1786,8 @@ void _assassinSheet(BuildContext context, GameController controller) {
     max: math.min(30, controller.currentRealm.treasury ~/ gc.assassinCost),
     initial: 1,
     detail: (agents) => tr('menus.costs', {'cost': agents * gc.assassinCost}),
+    confirmLabel: (n) => tr('menus.confirmAssassins', {'n': n}),
+    wiki: WikiTopics.assassination,
     // One attempt per realm per round (engine gate) — a realm already
     // targeted this turn cannot be picked again.
     // (the classic rules know no such limit).
@@ -1881,20 +1829,9 @@ void _assassinSheet(BuildContext context, GameController controller) {
       }
       if (!context.mounted) return;
       // Assassinations resolve later (event phase) — confirm the dispatch
-      // so the player knows the order went through.
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(tr('menus.assassinOrdered')),
-          content: Text(tr('menus.assassinUnderway')),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(tr('menus.ok')),
-            ),
-          ],
-        ),
-      );
+      // so the player knows the order went through. A short notice, not a
+      // dialog: there is nothing to decide (design 2026-12-04).
+      _toast(context, tr('menus.assassinOrdered'));
     },
   );
 }
@@ -2099,11 +2036,23 @@ void showMiscMenu(BuildContext context, GameController controller) {
               ),
           ListTile(
             title: Text(tr('menus.electors')),
-            subtitle: Text(
-              state.kurfuerstenIds
-                  .map((id) => state.persons[id]?.name ?? '?')
-                  .join(', '),
+            // The own ruler in bold when they hold a vote.
+            subtitle: Text.rich(
+              TextSpan(
+                children: [
+                  for (final (i, id) in state.kurfuerstenIds.indexed) ...[
+                    if (i > 0) const TextSpan(text: ', '),
+                    TextSpan(
+                      text: state.persons[id]?.name ?? '?',
+                      style: id == realm.rulerId
+                          ? const TextStyle(fontWeight: FontWeight.w700)
+                          : null,
+                    ),
+                  ],
+                ],
+              ),
             ),
+            trailing: WikiButton.topic(WikiTopics.electors),
           ),
         ],
       ),
@@ -2317,6 +2266,7 @@ void _showMarriageCandidates(
               }),
               style: Theme.of(sheetContext).textTheme.titleMedium,
             ),
+            trailing: WikiButton.topic(WikiTopics.marriage),
           ),
           const Divider(height: 1),
           for (final p in candidates)
@@ -2411,20 +2361,9 @@ Future<void> _proposeAndReveal(
   if (!context.mounted) return;
   if (!accepted && !rejected) {
     // Human target: the answer arrives as a pending decision next turn —
-    // confirm the dispatch in a modal so the action visibly succeeded.
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('menus.marriageProposal')),
-        content: Text(tr('menus.proposalPending')),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(tr('menus.ok')),
-          ),
-        ],
-      ),
-    );
+    // confirm the dispatch with a short notice so the action visibly
+    // succeeded (a dialog since 2026-08, a notice since 2026-12-04).
+    _toast(context, tr('menus.proposalPending'));
     return;
   }
   await showDialog<void>(
@@ -2659,8 +2598,6 @@ void _showSettlements(BuildContext context, GameController controller) {
                   'pop': town.population,
                   'garrison': town.garrison,
                   'cap': town.troopCapacity,
-                  'x': town.x + 1,
-                  'y': town.y + 1,
                 }),
               ),
               trailing: const Icon(Icons.my_location),
@@ -2800,17 +2737,7 @@ String _realmInfoLine(GameController controller, gc.Realm realm) {
       'army': realm.armySize,
     });
   }
-  // Newest report per kind (the list is in chronological order).
-  gc.IntelReport? economy;
-  gc.IntelReport? military;
-  for (final report in controller.currentRealm.intelReports) {
-    if (report.targetSlot != realm.slot) continue;
-    if (report.values.containsKey('unitCount')) {
-      military = report;
-    } else {
-      economy = report;
-    }
-  }
+  final (economy, military) = _newestIntel(controller, realm.slot);
   if (economy == null && military == null) {
     return tr('menus.noIntel', {'title': title});
   }
@@ -2820,6 +2747,68 @@ String _realmInfoLine(GameController controller, gc.Realm realm) {
     if (military != null) _intelText(military),
   ];
   return lines.join('\n');
+}
+
+/// The newest economy and military report on realm [slot] (the list is
+/// in chronological order).
+(gc.IntelReport?, gc.IntelReport?) _newestIntel(
+  GameController controller,
+  int slot,
+) {
+  gc.IntelReport? economy;
+  gc.IntelReport? military;
+  for (final report in controller.currentRealm.intelReports) {
+    if (report.targetSlot != slot) continue;
+    if (report.values.containsKey('unitCount')) {
+      military = report;
+    } else {
+      economy = report;
+    }
+  }
+  return (economy, military);
+}
+
+/// "Was du weißt": the espionage menu's intel section (design
+/// 2026-12-04). One row per spied realm with its newest reports, then one
+/// line naming the realms nothing is known about.
+List<Widget> _knownIntelRows(BuildContext context, GameController controller) {
+  final state = controller.visibleState;
+  final known = <Widget>[];
+  final unknown = <int>[];
+  for (final realm in state.realms) {
+    if (realm.isVacant || controller.ownedSlots.contains(realm.slot)) continue;
+    final (economy, military) = _newestIntel(controller, realm.slot);
+    if (economy == null && military == null) {
+      unknown.add(realm.slot);
+      continue;
+    }
+    known.add(
+      ListTile(
+        leading: RealmShield.of(realm.slot, state: state),
+        title: Text(realmName(realm.slot)),
+        subtitle: Text(
+          [
+            if (economy != null) _intelText(economy),
+            if (military != null) _intelText(military),
+          ].join('\n'),
+        ),
+      ),
+    );
+  }
+  return [
+    ...known,
+    if (unknown.isNotEmpty)
+      ListTile(
+        enabled: false,
+        title: Text(
+          unknown.length <= 4
+              ? tr('menus.nothingKnownOf', {
+                  'realms': unknown.map(realmName).join(', '),
+                })
+              : tr('menus.nothingKnownCount', {'n': unknown.length}),
+        ),
+      ),
+  ];
 }
 
 /// One intel report as a readable German line ("Spionage Anno X: …").
@@ -2858,23 +2847,34 @@ void _amountSheet(
   required int max,
   int allowNegative = 0,
   String Function(int amount)? detail,
+  String Function(int amount)? confirmLabel,
+  WikiTopic? wiki,
   double? initial,
   required void Function(int amount) onSubmit,
 }) {
   if (max <= 0 && allowNegative <= 0) return;
   showModalBottomSheet<void>(
     context: context,
-    builder: (sheetContext) => SafeArea(
-      child: _AmountSlider(
-        title: title,
-        max: max,
-        min: -allowNegative,
-        detail: detail,
-        initial: initial,
-        onSubmit: (amount) {
-          Navigator.pop(sheetContext);
-          onSubmit(amount);
-        },
+    isScrollControlled: true,
+    builder: (sheetContext) => Padding(
+      // Lift the sheet above the keyboard while the number field is used.
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+      ),
+      child: SafeArea(
+        child: _AmountSlider(
+          title: title,
+          confirmLabel: confirmLabel,
+          wiki: wiki,
+          max: max,
+          min: -allowNegative,
+          detail: detail,
+          initial: initial,
+          onSubmit: (amount) {
+            Navigator.pop(sheetContext);
+            onSubmit(amount);
+          },
+        ),
       ),
     ),
   );
@@ -2883,9 +2883,7 @@ void _amountSheet(
 /// A realm with its player's name when a person plays it ("Bayern (Bernd)").
 String _recipientName(GameController controller, int slot) {
   final player = controller.playerNameOf(slot);
-  return player == null
-      ? realmName(slot)
-      : '${realmName(slot)} ($player)';
+  return player == null ? realmName(slot) : '${realmName(slot)} ($player)';
 }
 
 void _targetThenAmount(
@@ -2894,6 +2892,8 @@ void _targetThenAmount(
   required int max,
   String? titlePrefix,
   String Function(int amount)? detail,
+  String Function(int amount)? confirmLabel,
+  WikiTopic? wiki,
   double? initial,
   Set<int> disabledSlots = const {},
   String? disabledNote,
@@ -2915,10 +2915,7 @@ void _targetThenAmount(
             if (realm.slot != controller.currentSlot && !realm.isVacant)
               ListTile(
                 leading: showRulers
-                    ? Icon(
-                        Icons.circle,
-                        color: RealmPalette.colorFor(realm.slot, state: state),
-                      )
+                    ? RealmShield.of(realm.slot, state: state)
                     : null,
                 title: Text(realmName(realm.slot)),
                 subtitle:
@@ -2956,6 +2953,8 @@ void _targetThenAmount(
                         '${titlePrefix ?? tr('menus.agents')} → ${realmName(realm.slot)}',
                     max: max,
                     detail: detail,
+                    confirmLabel: confirmLabel,
+                    wiki: wiki,
                     initial: initial,
                     onSubmit: (amount) => onSubmit(realm.slot, amount),
                   );
@@ -2980,10 +2979,19 @@ class _AmountSlider extends StatefulWidget {
     this.divisions,
     this.allowZero = false,
     this.unit = '',
+    this.confirmLabel,
+    this.wiki,
     required this.onSubmit,
   });
 
   final String title;
+
+  /// Wiki section for the "?" beside the title.
+  final WikiTopic? wiki;
+
+  /// The confirm button's text for the chosen amount, verb + amount
+  /// ("70 Korn verkaufen"); null = "OK".
+  final String Function(int value)? confirmLabel;
 
   /// Localized suffix for the value in the header — the tax sheet's rate is
   /// a percentage ('130 %'), every other slider counts bare Taler or men.
@@ -3020,27 +3028,106 @@ class _AmountSlider extends StatefulWidget {
 class _AmountSliderState extends State<_AmountSlider> {
   late double _value =
       widget.initial ?? (widget.max > 0 ? (widget.max / 2).ceilToDouble() : 0);
+  late final TextEditingController _field = TextEditingController(
+    text: '${_value.round()}',
+  );
+
+  int get _amount => _value.round();
+
+  /// One −/+ tap: a slider division (tax steps) or one unit.
+  int get _step => widget.divisions != null && widget.divisions! > 0
+      ? ((widget.max - widget.min) / widget.divisions!).round()
+      : 1;
+
+  void _set(num value, {bool fromField = false}) {
+    final v = value.clamp(widget.min, widget.max).toDouble();
+    setState(() => _value = v);
+    if (!fromField) _field.text = '${v.round()}';
+  }
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final pk = context.pk;
     final max = widget.max.toDouble();
     final min = widget.min.toDouble();
-    return Padding(
-      padding: const EdgeInsets.all(16),
+    final canSubmit = widget.allowZero || _amount != 0;
+    // Quick picks only for plain amounts from 0 (not tax rates or the
+    // guards' signed delta) with room for three distinct values.
+    final quick = widget.min == 0 && widget.unit.isEmpty && widget.max >= 4;
+    final outline = IconButton.styleFrom(
+      side: BorderSide(color: pk.fuge),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    );
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            '${widget.title}: ${_value.round()}${widget.unit}',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          if (widget.detail != null)
-            Text(
-              widget.detail!(_value.round()),
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+          Row(
+            children: [
+              Expanded(
+                child: Text(widget.title, style: theme.textTheme.titleLarge),
               ),
-            ),
+              if (widget.wiki case final topic?) WikiButton.topic(topic),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              IconButton.outlined(
+                tooltip: tr('menus.amountLess'),
+                style: outline,
+                onPressed: _amount > widget.min
+                    ? () => _set(_amount - _step)
+                    : null,
+                icon: const Icon(Icons.remove),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: _field,
+                  textAlign: TextAlign.center,
+                  keyboardType: TextInputType.numberWithOptions(
+                    signed: widget.min < 0,
+                  ),
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: pkTabular,
+                    color: pk.leinen,
+                  ),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    suffixText: widget.unit.trim().isEmpty
+                        ? null
+                        : widget.unit.trim(),
+                  ),
+                  onChanged: (text) {
+                    final parsed = int.tryParse(text.trim());
+                    if (parsed != null) _set(parsed, fromField: true);
+                  },
+                  onSubmitted: (_) => _field.text = '$_amount',
+                ),
+              ),
+              const SizedBox(width: 12),
+              IconButton.outlined(
+                tooltip: tr('menus.amountMore'),
+                style: outline,
+                onPressed: _amount < widget.max
+                    ? () => _set(_amount + _step)
+                    : null,
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
           Slider(
             value: _value.clamp(min, max),
             min: min,
@@ -3050,21 +3137,69 @@ class _AmountSliderState extends State<_AmountSlider> {
                 ((max - min) > 0 && (max - min) <= 1000
                     ? (max - min).round()
                     : null),
-            onChanged: (v) => setState(() => _value = v),
+            onChanged: (v) => _set(v),
           ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [
+                Text(
+                  '${widget.min}${widget.unit}',
+                  style: theme.textTheme.bodySmall,
+                ),
+                const Spacer(),
+                Text(
+                  '${widget.max}${widget.unit}',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          if (quick) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (label, share) in [
+                  ('25${tr('menus.percentSuffix')}', 0.25),
+                  ('50${tr('menus.percentSuffix')}', 0.5),
+                  (tr('menus.amountAll'), 1.0),
+                ])
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: _amount == (widget.max * share).ceil(),
+                    onSelected: (_) => _set((widget.max * share).ceil()),
+                  ),
+              ],
+            ),
+          ],
+          if (widget.detail != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              widget.detail!(_amount),
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+                fontFeatures: pkTabular,
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
                 child: Text(tr('menus.back')),
               ),
-              const SizedBox(width: 12),
               FilledButton(
-                onPressed: (!widget.allowZero && _value.round() == 0)
-                    ? null
-                    : () => widget.onSubmit(_value.round()),
-                child: Text(tr('menus.ok')),
+                key: const ValueKey('amount-confirm'),
+                onPressed: canSubmit ? () => widget.onSubmit(_amount) : null,
+                child: Text(
+                  widget.confirmLabel?.call(_amount) ?? tr('menus.ok'),
+                ),
               ),
             ],
           ),

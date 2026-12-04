@@ -1198,6 +1198,51 @@ Future<void> _showDramaDialog(
   );
 }
 
+/// Whether [e] is drama for [slot] (a popup on its own, or a row in the
+/// turn report's drama section).
+bool isDrama(gc.GameEvent e, int slot) => _dramaContent(e, slot) != null;
+
+/// The drama of [events] as report rows (design 2026-12-04: the turn
+/// report carries them instead of one popup each): symbol, title, body.
+List<Widget> dramaRows(
+  BuildContext context,
+  Iterable<gc.GameEvent> events,
+  int slot,
+) {
+  final theme = Theme.of(context);
+  return [
+    for (final e in events)
+      if (_dramaContent(e, slot)
+          case (final icon, final color, final title, final body))
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: MergeSemantics(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, color: color, size: 22),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(body, style: theme.textTheme.bodyMedium),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+  ];
+}
+
 /// Shows drama popups for an explicit event list — used by the online
 /// waiting screen to surface strong events (a coronation, a player losing
 /// their land) as they happen, even out of the player's own turn.

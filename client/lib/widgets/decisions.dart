@@ -5,6 +5,7 @@ import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../state/game_controller.dart';
 import 'event_feed.dart';
+import 'toast_stack.dart' show showGameToast;
 import 'turn_report.dart';
 import 'war_report.dart';
 
@@ -70,15 +71,31 @@ Future<void> showRecapAndDecisions(
   if (controller.state.realm(slot).isVacant ||
       controller.turnReports.shown(slot, year)) {
     await showRecapCard(context, controller, slot);
-  } else {
-    controller.markRecapSeen(slot);
-    controller.turnReports.remember(slot, year);
-    await showTurnReport(context, controller, slot, recap: recap);
+    if (!context.mounted) return;
+    await promptDecisionsFor(context, controller, slot);
+    if (!context.mounted) return;
+    await _dramaOnce(context, controller, recap, slot);
+    return;
   }
+  controller.markRecapSeen(slot);
+  controller.turnReports.remember(slot, year);
+  // The report carries the drama itself (design 2026-12-04): unseen
+  // drama goes into it, and all of it counts as shown.
+  final memory = controller.dramaMemory;
+  final drama = [
+    for (final e in memory.unshown(controller.state, slot, recap))
+      if (isDrama(e, slot)) e,
+  ];
+  memory.markEvents(controller.state, slot, recap);
+  await showTurnReport(
+    context,
+    controller,
+    slot,
+    recap: recap,
+    drama: drama,
+  );
   if (!context.mounted) return;
   await promptDecisionsFor(context, controller, slot);
-  if (!context.mounted) return;
-  await _dramaOnce(context, controller, recap, slot);
 }
 
 /// Drama popups for [events] that this seat has not seen yet — the online
@@ -308,25 +325,10 @@ Future<void> _promptDecision(
       });
 
     case 'marriageConsent':
-      final proposer = state.persons[p['proposerId'] as int];
-      final target = state.persons[p['targetId'] as int];
-      // Name the proposer's land and age: a marriage is the main peaceful
-      // path to inheriting realms (§14), so the target must know which
-      // realm they are tying their line to before accepting.
-      final proposerLine = proposer == null
-          ? '?'
-          : tr('dec.proposerLine', {
-              'name': proposer.name,
-              'realm': realmName(proposer.dynasty),
-              'age': proposer.age,
-            });
       final accept = await _yesNo(
         context,
         tr('dec.marriageProposalTitle'),
-        tr('dec.marriageProposalBody', {
-          'proposer': proposerLine,
-          'target': target?.name ?? '?',
-        }),
+        marriageConsentText(state, decision),
       );
       await controller.resolveDecision(decision.id, decision.decidingSlot, {
         'accept': accept,
@@ -433,41 +435,8 @@ Future<void> _promptDecision(
         'auto': !live,
         if (slots != null && slots.isNotEmpty) 'slots': slots,
       });
-      // Online: confirm the outcome in-app. Whoever answers second (usually
-      // the defender) learns the matched appointment right away; the first
-      // to answer sees their choice was saved while the opponent still owes
-      // theirs. A no-overlap result reads the same as "still waiting" from
-      // here (the opponent's pending answer is hidden) — the wording covers
-      // both, and the server's push carries the final "fixed" word.
       if (live && controller.isOnline && context.mounted) {
-        final agreedMs = controller.state.activeWar?.scheduledStartMs;
-        // With the appointment comes the opening mover (`[DESIGNED
-        // 2026-08-24, user request]`): the side that answers second reads
-        // it here, the other one in the preparation panel's status line.
-        final firstSlot = gc.warFirstActingSlot(controller.state);
-        // The war interrupts the own year's turn (online test 2026-12-04:
-        // players felt thrown out) — it is not lost.
-        final resumes = controller.ownedSlots.contains(
-          controller.state.currentPlayer,
-        );
-        await _info(
-          context,
-          tr('dec.warStartTitle'),
-          (agreedMs != null && agreedMs > 0
-                  ? tr('dec.warStartConfirmed', {
-                          'time': formatWarStartTime(agreedMs),
-                        }) +
-                        switch (firstSlot) {
-                          null => '',
-                          final s when s == decision.decidingSlot =>
-                            tr('dec.warStartYouFirst'),
-                          final s => tr('dec.warStartEnemyFirst', {
-                            'realm': realmName(s),
-                          }),
-                        }
-                  : tr('dec.warStartSaved')) +
-              (resumes ? ' ${tr('war.turnResumesAfterWar')}' : ''),
-        );
+        announceWarStart(context, controller, decision.decidingSlot);
       }
 
     case 'warDefense':
@@ -1008,4 +977,45 @@ class _BribeDialogState extends State<_BribeDialog> {
       ],
     );
   }
+}
+
+/// Online: confirms [slot]'s war plan in-app. Whoever answers second
+/// (usually the defender) learns the matched appointment right away; the
+/// first to answer sees their choice was saved while the opponent still
+/// owes theirs. A no-overlap result reads the same as "still waiting" from
+/// here (the opponent's pending answer is hidden) — the wording covers
+/// both, and the server's push carries the final "fixed" word.
+void announceWarStart(
+  BuildContext context,
+  GameController controller,
+  int slot,
+) {
+  final agreedMs = controller.state.activeWar?.scheduledStartMs;
+  // With the appointment comes the opening mover (`[DESIGNED
+  // 2026-08-24, user request]`): the side that answers second reads
+  // it here, the other one in the preparation panel's status line.
+  final firstSlot = gc.warFirstActingSlot(controller.state);
+  // The war interrupts the own year's turn (online test 2026-12-04:
+  // players felt thrown out) — it is not lost.
+  final resumes = controller.ownedSlots.contains(
+    controller.state.currentPlayer,
+  );
+  // A notice, not a dialog: nothing to decide here (design
+  // 2026-12-04); the preparation panel keeps showing the time.
+  showGameToast(
+    context,
+    (agreedMs != null && agreedMs > 0
+            ? tr('dec.warStartConfirmed', {
+                    'time': formatWarStartTime(agreedMs),
+                  }) +
+                  switch (firstSlot) {
+                    null => '',
+                    final s when s == slot => tr('dec.warStartYouFirst'),
+                    final s => tr('dec.warStartEnemyFirst', {
+                      'realm': realmName(s),
+                    }),
+                  }
+            : tr('dec.warStartSaved')) +
+        (resumes ? ' ${tr('war.turnResumesAfterWar')}' : ''),
+  );
 }

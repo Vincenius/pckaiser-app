@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart' as gc;
 
-import '../game/realm_palette.dart';
 import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../state/game_controller.dart';
 import 'event_feed.dart' show EventRow, importantEvents, showEventFeed;
+import 'realm_shield.dart';
 import 'turn_report.dart' show lowPopularityLimit;
 
 /// Key figures of the player's own realms, for the online waiting view.
@@ -40,10 +40,7 @@ class MyRealmsCard extends StatelessWidget {
     return [
       Row(
         children: [
-          CircleAvatar(
-            radius: 6,
-            backgroundColor: RealmPalette.colorFor(realm.slot, state: state),
-          ),
+          RealmShield.of(realm.slot, state: state, width: 14),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

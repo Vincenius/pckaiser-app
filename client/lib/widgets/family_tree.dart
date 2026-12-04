@@ -346,8 +346,9 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
   /// Hard floor for pinch-zoom (a 30-member house must still fit on screen).
   static const double _minScale = 0.15;
 
-  /// Floor for the OPENING view — below this the card text stops reading.
-  static const double _readableScale = 0.55;
+  /// Floor for the OPENING view — below this the card text stops reading
+  /// and a box drops under the 44 pt touch target (design 2026-12-04).
+  static const double _readableScale = 44 / _cardH;
 
   @override
   Widget build(BuildContext context) {

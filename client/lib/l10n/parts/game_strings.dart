@@ -21,15 +21,17 @@ const Map<String, String> gameDe = {
   'game.leaveGame': 'Spiel verlassen',
   'game.annoRealm': 'Anno {year} — {realm}',
   'game.anno': 'Anno {year}',
+  'game.nearTown': 'bei {town}',
+  'game.warnUprising': 'Beliebtheit {pop} · unter {limit} verlierst du am Zugende das Reich',
+  'game.warnHunger': 'Hunger · {n} {n|Kornfeld|Kornfelder} zu wenig',
+  'game.warnHungerArmy': 'Hunger · zu viele Soldaten',
+  'game.warnDebt': 'Kasse im Minus · {t} T',
   'game.talerAmount': '{n} T',
-  'game.hudYearInfo': 'Jede Runde ist ein Jahr.',
-  'game.hudTreasuryInfo':
-      'Bezahlt Bauten, Truppen und Handel.',
-  'game.hudMovesInfo':
-      'Bauen und Erweitern kostet je einen Zug.',
-  'game.hudPopularityInfo':
-      'Sinkt sie zu tief, verlierst du dein Reich.',
-  'game.hudOpenInfo': 'Alle Werte (Mein Reich)',
+  'game.hudOpenRealm': 'Mein Reich öffnen',
+  'game.menu': 'Menü',
+  'game.menuToSeat': 'Zum Königssitz',
+  'game.menuMyRealm': 'Mein Reich',
+  'game.movesLeft': '{n} {n|Zug|Züge} übrig',
   'game.centerOnSeat': 'Karte auf deinen Königssitz zentrieren',
   'game.warTitle': 'Krieg\u00A0!',
   'game.warBriefingClassic':
@@ -239,15 +241,17 @@ const Map<String, String> gameEn = {
   'game.leaveGame': 'Leave game',
   'game.annoRealm': 'Anno {year} — {realm}',
   'game.anno': 'Anno {year}',
+  'game.nearTown': 'near {town}',
+  'game.warnUprising': 'Popularity {pop} · below {limit} you lose the realm at the end of the turn',
+  'game.warnHunger': 'Hunger · {n} grain {n|field|fields} short',
+  'game.warnHungerArmy': 'Hunger · too many soldiers',
+  'game.warnDebt': 'Treasury in debt · {t} T',
   'game.talerAmount': '{n} T',
-  'game.hudYearInfo': 'Each round is one year.',
-  'game.hudTreasuryInfo':
-      'Pays for buildings, troops and trade.',
-  'game.hudMovesInfo':
-      'Building and expanding cost one move each.',
-  'game.hudPopularityInfo':
-      'If it drops too low, you lose your realm.',
-  'game.hudOpenInfo': 'All stats (My realm)',
+  'game.hudOpenRealm': 'Open my realm',
+  'game.menu': 'Menu',
+  'game.menuToSeat': 'To the royal seat',
+  'game.menuMyRealm': 'My realm',
+  'game.movesLeft': '{n} {n|move|moves} left',
   'game.centerOnSeat': 'Center the map on your royal seat',
   'game.warTitle': 'War!',
   'game.warBriefingClassic':

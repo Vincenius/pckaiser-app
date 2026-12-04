@@ -1,11 +1,14 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart';
+import 'package:pckaiser/l10n/labels.dart';
 import 'package:pckaiser/l10n/strings.dart';
 import 'package:pckaiser/services/local_game_session.dart';
 import 'package:pckaiser/services/save_service.dart';
 import 'package:pckaiser/state/game_controller.dart';
+import 'package:pckaiser/widgets/campaign_sheet.dart';
 import 'package:pckaiser/widgets/decisions.dart';
 import 'package:pckaiser/widgets/menus.dart';
 
@@ -117,6 +120,83 @@ void main() {
     // Open targets lead the list.
     final firstBlocked = targets.indexWhere((t) => t.$2 != null);
     expect(targets.skip(firstBlocked).every((t) => t.$2 != null), isTrue);
+  });
+
+  // Design 2026-12-04: "Feldzug planen" declares and answers the own war
+  // plan in one sheet (target, who leads) instead of four dialogs.
+  testWidgets('the campaign sheet declares war and answers the plan', (
+    tester,
+  ) async {
+    appLocale.value = 'de';
+    late GameController controller;
+    await tester.runAsync(() async {
+      controller = await twoPlayerGame();
+    });
+    controller.confirmHandoff();
+    final state = controller.state;
+    state.year = 1010;
+    final own = state.realm(1);
+    own.troops.add(
+      Troop(
+        name: 'Heer',
+        men: 50,
+        troopClass: TroopClass.infanterie,
+        quality: TroopQuality.regular,
+        garrisonCounted: false,
+        x: own.capitalX,
+        y: own.capitalY,
+      ),
+    );
+    shareBorder(state, 1, 5);
+    tester.view.physicalSize = const Size(400, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showCampaignSheet(context, controller),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    // Nothing chosen yet: no declaring, no command section.
+    final declare = find.byKey(const ValueKey('declare-war'));
+    expect(tester.widget<FilledButton>(declare).onPressed, isNull);
+    expect(find.text(tr('war.planCommand')), findsNothing);
+    // Far realms are one folded line.
+    expect(find.textContaining('ohne gemeinsame Grenze'), findsOneWidget);
+
+    await tester.tap(find.text(realmName(5)));
+    await tester.pumpAndSettle();
+    expect(find.text(tr('war.planCommand')), findsOneWidget);
+    await tester.tap(find.text(tr('war.planCommandAi')));
+    await tester.pumpAndSettle();
+    await tester.tap(declare);
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+
+    final war = controller.state.activeWar!;
+    expect((war.attackerSlot, war.defenderSlot), (1, 5));
+    expect(
+      controller.state.pendingDecisions.where(
+        (d) => d.type == 'warPlan' && d.decidingSlot == 1,
+      ),
+      isEmpty,
+      reason: 'the sheet answered the plan',
+    );
+    expect(war.planAnsweredSlots, contains(1));
+    expect(find.byType(AlertDialog), findsNothing);
   });
 
   test('the war briefing announces a declaration, not an invasion', () {

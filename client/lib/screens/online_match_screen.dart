@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart' as gc;
 
-import '../game/realm_palette.dart';
 import '../l10n/labels.dart' show realmName, rulerLabel;
 import '../l10n/strings.dart' show formatTimestamp, tr;
 import '../services/api_client.dart';
@@ -17,6 +16,7 @@ import '../widgets/decisions.dart'
     show decisionNeedsMap, formatWarStartTime, promptDecisionsFor;
 import '../widgets/event_feed.dart'
     show isForeignWarNews, showDramaPopupsFor, showWarNews;
+import '../widgets/realm_shield.dart';
 import '../widgets/war_status.dart';
 import '../widgets/message_button.dart';
 import '../widgets/room_card.dart'
@@ -644,13 +644,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
                         color: theme.colorScheme.onPrimaryContainer,
                       )
                     : started
-                    ? CircleAvatar(
-                        radius: 6,
-                        backgroundColor: RealmPalette.colorFor(
-                          r.slot,
-                          state: state,
-                        ),
-                      )
+                    ? RealmShield.of(r.slot, state: state, width: 14)
                     : const Icon(Icons.person, size: 18),
                 minLeadingWidth: 24,
                 title: Text(

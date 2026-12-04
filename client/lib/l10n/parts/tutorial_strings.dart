@@ -13,11 +13,12 @@ const Map<String, String> tutorialDe = {
       'markiert deinen Königssitz.',
   'tut.statsTitle': 'Deine Werte',
   'tut.statsBody':
-      'Oben rechts stehen Jahr, Taler (Geldbörse), übrige Züge (Hammer) '
-      'und Beliebtheit (Herz). Tippe darauf, und sie erklären sich. Der '
-      'Reichsname oben links bringt dich zurück zu deinem Königssitz.\n\n'
+      'Die Leiste oben zeigt dein Reich und das Jahr, daneben Taler (T), '
+      'übrige Züge (Hammer) und Beliebtheit (Herz). Ein Tipp auf die Werte '
+      'öffnet „Mein Reich“, ein Tipp auf den Reichsnamen bringt dich zu '
+      'deinem Königssitz.\n\n'
       'Jeder Bau kostet einen Zug. Je beliebter du bist, desto mehr Züge '
-      'bekommst du pro Runde. Der Pfeil unten rechts nimmt Aktionen zurück.',
+      'bekommst du pro Runde. Der Pfeil unten links nimmt Aktionen zurück.',
   'tut.buildTitle': 'Bauen & Erweitern',
   'tut.buildBody':
       'Du baust auf freien Feldern neben deinem Gebiet. Kornfeld (100 T) und '
@@ -96,11 +97,11 @@ const Map<String, String> tutorialEn = {
       'royal seat.',
   'tut.statsTitle': 'Your stats',
   'tut.statsBody':
-      'At the top right are the year, your Taler (wallet), moves left '
-      '(hammer) and popularity (heart). Tap them to see what they mean. '
-      'The realm name at the top left takes you back to your royal seat.\n\n'
+      'The bar at the top shows your realm and the year, then your Taler '
+      '(T), moves left (hammer) and popularity (heart). Tap the numbers to '
+      'open "My realm", or the realm name to jump to your royal seat.\n\n'
       'Each build costs one move. The more popular you are, the more moves '
-      'you get per round. The arrow at the bottom right takes actions back.',
+      'you get per round. The arrow at the bottom left takes actions back.',
   'tut.buildTitle': 'Build & expand',
   'tut.buildBody':
       'You build on free tiles next to your territory. Grain fields (100 T) '

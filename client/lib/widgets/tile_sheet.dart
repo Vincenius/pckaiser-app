@@ -6,6 +6,7 @@ import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../l10n/tile_labels.dart';
 import '../state/game_controller.dart';
+import '../wiki_link.dart';
 import 'menus.dart' show showTroopActions;
 
 /// Tap-tile action sheet (PROJECT_REQUIREMENTS "Tap tile → action sheet"):
@@ -410,13 +411,19 @@ Future<void> showTileActionSheet(
               '${state.map.isDevastatedAt(x, y, state.year) ? tr('game.devastatedUntil', {'year': state.map.devastatedUntil[state.map.index(x, y)]}) : ''}',
             ),
             subtitle: Text(tileSubtitle),
-            trailing: Text(
-              tr('game.tileHeaderTrailing', {
-                'treasury': realm.treasury,
-                'moves': realm.movementPoints,
-              }),
-              textAlign: TextAlign.right,
-              style: Theme.of(context).textTheme.labelMedium,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  tr('game.tileHeaderTrailing', {
+                    'treasury': realm.treasury,
+                    'moves': realm.movementPoints,
+                  }),
+                  textAlign: TextAlign.right,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+                WikiButton.topic(WikiTopics.buildCost),
+              ],
             ),
           ),
           const Divider(height: 1),

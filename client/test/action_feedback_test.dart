@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -180,6 +181,126 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(ListTile).first);
     await tester.pumpAndSettle();
-    expect(find.textContaining(RegExp(r': 1$')), findsOneWidget);
+    expect(find.widgetWithText(TextField, '1'), findsOneWidget);
+    expect(find.text(tr('menus.confirmSpies', {'n': 1})), findsOneWidget);
+  });
+
+  // Design 2026-12-04: every amount sheet has −/+, a number field, the
+  // 0/max bounds, quick picks and a confirm button naming verb and amount.
+  testWidgets('the amount sheet steps, picks and clamps', (tester) async {
+    german();
+    late GameController controller;
+    await tester.runAsync(() async => controller = await soloGame());
+    controller.currentRealm.treasury = 5000;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showEspionageMenu(context, controller),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tr('menus.spyEconomy')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(ListTile).first);
+    await tester.pumpAndSettle();
+
+    String confirm() => tester
+        .widget<Text>(
+          find.descendant(
+            of: find.byKey(const ValueKey('amount-confirm')),
+            matching: find.byType(Text),
+          ),
+        )
+        .data!;
+
+    expect(confirm(), tr('menus.confirmSpies', {'n': 1}));
+    await tester.tap(find.byTooltip(tr('menus.amountMore')));
+    await tester.pumpAndSettle();
+    expect(confirm(), tr('menus.confirmSpies', {'n': 2}));
+
+    // Max = what the treasury pays (engine cap 30); "Alles" jumps there,
+    // typing past it clamps.
+    final max = math.min(30, 5000 ~/ economySpyCost);
+    expect(find.text('$max'), findsOneWidget, reason: 'max label');
+    await tester.tap(find.text(tr('menus.amountAll')));
+    await tester.pumpAndSettle();
+    expect(confirm(), tr('menus.confirmSpies', {'n': max}));
+    await tester.enterText(find.byType(TextField), '500');
+    await tester.pumpAndSettle();
+    expect(confirm(), tr('menus.confirmSpies', {'n': max}));
+    await tester.enterText(find.byType(TextField), '7');
+    await tester.pumpAndSettle();
+    expect(confirm(), tr('menus.confirmSpies', {'n': 7}));
+  });
+
+  Future<void> openMenu(
+    WidgetTester tester,
+    GameController controller,
+    void Function(BuildContext, GameController) menu,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => menu(context, controller),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+  }
+
+  // Design 2026-12-04: the Militär sheet lists the troops itself.
+  testWidgets('the military menu shows the troops directly', (tester) async {
+    german();
+    late GameController controller;
+    await tester.runAsync(() async => controller = await soloGame());
+    final realm = controller.currentRealm;
+    realm.troops.add(
+      Troop(
+        id: 77,
+        name: 'Garde',
+        men: 12,
+        troopClass: TroopClass.infanterie,
+        quality: TroopQuality.regular,
+        garrisonCounted: true,
+        x: realm.capitalX,
+        y: realm.capitalY,
+      ),
+    );
+    await openMenu(tester, controller, showMilitaryMenu);
+    expect(
+      find.text(tr('menus.troopTitle', {'name': 'Garde', 'men': 12})),
+      findsOneWidget,
+    );
+  });
+
+  // Design 2026-12-04: the Spionage sheet shows what the spies found.
+  testWidgets('the espionage menu shows what you know', (tester) async {
+    german();
+    late GameController controller;
+    await tester.runAsync(() async => controller = await soloGame());
+    controller.currentRealm.intelReports.add(
+      IntelReport(targetSlot: 2, year: 1000, values: {'unitCount': 3}),
+    );
+    await openMenu(tester, controller, showEspionageMenu);
+    expect(find.text(tr('menus.whatYouKnow')), findsOneWidget);
+    expect(
+      find.textContaining(tr('menus.intelTroops', {'n': 3})),
+      findsOneWidget,
+    );
+    // Every other realm is summed up in one line.
+    expect(find.textContaining('nichts bekannt'), findsOneWidget);
   });
 }

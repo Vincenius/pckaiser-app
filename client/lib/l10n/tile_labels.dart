@@ -64,5 +64,33 @@ String tilePlace(gc.GameState state, int x, int y) {
   return tr('war.tileOf', {'tile': tile, 'realm': realmName(owner)});
 }
 
+/// Towns farther than this (in tiles) are not "near" a field.
+const double nearTownTiles = 5;
+
+/// Where a field is, for lists (troops, march targets, battles): the town
+/// on it, else `bei <nearest town>` within [nearTownTiles], else
+/// [tilePlace]. Players think in places, not grid coordinates (design
+/// 2026-12-04). Pass the viewer's filtered state.
+String tileLocation(gc.GameState state, int x, int y) {
+  if (!state.map.inBounds(x, y)) return tileCoords(x, y);
+  final here = townOnTile(state, x, y);
+  if (here != null) return here.name;
+  gc.Town? nearest;
+  var best = nearTownTiles * nearTownTiles;
+  for (final realm in state.realms) {
+    for (final town in realm.towns) {
+      final dx = town.x - x, dy = town.y - y;
+      final d = (dx * dx + dy * dy).toDouble();
+      if (d <= best) {
+        best = d;
+        nearest = town;
+      }
+    }
+  }
+  return nearest != null
+      ? tr('game.nearTown', {'town': nearest.name})
+      : tilePlace(state, x, y);
+}
+
 /// The 1-based coordinates the map grid shows, e.g. "(31, 12)".
 String tileCoords(int x, int y) => '(${x + 1}, ${y + 1})';

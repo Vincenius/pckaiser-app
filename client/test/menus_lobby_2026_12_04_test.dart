@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart' as gc;
+import 'package:pckaiser/game/realm_arms.dart';
 import 'package:pckaiser/game/realm_palette.dart';
 import 'package:pckaiser/l10n/labels.dart';
 import 'package:pckaiser/l10n/strings.dart';
@@ -12,6 +13,7 @@ import 'package:pckaiser/services/online_service.dart';
 import 'package:pckaiser/state/game_controller.dart';
 import 'package:pckaiser/widgets/empire_card.dart';
 import 'package:pckaiser/widgets/menus.dart';
+import 'package:pckaiser/widgets/realm_shield.dart';
 
 /// Menu and lobby fixes from the 2026-12-04 online test: send money (U4),
 /// class surcharges in the military menu (U5), seat count and war-year
@@ -162,10 +164,10 @@ void main() {
         ),
         findsOneWidget,
       );
-      final dot = tester.widget<Icon>(
-        find.descendant(of: bernd, matching: find.byIcon(Icons.circle)),
+      final shield = tester.widget<RealmShield>(
+        find.descendant(of: bernd, matching: find.byType(RealmShield)),
       );
-      expect(dot.color, RealmPalette.colorFor(5, state: state));
+      expect(shield.arms, RealmArms.of(5, state: state));
       // Computer realms carry no person mark: exactly one in the list.
       expect(find.byIcon(Icons.person), findsOneWidget);
 
@@ -179,10 +181,11 @@ void main() {
     ) async {
       final api = await pickBernd(tester);
       expect(
-        find.text('${tr('menus.taler')} → ${realmName(5)}: 0'),
+        find.text('${tr('menus.taler')} → ${realmName(5)}'),
         findsOneWidget,
       );
-      final ok = find.widgetWithText(FilledButton, tr('menus.ok'));
+      expect(find.widgetWithText(TextField, '0'), findsOneWidget);
+      final ok = find.byKey(const ValueKey('amount-confirm'));
       expect(tester.widget<FilledButton>(ok).onPressed, isNull);
 
       await tester.drag(find.byType(Slider), const Offset(200, 0));
@@ -206,7 +209,7 @@ void main() {
       final api = await pickBernd(tester);
       await tester.drag(find.byType(Slider), const Offset(200, 0));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, tr('menus.ok')));
+      await tester.tap(find.byKey(const ValueKey('amount-confirm')));
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(

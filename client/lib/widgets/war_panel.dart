@@ -6,7 +6,10 @@ import 'package:game_core/game_core.dart' as gc;
 import '../l10n/labels.dart'
     show realmName, troopClassInitial, troopClassName;
 import '../l10n/strings.dart' show tr;
+import '../l10n/tile_labels.dart' show tileLocation;
 import '../state/game_controller.dart';
+import '../theme/pk_theme.dart';
+import '../wiki_link.dart';
 import 'decisions.dart'
     show askWarStartSlots, formatWarStartTime, promptDecisionsFor;
 import 'menus.dart' show showMilitaryMenu;
@@ -663,29 +666,12 @@ class _WarPanelState extends State<WarPanel> {
           const Icon(Icons.gavel, size: 16),
           const SizedBox(width: 6),
           Expanded(
+            // Opponent, round and war clock sit in the war bar at the top
+            // (design 2026-12-04); this header only carries the orders.
             child: Text(
-              tr('war.headerVs', {'enemy': realmName(enemySlot)}),
+              tr('war.panelOrders'),
               style: theme.textTheme.titleSmall,
               overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          // The war clock runs on the own turn too, not only while watching.
-          if (controller.isOnline &&
-              !widget.offline &&
-              controller.turnDeadline != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: _Countdown(until: controller.turnDeadline!),
-            ),
-          Tooltip(
-            message: tr(
-              controller.state.isClassic
-                  ? 'war.winterRuleTooltipClassic'
-                  : 'war.winterRuleTooltip',
-            ),
-            child: Text(
-              tr('war.roundCounter', {'round': war.round + 1}),
-              style: theme.textTheme.labelSmall,
             ),
           ),
           IconButton(
@@ -856,16 +842,6 @@ class _WarPanelState extends State<WarPanel> {
                       ),
                     ),
             ),
-            if (!widget.offline && controller.turnDeadline != null)
-              _Countdown(until: controller.turnDeadline!),
-            if (war.phase == gc.WarPhase.rounds)
-              Padding(
-                padding: const EdgeInsets.only(left: 12),
-                child: Text(
-                  tr('war.roundCounter', {'round': war.round + 1}),
-                  style: theme.textTheme.labelSmall,
-                ),
-              ),
           ],
         ),
       ),
@@ -1239,7 +1215,9 @@ class _WarPanelState extends State<WarPanel> {
           Text(
             tr('war.stanceTargetLabel') +
                 (custom
-                    ? tr('war.stanceTargetTile', {'x': tx + 1, 'y': ty + 1})
+                    ? tr('war.stanceTargetTile', {
+                        'place': tileLocation(controller.visibleState, tx, ty),
+                      })
                     : tr('war.stanceTargetSeat')),
             style: theme.textTheme.bodySmall,
           ),
@@ -1933,6 +1911,137 @@ String warLegend() {
 }
 
 /// Remaining time until [until], ticking every second.
+/// The war bar over the map's top edge (design 2026-12-04): it replaces
+/// the HUD for the length of a war, the same for attacker, defender and
+/// a watching seat. Line 1: who fights whom and the round; line 2: who
+/// moves, the war clock (online) and the year. [leading] is the HUD menu.
+class WarBar extends StatelessWidget {
+  const WarBar({
+    super.key,
+    required this.controller,
+    required this.leading,
+    this.offline = false,
+  });
+
+  final GameController controller;
+  final Widget leading;
+  final bool offline;
+
+  @override
+  Widget build(BuildContext context) {
+    final war = controller.state.activeWar;
+    if (war == null) return const SizedBox.shrink();
+    final pk = context.pk;
+    final me =
+        controller.liveWarSlot ??
+        controller.warHumanSlot ??
+        controller.warPrepSlot ??
+        controller.currentSlot;
+    final fighting = war.isParticipant(me);
+    final title = !fighting
+        ? tr('war.barSides', {
+            'a': realmName(war.attackerSlot),
+            'b': realmName(war.defenderSlot),
+          })
+        : war.attackerSlot == me
+        ? tr('war.barAgainst', {'realm': realmName(war.defenderSlot)})
+        : tr('war.barAttackedBy', {'realm': realmName(war.attackerSlot)});
+    final round = war.phase == gc.WarPhase.preparation
+        ? tr('war.barPreparation')
+        : tr('war.roundCounter', {'round': war.round + 1});
+    final enemyName = fighting ? realmName(war.opponentOf(me)) : null;
+    final mover = war.phase != gc.WarPhase.rounds || !fighting
+        ? null
+        : controller.watchingWar
+        ? tr('war.otherMoves', {
+            'name': controller.awaitedName ?? enemyName ?? '',
+          })
+        : tr('war.youMove');
+    final muted = TextStyle(fontSize: 13, color: pk.leinenMatt);
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Material(
+        color: pk.eiche.withValues(alpha: 0.96),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: pk.fuge),
+        ),
+        child: Row(
+          children: [
+            leading,
+            Icon(Icons.gavel, size: 20, color: pk.zinnober),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Wrap(
+                      spacing: 10,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(title, style: pkTitle(19, color: pk.leinen)),
+                        // The winter rule behind "/20", on long press.
+                        Tooltip(
+                          message: tr(
+                            controller.state.isClassic
+                                ? 'war.winterRuleTooltipClassic'
+                                : 'war.winterRuleTooltip',
+                          ),
+                          child: Text(
+                            round,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: pkTabular,
+                              color: pk.leinen,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    Wrap(
+                      spacing: 10,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (mover != null)
+                          Text(
+                            mover,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: controller.watchingWar
+                                  ? pk.leinenMatt
+                                  : pk.messing,
+                            ),
+                          ),
+                        if (controller.isOnline &&
+                            !offline &&
+                            controller.turnDeadline != null)
+                          DefaultTextStyle.merge(
+                            style: muted,
+                            child: _Countdown(until: controller.turnDeadline!),
+                          ),
+                        Text(
+                          tr('game.anno', {'year': controller.state.year}),
+                          style: muted,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            WikiButton.topic(WikiTopics.warRounds),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Countdown extends StatefulWidget {
   const _Countdown({required this.until});
 

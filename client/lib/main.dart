@@ -6,6 +6,7 @@ import 'l10n/strings.dart';
 import 'screens/home_screen.dart';
 import 'services/push_service.dart';
 import 'services/settings_service.dart';
+import 'theme/pk_theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,14 +41,7 @@ class PcKaiserApp extends StatelessWidget {
         locale: Locale(appLocale.value),
         supportedLocales: const [Locale('de'), Locale('en')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF6D4C2F),
-            brightness: Brightness.dark,
-          ),
-          // Accessibility: generous minimum touch targets.
-          materialTapTargetSize: MaterialTapTargetSize.padded,
-        ),
+        theme: pkTheme(),
         // NOT const: a const HomeScreen is canonicalized to one identical
         // instance, so Flutter skips its rebuild when the locale changes
         // and the home screen keeps showing the old language until the

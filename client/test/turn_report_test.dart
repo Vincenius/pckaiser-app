@@ -151,7 +151,7 @@ void main() {
   });
 
   testWidgets('one dialog: own news first, foreign family news bundled, '
-      'coronation popup after the summary', (tester) async {
+      'the coronation inside it, no popup after', (tester) async {
     await start(tester, (s) {
       upkeeps(s);
       s.events.addAll([
@@ -180,11 +180,14 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('baut'), findsNothing);
-    expect(find.text('Ein neuer Kaiser\u00A0!'), findsNothing);
+    // Design 2026-12-04: the drama heads the report instead of popping up
+    // after it.
+    final crowned = tester.getTopLeft(find.text('Ein neuer Kaiser\u00A0!'));
+    expect(crowned.dy, lessThan(own.dy));
 
     await tester.tap(find.text(tr('game.continueButton')));
     await tester.pumpAndSettle();
-    expect(find.text('Ein neuer Kaiser\u00A0!'), findsOneWidget);
+    expect(find.text('Ein neuer Kaiser\u00A0!'), findsNothing);
   });
 
   test('a refused proposal names both partners and their realms', () {

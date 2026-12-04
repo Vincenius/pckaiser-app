@@ -6,6 +6,84 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-04 — Handover block 3: report, war bar, campaign sheet (user request)
+
+- B1: the turn report heads with the unseen drama (`dramaRows`,
+  `isDrama` in event_feed) and answers `marriageConsent` in place
+  (`_MarriageConsent`); all of the recap counts as shown, so no popups
+  follow it. Open decisions still come as dialogs after it; the recap-card
+  path (report already shown this year) keeps the popups. Other decisions
+  (heir, war plan, bribe, …) stay dialogs.
+- B5: `WarBar` (war_panel.dart) replaces the HUD during a war: menu,
+  "gegen X"/"X greift an", round (winter rule on long press), who moves,
+  war clock, year, wiki link. The war panel header lost round and clock.
+  Not done: the attack comparison sheet (the 12-04 confirm dialog stays),
+  tapping the bar to jump to the fighting.
+- B4: `showCampaignSheet` (campaign_sheet.dart) replaces target list,
+  confirm, live/auto dialog and start-time dialog: it applies `DeclareWar`
+  and resolves the attacker's `warPlan` with the same `{auto, slots}`
+  payload; "Später" leaves it open (former "Erst mobilmachen"). Non-
+  neighbours folded into one line (A7 compromise). Stances stay in the
+  preparation panel; the defender keeps the warPlan dialog.
+
+## 2026-12-04 — Handover block 2: amounts, wiki sections, menus, men badge (user request)
+
+- Men badge (user decision): own armies show their summed men on the map
+  marker (`MapGame.menBadgeCount`, own seat only); foreign counts stay
+  hidden information.
+- A5: the shared `_AmountSlider` has −/+, a number field (clamped), 0/max
+  labels, 25 %/50 %/Alles chips (plain amounts only) and a confirm button
+  with verb + amount (`menus.confirm*`). The bribe dialog keeps its own
+  per-elector sliders.
+- A9/C2: `WikiTopic`/`WikiTopics` in `wiki_link.dart` link to heading
+  slugs per language and open in the in-app browser where available;
+  `test/wiki_topics_test.dart` fails when a linked heading is renamed.
+  Kurfürsten: own ruler bold + link. The war-prep ⓘ dialog stays until the
+  wiki explains Führung/Haltung.
+- B8: Militär lists the troops inline (the separate Truppenliste sheet is
+  gone); Spionage has "Was du weißt" with the newest reports per realm.
+
+## 2026-12-04 — Handover block 1: places, warn line, notices (user request)
+
+From the per-item review of the design handover, the first block:
+- A4: `tileLocation()` (`l10n/tile_labels.dart`) names the town on a field,
+  else "bei <nearest town>" within 5 tiles, else `tilePlace`. Used for troop
+  lists, stationing, march targets and live battles; the settlement list
+  dropped its coordinates. Not yet: the online "seat lost" line (raw view
+  JSON) and the war report's secondary coordinate tag.
+- A6: "Anschlag in Auftrag", "Antrag wird überbracht" (human target) and
+  "Kriegstermin steht" are toasts now. The spy/AI-marriage suspense reveal
+  stays a dialog on purpose.
+- A8: "Felder übertragen" carries the danger color too.
+- B2: `widgets/warn_line.dart`, one warning above the dock: uprising
+  (modern, popularity < 20) > hunger (`missingFields` ≠ 0) > debt. "Enemy at
+  the royal seat" stays in the war panel; open decisions are modal anyway.
+- C1: the family tree's opening scale floor is 44/60, so boxes start as
+  44 pt touch targets.
+
+## 2026-12-04 — New look from the design handover (user request)
+
+Visual pass after the Claude-Design handover (`Desktop/pckaiser-claude-code-
+uebergabe`, mockups of old screenshots, so adapted rather than copied):
+`client/lib/theme/pk_theme.dart` (wood/brass/parchment colors as
+`PkColors` via `context.pk`, Grenze Gotisch for titles, Source Sans 3 for
+text, both bundled under `assets/fonts` so nothing loads at runtime). The
+game screen got one HUD bar (menu with royal seat / Mein Reich / leave,
+shield + realm + year, taler/moves/popularity; the values open Mein Reich,
+the explanation popup is gone), a dock row (undo · "N Züge übrig" · Runde
+beenden) and the restyled category bar. Map names are plaques (generated arms, title face, brass rim for the own realm, constant screen size,
+hidden below zoom 0.5). The turn report is on parchment with a ledger head.
+Kept on purpose: "Runde beenden"/"Züge" (glossary rename would undo the
+2026-12 wording decision), realm palette (setup colors are stored in saves),
+and the structural mockups (campaign sheet, war bar, lobby rework) for a
+later step. Both rulesets (UI only).
+Follow-up the same day: generated coats of arms (`client/lib/game/realm_arms.dart`):
+field = realm color, one of 16 ordinaries in silver or sable by luminance,
+assigned per game from the home positions so nearby realms never share a
+pattern (`test/realm_arms_test.dart`). Shown in the HUD, map plaques and
+every realm list that had a color dot. The setup still picks colors only:
+the pattern depends on the start positions, unknown before the game exists.
+
 ## 2026-12-04 — Foreign battles hidden (user request)
 
 Live-watching a war was already combatant-only (`online.watchWar` button,

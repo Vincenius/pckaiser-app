@@ -62,7 +62,8 @@ void main() {
     return session;
   }
 
-  /// Shows the turn start of slot 1 and closes the report.
+  /// Shows the turn start of slot 1 (the report stays open: since
+  /// 2026-12-04 it carries the drama instead of popups after it).
   Future<void> turnStart(WidgetTester tester, GameController controller) async {
     tester.view.physicalSize = const Size(1000, 4000);
     tester.view.devicePixelRatio = 1;
@@ -79,8 +80,6 @@ void main() {
       ),
     );
     showRecapAndDecisions(context, controller, 1);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byType(FilledButton).last);
     await tester.pumpAndSettle();
   }
 
@@ -99,7 +98,7 @@ void main() {
     expect(find.textContaining('Ein neuer'), findsNothing);
   });
 
-  testWidgets('O5: an unseen coronation pops up once at the turn start', (
+  testWidgets('O5: an unseen coronation shows once in the turn report', (
     tester,
   ) async {
     final local = await session(tester);
@@ -119,7 +118,7 @@ void main() {
     expect(controller.dramaMemory.isShown(1, pos), isTrue);
   });
 
-  testWidgets('U1: the answer to the own proposal pops up', (tester) async {
+  testWidgets('U1: the answer to the own proposal is in the report', (tester) async {
     final local = await session(tester);
     local.state.events.add(
       ev(local.state, 1, 'wedding', {
@@ -130,6 +129,44 @@ void main() {
     );
     await turnStart(tester, GameController(local));
     expect(find.text(tr('ev.dramaProposalAcceptedTitle')), findsOneWidget);
+  });
+
+  // Design 2026-12-04: a proposal is answered inside the report, and
+  // the drama no longer follows as a popup after it.
+  testWidgets('a marriage proposal is answered in the report', (
+    tester,
+  ) async {
+    final local = await session(tester);
+    final state = local.state;
+    state.pendingDecisions.add(
+      gc.PendingDecision(
+        id: 'm1',
+        type: 'marriageConsent',
+        decidingSlot: 1,
+        payload: {
+          'proposerId': state.realm(3).rulerId,
+          'targetId': state.realm(1).rulerId,
+        },
+      ),
+    );
+    final controller = GameController(local);
+    await turnStart(tester, controller);
+    expect(find.text(tr('dec.marriageProposalTitle')), findsOneWidget);
+    await tester.tap(find.text(tr('dec.decline')));
+    // The answer goes through the session (real I/O for the save).
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    expect(find.text(tr('menus.rejected')), findsOneWidget);
+    expect(controller.state.pendingDecisions.where((d) => d.id == 'm1'),
+        isEmpty);
+    // Closing the report asks nothing more.
+    await tester.tap(find.text(tr('game.continueButton')));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
   });
 
   testWidgets('O6: the turn report greets the Kaiser by office', (
