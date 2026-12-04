@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart'
     show AiDifficulty, MapSize, minEventYear;
 
@@ -6,28 +7,65 @@ import '../l10n/strings.dart';
 import 'ai_difficulty_picker.dart';
 import 'map_size_picker.dart';
 
+/// Latest year the setup accepts for the three event years. The engine has
+/// no upper limit, but a game rarely lasts a century: a typo like "10101"
+/// would silently switch the event (or every war) off for good.
+const int maxEventYear = 1100;
+
+/// Earliest year for "Krieg ab" — the first game year, so wars may be
+/// allowed from the very start.
+const int minWarStartYear = 1000;
+
+/// Event years are four digits at most — longer input is a typo anyway.
+const int _yearDigits = 4;
+
+String? _yearError(
+  String text, {
+  required int min,
+  required String tooEarlyKey,
+  required String tooLateKey,
+}) {
+  final year = int.tryParse(text);
+  if (year == null || year < min) return tr(tooEarlyKey, {'year': min});
+  if (year > maxEventYear) return tr(tooLateKey, {'year': maxEventYear});
+  return null;
+}
+
+/// Error for the Reformation year field, or null when valid.
+String? reformationYearError(String text) => _yearError(
+  text,
+  min: minEventYear,
+  tooEarlyKey: 'setup.tooEarlyReformation',
+  tooLateKey: 'setup.tooLateReformation',
+);
+
+/// Error for the Ottoman invasion year field, or null when valid.
+String? ottomanYearError(String text) => _yearError(
+  text,
+  min: minEventYear,
+  tooEarlyKey: 'setup.tooEarlyOttoman',
+  tooLateKey: 'setup.tooLateOttoman',
+);
+
+/// Error for the "Krieg ab" year field, or null when valid.
+String? warStartYearError(String text) => _yearError(
+  text,
+  min: minWarStartYear,
+  tooEarlyKey: 'setup.tooEarlyWar',
+  tooLateKey: 'setup.tooLateWar',
+);
+
 /// Validates the three event-year fields of [AdvancedOptionsCard]; returns
-/// the localized error message or null. Shared by the local and the online
-/// setup so both screens accept exactly the same years.
+/// the first localized error message or null. Shared by the local and the
+/// online setup so both screens accept exactly the same years.
 String? validateEventYears({
   required String reformation,
   required String ottoman,
   required String warStart,
-}) {
-  final reformationYear = int.tryParse(reformation);
-  if (reformationYear == null || reformationYear < minEventYear) {
-    return tr('setup.tooEarlyReformation', {'year': minEventYear});
-  }
-  final ottomanYear = int.tryParse(ottoman);
-  if (ottomanYear == null || ottomanYear < minEventYear) {
-    return tr('setup.tooEarlyOttoman', {'year': minEventYear});
-  }
-  final warStartYear = int.tryParse(warStart);
-  if (warStartYear == null || warStartYear < 1000) {
-    return tr('setup.tooEarlyWar', {'year': 1000});
-  }
-  return null;
-}
+}) =>
+    reformationYearError(reformation) ??
+    ottomanYearError(ottoman) ??
+    warStartYearError(warStart);
 
 /// Collapsed "Erweiterte Optionen" card shared by the local new-game screen
 /// and the online create-match screen — ONE place for the option labels and
@@ -102,38 +140,33 @@ class AdvancedOptionsCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: TextField(
+                child: _YearField(
                   controller: reformation,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: tr('setup.reformationYearLabel'),
-                    helperText: tr('setup.originalYearHint', {'year': 1020}),
-                  ),
+                  label: tr('setup.reformationYearLabel'),
+                  hint: tr('setup.originalYearHint', {'year': 1020}),
+                  validate: reformationYearError,
                 ),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: TextField(
+                child: _YearField(
                   controller: ottoman,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: tr('setup.ottomanInvasionLabel'),
-                    helperText: tr('setup.originalYearHint', {'year': 1040}),
-                  ),
+                  label: tr('setup.ottomanInvasionLabel'),
+                  hint: tr('setup.originalYearHint', {'year': 1040}),
+                  validate: ottomanYearError,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          TextField(
+          _YearField(
             controller: warStart,
-            keyboardType: TextInputType.number,
-            decoration: InputDecoration(
-              labelText: tr('setup.warStartYearLabel'),
-              helperText: tr('setup.originalYearHint', {'year': 1010}),
-            ),
+            label: tr('setup.warStartYearLabel'),
+            hint: tr('setup.originalYearHint', {'year': 1010}),
+            validate: warStartYearError,
           ),
           const SizedBox(height: 8),
           SwitchListTile(
@@ -151,6 +184,42 @@ class AdvancedOptionsCard extends StatelessWidget {
             subtitle: Text(tr('setup.childNamesSubtitle')),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A year input: digits only, at most four, and its error shown right at
+/// the field while the value is out of range (it updates as you type).
+class _YearField extends StatelessWidget {
+  const _YearField({
+    required this.controller,
+    required this.label,
+    required this.hint,
+    required this.validate,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String hint;
+  final String? Function(String text) validate;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller,
+      builder: (context, value, _) => TextField(
+        controller: controller,
+        keyboardType: TextInputType.number,
+        maxLength: _yearDigits,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        decoration: InputDecoration(
+          labelText: label,
+          helperText: hint,
+          errorText: validate(value.text),
+          errorMaxLines: 3,
+          counterText: '',
+        ),
       ),
     );
   }

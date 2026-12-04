@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart' hide World;
 
 import '../l10n/strings.dart';
+import '../services/local_game_session.dart';
 import '../services/save_service.dart';
 import '../widgets/advanced_options.dart';
 import '../widgets/empire_card.dart';
@@ -16,6 +17,9 @@ class _PlayerDraft {
 
   final TextEditingController name;
   final TextEditingController dorf;
+
+  /// Lets a failed start jump straight to an empty founder name.
+  final FocusNode nameFocus = FocusNode();
 
   /// Realm slot 1–30, or null = drawn at random when the game starts.
   int? countrySlot;
@@ -38,7 +42,10 @@ class SetupScreen extends StatefulWidget {
 }
 
 class _SetupScreenState extends State<SetupScreen> {
-  final _slotName = TextEditingController(text: tr('setup.defaultSlotName'));
+  final _slotName = TextEditingController(
+    text: tr('setup.defaultSlotName', {'n': 1}),
+  );
+  final _slotNameFocus = FocusNode();
   final _reformation = TextEditingController(text: '$defaultReformationYear');
   final _ottoman = TextEditingController(text: '$defaultOttomanYear');
   final _warStart = TextEditingController(text: '$defaultWarStartYear');
@@ -47,6 +54,10 @@ class _SetupScreenState extends State<SetupScreen> {
   // TextFields may still be attached during the removal frame.
   final List<_PlayerDraft> _removedPlayers = [];
   bool _starting = false;
+
+  /// Set by the first start attempt with an empty name: from then on the
+  /// name fields show their error in place until filled in.
+  bool _showNameErrors = false;
   // Deviation from the original — on by default for new games.
   bool _genderEqualSuccession = true;
   bool _suggestChildNames = true;
@@ -54,6 +65,25 @@ class _SetupScreenState extends State<SetupScreen> {
   Ruleset _ruleset = Ruleset.modern;
   MapSize _mapSize = MapSize.gross;
   int _realmCount = MapSize.gross.defaultRealmCount;
+
+  @override
+  void initState() {
+    super.initState();
+    _suggestSlotName();
+  }
+
+  /// Pre-fills the first free "Partie N", so the second game is not named
+  /// like the first one again. A name the player already typed stays.
+  Future<void> _suggestSlotName() async {
+    final initial = _slotName.text;
+    for (var n = 1; ; n++) {
+      final name = tr('setup.defaultSlotName', {'n': n});
+      if (!await widget.saves.exists(name)) {
+        if (mounted && _slotName.text == initial) _slotName.text = name;
+        return;
+      }
+    }
+  }
 
   /// Human players are capped by the seats in play (and the original's 16).
   int get _maxPlayers => _realmCount < 16 ? _realmCount : 16;
@@ -97,9 +127,6 @@ class _SetupScreenState extends State<SetupScreen> {
       warStart: _warStart.text,
     );
     if (yearError != null) return yearError;
-    if (_slotName.text.trim().isEmpty) {
-      return tr('setup.errorSlotName');
-    }
     if (_players.length > _maxPlayers) {
       return tr('setup.errorTooManyPlayers', {
         'players': _players.length,
@@ -110,9 +137,6 @@ class _SetupScreenState extends State<SetupScreen> {
       return tr('setup.errorCountryOutOfRange', {'realms': _realmCount});
     }
     for (final p in _players) {
-      if (p.name.text.trim().isEmpty) {
-        return tr('setup.errorFounderName');
-      }
       // With a random country the Dorf may stay empty — it falls back to
       // the drawn realm's historical first village.
       if (p.countrySlot != null && p.dorf.text.trim().isEmpty) {
@@ -129,17 +153,31 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   void dispose() {
     _slotName.dispose();
+    _slotNameFocus.dispose();
     _reformation.dispose();
     _ottoman.dispose();
     _warStart.dispose();
     for (final p in _players.followedBy(_removedPlayers)) {
       p.name.dispose();
       p.dorf.dispose();
+      p.nameFocus.dispose();
     }
     super.dispose();
   }
 
   Future<void> _start() async {
+    // Empty names are marked at their field (and focused) instead of in a
+    // snackbar the player would have to map back to the right card.
+    final emptyName = [
+      if (_slotName.text.trim().isEmpty) _slotNameFocus,
+      for (final p in _players)
+        if (p.name.text.trim().isEmpty) p.nameFocus,
+    ];
+    if (emptyName.isNotEmpty) {
+      setState(() => _showNameErrors = true);
+      emptyName.first.requestFocus();
+      return;
+    }
     final error = _validate();
     if (error != null) {
       ScaffoldMessenger.of(
@@ -174,6 +212,29 @@ class _SetupScreenState extends State<SetupScreen> {
     }
     if (!mounted) return;
     setState(() => _starting = true);
+    final LocalGameSession session;
+    try {
+      session = await _createSession();
+    } on Object catch (e) {
+      // Stay on the form with everything the player entered.
+      if (!mounted) return;
+      setState(() => _starting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('game.loadFailed', {'error': e}))),
+      );
+      return;
+    }
+    if (!mounted) return;
+    // push + pop (not pushReplacement): replacing this route would resolve
+    // the home screen's await immediately, so its save list would refresh
+    // before the game exists instead of when the player returns to it.
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => GameScreen.create(session: session)),
+    );
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  Future<LocalGameSession> _createSession() {
     final setup = GameSetup(
       // "Zufällig" countries (null slot) and their empty Dorf names are
       // resolved inside newGame from the game seed, so the draw is part
@@ -199,20 +260,11 @@ class _SetupScreenState extends State<SetupScreen> {
       realmCount: _realmCount,
       seed: DateTime.now().microsecondsSinceEpoch & 0xFFFFFFFF,
     );
-    if (!mounted) return;
-    // push + pop (not pushReplacement): replacing this route would resolve
-    // the home screen's await immediately, so its save list would refresh
-    // before the game exists instead of when the player returns to it.
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => GameScreen.create(
-          slotName: _slotName.text.trim(),
-          setup: setup,
-          saves: widget.saves,
-        ),
-      ),
+    return LocalGameSession.create(
+      slotName: _slotName.text.trim(),
+      setup: setup,
+      saves: widget.saves,
     );
-    if (mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -223,12 +275,19 @@ class _SetupScreenState extends State<SetupScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          TextField(
-            controller: _slotName,
-            maxLength: maxNameLength,
-            decoration: InputDecoration(
-              labelText: tr('setup.slotNameLabel'),
-              counterText: '',
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _slotName,
+            builder: (context, value, _) => TextField(
+              controller: _slotName,
+              focusNode: _slotNameFocus,
+              maxLength: maxNameLength,
+              decoration: InputDecoration(
+                labelText: tr('setup.slotNameLabel'),
+                errorText: _showNameErrors && value.text.trim().isEmpty
+                    ? tr('setup.errorSlotName')
+                    : null,
+                counterText: '',
+              ),
             ),
           ),
           const SizedBox(height: 24),
@@ -309,6 +368,8 @@ class _SetupScreenState extends State<SetupScreen> {
       child: EmpireCard(
         name: p.name,
         nameLabel: tr('setup.founderNameLabel'),
+        nameFocusNode: p.nameFocus,
+        emptyNameError: _showNameErrors ? tr('setup.errorFounderName') : null,
         nameMaxLength: maxNameLength,
         dorf: p.dorf,
         gender: p.gender,

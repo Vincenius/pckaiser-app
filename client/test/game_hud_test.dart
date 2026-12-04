@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart' as gc;
 import 'package:pckaiser/game/map_game.dart';
+import 'package:pckaiser/l10n/strings.dart';
 import 'package:pckaiser/screens/game_screen.dart';
 import 'package:pckaiser/services/local_game_session.dart';
 import 'package:pckaiser/services/save_service.dart';
@@ -103,11 +104,13 @@ void main() {
     expect(nameBox.right, lessThan(yearBox.left),
         reason: 'realm overlay must not reach into the vitals overlay');
 
-    // The realm chip is the entry to "Mein Reich" now that the status row
-    // carries no realm chip.
-    await tester.tap(find.text('Mecklenburg'));
+    // The vitals card leads to "Mein Reich" via its explanation popup (the
+    // realm chip centers the map since 2026-12, see map_camera_test).
+    await tester.tap(find.text('${session.state.year}'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text(tr('game.hudOpenInfo')));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('Mecklenburg'), findsWidgets,
-        reason: 'tapping the realm card opens the realm dialog');
+        reason: 'the vitals popup opens the realm dialog');
   });
 }

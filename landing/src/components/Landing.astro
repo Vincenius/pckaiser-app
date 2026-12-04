@@ -76,7 +76,7 @@ const absolute = (path: string) => new URL(path, Astro.site).href;
 		</main>
 		<footer>
 			<p>{t.credits} <a href={links.oldVersion}>{t.oldVersion}</a></p>
-			<p><a href={t.privacy.path}>{t.privacy.label}</a></p>
+			<p><a href={t.privacy.path}>{t.privacy.label}</a> · <a href={t.imprint.path}>{t.imprint.label}</a></p>
 		</footer>
 	</body>
 </html>

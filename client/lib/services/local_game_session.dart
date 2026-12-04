@@ -138,8 +138,10 @@ class LocalGameSession implements GameSession {
   /// attacker hands the round to the defender, otherwise the AI sides
   /// respond and the round advances.
   @override
-  Future<List<GameEvent>> endWarRound(int slot) async =>
-      mutate((state, rng, events) => endWarRoundFor(state, slot, rng, events));
+  Future<List<GameEvent>> endWarRound(int slot) async => mutate(
+    (state, rng, events) =>
+        endWarRoundFor(state, slot, rng, events, askTroopless: true),
+  );
 
   /// Ends the active player's turn, advances the pipeline and auto-saves.
   /// The returned events feed the "since your last turn" recap.

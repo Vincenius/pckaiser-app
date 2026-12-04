@@ -218,7 +218,13 @@ void main() {
       reason: 'the realm is named too',
     );
     expect(find.textContaining('Anna ('), findsOneWidget);
-    expect(find.text('Runde beenden'), findsNothing);
+    // The war panel's own button; the (disabled) main button below shares
+    // the label since "Zug beenden" became "Runde beenden".
+    Finder warEndRound() => find.descendant(
+      of: find.byType(WarPanel),
+      matching: find.text('Runde beenden'),
+    );
+    expect(warEndRound(), findsNothing);
 
     session.push(_annaMarches);
     await tester.pump();
@@ -234,7 +240,7 @@ void main() {
     session.push((s) => gc.handWarRoundOver(s, 1));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Runde beenden'), findsOneWidget);
+    expect(warEndRound(), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
   });
 

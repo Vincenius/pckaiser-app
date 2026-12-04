@@ -15,6 +15,7 @@ const _warTypes = {
   'tileConquered',
   'plunder',
   'peaceWish',
+  'peaceDeclined',
   'peaceAgreed',
   'winterEndsWar',
   'claimPaidOut',
@@ -58,6 +59,7 @@ const _worldTypes = {
   'kurfuerstStripped',
   'officeHolderDied',
   'tributeCollected',
+  'bribeReceived',
   'gameWon',
   'gameDraw',
   'totalExtinction',
@@ -136,6 +138,23 @@ String describeEvent(gc.GameEvent e) {
     }),
     'capitalLost' => tr('ev.capitalLost', {'realm': realm}),
     'wedding' => tr('ev.wedding', {'realm': realm, 'a': p['a'], 'b': p['b']}),
+    // The slot is the proposer's house or the refusing one depending on
+    // who answered, so newer events name both partners.
+    'marriageRejected' when p['reason'] != 'invalid' &&
+            p['target'] != null &&
+            p['proposerSlot'] != null &&
+            p['targetSlot'] != null =>
+      tr('ev.marriageRejectedNamed', {
+        'proposer': p['proposer'],
+        'from': realmName(p['proposerSlot'] as int),
+        'target': p['target'],
+        'to': realmName(p['targetSlot'] as int),
+      }),
+    'marriageRejected' when p['reason'] == null && p['proposer'] != null =>
+      tr('ev.marriageRejectedCommoner', {
+        'realm': realm,
+        'proposer': p['proposer'],
+      }),
     'marriageRejected' => tr(
       p['reason'] == 'invalid'
           ? 'ev.marriageRejectedInvalid'
@@ -208,6 +227,7 @@ String describeEvent(gc.GameEvent e) {
     'peaceAgreed' => _warEndText('ev.peaceAgreed', e),
     'winterEndsWar' => _warEndText('ev.winterEndsWar', e),
     'peaceWish' => tr('ev.peaceWish', {'realm': realm}),
+    'peaceDeclined' => tr('ev.peaceDeclined', {'realm': realm}),
     'tileConquered' => tr('ev.tileConquered', {
       'realm': realm,
       'x': (p['x'] as int) + 1,
@@ -262,13 +282,20 @@ String describeEvent(gc.GameEvent e) {
     ),
     'electionTie' => tr('ev.electionTie'),
     'interregnum' => tr('ev.interregnum'),
+    'bribeReceived' => tr('ev.bribeReceived', {
+      'name': p['name'],
+      'amount': p['amount'],
+    }),
     'tributeCollected' => tr(
       p['office'] == 'sultan'
           ? 'ev.tributeCollectedSultan'
           : 'ev.tributeCollectedKaiser',
       {'realm': realm, 'amount': p['amount']},
     ),
-    'newKurfuerst' => tr('ev.newKurfuerst', {'name': p['name']}),
+    'newKurfuerst' => tr('ev.newKurfuerst', {
+      'name': p['name'],
+      'realm': realm,
+    }),
     'kurfuerstStripped' => tr('ev.kurfuerstStripped', {'name': p['name']}),
     'officeHolderDied' => tr('ev.officeHolderDied'),
     'assassination' => tr('ev.assassination', {
@@ -703,9 +730,6 @@ List<gc.GameEvent> importantEvents(
   return [for (final (_, e) in top) e];
 }
 
-/// Routine map management by other players — noise in the recap.
-const _trivialTypes = {'tileClaimed', 'buildingBuilt', 'buildingDemolished'};
-
 /// Blow-by-blow war detail — the recap only shows the result
 /// (warWon/warDraw/winterEndsWar/rulerCaptured); the full feed keeps all.
 const _warDetailTypes = {
@@ -799,6 +823,7 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
   'peaceAgreed' ||
   'winterEndsWar' => (Icons.handshake, Colors.green),
   'peaceWish' => (Icons.handshake, null),
+  'peaceDeclined' => (Icons.handshake, Colors.orange),
   'battle' => (Icons.shield, null),
   'tileConquered' => (Icons.flag_circle, Colors.deepOrange),
   'plunder' => (Icons.local_fire_department, Colors.deepOrange),
@@ -810,6 +835,7 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
   'interregnum' ||
   'newKurfuerst' ||
   'kurfuerstStripped' => (Icons.how_to_vote, Colors.indigo),
+  'bribeReceived' => (Icons.payments, Colors.indigo),
   'reformation' ||
   'religionChanged' ||
   'dynastyConverted' => (Icons.church, Colors.purple),
@@ -860,8 +886,8 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
 };
 
 /// Title/body/style for a drama popup, or null when the event is not
-/// popup-worthy for [slot]. Shared by the turn-start recap ([showDramaPopups])
-/// and the online out-of-turn surfacing ([showDramaPopupsFor]).
+/// popup-worthy for [slot]. Shared by the turn-start popups and the online
+/// out-of-turn surfacing (both via [showDramaPopupsFor]).
 (IconData, Color, String, String)? _dramaContent(gc.GameEvent e, int slot) {
   if (!_popupWorthy(e, slot)) return null;
   final p = e.payload;
@@ -1096,17 +1122,6 @@ Future<void> _showDramaDialog(
   );
 }
 
-/// Standalone drama popups, shown after pending decisions and before the
-/// recap card (which skips these events). One dialog per event, styled
-/// like the marriage prompt.
-Future<void> showDramaPopups(
-  BuildContext context,
-  GameController controller,
-  int slot,
-) async {
-  await showDramaPopupsFor(context, controller.recapFor(slot), slot);
-}
-
 /// Shows drama popups for an explicit event list — used by the online
 /// waiting screen to surface strong events (a coronation, a player losing
 /// their land) as they happen, even out of the player's own turn.
@@ -1123,36 +1138,171 @@ Future<void> showDramaPopupsFor(
   }
 }
 
-/// The "since your last turn" recap card, shown right after the handoff.
-/// Upkeep lines, other players' trivial tile actions, war details and
-/// popup-worthy drama (already shown by [showDramaPopups]) are skipped;
-/// big news gets styled headline rows above the plain lines.
+/// Other houses' family news, collapsed into a count line in the recap —
+/// with 30 dynasties they would otherwise bury the player's own news.
+const _bundledFamilyTypes = {'wedding', 'birth'};
+
+/// The turn-start recap, sorted for reading: the player's own news first,
+/// then the world's headlines and remaining lines (oldest first), and other
+/// houses' weddings and births only as counts.
+class RecapSections {
+  const RecapSections({
+    required this.own,
+    required this.headlines,
+    required this.rest,
+    required this.weddings,
+    required this.births,
+  });
+
+  final List<gc.GameEvent> own;
+  final List<gc.GameEvent> headlines;
+  final List<gc.GameEvent> rest;
+  final int weddings;
+  final int births;
+
+  bool get isEmpty =>
+      own.isEmpty &&
+      headlines.isEmpty &&
+      rest.isEmpty &&
+      weddings + births == 0;
+}
+
+/// Splits [events] (the unseen recap of [slot]) into [RecapSections].
+/// Upkeep lines, war details, other realms' routine management and
+/// popup-worthy drama (shown as its own dialog) are left out, as are the
+/// events in [skip] — the turn report already gives them their own row.
+RecapSections recapSections(
+  gc.GameState state,
+  Iterable<gc.GameEvent> events,
+  int slot, {
+  Set<gc.GameEvent> skip = const {},
+}) {
+  final recap = [
+    for (final e in events)
+      if (!skip.contains(e) &&
+          !_warDetailTypes.contains(e.type) &&
+          !_popupWorthy(e, slot) &&
+          _isRelevant(e, slot))
+        e,
+  ];
+  // A wedding is the player's own news when either partner is theirs.
+  bool involvesSlot(gc.GameEvent e) {
+    if (e.slot == slot) return true;
+    for (final key in const ['aId', 'bId']) {
+      final id = e.payload[key] as int?;
+      if (id != null && state.person(id)?.dynasty == slot) return true;
+    }
+    return false;
+  }
+
+  bool bundled(gc.GameEvent e) =>
+      _bundledFamilyTypes.contains(e.type) && !involvesSlot(e);
+
+  // Keeps the newest N when the recap overflows, still oldest first —
+  // "A erklärt Krieg → A gewinnt" must read downward.
+  List<gc.GameEvent> newest(Iterable<gc.GameEvent> list, int n) {
+    final all = list.toList();
+    return all.length <= n ? all : all.sublist(all.length - n);
+  }
+
+  final own = recap.where((e) => !bundled(e) && involvesSlot(e));
+  final others = recap.where((e) => !bundled(e) && !involvesSlot(e));
+  return RecapSections(
+    own: newest(own, 30),
+    headlines: newest(others.where((e) => _isHeadline(e, slot)), 10),
+    rest: newest(others.where((e) => !_isHeadline(e, slot)), 30),
+    weddings: recap.where((e) => e.type == 'wedding' && bundled(e)).length,
+    births: recap.where((e) => e.type == 'birth' && bundled(e)).length,
+  );
+}
+
+/// The rows of [sections] for a dialog list: a heading per section, big
+/// news as styled headline rows, routine lines plain.
+List<Widget> recapRows(
+  BuildContext context,
+  RecapSections sections,
+  int slot,
+) {
+  final theme = Theme.of(context);
+  Widget heading(String text) => Padding(
+    padding: const EdgeInsets.only(top: 8, bottom: 2),
+    child: Text(text, style: theme.textTheme.titleSmall),
+  );
+  Widget headline(gc.GameEvent e) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          _eventStyle(e).$1,
+          color: _eventStyle(e).$2 ?? Colors.blueGrey,
+          size: 22,
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            '${e.year}: ${describeEvent(e)}',
+            style: theme.textTheme.bodyMedium!.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+  Widget line(gc.GameEvent e) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Text('${e.year}: ${describeEvent(e)}'),
+  );
+  final family = [
+    if (sections.weddings == 1) tr('ev.recapWeddingsOne'),
+    if (sections.weddings > 1) tr('ev.recapWeddings', {'n': sections.weddings}),
+    if (sections.births == 1) tr('ev.recapBirthsOne'),
+    if (sections.births > 1) tr('ev.recapBirths', {'n': sections.births}),
+  ];
+  final hasWorld =
+      sections.headlines.isNotEmpty ||
+      sections.rest.isNotEmpty ||
+      family.isNotEmpty;
+  return [
+    if (sections.own.isNotEmpty) ...[
+      heading(tr('ev.recapOwn')),
+      for (final e in sections.own)
+        _isHeadline(e, slot) ? headline(e) : line(e),
+    ],
+    if (hasWorld) heading(tr('ev.recapWorld')),
+    for (final e in sections.headlines) headline(e),
+    if (sections.headlines.isNotEmpty && sections.rest.isNotEmpty)
+      const Divider(height: 16),
+    for (final e in sections.rest) line(e),
+    if (family.isNotEmpty)
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Text(
+          tr('ev.recapOtherHouses', {'list': family.join(', ')}),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+  ];
+}
+
+/// The "since your last turn" recap card on its own, for a turn without a
+/// turn report — [showRecapAndDecisions] normally folds the recap into the
+/// report.
 Future<void> showRecapCard(
   BuildContext context,
   GameController controller,
   int slot,
 ) async {
-  final recap = controller
-      .recapFor(slot)
-      .where(
-        (e) =>
-            e.type != 'turnUpkeep' &&
-            !_warDetailTypes.contains(e.type) &&
-            !(_trivialTypes.contains(e.type) && e.slot != slot) &&
-            !_popupWorthy(e, slot),
-      )
-      .toList();
+  final sections = recapSections(
+    controller.state,
+    controller.recapFor(slot),
+    slot,
+  );
   controller.markRecapSeen(slot);
-  if (recap.isEmpty) return;
-  // Chronological top-down (oldest first), keeping the newest N when the
-  // recap overflows — "A erklärt Krieg → A gewinnt" must read downward.
-  List<gc.GameEvent> newest(Iterable<gc.GameEvent> events, int n) {
-    final list = events.toList();
-    return list.length <= n ? list : list.sublist(list.length - n);
-  }
-
-  final headlines = newest(recap.where((e) => _isHeadline(e, slot)), 10);
-  final rest = newest(recap.where((e) => !_isHeadline(e, slot)), 30);
+  if (sections.isEmpty) return;
   await showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
@@ -1161,38 +1311,7 @@ Future<void> showRecapCard(
         width: double.maxFinite,
         child: ListView(
           shrinkWrap: true,
-          children: [
-            for (final e in headlines)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      _eventStyle(e).$1,
-                      color: _eventStyle(e).$2 ?? Colors.blueGrey,
-                      size: 22,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        '${e.year}: ${describeEvent(e)}',
-                        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            if (headlines.isNotEmpty && rest.isNotEmpty)
-              const Divider(height: 16),
-            for (final e in rest)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Text('${e.year}: ${describeEvent(e)}'),
-              ),
-          ],
+          children: recapRows(context, sections, slot),
         ),
       ),
       actions: [

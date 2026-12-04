@@ -1612,7 +1612,8 @@ class MatchService {
 
   bool _waitsForTurn(Map<String, dynamic> stateJson) {
     if (stateJson['activeWar'] != null) return false;
-    final current = stateJson['currentPlayer'] as int;
+    // Same default as GameState.fromJson, so old documents don't throw here.
+    final current = stateJson['currentPlayer'] as int? ?? 1;
     final dynasty = (stateJson['dynasties'] as List)[current - 1] as Map;
     return dynasty['status'] == DynastyStatus.human.name;
   }

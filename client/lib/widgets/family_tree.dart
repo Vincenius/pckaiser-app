@@ -265,7 +265,8 @@ Future<void> showFamilyTree(
     barrierDismissible: true,
     barrierColor: Colors.black.withValues(alpha: 0.72),
     builder: (context) => Dialog.fullscreen(
-      backgroundColor: Colors.transparent,
+      // Opaque: the safe-area insets must not reveal the game behind.
+      backgroundColor: Theme.of(context).colorScheme.surface,
       child: FamilyTreeView(state: state, slot: slot),
     ),
   );
@@ -428,8 +429,10 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
                   ),
                   const SizedBox(height: 2),
                   Text(
+                    // Counted like the Dynastie menu: house members only,
+                    // not the foreign spouses drawn beside them.
                     tr('menus.familyTreeStats', {
-                      'n': _tree.personCount,
+                      'n': widget.state.dynasty(widget.slot).memberIds.length,
                       'g': _tree.generations,
                     }),
                     maxLines: 1,
@@ -538,7 +541,10 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
     );
     return Material(
       color: scheme.surfaceContainerHigh,
-      child: Padding(
+      // Full width: a shrink-wrapped legend let the game's tab bar show
+      // through beside it.
+      child: Container(
+        width: double.infinity,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

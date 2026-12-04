@@ -384,6 +384,7 @@ class _WarPanelState extends State<WarPanel> {
         title: Text(tr('war.prepTitle')),
         content: SingleChildScrollView(child: Text(
               '${tr('war.prepHelpBody')}'
+              '${controller.isOnline ? tr('war.prepHelpOnline') : ''}'
               '${controller.state.isClassic ? '' : tr('war.prepHelpMobilize')}',
             )),
         actions: [
@@ -731,6 +732,19 @@ class _WarPanelState extends State<WarPanel> {
           tr('war.peaceWishSentBanner'),
           background: theme.colorScheme.surface,
           foreground: theme.colorScheme.onSurfaceVariant,
+        ),
+      );
+    }
+    // Without troops the remaining rounds are skipped after this one: say
+    // so while peace can still be offered.
+    if (realm.troops.isEmpty && !war.trooplessPeace.containsKey(slot)) {
+      banners.add(
+        _banner(
+          theme,
+          Icons.info_outline,
+          tr('war.trooplessBanner'),
+          background: Colors.orange.shade100,
+          foreground: Colors.orange.shade900,
         ),
       );
     }

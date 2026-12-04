@@ -16,6 +16,7 @@ import '../rules/troops.dart'
     show classSurcharge, drillCost, levyLeft, recruitCostPerMan, troopStrength;
 import '../rules/war.dart';
 import 'ai_tuning.dart';
+import 'place_names.dart';
 import '../state/constants.dart';
 import '../state/dynasty.dart';
 import '../state/game_event.dart';
@@ -293,7 +294,7 @@ PlayerAction? _pickBuildAction(
           x: spot.$1,
           y: spot.$2,
           building: Building.dorf,
-          townName: placeNames[rng.nextInt(placeNames.length)]);
+          townName: freePlaceName(state, rng.nextInt(placeNames.length)));
     }
   }
 
@@ -941,14 +942,26 @@ void runAiWarMovement(
 /// for the local client and the V2 server (ARCHITECTURE.md
 /// "Human-vs-human wars online") so the orchestration never lives in UI
 /// code.
+///
+/// [askTroopless] (local hot-seat): a human side that has just lost its
+/// last troop is awaited once more, so the player learns about it and may
+/// still offer peace; only its later rounds are skipped. Online the skip
+/// starts at once, as a troopless seat must not hold up the match.
 void endWarRoundFor(
-    GameState state, int slot, Rng rng, List<GameEvent> events) {
+    GameState state, int slot, Rng rng, List<GameEvent> events,
+    {bool askTroopless = false}) {
+  final war = state.activeWar;
+  if (war != null &&
+      war.phase == WarPhase.rounds &&
+      state.realm(slot).troops.isEmpty) {
+    war.trooplessPeace[slot] = war.wantsPeace(slot);
+  }
   if (handWarRoundOver(state, slot)) {
-    _skipTrooplessWarSides(state, rng, events);
+    _skipTrooplessWarSides(state, rng, events, askTroopless: askTroopless);
     return;
   }
   endWarRoundWithAi(state, rng, events);
-  _skipTrooplessWarSides(state, rng, events);
+  _skipTrooplessWarSides(state, rng, events, askTroopless: askTroopless);
 }
 
 /// A war side with no troops left can take no action — auto-resolve its
@@ -958,7 +971,8 @@ void endWarRoundFor(
 /// can hand the round to a second defenceless side; the guard sits well
 /// above the 20-round winter cap, which ends any war between two empty
 /// armies on its own.
-void _skipTrooplessWarSides(GameState state, Rng rng, List<GameEvent> events) {
+void _skipTrooplessWarSides(GameState state, Rng rng, List<GameEvent> events,
+    {bool askTroopless = false}) {
   var guard = 0;
   while (guard++ < 60) {
     final war = state.activeWar;
@@ -968,6 +982,11 @@ void _skipTrooplessWarSides(GameState state, Rng rng, List<GameEvent> events) {
     // not a round) — nothing to skip.
     if (acting == null) return;
     if (state.realm(acting).troops.isNotEmpty) return;
+    final standingPeace = war.trooplessPeace[acting];
+    if (askTroopless && standingPeace == null) return;
+    // The player's own choice from the round they were asked: no rule
+    // decides peace for them.
+    if (standingPeace == true) war.setWantsPeace(acting, true);
     // The awaited human side is defenceless: end its round on its behalf —
     // an attacker hands over to the defender, anyone else advances the round
     // (which also runs any AI side's movement first).

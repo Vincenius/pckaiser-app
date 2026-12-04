@@ -103,7 +103,7 @@ packages:
       path: "../packages/game_core"
       relative: true
     source: path
-    version: "0.1.0"
+    version: "1.0.0"
   glob:
     dependency: transitive
     description:

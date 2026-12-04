@@ -54,6 +54,11 @@ void runTurnUpkeep(
       'taxPopularity': economy.taxPopularity,
       'popularity': realm.popularity,
       'movementPoints': realm.movementPoints,
+      // Snapshots for the report's year-on-year deltas: the previous
+      // upkeep event carries last year's values, so no extra state field
+      // is needed. Older events lack them and simply show no delta.
+      'treasury': realm.treasury,
+      'population': realm.population,
     },
   ));
 }

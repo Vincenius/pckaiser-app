@@ -8,12 +8,14 @@ import 'event_feed.dart';
 import 'turn_report.dart';
 import 'war_report.dart';
 
-/// After the handoff: the §21.1 turn-start status report first ("Sie
-/// sind am Zug!" — income, popularity, buildable fields), then every
-/// pending decision addressed to [slot] (marriage consent, baby names,
-/// …), then the standalone drama popups (assassinations, coronation),
-/// then the recap card — the summary reads better once the player has
-/// acted.
+/// After the handoff: one dialog with the §21.1 turn-start status report
+/// ("Sie sind am Zug!" — income, popularity, buildable fields) and the
+/// events since the last turn below it (user tests 2026-12-04: two modal
+/// summaries in a row were one too many), then every pending decision
+/// addressed to [slot] (marriage consent, baby names, …), then the
+/// standalone drama popups (assassinations, coronation). The popups come
+/// last so a coronation never pops up before the recap line announcing
+/// the election.
 ///
 /// During a war the player is a combatant in, that whole sequence is
 /// replaced by a single war report of the opponent's actions since this
@@ -32,6 +34,14 @@ Future<void> showRecapAndDecisions(
   GameController controller,
   int slot,
 ) async {
+  // A seat overrun in a war only gets its "Reich verloren!" popup: the
+  // realm belongs to the computer now, there is no turn to report on.
+  final fallen = controller.fallenSeatEvent;
+  if (fallen != null && controller.fallenSeat == slot) {
+    await showDramaPopupsFor(context, [fallen], slot);
+    controller.fallenSeatShown();
+    return;
+  }
   final war = controller.state.activeWar;
   if (war != null && war.isParticipant(slot)) {
     if (war.phase == gc.WarPhase.rounds) {
@@ -48,13 +58,18 @@ Future<void> showRecapAndDecisions(
     await promptDecisionsFor(context, controller, slot);
     return;
   }
-  await showTurnReport(context, controller, slot);
+  // Taken before the report marks it seen: the popups below need it too.
+  final recap = controller.recapFor(slot);
+  if (controller.state.realm(slot).isVacant) {
+    await showRecapCard(context, controller, slot);
+  } else {
+    controller.markRecapSeen(slot);
+    await showTurnReport(context, controller, slot, recap: recap);
+  }
   if (!context.mounted) return;
   await promptDecisionsFor(context, controller, slot);
   if (!context.mounted) return;
-  await showDramaPopups(context, controller, slot);
-  if (!context.mounted) return;
-  await showRecapCard(context, controller, slot);
+  await showDramaPopupsFor(context, recap, slot);
 }
 
 /// The subset of [events] that belongs to [war] — the round report must
@@ -363,10 +378,12 @@ Future<void> _promptDecision(
             ? tr('dec.warDeclaredTitle')
             : tr('dec.warDeclarationTitle'),
         tr('dec.warPlanBody', {
-          'declaration': attackerRole
-              ? tr('dec.warPlanYouDeclared', {'realm': opponent})
-              : tr('dec.warPlanEnemyDeclared', {'realm': opponent}),
-        }) + (canMobilize ? tr('dec.warPlanMobilize') : ''),
+              'declaration': attackerRole
+                  ? tr('dec.warPlanYouDeclared', {'realm': opponent})
+                  : tr('dec.warPlanEnemyDeclared', {'realm': opponent}),
+            }) +
+            (controller.isOnline ? tr('dec.warPlanOnline') : '') +
+            (canMobilize ? tr('dec.warPlanMobilize') : ''),
         later: canMobilize ? tr('dec.warPlanLater') : null,
       );
       if (live == null) {
@@ -489,7 +506,11 @@ Future<void> _promptDecision(
       });
 
     case 'electionBribe':
-      final electors = (p['electorIds'] as List).cast<int>();
+      final electors = bribeTargets(
+        state,
+        p['finalistId'] as int,
+        (p['electorIds'] as List).cast<int>(),
+      );
       final gifts = <Map<String, dynamic>>[];
       if (context.mounted) {
         await showDialog<void>(
@@ -786,6 +807,21 @@ Future<String> _askText(
   return result ?? initial;
 }
 
+/// The electors worth bribing: finalists vote for themselves (§17.3), so a
+/// gift to yourself or to your rival only burns money.
+@visibleForTesting
+List<int> bribeTargets(
+  gc.GameState state,
+  int finalistId,
+  List<int> electorIds,
+) {
+  final finalists = {finalistId, ...?state.activeElection?.finalistIds};
+  return [
+    for (final id in electorIds)
+      if (!finalists.contains(id)) id,
+  ];
+}
+
 /// Bribery dialog of a human Kaiser/Sultan finalist (§17.3): one slider
 /// amount per elector, bounded by the treasury.
 class _BribeDialog extends StatefulWidget {
@@ -850,6 +886,11 @@ class _BribeDialogState extends State<_BribeDialog> {
                 style: theme.textTheme.bodyMedium,
               ),
             ),
+            if (widget.electorIds.isEmpty)
+              Text(
+                tr('dec.bribeNoTargets'),
+                style: theme.textTheme.bodyMedium,
+              ),
             for (final id in widget.electorIds)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),

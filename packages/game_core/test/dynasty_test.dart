@@ -8,6 +8,7 @@ GameState freshGame({
   // original behaviour (male-priority heirs, §15.5 Islamic crisis); the
   // gender-equal option is covered by its own tests below.
   bool genderEqualSuccession = false,
+  Ruleset ruleset = Ruleset.modern,
 }) =>
     newGame(GameSetup(
       humans: [
@@ -23,6 +24,7 @@ GameState freshGame({
       ottomanYear: 1040,
       seed: seed,
       genderEqualSuccession: genderEqualSuccession,
+      ruleset: ruleset,
     ));
 
 void main() {
@@ -89,6 +91,49 @@ void main() {
           reason: 'humans keep the explicit "Bürgerlich heiraten" choice');
       expect(state.dynasty(1).memberIds, [founderId],
           reason: 'no commoner was injected into the human line');
+    });
+  });
+
+  group('annual auto-proposal (§14.3) and human houses', () {
+    // Proposals by slot 1's members, whatever their outcome: a wedding, a
+    // rejection or a consent request to another human.
+    // [house] is captured up front: classic has no protection window, so a
+    // proposer may have died (and left `persons`) by the time we look.
+    bool proposedFromSlot1(
+        GameState state, List<int> house, List<GameEvent> events) {
+      bool fromSlot1(Object? id) => house.contains(id);
+      return events.any((e) =>
+              e.type == 'marriageRejected' &&
+              fromSlot1(e.payload['proposerId'])) ||
+          state.pendingDecisions.any((d) =>
+              d.type == 'marriageConsent' &&
+              fromSlot1(d.payload['proposerId'])) ||
+          house.any((id) => state.persons[id]?.spouseId != null);
+    }
+
+    test('modern: a human member never proposes on their own', () {
+      final state = startGame(freshGame(), Rng(1)).state;
+      expect(state.dynasty(1).status, DynastyStatus.human);
+      final house = List.of(state.dynasty(1).memberIds);
+      final rng = Rng(7);
+      final events = <GameEvent>[];
+      for (var i = 0; i < 60; i++) {
+        runDynastyPhase(state, 1, rng, events);
+      }
+      expect(proposedFromSlot1(state, house, events), isFalse,
+          reason: 'the player decides every marriage of their house');
+    });
+
+    test('classic keeps the original auto-proposal for humans', () {
+      final state =
+          startGame(freshGame(ruleset: Ruleset.classic), Rng(1)).state;
+      final house = List.of(state.dynasty(1).memberIds);
+      final rng = Rng(7);
+      final events = <GameEvent>[];
+      for (var i = 0; i < 60; i++) {
+        runDynastyPhase(state, 1, rng, events);
+      }
+      expect(proposedFromSlot1(state, house, events), isTrue);
     });
   });
 

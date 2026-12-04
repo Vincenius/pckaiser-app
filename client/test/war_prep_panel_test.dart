@@ -238,6 +238,31 @@ void main() {
     expect(controller.canUndo, isFalse);
   });
 
+  testWidgets('mobilizing on the own turn stays undoable', (tester) async {
+    final controller = await prepController(tester);
+    final realm = controller.state.realm(1);
+    realm.treasury = 100000;
+    // Room in the quarters: the test army would fill them.
+    realm.troops.removeLast();
+    final before = realm.troops.length;
+    await tester.runAsync(
+      () => controller.applyUndoable(
+        gc.RecruitTroops(
+          slot: 1,
+          men: 10,
+          troopClass: gc.TroopClass.infanterie,
+          name: 'R',
+          x: realm.capitalX,
+          y: realm.capitalY,
+        ),
+      ),
+    );
+    expect(controller.state.realm(1).troops, hasLength(before + 1));
+    expect(controller.canUndo, isTrue);
+    controller.undo();
+    expect(controller.state.realm(1).troops, hasLength(before));
+  });
+
   testWidgets('"mobilize first" leaves the war plan open', (tester) async {
     final controller = await prepController(tester);
     controller.state.pendingDecisions.add(

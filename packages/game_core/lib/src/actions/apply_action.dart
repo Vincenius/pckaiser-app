@@ -274,7 +274,8 @@ List<GameEvent> _colonizeShip(
 
   final town = Town(
     name: clampName(action.townName),
-    population: 75 + rng.nextInt(50),
+    population:
+        villageFoundingPopulation + rng.nextInt(villageFoundingPopulationRoll),
     troopCapacity: 25,
     garrison: 0,
     buildingType: Building.dorf,
@@ -317,16 +318,8 @@ List<GameEvent> _build(GameState state, Realm realm, Build action, Rng rng) {
   }
   final owner = map.ownerAt(action.x, action.y);
   final terrain = map.terrainAt(action.x, action.y);
-  // A Hafen goes on a coastal water tile (§4/§5): water cannot be claimed,
-  // so building on unowned water next to your land takes ownership as part
-  // of the build — matching the starting-cross harbors. It must touch own
-  // LAND: an own Hafen on water must not count, or harbors could chain
-  // along the coast with no land contact at all.
   final hafenOnCoast = building == Building.hafen &&
-      owner == World.niemand &&
-      (state.isClassic
-          ? map.bordersSlot(action.x, action.y, realm.slot)
-          : map.bordersSlotLand(action.x, action.y, realm.slot));
+      hafenSiteAnchored(state, realm.slot, action.x, action.y);
   // Classic: claiming is a step (and a Zug) of its own (§4).
   final claimOnBuild = !state.isClassic &&
       building != Building.hafen &&
@@ -385,7 +378,8 @@ List<GameEvent> _build(GameState state, Realm realm, Build action, Rng rng) {
   if (building == Building.dorf) {
     final town = Town(
       name: clampName(action.townName!),
-      population: 75 + rng.nextInt(50),
+      population: villageFoundingPopulation +
+          rng.nextInt(villageFoundingPopulationRoll),
       troopCapacity: 25,
       garrison: 0,
       buildingType: Building.dorf,
@@ -406,6 +400,18 @@ List<GameEvent> _build(GameState state, Realm realm, Build action, Rng rng) {
 
   return events;
 }
+
+/// Whether [slot] may anchor a Hafen on the tile ([x],[y]) (§4/§5): water
+/// cannot be claimed, so building on unowned water next to your land takes
+/// ownership as part of the build — matching the starting-cross harbors.
+/// Modern: it must touch own LAND, or harbors could chain along the coast
+/// with no land contact at all; classic counts any own tile. Shared with
+/// the client's build menu so it never offers a Hafen the engine refuses.
+bool hafenSiteAnchored(GameState state, int slot, int x, int y) =>
+    state.map.ownerAt(x, y) == World.niemand &&
+    (state.isClassic
+        ? state.map.bordersSlot(x, y, slot)
+        : state.map.bordersSlotLand(x, y, slot));
 
 /// Whether the field [building] (Kornfeld/Weide) may lie on [terrain]:
 /// Kornfeld on Ebene; Weide on Berg, in the modern rules on Ebene too.
@@ -1124,14 +1130,14 @@ List<GameEvent> _marryCommoner(
     throw ActionException(coreMessage('awaitingAnswer'));
   }
   // Classic (§14.1): a commoner accepts as rarely as anybody, 25 %.
-  if (state.isClassic && rng.nextInt(4) != 0) {
+  if (state.isClassic && rng.nextInt(marriageAcceptOneIn) != 0) {
     return [
       GameEvent(
         year: state.year,
         slot: realm.slot,
         type: 'marriageRejected',
         visibility: EventVisibility.owner,
-        payload: {'proposerId': person.id},
+        payload: {'proposerId': person.id, 'proposer': person.name},
       ),
     ];
   }
@@ -1194,6 +1200,7 @@ List<GameEvent> _resolveDecision(
           ],
           payload: {
             ...payload,
+            ...marriageRejectionNames(proposer, target),
             // An ACCEPTED proposal that decayed in the meantime is not a
             // rejection — tell the players the truth ("nicht mehr
             // möglich" instead of "abgelehnt").

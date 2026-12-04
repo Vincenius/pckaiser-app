@@ -9,12 +9,12 @@ const Map<String, String> miscDe = {
   'dec.marriageProposalTitle': 'Heiratsantrag',
   'dec.marriageProposalBody':
       '{proposer} hält um die Hand von {target} an. Einverstanden?',
-  'dec.heirChoiceTitle': '{name} ist gestorben ! Wähle den Erben:',
+  'dec.heirChoiceTitle': '{name} ist gestorben\u00A0! Wähle den Erben:',
   'dec.personWithAge': '{name} ({age})',
-  'dec.warDeclaredTitle': 'Krieg erklärt !',
-  'dec.warDeclarationTitle': 'Kriegserklärung !',
+  'dec.warDeclaredTitle': 'Krieg erklärt\u00A0!',
+  'dec.warDeclarationTitle': 'Kriegserklärung\u00A0!',
   'dec.warPlanYouDeclared': 'Du hast {realm} den Krieg erklärt.',
-  'dec.warPlanEnemyDeclared': '{realm} hat dir den Krieg erklärt !',
+  'dec.warPlanEnemyDeclared': '{realm} hat dir den Krieg erklärt\u00A0!',
   'dec.warPlanMobilize':
       '\n\nBis zum Kriegsbeginn kannst du außerdem Truppen ausheben.',
   'dec.warPlanLater': 'Erst mobilmachen',
@@ -23,16 +23,18 @@ const Map<String, String> miscDe = {
       '„Nein" führt der Computer sie nach ihrer Haltung. Die Haltung jeder '
       'Truppe kannst du bis zum Kriegsbeginn auf der Karte ändern (halten '
       'oder angreifen).\n\nDer Krieg beginnt, sobald beide Seiten gewählt '
-      'haben. Will online jemand selbst befehligen, beginnt er zum gewählten '
-      'Zeitpunkt oder nach Ablauf der Vorbereitungsfrist.',
+      'haben.',
+  'dec.warPlanOnline':
+      ' Will jemand selbst befehligen, beginnt er zum gewählten Zeitpunkt '
+      'oder nach Ablauf der Vorbereitungsfrist.',
   'dec.warDefenseBody':
-      '{realm} hat dir den Krieg erklärt ! Willst du deine Truppen '
+      '{realm} hat dir den Krieg erklärt\u00A0! Willst du deine Truppen '
       'selbst befehligen?\n\nBei „Nein" übernimmt der Computer '
       'diesen Krieg: deine Truppen folgen ihrer eingestellten '
       'Haltung (halten / greifen an), und du spielst erst nach '
       'Kriegsende wieder selbst.',
-  'dec.childBornBoy': 'Ein Junge ist geboren ! Wie soll er heißen?',
-  'dec.childBornGirl': 'Ein Mädchen ist geboren ! Wie soll sie heißen?',
+  'dec.childBornBoy': 'Ein Junge ist geboren\u00A0! Wie soll er heißen?',
+  'dec.childBornGirl': 'Ein Mädchen ist geboren\u00A0! Wie soll sie heißen?',
   'dec.electionVoteTitle': 'Kaiserwahl — deine Stimme',
   'dec.electionCandidate': '{name} (Bestechung: {amount} T)',
   'dec.coercionTitle': 'Zwang',
@@ -107,6 +109,9 @@ const Map<String, String> miscDe = {
       'Bestätige ohne Geschenk.',
   'dec.bribeBudget': 'Ausgegeben: {spent} T   ·   Verbleibend: {remaining} T',
   'dec.bribeNone': 'Ohne Bestechung',
+  'dec.bribeNoTargets':
+      'Es gibt keinen Kurfürsten, den du bestechen kannst: die beiden '
+      'Kandidaten wählen sich selbst.',
 };
 
 const Map<String, String> miscEn = {
@@ -128,9 +133,10 @@ const Map<String, String> miscEn = {
       '{declaration} Do you want to command your troops yourself?\n\nIf you '
       'choose "No", the computer leads them by their stance. You can change '
       "each troop's stance on the map until the war begins (hold or "
-      'attack).\n\nThe war begins as soon as both sides have chosen. If '
-      'someone commands in person online, it begins at the chosen time or '
-      'when the preparation deadline expires.',
+      'attack).\n\nThe war begins as soon as both sides have chosen.',
+  'dec.warPlanOnline':
+      ' If someone commands in person, it begins at the chosen time or when '
+      'the preparation deadline expires.',
   'dec.warDefenseBody':
       '{realm} has declared war on you! Do you want to command your '
       'troops yourself?\n\nIf you choose "No", the computer takes over '
@@ -202,4 +208,7 @@ const Map<String, String> miscEn = {
       'without a gift.',
   'dec.bribeBudget': 'Spent: {spent} T   ·   Remaining: {remaining} T',
   'dec.bribeNone': 'Without a bribe',
+  'dec.bribeNoTargets':
+      'There is no elector you can bribe: both candidates vote for '
+      'themselves.',
 };

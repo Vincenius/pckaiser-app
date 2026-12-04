@@ -246,6 +246,21 @@ void main() {
     expect((await store.chat(match)).messages, isEmpty);
   });
 
+  test('a new match under a reused code never inherits old messages',
+      () async {
+    final dir = Directory.systemTemp.createTempSync('pck');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    await init(FileStore(dir.path));
+    await send(a, b, 'Geheim');
+    await store.deleteMatch(match);
+    // A send that passed saveChat's check just before the delete.
+    File('${dir.path}/messages/$match.json').writeAsStringSync(jsonEncode(
+        (ChatRecord()..add(a.id, b.id, 'Geheim', now, keep: 9)).toJson()));
+    await store.saveMatch(
+        MatchRecord(id: match, settings: MatchSettings(), players: []));
+    expect((await store.chat(match)).messages, isEmpty);
+  });
+
   group('admin', () {
     late AdminApi admin;
     final password = newAdminSecret();

@@ -127,7 +127,9 @@ class ActiveWar {
     Set<int>? planAnsweredSlots,
     List<WarStep>? steps,
     this.stepSeq = 0,
+    Map<int, bool>? trooplessPeace,
   })  : snapshots = snapshots ?? {},
+        trooplessPeace = trooplessPeace ?? {},
         movesLeft = movesLeft ?? {},
         autoSlots = autoSlots ?? {},
         planSlots = planSlots ?? {},
@@ -199,6 +201,11 @@ class ActiveWar {
         // delegation/proposal maps (see the constructor).
         planAnsweredSlots:
             (json['planAnsweredSlots'] as List?)?.cast<int>().toSet(),
+        // Additive field (2026-12-04) — older saves have asked nobody yet.
+        trooplessPeace: {
+          for (final e in ((json['trooplessPeace'] as Map?) ?? {}).entries)
+            int.parse(e.key as String): e.value as bool,
+        },
         // Additive fields (2026-12-03) — older saves have no step log.
         steps: [
           for (final s in json['steps'] as List? ?? const [])
@@ -319,6 +326,12 @@ class ActiveWar {
   /// Highest [WarStep.seq] handed out in this war.
   int stepSeq;
 
+  /// Human sides that ended a round with no troops left, and whether they
+  /// wished peace then. Their later troopless rounds are skipped, and the
+  /// skip repeats that wish each round, since the side has no other way to
+  /// act. A side not in the map has not been asked yet.
+  final Map<int, bool> trooplessPeace;
+
   void logStep({
     required int slot,
     required int unitId,
@@ -411,6 +424,7 @@ class ActiveWar {
         planAnsweredSlots: Set.of(planAnsweredSlots),
         steps: List.of(steps),
         stepSeq: stepSeq,
+        trooplessPeace: Map.of(trooplessPeace),
       );
 
   Map<String, dynamic> toJson() => {
@@ -450,5 +464,8 @@ class ActiveWar {
         'planAnsweredSlots': planAnsweredSlots.toList(),
         'steps': [for (final s in steps) s.toJson()],
         'stepSeq': stepSeq,
+        'trooplessPeace': {
+          for (final e in trooplessPeace.entries) '${e.key}': e.value,
+        },
       };
 }

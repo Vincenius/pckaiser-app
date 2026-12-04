@@ -164,7 +164,7 @@ void main() {
 
     expect(find.text(ruler.name), findsOneWidget);
     expect(find.text(heir.name), findsOneWidget);
-    expect(find.text('2 Personen — 2 Generationen'), findsOneWidget);
+    expect(find.text('2 Mitglieder — 2 Generationen'), findsOneWidget);
     // The ruler wears the crown; the son is flagged as the Thronfolger
     // (card badge plus the legend entry).
     expect(find.byIcon(Icons.workspace_premium), findsNWidgets(2));

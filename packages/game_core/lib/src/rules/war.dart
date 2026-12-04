@@ -52,6 +52,17 @@ ActiveWar startWar(GameState state, int attackerSlot, int defenderSlot, Rng rng,
     runTurnUpkeep(state, defender, rng, events ?? <GameEvent>[]);
     defender.earlyUpkeepYear = state.year;
   }
+  // Gifts already on their way arrive now: no army grows during a war.
+  // Before the starting orders below, which a gifted unit needs as well.
+  for (final decision in [
+    for (final d in state.pendingDecisions)
+      if (d.type == 'troopTransfer' &&
+          (d.decidingSlot == attackerSlot || d.decidingSlot == defenderSlot))
+        d,
+  ]) {
+    state.pendingDecisions.remove(decision);
+    deliverTroopGift(state, decision, rng, events ?? <GameEvent>[]);
+  }
   for (final slot in [attackerSlot, defenderSlot]) {
     final realm = state.realm(slot);
     // Fresh war, fresh §11.5 plunder budget for every army. (No empty-unit
@@ -71,16 +82,6 @@ ActiveWar startWar(GameState state, int attackerSlot, int defenderSlot, Rng rng,
       troop.stance =
           slot == attackerSlot ? TroopStance.attack : TroopStance.holdPosition;
     }
-  }
-  // Gifts already on their way arrive now: no army grows during a war.
-  for (final decision in [
-    for (final d in state.pendingDecisions)
-      if (d.type == 'troopTransfer' &&
-          (d.decidingSlot == attackerSlot || d.decidingSlot == defenderSlot))
-        d,
-  ]) {
-    state.pendingDecisions.remove(decision);
-    deliverTroopGift(state, decision, rng, events ?? <GameEvent>[]);
   }
   final war = ActiveWar(
     attackerSlot: attackerSlot,
@@ -1299,6 +1300,26 @@ void endWarRound(GameState state, Rng rng, List<GameEvent> events) {
     _returnTroops(state, war, events);
     _clearWar(state, war);
     return;
+  }
+  if (!winterReached) {
+    // The wish resets with the round, so without this line a refused offer
+    // just vanished and the player never learned the computer said no.
+    for (final slot in [war.attackerSlot, war.defenderSlot]) {
+      final enemy = war.opponentOf(slot);
+      if (!war.wantsPeace(slot) ||
+          war.wantsPeace(enemy) ||
+          warSideIsHuman(state, war, enemy)) {
+        continue;
+      }
+      events.add(GameEvent(
+        year: state.year,
+        slot: enemy,
+        type: 'peaceDeclined',
+        visibility: EventVisibility.participants,
+        participants: [slot],
+        payload: {'to': slot},
+      ));
+    }
   }
   if (winterReached) {
     events.add(GameEvent(

@@ -542,6 +542,19 @@ String? warStepBlocker(
   return null;
 }
 
+/// Why no route at all leads a unit toward ([tx],[ty]): the target or the
+/// only way there lies in a third realm, or neither land nor a harbor
+/// crossing connects them. Message only — the march is refused either way.
+String _noRouteReason(
+    GameState state, Troop troop, int tx, int ty, Set<int> warOwners) {
+  final map = state.map;
+  if (!warOwners.contains(map.ownerAt(tx, ty)) ||
+      warField(map, troop.x, troop.y).stepsTo(tx, ty) >= 0) {
+    return coreMessage('noWarTransitForeignRealms');
+  }
+  return coreMessage('impassableNoRoute');
+}
+
 List<GameEvent> applyWarMove(
     GameState state, Realm realm, WarMove action, Rng rng) {
   final war = _warFor(state, realm.slot, phase: WarPhase.rounds);
@@ -748,7 +761,8 @@ WarMarchOutcome marchWarUnit(GameState state, Realm realm, ActiveWar war,
           allowedOwners: warOwners);
       if (near == null) {
         return WarMarchOutcome(events,
-            moved: false, blocker: coreMessage('impassable'));
+            moved: false,
+            blocker: _noRouteReason(state, troop, tx, ty, warOwners));
       }
       (goalX, goalY) = near;
     }
@@ -781,15 +795,20 @@ WarMarchOutcome marchWarUnit(GameState state, Realm realm, ActiveWar war,
       final candidates = remX.abs() >= remY.abs()
           ? [(remX.sign, 0), (0, remY.sign)]
           : [(0, remY.sign), (remX.sign, 0)];
+      String? stepBlock;
       for (final (dx, dy) in candidates) {
         if (dx == 0 && dy == 0) continue;
-        if (warStepBlocker(state, slot, enemySlot, troop.x, troop.y,
-                troop.x + dx, troop.y + dy) ==
-            null) {
+        final block = warStepBlocker(state, slot, enemySlot, troop.x,
+            troop.y, troop.x + dx, troop.y + dy);
+        if (block == null) {
           step = (dx, dy);
           break;
         }
+        stepBlock ??= block;
       }
+      // The first refused step says why ("Hafen", "fremdes Reich") —
+      // a bare "Unpassierbar" left the player guessing.
+      if (step == null) blocker ??= stepBlock;
     }
     if (step == null) {
       blocker ??= coreMessage('impassable');

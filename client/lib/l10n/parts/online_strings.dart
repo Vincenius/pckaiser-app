@@ -93,7 +93,7 @@ const Map<String, String> onlineDe = {
       'Verluste: {n} Mann',
   'online.warComputer':
       'Computer',
-  'online.victoryFinished': 'Sieg ! Die Partie ist beendet.',
+  'online.victoryFinished': 'Sieg\u00A0! Die Partie ist beendet.',
   'online.gameFinished': 'Die Partie ist beendet.',
   'online.shareRoomCode':
       'Teile den Raum-Code, damit deine Mitspieler beitreten können:',
@@ -108,7 +108,7 @@ const Map<String, String> onlineDe = {
   'online.allEvents': 'Alle Ereignisse',
   'online.players': 'Spieler',
   'online.youSuffix': ' (du)',
-  'online.idleTurns': '{n} Züge inaktiv',
+  'online.idleTurns': '{n} {n|Zug|Züge} inaktiv',
   'online.kick': 'Rauswerfen',
   'online.eliminated': 'ausgeschieden',
   'online.startGame': 'Spiel starten',
@@ -196,7 +196,7 @@ const Map<String, String> onlineDe = {
   'championship.signUp': 'Anmelden',
   'championship.signedUp': 'Du bist dabei',
   'championship.full': 'Ausgebucht',
-  'championship.seatsLeft': 'Noch {n} Plätze frei',
+  'championship.seatsLeft': 'Noch {n} {n|Platz|Plätze} frei',
   'championship.roomWaiting':
       'Startet am {time} mit allen Angemeldeten. Die übrigen Reiche führt '
       'der Computer. Wer 3 Züge in Folge verpasst, scheidet aus.',
@@ -327,7 +327,7 @@ const Map<String, String> onlineEn = {
   'online.allEvents': 'All events',
   'online.players': 'Players',
   'online.youSuffix': ' (you)',
-  'online.idleTurns': '{n} turns idle',
+  'online.idleTurns': '{n} {n|turn|turns} idle',
   'online.kick': 'Kick',
   'online.eliminated': 'eliminated',
   'online.startGame': 'Start game',
@@ -405,7 +405,7 @@ const Map<String, String> onlineEn = {
   'championship.signUp': 'Sign up',
   'championship.signedUp': "You're in",
   'championship.full': 'Full',
-  'championship.seatsLeft': '{n} seats left',
+  'championship.seatsLeft': '{n} {n|seat|seats} left',
   'championship.roomWaiting':
       'Starts on {time} with everyone signed up. The computer plays the '
       'remaining realms. Miss 3 turns in a row and you are out.',

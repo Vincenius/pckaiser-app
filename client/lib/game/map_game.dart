@@ -330,37 +330,67 @@ class MapGame extends FlameGame with ScaleDetector {
     if (_tiles.isNotEmpty) _rebuild();
   }
 
-  /// Centers and zooms the camera onto [slot]'s territory — called at the
-  /// start of every player turn so the seated player's realm is in focus.
-  void focusOnRealm(int slot) {
-    final map = _state.map;
-    var minX = map.width, minY = map.height, maxX = -1, maxY = -1;
-    for (var y = 0; y < map.height; y++) {
-      for (var x = 0; x < map.width; x++) {
-        if (map.ownerAt(x, y) != slot) continue;
-        minX = math.min(minX, x);
-        minY = math.min(minY, y);
-        maxX = math.max(maxX, x);
-        maxY = math.max(maxY, y);
-      }
-    }
-    if (maxX < 0) {
-      final realm = _state.realm(slot);
-      minX = maxX = realm.capitalX;
-      minY = maxY = realm.capitalY;
-    }
-    // One tile of margin on every side, then fit — backed off to 80% so
-    // the default view starts a bit zoomed out (more surroundings
-    // visible), and never closer than 2.5 (tiny realms) or farther out
-    // than the pan limit allows.
-    final extentX = (maxX - minX + 3) * tileSize;
-    final extentY = (maxY - minY + 3) * tileSize;
-    final fit = math.min(size.x / extentX, size.y / extentY);
-    camera.viewfinder.zoom = (fit * 0.8).clamp(0.5, 2.5);
+  /// Zoom at which one tile is [readableTilePx] logical px wide: the
+  /// default when a seat's turn starts and no zoom is remembered for it.
+  /// Fitting the whole realm instead shrank tiles of big realms to 16–26 px,
+  /// too small to hit with a finger (UX test 2026-12).
+  static const double readableTilePx = 48;
+  static double get readableZoom => readableTilePx / tileSize;
+
+  static const double _maxZoom = 6.0;
+
+  /// Closest pinch-out: 0.35, or further when needed to fit the whole map
+  /// ("ganze Karte" must not snap back on the next pinch).
+  double get _minZoom => math.min(0.35, _wholeMapZoom);
+
+  double get _wholeMapZoom => math.min(
+    size.x / (_state.map.width * tileSize),
+    size.y / (_state.map.height * tileSize),
+  );
+
+  /// Current camera zoom — the screen remembers it per seat across turns.
+  double get zoom => camera.viewfinder.zoom;
+
+  /// Realm the camera was last focused on with [focusOnRealm] (the seat
+  /// whose zoom the screen stores when the next turn starts).
+  int? focusedSlot;
+
+  /// Centers the camera on [slot]'s royal seat — called at the start of
+  /// every player turn. [zoom] restores the seat's remembered scale; null
+  /// uses [readableZoom]. The view no longer refits the realm every turn,
+  /// which made the map jump and change scale between turns.
+  void focusOnRealm(int slot, {double? zoom}) {
+    final realm = _state.realm(slot);
+    camera.viewfinder.zoom = (zoom ?? readableZoom).clamp(_minZoom, _maxZoom);
+    focusedSlot = slot;
+    centerOnTile(realm.capitalX, realm.capitalY);
+  }
+
+  /// Centers the camera on tile [x],[y] at the current zoom.
+  void centerOnTile(int x, int y) {
+    // No isMounted guard: the first call comes from onLoad, before the game
+    // is mounted, and must still place the camera on the royal seat.
     camera.viewfinder.position = Vector2(
-      (minX + maxX + 1) / 2 * tileSize,
-      (minY + maxY + 1) / 2 * tileSize,
+      (x + 0.5) * tileSize,
+      (y + 0.5) * tileSize,
     );
+    if (size.x > 0 && size.y > 0) _clampCamera();
+  }
+
+  /// Zoom buttons: scales by [factor] around the view center.
+  void zoomBy(double factor) {
+    if (!isMounted) return;
+    camera.viewfinder.zoom = (camera.viewfinder.zoom * factor).clamp(
+      _minZoom,
+      _maxZoom,
+    );
+    _clampCamera();
+  }
+
+  /// "Ganze Karte": zooms out until the whole map fits the view.
+  void showWholeMap() {
+    if (!isMounted) return;
+    camera.viewfinder.zoom = _wholeMapZoom.clamp(_minZoom, _maxZoom);
     _clampCamera();
   }
 
@@ -712,7 +742,10 @@ class MapGame extends FlameGame with ScaleDetector {
     if (info.pointerCount >= 2) {
       // raw.scale is direction-independent (pointer distance), unlike
       // scale.global.y which ignores horizontal pinches (e.g. two thumbs).
-      camera.viewfinder.zoom = (_startZoom * info.raw.scale).clamp(0.35, 6.0);
+      camera.viewfinder.zoom = (_startZoom * info.raw.scale).clamp(
+        _minZoom,
+        _maxZoom,
+      );
     }
     final delta = info.delta.global;
     camera.viewfinder.position -=

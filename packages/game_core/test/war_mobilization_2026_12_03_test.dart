@@ -128,6 +128,33 @@ void main() {
         throwsA(isA<ActionException>()));
   });
 
+  test('a gift arriving at the declaration gets the starting orders', () {
+    final state = _game(currentPlayer: 1);
+    state.pendingDecisions.add(PendingDecision(
+      id: 'gift',
+      type: 'troopTransfer',
+      decidingSlot: 1,
+      payload: {
+        'sourceSlot': 3,
+        'sourceTroop': (Troop(
+          id: state.nextUnitId++,
+          name: 'Geschenk',
+          men: 10,
+          troopClass: TroopClass.infanterie,
+          quality: TroopQuality.soeldner,
+          garrisonCounted: false,
+          x: 0,
+          y: 0,
+        )..plunderedThisRound = true)
+            .toJson(),
+      },
+    ));
+    startWar(state, 1, 2, Rng(1));
+    final gift = state.realm(1).troops.singleWhere((t) => t.name == 'Geschenk');
+    expect(gift.stance, TroopStance.attack);
+    expect(gift.plunderedThisRound, isFalse);
+  });
+
   test('earlyUpkeepYear survives save and load', () {
     final state = _game(currentPlayer: 1);
     startWar(state, 1, 2, Rng(1));

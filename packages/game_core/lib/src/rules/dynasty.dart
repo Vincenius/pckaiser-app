@@ -88,6 +88,11 @@ void runDynastyPhase(
     // invalidate the pending answer (online bug "accepted but rejected",
     // 2026-07-06).
     if (isBarredCommoner(state, person)) continue;
+    // [DEVIATION] Modern: human houses only marry by the player's own
+    // choice. The original's auto-proposal married off members (even the
+    // ruler) without asking and surfaced rejections of proposals the player
+    // never made. Classic keeps §14.3 for all dynasties.
+    if (!state.isClassic && dynasty.status == DynastyStatus.human) continue;
     if (person.age > 14 &&
         rng.nextInt(4) == 0 &&
         !awaitingMarriageConsent(state, person.id)) {
@@ -181,6 +186,21 @@ Person? findMarriageCandidate(GameState state, Person seeker, Rng rng) {
   return candidates[rng.nextInt(candidates.length)];
 }
 
+/// §14.1: a computer-controlled target accepts one proposal in this many.
+const int marriageAcceptOneIn = 4;
+
+/// The chance in percent that [target] accepts a proposal right away, or
+/// null when a human answers it. Shown in the marriage menu.
+int? marriageAcceptPercent(GameState state, Person target) =>
+    state.dynasty(target.dynasty).status == DynastyStatus.human
+        ? null
+        : 100 ~/ marriageAcceptOneIn;
+
+/// The chance in percent that a commoner accepts: always in modern, as
+/// rarely as anybody in classic (§14.1).
+int commonerAcceptPercent(GameState state) =>
+    state.isClassic ? 100 ~/ marriageAcceptOneIn : 100;
+
 /// §14.1 acceptance: an AI-controlled target rolls 25% immediately; a
 /// human-controlled target gets a `marriageConsent` pending decision
 /// (default fallback on timeout: the same 25% roll).
@@ -196,7 +216,7 @@ void proposeMarriage(GameState state, Person proposer, Person target, Rng rng,
     ));
     return;
   }
-  if (rng.nextInt(4) == 0) {
+  if (rng.nextInt(marriageAcceptOneIn) == 0) {
     marry(state, proposer, target, events); // "Angenommen !"
   } else {
     events.add(GameEvent(
@@ -205,10 +225,24 @@ void proposeMarriage(GameState state, Person proposer, Person target, Rng rng,
       type: 'marriageRejected',
       visibility: EventVisibility.participants,
       participants: [proposer.dynasty, target.dynasty],
-      payload: {'proposerId': proposer.id, 'targetId': target.id},
+      payload: {
+        'proposerId': proposer.id,
+        'targetId': target.id,
+        ...marriageRejectionNames(proposer, target),
+      },
     ));
   }
 }
+
+/// Names and houses of a refused couple for the `marriageRejected` line —
+/// the event's slot is the proposer's house or the refusing one depending
+/// on who answered, so the text cannot be built from the slot alone.
+Map<String, Object> marriageRejectionNames(Person? proposer, Person? target) => {
+      if (proposer != null) 'proposer': proposer.name,
+      if (proposer != null) 'proposerSlot': proposer.dynasty,
+      if (target != null) 'target': target.name,
+      if (target != null) 'targetSlot': target.dynasty,
+    };
 
 /// §14.2 the wedding: spouse pointers set; the children lists merge and
 /// attach to the husband, the wife's is cleared. [announce] is false for the

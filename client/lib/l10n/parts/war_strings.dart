@@ -67,11 +67,12 @@ const Map<String, String> warDe = {
       'dann „Halten" '
       '(verteidigt ihre Stellung) oder „Angreifen" (marschiert auf den '
       'feindlichen Königssitz). Sie gilt, wenn der Computer führt oder deine '
-      'Zeit abläuft.\n\n• Beginn: Online schlagen beide Seiten Zeiten vor; '
-      'die früheste gemeinsame Stunde wird der Kriegsbeginn. Lässt der '
-      'Gegner den Computer führen, gilt deine früheste Zeit. Findet sich '
-      'keine, beginnt der Krieg am Ende der Vorbereitungsfrist.\n\n• Bis '
-      'dahin bleibt alles änderbar.',
+      'Zeit abläuft.\n\n• Bis zum Kriegsbeginn bleibt alles änderbar.',
+  'war.prepHelpOnline':
+      '\n\n• Beginn: Beide Seiten schlagen Zeiten vor; die früheste '
+      'gemeinsame Stunde wird der Kriegsbeginn. Lässt der Gegner den '
+      'Computer führen, gilt deine früheste Zeit. Findet sich keine, beginnt '
+      'der Krieg am Ende der Vorbereitungsfrist.',
 
   // --- War panel: header & banners ---
   'war.headerVs': 'Krieg gegen {enemy}',
@@ -90,23 +91,23 @@ const Map<String, String> warDe = {
       '{enemy}, weil du den Beginn verpasst hast.',
   'war.resumeCommand': 'Kontrolle übernehmen',
   'war.capitalHeldSealBanner':
-      'Du hältst den gegnerischen Königssitz ! „Runde beenden" besiegelt '
+      'Du hältst den gegnerischen Königssitz\u00A0! „Runde beenden" besiegelt '
       'jetzt den Sieg. Halte das Feld bis dahin.',
   'war.capitalHeldBanner':
-      'Du hältst den gegnerischen Königssitz ! Übersteht deine Armee dort '
+      'Du hältst den gegnerischen Königssitz\u00A0! Übersteht deine Armee dort '
       'die nächste Runde, ist der Krieg gewonnen.',
   'war.capitalLostBanner':
-      'Der Feind hält deinen Königssitz ! Erobere das Feld zurück, sonst ist '
+      'Der Feind hält deinen Königssitz\u00A0! Erobere das Feld zurück, sonst ist '
       'der Krieg verloren.',
   'war.capitalRaceLostBanner':
       'Der Feind hält deinen Königssitz und war zuerst dort. Seinen '
       'Königssitz zu besetzen rettet dich nicht: Erobere deinen zurück, '
       'sonst ist der Krieg verloren.',
   'war.enemyWantsPeaceBannerClassic':
-      'Der Gegner wünscht Frieden ! „Frieden" und „Runde beenden" beendet '
+      'Der Gegner wünscht Frieden\u00A0! „Frieden" und „Runde beenden" beendet '
       'den Krieg. Die Punkte entscheiden über die Beute.',
   'war.enemyWantsPeaceBanner':
-      'Der Gegner wünscht Frieden ! „Frieden" und „Runde beenden" beendet '
+      'Der Gegner wünscht Frieden\u00A0! „Frieden" und „Runde beenden" beendet '
       'den Krieg ohne Gebietsänderungen.',
   'war.peaceWishSentBanner':
       'Friedenswunsch geäußert. Der Gegner muss zustimmen.',
@@ -135,7 +136,7 @@ const Map<String, String> warDe = {
   'war.stanceTargetReset': 'Zurücksetzen',
   'war.stanceTargetHint': 'Marschziel für „{name}" antippen',
   'war.stanceHoldPosition': 'Position halten',
-  'war.enemyArmyDestroyed': 'Das feindliche Heer ist vernichtet !',
+  'war.enemyArmyDestroyed': 'Das feindliche Heer ist vernichtet\u00A0!',
   'war.troopOne': 'Truppe',
   'war.troopMany': 'Truppen',
   'war.classCount': '{count}× {class}',
@@ -150,6 +151,15 @@ const Map<String, String> warDe = {
   'war.occupiesEnemy': 'Besetzt feindliches Gebiet',
   'war.stanceTooltip': 'Haltung: {stance}',
   'war.unitChipLabel': '{name} · {men} Mann · ⚔ {strength}',
+  'war.attackConfirmTitle': 'Angreifen?',
+  'war.attackConfirm': 'Angreifen',
+  'war.attackOwn': 'Deine Truppe: {unit}',
+  'war.attackTarget': 'Ziel: {classes}',
+  'war.attackFortified': 'Der Gegner steht auf einem befestigten Feld ({building}).',
+  'war.attackStrengthIntel':
+      'Feindliches Heer laut Spionage: ~{men} Mann (Stand Anno {year})',
+  'war.attackStrengthUnknown':
+      'Stärke des Gegners: ? (ohne Spionage unbekannt)',
 
   // --- War panel: action tiles ---
   'war.plunderNeedUnit': 'Erst eine Truppe wählen',
@@ -173,7 +183,7 @@ const Map<String, String> warDe = {
   'war.roundReportTitle': 'Rundenbericht',
 
   // --- War panel: claim settlement ---
-  'war.victoryClaim': 'Sieg ! Anspruch: {claim}',
+  'war.victoryClaim': 'Sieg\u00A0! Anspruch: {claim}',
   'war.defeatClaim': 'Niederlage. Anspruch des Siegers: {claim}',
   'war.showExplanation': 'Erklärung zeigen',
   'war.done': 'Fertig',
@@ -205,7 +215,7 @@ const Map<String, String> warDe = {
   'war.conquestOne': '{realm} übernimmt 1 Feld.',
   'war.conquestMany': '{realm} übernimmt {count} Felder.',
   'war.summaryTitle': 'Kriegsbilanz',
-  'war.summaryRounds': '{rounds} Runden, {battles} Schlachten.',
+  'war.summaryRounds': '{rounds} {rounds|Runde|Runden}, {battles} {battles|Schlacht|Schlachten}.',
   'war.sideYou': '{realm} (du)',
   'war.tallyLine': '{side}: {parts}.',
   'war.tallyMenLost': '−{n} Mann',
@@ -217,7 +227,7 @@ const Map<String, String> warDe = {
   'war.theEnemy': 'der Feind',
   'war.battleLoss': '{realm}: „{unit}" verliert {losses} Mann.',
   'war.battleLossDestroyed':
-      '{realm}: „{unit}" verliert {losses} Mann und ist vernichtet !',
+      '{realm}: „{unit}" verliert {losses} Mann und ist vernichtet\u00A0!',
   'war.attackRepelled': 'Der Angriff wurde abgeschlagen.',
   'war.attackSucceeded': 'Der Angriff war erfolgreich.',
   'war.attackPrevailed': 'Die Angreifer behalten die Oberhand.',
@@ -232,12 +242,12 @@ const Map<String, String> warDe = {
   'war.plunderLoot': '{loot} Taler erbeutet.',
   'war.plunderKilled': '{count} Einwohner getötet.',
   'war.plunderAt': '{realm} plündert bei ({x}, {y}).',
-  'war.rulerCapturedTitle': 'Herrscher gefangen !',
+  'war.rulerCapturedTitle': 'Herrscher gefangen\u00A0!',
   'war.theRuler': 'den Herrscher',
   'war.rulerCapturedBody':
       '{realm} nimmt {ruler} von {loser} gefangen. Der Krieg ist entschieden.',
-  'war.capitalSeizedTitle': 'Königssitz besetzt !',
-  'war.capitalLostTitle': 'Dein Königssitz ist besetzt !',
+  'war.capitalSeizedTitle': 'Königssitz besetzt\u00A0!',
+  'war.capitalLostTitle': 'Dein Königssitz ist besetzt\u00A0!',
   'war.capitalSeizedBody':
       'Deine Armee hält den Königssitz von {besieged}. Übersteht sie dort '
       'die nächste Runde, ist der Krieg gewonnen, auch wenn der Feind '
@@ -245,15 +255,15 @@ const Map<String, String> warDe = {
       'jede Burg und jeden Palast des Feindes, bekommst du sein ganzes Land. '
       'Sonst richtet sich dein Anspruch nach Punkten.',
   'war.capitalLostBody':
-      '{realm} hält deinen Königssitz ! Erobere das Feld in der nächsten '
+      '{realm} hält deinen Königssitz\u00A0! Erobere das Feld in der nächsten '
       'Runde zurück, sonst ist der Krieg verloren. Den Königssitz des '
       'Feindes zu besetzen hilft dir nicht, denn er war zuerst da. Sind dann '
       'auch alle deine Städte, Burgen und Paläste besetzt, verlierst du dein '
-      'ganzes Land !',
+      'ganzes Land\u00A0!',
   'war.warEndTitle': 'Kriegsende',
   'war.warWonConquered':
       '{realm} gewinnt den Krieg und übernimmt das gesamte Reich von '
-      '{loser} !',
+      '{loser}\u00A0!',
   'war.warWonClaim':
       '{realm} gewinnt den Krieg gegen {loser} (Anspruch: {claim} Punkte).',
   'war.peaceTitle': 'Frieden',
@@ -267,8 +277,8 @@ const Map<String, String> warDe = {
       'Der Krieg musste wegen des hereinbrechenden Winters beendet werden.',
   'war.claimPaidTitle': 'Kriegsentschädigung',
   'war.claimPaidBody': '{realm} erhält {amount} Taler von {from}.',
-  'war.allLostTitle': 'Alles verloren !',
-  'war.totalConquestTitle': 'Totale Eroberung !',
+  'war.allLostTitle': 'Alles verloren\u00A0!',
+  'war.totalConquestTitle': 'Totale Eroberung\u00A0!',
   'war.allLostBody':
       'Du hast dein gesamtes Land verloren. Dir bleibt kein einziges Feld '
       'mehr.',
@@ -277,6 +287,12 @@ const Map<String, String> warDe = {
       'getilgt.',
   'war.peaceWishTitle': 'Friedenswunsch',
   'war.peaceWishBody': '{realm} wünscht Frieden.',
+  'war.trooplessBanner':
+      'Du hast keine Truppen mehr. Danach laufen die übrigen Runden ohne '
+      'dich. Wünschst du jetzt Frieden, gilt das für jede weitere Runde.',
+  'war.peaceDeclinedTitle': 'Frieden abgelehnt',
+  'war.peaceDeclinedBody':
+      '{realm} lehnt deinen Friedenswunsch ab. Der Krieg geht weiter.',
   'war.enemyMovedTitle': 'Feindbewegung',
   'war.enemyMovedBody':
       '„{unit}" rückt von ({fromX}, {fromY}) nach ({x}, {y}) vor.',
@@ -347,11 +363,13 @@ const Map<String, String> warEn = {
       '"Computer commands" (your army follows the troop stances).\n\n• '
       'Stance: tap a troop in the list or on the map, then "Hold" (defends its position) or "Attack" '
       '(marches on the enemy royal seat). It applies when the computer '
-      'commands or your time runs out.\n\n• Start: online both sides propose '
-      'times; the earliest shared hour becomes the start of the war. If the '
-      'enemy lets the computer command, your earliest time counts. If there '
-      'is none, the war starts at the end of the preparation window.\n\n• '
-      'Everything stays changeable until then.',
+      'commands or your time runs out.\n\n• Everything stays changeable '
+      'until the war begins.',
+  'war.prepHelpOnline':
+      '\n\n• Start: both sides propose times; the earliest shared hour '
+      'becomes the start of the war. If the enemy lets the computer command, '
+      'your earliest time counts. If there is none, the war starts at the '
+      'end of the preparation window.',
 
   // --- War panel: header & banners ---
   'war.headerVs': 'War against {enemy}',
@@ -426,6 +444,14 @@ const Map<String, String> warEn = {
   'war.occupiesEnemy': 'Occupies enemy territory',
   'war.stanceTooltip': 'Stance: {stance}',
   'war.unitChipLabel': '{name} · {men} men · ⚔ {strength}',
+  'war.attackConfirmTitle': 'Attack?',
+  'war.attackConfirm': 'Attack',
+  'war.attackOwn': 'Your troop: {unit}',
+  'war.attackTarget': 'Target: {classes}',
+  'war.attackFortified': 'The enemy holds a fortified tile ({building}).',
+  'war.attackStrengthIntel':
+      'Enemy host according to spies: ~{men} men (as of Anno {year})',
+  'war.attackStrengthUnknown': 'Enemy strength: ? (unknown without spies)',
 
   // --- War panel: action tiles ---
   'war.plunderNeedUnit': 'Select a troop first',
@@ -480,10 +506,10 @@ const Map<String, String> warEn = {
   'war.conquestOne': '{realm} takes over 1 tile.',
   'war.conquestMany': '{realm} takes over {count} tiles.',
   'war.summaryTitle': 'War tally',
-  'war.summaryRounds': '{rounds} rounds, {battles} battles.',
+  'war.summaryRounds': '{rounds} {rounds|round|rounds}, {battles} {battles|battle|battles}.',
   'war.sideYou': '{realm} (you)',
   'war.tallyLine': '{side}: {parts}.',
-  'war.tallyMenLost': '−{n} men',
+  'war.tallyMenLost': '−{n} {n|man|men}',
   'war.tallyBattleWonOne': '{n} battle won',
   'war.tallyBattlesWon': '{n} battles won',
   'war.tallyLoot': '{n} T looted',
@@ -504,7 +530,7 @@ const Map<String, String> warEn = {
   'war.plunderDevastated':
       'The tile is devastated and lies fallow for {years} years.',
   'war.plunderLoot': '{loot} Taler looted.',
-  'war.plunderKilled': '{count} inhabitants killed.',
+  'war.plunderKilled': '{count} {count|inhabitant|inhabitants} killed.',
   'war.plunderAt': '{realm} plunders at ({x}, {y}).',
   'war.rulerCapturedTitle': 'Ruler captured!',
   'war.theRuler': 'the ruler',
@@ -547,6 +573,12 @@ const Map<String, String> warEn = {
       '{realm} has lost its entire land. The realm is wiped from the map.',
   'war.peaceWishTitle': 'Peace wish',
   'war.peaceWishBody': '{realm} wishes for peace.',
+  'war.trooplessBanner':
+      'You have no troops left. After this round the rest run without you. '
+      'If you wish for peace now, the wish stands for every later round.',
+  'war.peaceDeclinedTitle': 'Peace refused',
+  'war.peaceDeclinedBody':
+      '{realm} refuses your offer of peace. The war goes on.',
   'war.enemyMovedTitle': 'Enemy movement',
   'war.enemyMovedBody':
       '"{unit}" advances from ({fromX}, {fromY}) to ({x}, {y}).',

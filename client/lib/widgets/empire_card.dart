@@ -31,6 +31,8 @@ class EmpireCard extends StatelessWidget {
     this.takenColors = const {},
     this.randomDorfHint,
     this.header,
+    this.nameFocusNode,
+    this.emptyNameError,
   });
 
   final TextEditingController name;
@@ -70,6 +72,12 @@ class EmpireCard extends StatelessWidget {
   /// Optional first row inside the card (local setup: "Spieler N" + remove).
   final Widget? header;
 
+  /// Focus of the name field, so the setup can jump to it when it is empty.
+  final FocusNode? nameFocusNode;
+
+  /// Shown under the name field while it is empty; null = no error (yet).
+  final String? emptyNameError;
+
   /// True while [dorf] holds a value this card itself may overwrite: empty
   /// or one of the historical village names (i.e. a previous auto-fill).
   bool get _dorfIsAutoFill {
@@ -93,12 +101,17 @@ class EmpireCard extends StatelessWidget {
         child: Column(
           children: [
             ?header,
-            TextField(
-              controller: name,
-              maxLength: nameMaxLength,
-              decoration: InputDecoration(
-                labelText: nameLabel,
-                counterText: '',
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: name,
+              builder: (context, value, _) => TextField(
+                controller: name,
+                focusNode: nameFocusNode,
+                maxLength: nameMaxLength,
+                decoration: InputDecoration(
+                  labelText: nameLabel,
+                  errorText: value.text.trim().isEmpty ? emptyNameError : null,
+                  counterText: '',
+                ),
               ),
             ),
             const SizedBox(height: 8),
@@ -185,12 +198,15 @@ class EmpireCard extends StatelessWidget {
             Align(
               alignment: AlignmentDirectional.centerStart,
               child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                // No gaps: each swatch already brings a 48 px tap area.
                 children: [
-                  _colorSwatch(context, null),
-                  for (final choice in RealmPalette.setupChoices)
-                    _colorSwatch(context, choice.toARGB32()),
+                  _colorSwatch(context, null, tr('game.colorAuto')),
+                  for (var i = 0; i < RealmPalette.setupChoices.length; i++)
+                    _colorSwatch(
+                      context,
+                      RealmPalette.setupChoices[i].toARGB32(),
+                      tr('game.color.${RealmPalette.setupChoiceNames[i]}'),
+                    ),
                 ],
               ),
             ),
@@ -202,7 +218,8 @@ class EmpireCard extends StatelessWidget {
 
   /// One tappable color dot; null = "Automatisch" (the slot-derived
   /// default). A color another player already claimed is greyed out.
-  Widget _colorSwatch(BuildContext context, int? argb) {
+  /// [label] names the color for the tooltip and screen readers.
+  Widget _colorSwatch(BuildContext context, int? argb, String label) {
     final theme = Theme.of(context);
     final selected = color == argb;
     final taken = argb != null && !selected && takenColors.contains(argb);
@@ -226,15 +243,24 @@ class EmpireCard extends StatelessWidget {
                   size: 16, color: theme.colorScheme.onSurfaceVariant)
               : null,
     );
+    // The dot stays 32 px, the tap area is the recommended 48 px.
+    final target = SizedBox.square(dimension: 48, child: Center(child: swatch));
     return Tooltip(
-      message: argb == null ? tr('game.colorAuto') : '',
-      child: taken
-          ? Opacity(opacity: 0.25, child: swatch)
-          : InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () => onColorChanged(argb),
-              child: swatch,
-            ),
+      message: label,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        enabled: !taken,
+        label: taken ? tr('game.colorTaken', {'color': label}) : label,
+        excludeSemantics: true,
+        child: taken
+            ? Opacity(opacity: 0.25, child: target)
+            : InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => onColorChanged(argb),
+                child: target,
+              ),
+      ),
     );
   }
 }

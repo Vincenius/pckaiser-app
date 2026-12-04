@@ -49,7 +49,7 @@ Progress tracker. Spec: `ORIGINAL_GAME.md` (§-refs). Dated decisions/fixes:
 ## Phase 8 — Online Mode (V2)
 - [x] Dart shelf backend (`backend/`): players/matches routes, state documents, turn endpoint (ARCHITECTURE.md) — JSON file store behind `GameStore` (PostgreSQL later)
 - [x] Server-side simulation advance; `visibleStateFor` on all responses
-- [x] Host match settings + turn timers; timeout sweep (reminder push pending FCM)
+- [x] Host match settings + turn timers; timeout sweep
 - [x] Retention sweep: stale finished/waiting/silent-active matches deleted daily, `MATCH_EXPIRING` warning push (2026-07-27)
 - [x] Client online foundation: device identity, `ApiClient`, lobby (create/join/list, polling); server URL via `--dart-define=PCKAISER_SERVER_URL`
 - [x] In-match play screen against the server (async `GameSession` round-trips; submissions return their events; out-of-turn decisions prompted from the waiting view)

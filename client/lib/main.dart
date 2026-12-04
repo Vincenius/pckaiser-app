@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:game_core/game_core.dart' as gc;
 
 import 'l10n/strings.dart';
@@ -34,6 +35,11 @@ class PcKaiserApp extends StatelessWidget {
       valueListenable: appLocale,
       builder: (context, _, _) => MaterialApp(
         title: tr('appTitle'),
+        // Framework texts (tooltips like "Back", screen-reader labels,
+        // text-selection menus) follow the in-app language, not the device.
+        locale: Locale(appLocale.value),
+        supportedLocales: const [Locale('de'), Locale('en')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
             seedColor: const Color(0xFF6D4C2F),

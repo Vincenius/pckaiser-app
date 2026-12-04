@@ -6,6 +6,66 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-04 — UX test round on a phone-sized browser build (user request)
+
+Four agents that had not seen the code played hot-seat games at 393×852
+(web build compiled to Wasm: dart2js lacks 64-bit ints, so map generation
+found no starting position) and reported ~90 findings; each was checked
+against the code. Implemented (UI unless noted, both rulesets):
+- Camera keeps a per-seat zoom (session only; online each turn starts at the
+  readable default because every turn builds a new controller), centres on
+  the royal seat, +/−/whole-map buttons; realm chip re-centres; HUD popover
+  explains the values; Siedlungen in "Mein Reich" jump to the tile.
+- Undo now covers recruit/Söldner/reinforce: `rngSeed` is in the snapshot,
+  so a redo rolls identically (a seed shift via another random action stays
+  possible, as it already was for the Dorf). Greyed undo says why; action
+  feedback snackbars (`state/action_feedback.dart`).
+- Tax slider preview via new `taxRange`/`taxRatePopularityDelta`
+  (economy.dart refactor, no rule change). Spy/assassination start at 1
+  agent; spy result shows the report. Default troop names "{Gattung} {n}".
+- Build sheet: shared `hafenSiteAnchored` (the sheet offered Häfen the engine
+  rejected), Dorf name suggestion (empty OK used to cancel silently), tile
+  highlight, yield lines (`newFieldYield`, classic constants extracted from
+  `classic_population.dart` without changing the RNG order), greyed options
+  with reasons, tile-type header.
+- One turn-start dialog (report + recap; own news first, foreign family news
+  bundled), drama popups after it; deltas from the previous `turnUpkeep`
+  (additive payload keys `treasury`, `population`); `marriageRejected` gains
+  `proposer`/`proposerSlot`/`target`/`targetSlot`; Kurfürst lines name the
+  realm; army lines include Söldner; no "Tribut −0".
+- War: declare-war list shows blocked realms with the reason; attack
+  confirmation (no real enemy strength); reasons for "Unpassierbar"
+  (`impassableNoRoute`); events `peaceDeclined`, `bribeReceived`; bribe list
+  drops self and finalists; election tie text (no run-off exists); hot-seat
+  handoff to a defeated human; a troopless human war side gets one round to
+  offer peace (`ActiveWar.trooplessPeace`, local only — online an unasked
+  peace wish could end the war, i.e. a rule change); online-only sentences
+  hidden in hot-seat; main end button hidden during a war.
+- Texts: plural syntax `{n|eins|mehrere}` in `tr`, `formatDecimal`,
+  `formatTimestamp` for saves, NBSP before every German "!", "Zug beenden" →
+  "Runde beenden", Material localizations, shorter tutorial (+ famine warning
+  when selling grain), unique AI town names without extra RNG draws
+  (`ai/place_names.dart`), computer realm colors with a minimum CIE76
+  distance incl. protan/deutan, setup year fields 4 digits ≤ 1100, field
+  errors, save names count up, tutorial as primary button without saves.
+- Rule change (modern only): human dynasties no longer auto-propose in the
+  §14.3 annual loop.
+Not done: finance/history screen, "what now" hints, minimap, war autopilot
+against the AI, election tie-break (needs a decision).
+
+## 2026-12-04 — Third review of 1.0.0 against main (user request)
+
+Engine: a troop gift delivered at the war declaration now gets the starting
+orders (before, it kept the giver's stance and plunder flag). Server: a new
+match under a reused room code deletes a leftover chat file (a send racing a
+match delete could leave one behind); the frozen-match sweep reads a missing
+`currentPlayer` like `GameState.fromJson`. Client: mobilizing during the war
+preparation on the own turn stays undoable and keeps the undo stack. Wiki
+footer links the privacy policy. Imprint added at `/impressum/` and
+`/en/imprint/` (same layout as the privacy pages), linked from the landing
+and wiki footers. `game_core` and `backend` pubspec versions
+mirror `appVersion` (1.0.0).
+
 ## 2026-12-03 — Privacy policy on the landing page (user request)
 
 Moved from vincentwill.com to <https://pckaiser.com/datenschutz/> (+ English)
@@ -23,7 +83,8 @@ the match, the frozen-match sweep also covers matches without a war, FCM calls
 time out after 10 s, war sides may only take war actions out of turn, the
 attacker gets no "under attack" push, names are cut. Client: no build menu out
 of turn, live watching across two wars, back button, event coordinates.
-Open: the reminder push at 80 % of the turn time was never built.
+The reminder push at 80 % of the turn time was never built and is dropped
+from the docs (decision).
 
 ## 2026-12-03 — Review of 1.0.0 against main
 

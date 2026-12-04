@@ -25,6 +25,11 @@ String clampName(String raw) {
   return cut;
 }
 
+/// §8.3: a new Dorf starts with [villageFoundingPopulation] +
+/// `rng.nextInt(`[villageFoundingPopulationRoll]`)` inhabitants (75–124).
+const int villageFoundingPopulation = 75;
+const int villageFoundingPopulationRoll = 50;
+
 /// Religions (§1).
 abstract final class Religion {
   static const int katholisch = 0;

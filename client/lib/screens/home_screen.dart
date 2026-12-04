@@ -238,7 +238,12 @@ class _HomeScreenState extends State<HomeScreen> {
             onPressed: () => Navigator.pop(context, false),
             child: Text(tr('cancel')),
           ),
+          // Error colour: deleting cannot be undone (U19).
           FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Theme.of(context).colorScheme.onError,
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: Text(tr('delete')),
           ),
@@ -272,16 +277,15 @@ class _HomeScreenState extends State<HomeScreen> {
               onJoined: _refreshOnline,
             ),
             const SizedBox(height: 8),
-            // The two ways to PLAY first (local, online), learning last —
-            // the empty state below points newcomers at the tutorial.
-            FilledButton.icon(
-              onPressed: _newGame,
-              icon: const Icon(Icons.add),
-              label: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(tr('newGame')),
-              ),
-            ),
+            // The two ways to PLAY first (local, online), learning last.
+            // Without any save the player is most likely new: the tutorial
+            // then leads as the filled button and "Neues Spiel" steps back.
+            if (_firstLaunch) ...[
+              _tutorialButton(primary: true),
+              const SizedBox(height: 10),
+              _newGameButton(primary: false),
+            ] else
+              _newGameButton(primary: true),
             const SizedBox(height: 10),
             FilledButton.tonalIcon(
               onPressed: () async {
@@ -296,15 +300,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Text(tr('online')),
               ),
             ),
-            const SizedBox(height: 10),
-            OutlinedButton.icon(
-              onPressed: _tutorial,
-              icon: const Icon(Icons.school),
-              label: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(tr('tutorial')),
-              ),
-            ),
+            if (!_firstLaunch) ...[
+              const SizedBox(height: 10),
+              _tutorialButton(primary: false),
+            ],
             if (_onlineMatches.isNotEmpty) ...[
               const SizedBox(height: 28),
               Text(tr('onlineGames'), style: theme.textTheme.titleMedium),
@@ -388,6 +387,45 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+  }
+
+  /// No saved game (once the list has loaded): a newcomer's home screen.
+  bool get _firstLaunch => _saves != null && _slots.isEmpty;
+
+  Widget _newGameButton({required bool primary}) {
+    final label = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Text(tr('newGame')),
+    );
+    return primary
+        ? FilledButton.icon(
+            onPressed: _newGame,
+            icon: const Icon(Icons.add),
+            label: label,
+          )
+        : OutlinedButton.icon(
+            onPressed: _newGame,
+            icon: const Icon(Icons.add),
+            label: label,
+          );
+  }
+
+  Widget _tutorialButton({required bool primary}) {
+    final label = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Text(tr('tutorial')),
+    );
+    return primary
+        ? FilledButton.icon(
+            onPressed: _tutorial,
+            icon: const Icon(Icons.school),
+            label: label,
+          )
+        : OutlinedButton.icon(
+            onPressed: _tutorial,
+            icon: const Icon(Icons.school),
+            label: label,
+          );
   }
 
   Widget _header(ThemeData theme) {
@@ -541,7 +579,7 @@ class _HomeScreenState extends State<HomeScreen> {
               // Older saves carry no player names — fall back to the count.
               : '${tr('slotSubtitleYear', {'year': slot.year})} · '
                     '${slot.playerNames.isEmpty ? tr('slotSubtitlePlayers', {'n': slot.humanCount}) : slot.playerNames.join(', ')} · '
-                    '${slot.savedAt.toLocal().toString().substring(0, 16)}',
+                    '${formatTimestamp(slot.savedAt.toIso8601String())}',
         ),
         onTap: needsUpdate
             ? () => ScaffoldMessenger.of(

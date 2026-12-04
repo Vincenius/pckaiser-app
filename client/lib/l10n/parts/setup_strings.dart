@@ -3,7 +3,7 @@
 /// placeholders are filled by `tr(key, params)`.
 const Map<String, String> setupDe = {
   // New-game setup screen
-  'setup.defaultSlotName': 'Partie 1',
+  'setup.defaultSlotName': 'Partie {n}',
   'setup.slotNameLabel': 'Name des Spielstands',
   'setup.playersHeading': 'Spieler',
   'setup.playersHeadingCount': 'Spieler ({count}/{max})',
@@ -55,9 +55,12 @@ const Map<String, String> setupDe = {
   'setup.ottomanInvasionLabel': 'Osmanen-Invasion',
   'setup.warStartYearLabel': 'Krieg möglich ab Jahr',
   'setup.originalYearHint': 'Original: {year}',
-  'setup.tooEarlyReformation': 'Das ist zu früh !!! (Reformation ≥ {year})',
-  'setup.tooEarlyOttoman': 'Das ist zu früh !!! (Osmanen ≥ {year})',
-  'setup.tooEarlyWar': 'Das ist zu früh !!! (Krieg ab ≥ {year})',
+  'setup.tooEarlyReformation': 'Das ist zu früh\u00A0!!! (Reformation ≥ {year})',
+  'setup.tooEarlyOttoman': 'Das ist zu früh\u00A0!!! (Osmanen ≥ {year})',
+  'setup.tooEarlyWar': 'Das ist zu früh\u00A0!!! (Krieg ab ≥ {year})',
+  'setup.tooLateReformation': 'Das ist zu spät (Reformation ≤ {year})',
+  'setup.tooLateOttoman': 'Das ist zu spät (Osmanen ≤ {year})',
+  'setup.tooLateWar': 'Das ist zu spät (Krieg ab ≤ {year})',
   'setup.genderEqualTitle': 'Frauen können überall herrschen',
   'setup.genderEqualSubtitle':
       'Abweichend vom Original: das älteste Kind erbt '
@@ -99,7 +102,7 @@ const Map<String, String> setupDe = {
 
 const Map<String, String> setupEn = {
   // New-game setup screen
-  'setup.defaultSlotName': 'Game 1',
+  'setup.defaultSlotName': 'Game {n}',
   'setup.slotNameLabel': 'Save name',
   'setup.playersHeading': 'Players',
   'setup.playersHeadingCount': 'Players ({count}/{max})',
@@ -154,6 +157,9 @@ const Map<String, String> setupEn = {
   'setup.tooEarlyReformation': 'That is too early!!! (Reformation ≥ {year})',
   'setup.tooEarlyOttoman': 'That is too early!!! (Ottomans ≥ {year})',
   'setup.tooEarlyWar': 'That is too early!!! (War from ≥ {year})',
+  'setup.tooLateReformation': 'That is too late (Reformation ≤ {year})',
+  'setup.tooLateOttoman': 'That is too late (Ottomans ≤ {year})',
+  'setup.tooLateWar': 'That is too late (War from ≤ {year})',
   'setup.genderEqualTitle': 'Women can rule everywhere',
   'setup.genderEqualSubtitle':
       'Deviation from the original: the eldest child inherits '

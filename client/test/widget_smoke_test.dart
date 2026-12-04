@@ -45,6 +45,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Erweiterte Optionen'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Erweiterte Optionen'));
     await tester.pumpAndSettle();
     expect(find.text('Stärke der Computergegner'), findsOneWidget);
@@ -111,6 +113,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Erweiterte Optionen'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Erweiterte Optionen'));
     await tester.pumpAndSettle();
     expect(find.text('Zugzeit im Krieg'), findsOneWidget);
@@ -210,6 +214,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Erweiterte Optionen'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Erweiterte Optionen'));
     await tester.pumpAndSettle();
     expect(find.text('Kartengröße'), findsOneWidget);

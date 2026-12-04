@@ -291,6 +291,9 @@ void advanceElection(GameState state, Rng rng, List<GameEvent> events) {
     // wrecked AI economies — the clone caps the campaign budget at half
     // the treasury and draws from what remains of it.
     var budget = state.isClassic ? realm.treasury : realm.treasury ~/ 2;
+    // Totals per bribed human realm, so the money does not appear in their
+    // treasury unexplained.
+    final toHumans = <int, int>{};
     for (var guard = 0; guard < 1000; guard++) {
       if (budget <= 0) break;
       final amount = rng.nextInt(budget);
@@ -299,8 +302,28 @@ void advanceElection(GameState state, Rng rng, List<GameEvent> events) {
           election.electorIds[rng.nextInt(election.electorIds.length)];
       budget -= amount;
       realm.treasury -= amount;
-      realmRuledBy(state, electorId)?.treasury += amount;
+      final electorRealm = realmRuledBy(state, electorId);
+      electorRealm?.treasury += amount;
       election.addBribe(electorId, finalistId, amount);
+      if (electorRealm != null &&
+          state.dynasty(electorRealm.slot).status == DynastyStatus.human) {
+        toHumans[electorRealm.slot] =
+            (toHumans[electorRealm.slot] ?? 0) + amount;
+      }
+    }
+    for (final entry in toHumans.entries) {
+      events.add(GameEvent(
+        year: state.year,
+        slot: entry.key,
+        type: 'bribeReceived',
+        visibility: EventVisibility.owner,
+        payload: {
+          'office': election.office.name,
+          'name': finalist.name,
+          'from': realm.slot,
+          'amount': entry.value,
+        },
+      ));
     }
     election.bribesDone.add(finalistId);
   }

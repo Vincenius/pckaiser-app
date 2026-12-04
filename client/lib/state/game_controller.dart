@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:game_core/game_core.dart';
 
+import '../l10n/strings.dart';
 import '../services/game_session.dart';
+import 'action_feedback.dart';
 
 /// UI-facing game state for one running game (local hot-seat or online):
 /// wraps the session, manages the in-turn undo stack (local only), drives
@@ -32,6 +34,18 @@ class GameController extends ChangeNotifier {
 
   final GameSession _session;
   final List<GameState> _undoStack = [];
+
+  /// What each [_undoStack] entry's action did (parallel list; null = no
+  /// description) — named in the "Rückgängig: …" note.
+  final List<ActionFeedback?> _undoFeedback = [];
+
+  /// True when the undo stack was emptied by a randomized/irreversible
+  /// step (not by a new turn) — the greyed undo button then says why.
+  bool _undoBlocked = false;
+
+  /// Shows a short confirmation after an action or an undo (the play
+  /// screen wires its snackbar in); see [describeAction].
+  void Function(String message)? onFeedback;
 
   int? _viewSlotOverride;
 
@@ -302,6 +316,29 @@ class GameController extends ChangeNotifier {
 
   bool get canUndo => _undoStack.isNotEmpty;
 
+  /// Why undo is unavailable right now, for the greyed button.
+  String get undoUnavailableReason =>
+      tr(_undoBlocked ? 'game.undoIrreversible' : 'game.undoNothing');
+
+  void _clearUndo({required bool blocked}) {
+    _undoStack.clear();
+    _undoFeedback.clear();
+    _undoBlocked = blocked;
+  }
+
+  int _treasuryOf(int slot) =>
+      slot >= 1 && slot <= state.realms.length ? state.realm(slot).treasury : 0;
+
+  ActionFeedback? _feedback(
+    PlayerAction action,
+    ActionResult result,
+    int treasuryBefore,
+  ) {
+    final feedback = describeAction(action, result, treasuryBefore);
+    if (feedback != null) onFeedback?.call(feedback.message);
+    return feedback;
+  }
+
   /// False online: the server never takes an action back.
   bool get supportsUndo => _session.canUndo;
 
@@ -455,6 +492,79 @@ class GameController extends ChangeNotifier {
     _handoffToSlot = seat;
   }
 
+  /// Hot-seat: human seats whose realm was overrun during the last
+  /// operation, each with its `realmOverrun` event, still owed the
+  /// "Reich verloren!" popup. The engine hands such a seat to the computer
+  /// at once, so without a handoff of its own the player never got a turn
+  /// to learn what happened.
+  final List<(int, GameEvent)> _fallenSeats = [];
+
+  /// Where the device goes after the last fallen seat saw its popup.
+  int? _afterFallenSlot;
+
+  /// The overrun seat the current handoff is for, or null.
+  int? get fallenSeat => _fallenSeats.isEmpty ? null : _fallenSeats.first.$1;
+
+  /// The `realmOverrun` event of [fallenSeat].
+  GameEvent? get fallenSeatEvent =>
+      _fallenSeats.isEmpty ? null : _fallenSeats.first.$2;
+
+  /// Human seats and the absolute event position before an operation that
+  /// can end a war — compared afterwards by [_queueFallenSeats].
+  (Set<int>, int) _fallenWatch() => (
+    {
+      for (final realm in state.realms)
+        if (state.dynasty(realm.slot).status == DynastyStatus.human) realm.slot,
+    },
+    state.prunedEventCount + state.events.length,
+  );
+
+  void _queueFallenSeats((Set<int>, int) watch) {
+    if (_session.isOnline || gameOver) return;
+    final (humansBefore, eventPos) = watch;
+    final from = (eventPos - state.prunedEventCount).clamp(
+      0,
+      state.events.length,
+    );
+    if (_fallenSeats.isEmpty) _afterFallenSlot = null;
+    for (var i = from; i < state.events.length; i++) {
+      final e = state.events[i];
+      if (e.type != 'realmOverrun' ||
+          !humansBefore.contains(e.slot) ||
+          state.dynasty(e.slot).status == DynastyStatus.human ||
+          _fallenSeats.any((f) => f.$1 == e.slot)) {
+        continue;
+      }
+      _fallenSeats.add((e.slot, e));
+    }
+    if (_fallenSeats.isEmpty) return;
+    // A handoff raised meanwhile (the resumed turn's player, the other war
+    // side) is where the device goes once the fallen seats are done.
+    if (_handoffPending && _handoffToSlot != _fallenSeats.first.$1) {
+      _afterFallenSlot = _handoffToSlot;
+    }
+    _handoffPending = true;
+    _handoffToSlot = _fallenSeats.first.$1;
+  }
+
+  /// Called once the fallen seat saw its popup: hands the device to the
+  /// next fallen seat, else to whoever plays on.
+  void fallenSeatShown() {
+    if (_fallenSeats.isEmpty) return;
+    _fallenSeats.removeAt(0);
+    if (_fallenSeats.isNotEmpty) {
+      _handoffToSlot = _fallenSeats.first.$1;
+    } else {
+      // The device was passed to the fallen player, so it must come back
+      // even when the same player plays on.
+      _handoffToSlot = _afterFallenSlot ?? currentSlot;
+      _afterFallenSlot = null;
+      _lastSeat = currentSlot;
+    }
+    _handoffPending = !gameOver;
+    notifyListeners();
+  }
+
   void markRecapSeen(int slot) {
     // Written into the session's live state (persisted with the next
     // auto-save) — endTurn copies the state right after, carrying it
@@ -466,14 +576,22 @@ class GameController extends ChangeNotifier {
   /// Deterministic in-turn action — undoable locally
   /// (PROJECT_REQUIREMENTS); online there is no undo, the action is final.
   Future<ActionResult> applyUndoable(PlayerAction action) async {
-    if (_isPrepOrder(action)) return applyWarAction(action);
+    // Only the read-only viewer needs the war path; on the own turn a
+    // mobilization stays undoable like any other in-turn action.
+    if (readOnly && _isPrepOrder(action)) return applyWarAction(action);
     if (_busy || readOnly) return ActionResult(state, const []);
     final snapshot = state;
+    final treasuryBefore = _treasuryOf(action.slot);
     _busy = true;
     notifyListeners();
     try {
       final result = await _session.apply(action);
-      if (_session.canUndo) _undoStack.add(snapshot);
+      final feedback = _feedback(action, result, treasuryBefore);
+      if (_session.canUndo) {
+        _undoStack.add(snapshot);
+        _undoFeedback.add(feedback);
+        _undoBlocked = false;
+      }
       return result;
     } finally {
       _busy = false;
@@ -485,11 +603,13 @@ class GameController extends ChangeNotifier {
   Future<ActionResult> applyIrreversible(PlayerAction action) async {
     if (_isPrepOrder(action)) return applyWarAction(action);
     if (_busy || readOnly) return ActionResult(state, const []);
+    final treasuryBefore = _treasuryOf(action.slot);
     _busy = true;
     notifyListeners();
     try {
       final result = await _session.apply(action);
-      _undoStack.clear();
+      _clearUndo(blocked: true);
+      _feedback(action, result, treasuryBefore);
       return result;
     } finally {
       _busy = false;
@@ -503,6 +623,12 @@ class GameController extends ChangeNotifier {
     // "station troop n") — cancel it so it can't act on the reverted list.
     _endTilePick();
     _session.restore(_undoStack.removeLast());
+    final undone = _undoFeedback.removeLast();
+    onFeedback?.call(
+      undone == null
+          ? tr('game.undoneGeneric')
+          : tr('game.undone', {'what': undone.what}),
+    );
     notifyListeners();
   }
 
@@ -514,9 +640,10 @@ class GameController extends ChangeNotifier {
     if (_busy || readOnly) return;
     _busy = true;
     _endTilePick();
-    _undoStack.clear();
+    _clearUndo(blocked: false);
     markRecapSeen(currentSlot);
     notifyListeners();
+    final watch = _fallenWatch();
     try {
       await _session.endTurnAndAdvance();
       _handoffToSlot = state.currentPlayer;
@@ -536,6 +663,7 @@ class GameController extends ChangeNotifier {
         _handoffToSlot = warHumanSlot ?? _handoffToSlot;
       }
       _lastSeat = currentSlot;
+      _queueFallenSeats(watch);
     } finally {
       _busy = false;
       notifyListeners();
@@ -558,6 +686,7 @@ class GameController extends ChangeNotifier {
     // Pre-round positions of the AI side's units: the human can't watch
     // the AI act, so the round report lists the enemy's movements.
     final beforePositions = <int, List<(String, int, int)>>{};
+    final watch = _fallenWatch();
     final warBefore = state.activeWar;
     if (warBefore != null) {
       for (final slot in [warBefore.attackerSlot, warBefore.defenderSlot]) {
@@ -569,7 +698,7 @@ class GameController extends ChangeNotifier {
       }
     }
     try {
-      _undoStack.clear();
+      _clearUndo(blocked: true);
       // One shared engine entry point (client + server): a human-vs-human
       // attacker hands over, otherwise the AI sides respond and the round
       // advances — see endWarRoundFor.
@@ -585,6 +714,7 @@ class GameController extends ChangeNotifier {
       }
       await _resumeAfterWarIfOver();
       _maybeRequestSeatHandoff();
+      _queueFallenSeats(watch);
     } finally {
       _busy = false;
       notifyListeners();
@@ -701,9 +831,11 @@ class GameController extends ChangeNotifier {
     if (_busy || state.activeWar != null) return;
     _busy = true;
     notifyListeners();
+    final watch = _fallenWatch();
     try {
       await _resumeAfterWarIfOver();
       _maybeRequestSeatHandoff();
+      _queueFallenSeats(watch);
     } finally {
       _busy = false;
       notifyListeners();
@@ -773,6 +905,12 @@ class GameController extends ChangeNotifier {
   /// the board to a unit picked from its LIST.
   void Function(int x, int y)? focusTile;
 
+  /// Map zoom per realm slot, remembered when the device passes to the next
+  /// seat and restored at that seat's next turn start — so the map keeps
+  /// the scale each player chose instead of jumping every turn. Lives only
+  /// as long as the controller (not saved).
+  final Map<int, double> mapZoomBySlot = {};
+
   /// Selects the war unit at [index] (index into the war side's troop
   /// list); null clears the selection.
   ///
@@ -825,11 +963,13 @@ class GameController extends ChangeNotifier {
     }
     _busy = true;
     notifyListeners();
+    final watch = _fallenWatch();
     try {
       final result = await _session.apply(action);
-      _undoStack.clear();
+      _clearUndo(blocked: true);
       if (state.activeWar == null) selectedWarUnit = null;
       _maybeRequestSeatHandoff();
+      _queueFallenSeats(watch);
       return result;
     } finally {
       _busy = false;
@@ -855,7 +995,7 @@ class GameController extends ChangeNotifier {
       );
       // Decision outcomes are randomized/irreversible — snapshots from
       // before the resolution must not stay undoable.
-      _undoStack.clear();
+      _clearUndo(blocked: true);
       // A resolution can move the seat (a defender delegating a war hands
       // the round back to the attacker) — hot-seat then needs the blocker
       // before the successor's view appears.

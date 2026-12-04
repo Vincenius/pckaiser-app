@@ -74,7 +74,7 @@ const Map<String, String> _coreEn = {
   'noSavesHint': 'Start a new game, or learn the basics in the tutorial.',
   'saveNeedsUpdate':
       'Saved with a newer app version. Update the app to play it.',
-  'slotSubtitlePlayers': '{n} players',
+  'slotSubtitlePlayers': '{n} {n|player|players}',
   'slotSubtitleYear': 'Anno {year}',
   'deleteSlotQuestion': 'Delete "{name}"?',
   'delete': 'Delete',
@@ -116,7 +116,7 @@ const Map<String, String> _coreEn = {
   'notify.message.subtitle': 'Another player has written to you.',
   'notify.championship.title': 'World Championship',
   'notify.championship.subtitle': 'Once a year, when sign-up opens.',
-  'endTurn': 'End turn',
+  'endTurn': 'End round',
   'undo': 'Undo',
   'treasury': 'Treasury',
   'population': 'Population',
@@ -129,7 +129,7 @@ const Map<String, String> _coreEn = {
   'misc': 'Dynasty',
   'info': 'Info',
   'eventFeed': 'Events',
-  'demolish': 'Demolish (100 T)',
+  'demolish': 'Demolish',
   'handoff': 'Hand the device to',
   'yourTurn': 'Begin turn',
   'sellGrain': 'Sell grain',
@@ -155,7 +155,7 @@ const Map<String, String> _coreDe = {
   'tutorial': 'Tutorial: das Spiel lernen',
   'online': 'Online spielen',
   'onlineGames': 'Online-Partien',
-  'onlineYourTurn': 'Du bist am Zug !',
+  'onlineYourTurn': 'Du bist am Zug\u00A0!',
   'onlineWaitingForPlayers': 'Wartet auf Spieler',
   'onlineInProgress': 'Die Partie läuft …',
   'onlineWarScheduledPrefix': '⚔️ Krieg vereinbart, Beginn: ',
@@ -210,7 +210,7 @@ const Map<String, String> _coreDe = {
   'notify.message.subtitle': 'Ein Mitspieler hat dir geschrieben.',
   'notify.championship.title': 'Weltmeisterschaft',
   'notify.championship.subtitle': 'Einmal im Jahr, wenn die Anmeldung öffnet.',
-  'endTurn': 'Zug beenden',
+  'endTurn': 'Runde beenden',
   'undo': 'Rückgängig',
   'treasury': 'Schatzkammer',
   'population': 'Bevölkerung',
@@ -223,7 +223,7 @@ const Map<String, String> _coreDe = {
   'misc': 'Dynastie',
   'info': 'Info',
   'eventFeed': 'Ereignisse',
-  'demolish': 'Abreißen (100 T)',
+  'demolish': 'Abreißen',
   'handoff': 'Gerät weitergeben an',
   'yourTurn': 'Zug beginnen',
   'sellGrain': 'Korn verkaufen',
@@ -247,11 +247,36 @@ const Map<String, String> _coreDe = {
 /// Translated string for [key]; falls back to English, then the key.
 /// Optional [params] replace `{name}`-style placeholders in the template:
 /// `tr('deleteSlotQuestion', {'name': slot.name})`.
+///
+/// Plural forms: `{n|one|other}` picks `one` when the param `n` is 1 and
+/// `other` otherwise, e.g. `'{n} {n|Mitglied|Mitglieder}'`. German and
+/// English only distinguish these two forms.
 String tr(String key, [Map<String, Object?>? params]) {
   final template = _table[appLocale.value]?[key] ?? _table['en']![key] ?? key;
   // Shared placeholder substitution with the engine's coreMessage, so UI and
   // engine-produced strings format identically.
-  return gc.formatTemplate(template, params);
+  return gc.formatTemplate(applyPlurals(template, params), params);
+}
+
+final RegExp _pluralPattern = RegExp(r'\{(\w+)\|([^|{}]*)\|([^|{}]*)\}');
+
+/// Resolves the `{n|one|other}` plural blocks of [template] (see [tr]).
+/// A block whose param is missing keeps the `other` form.
+@visibleForTesting
+String applyPlurals(String template, Map<String, Object?>? params) {
+  if (!template.contains('|')) return template;
+  return template.replaceAllMapped(_pluralPattern, (m) {
+    final value = params?[m[1]];
+    final count = value is num ? value : num.tryParse('$value');
+    return count == 1 ? m[2]! : m[3]!;
+  });
+}
+
+/// [value] with one decimal in the active locale's notation: "1,4" in
+/// German, "1.4" in English.
+String formatDecimal(double value) {
+  final text = value.toStringAsFixed(1);
+  return appLocale.value == 'de' ? text.replaceAll('.', ',') : text;
 }
 
 /// Server timestamps (ISO 8601, UTC) rendered in the device's timezone

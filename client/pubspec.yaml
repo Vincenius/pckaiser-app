@@ -9,6 +9,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Material/Cupertino texts ("Zurück", text selection) in the app language.
+  flutter_localizations:
+    sdk: flutter
   flame: ^1.30.0
   game_core:
     path: ../packages/game_core

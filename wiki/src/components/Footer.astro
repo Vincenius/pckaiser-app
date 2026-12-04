@@ -3,11 +3,11 @@ import Default from '@astrojs/starlight/components/Footer.astro';
 
 const text =
 	Astro.currentLocale === 'en'
-		? { ask: 'Found a mistake or have a question?', link: 'Tell us on Discord' }
-		: { ask: 'Fehler gefunden oder Frage?', link: 'Schreib uns im Discord' };
+		? { ask: 'Found a mistake or have a question?', link: 'Tell us on Discord', privacy: 'Privacy', privacyUrl: 'https://pckaiser.com/en/privacy/', imprint: 'Imprint', imprintUrl: 'https://pckaiser.com/en/imprint/' }
+		: { ask: 'Fehler gefunden oder Frage?', link: 'Schreib uns im Discord', privacy: 'Datenschutz', privacyUrl: 'https://pckaiser.com/datenschutz/', imprint: 'Impressum', imprintUrl: 'https://pckaiser.com/impressum/' };
 ---
 
-<p>{text.ask} <a href="https://discord.gg/XHf8xxkM4a">{text.link}</a></p>
+<p>{text.ask} <a href="https://discord.gg/XHf8xxkM4a">{text.link}</a> · <a href={text.privacyUrl}>{text.privacy}</a> · <a href={text.imprintUrl}>{text.imprint}</a></p>
 <Default />
 
 <style>

@@ -13,6 +13,13 @@ const Map<String, String> eventsDe = {
   'ev.anno': 'Anno {year}',
   'ev.continue': 'Weiter',
   'ev.ok': 'OK',
+  'ev.recapOwn': 'Dein Reich',
+  'ev.recapWorld': 'Aus aller Welt',
+  'ev.recapOtherHouses': 'Andere Häuser: {list}',
+  'ev.recapWeddingsOne': '1 Hochzeit',
+  'ev.recapWeddings': '{n} Hochzeiten',
+  'ev.recapBirthsOne': '1 Geburt',
+  'ev.recapBirths': '{n} Geburten',
 
   // ---- Office nouns (identical in both languages, inserted as {office}) ----
   'ev.officeKaiser': 'Kaiser',
@@ -46,8 +53,12 @@ const Map<String, String> eventsDe = {
   'ev.wedding': '{a} von {realm} heiratet {b}',
   'ev.marriageRejectedInvalid':
       '{realm}: die Heirat ist nicht mehr möglich '
-      '(einer der Partner ist inzwischen gebunden) !',
-  'ev.marriageRejected': '{realm}: der Heiratsantrag wurde abgelehnt !',
+      '(einer der Partner ist inzwischen gebunden)\u00A0!',
+  'ev.marriageRejected': '{realm}: der Heiratsantrag wurde abgelehnt\u00A0!',
+  'ev.marriageRejectedNamed':
+      'Heiratsantrag von {proposer} ({from}) an {target} ({to}) abgelehnt',
+  'ev.marriageRejectedCommoner':
+      '{realm}: bürgerlicher Heiratsantrag von {proposer} abgelehnt',
   'ev.divorce': 'Die Ehe von {a} und {b} wird geschieden (Religion)',
   'ev.birth': '{parent} von {realm} feiert die Geburt von {child}',
   'ev.personDied':
@@ -63,10 +74,10 @@ const Map<String, String> eventsDe = {
       'Schlacht: {attackerUnit} (−{attackerLosses}) '
       'vs {defenderUnit} (−{defenderLosses})',
   'ev.rulerCaptured': '{realm} nimmt den Herrscher von {loser} gefangen!',
-  'ev.capitalHeld': '{realm} besetzt den Königssitz von {loser} !',
+  'ev.capitalHeld': '{realm} besetzt den Königssitz von {loser}\u00A0!',
   'ev.warWonConquered':
       '{realm} gewinnt den Krieg und übernimmt das gesamte Reich von '
-      '{loser} !',
+      '{loser}\u00A0!',
   'ev.warWon': '{realm} gewinnt den Krieg gegen {loser}',
   'ev.warDraw': 'Der Krieg endet unentschieden',
   'ev.peaceAgreed': 'Friedensschluss: der Krieg endet ohne Gebietsänderungen',
@@ -81,10 +92,11 @@ const Map<String, String> eventsDe = {
   'ev.winterEndsWarBetween':
       'Der Winter beendet den Krieg zwischen {a} und {b}',
   'ev.peaceWish': '{realm} wünscht ein Ende des Krieges',
+  'ev.peaceDeclined': '{realm} lehnt Frieden ab, der Krieg geht weiter',
   'ev.tileConquered': '{realm} erobert ({x}, {y}) von {from}',
   'ev.plunder': '{realm} plündert ({x}, {y}), Opfer: {victim}',
   'ev.claimPaidOut': '{realm} erhält {amount} T Kriegsentschädigung von {from}',
-  'ev.realmOverrun': '{realm} hat sein gesamtes Land verloren !',
+  'ev.realmOverrun': '{realm} hat sein gesamtes Land verloren\u00A0!',
   'ev.humansDefeated':
       'Keine menschliche Dynastie hält mehr die Macht. Das Spiel ist aus',
   'ev.playerLeft':
@@ -93,23 +105,27 @@ const Map<String, String> eventsDe = {
       '{realm}: der Spieler wurde wegen Inaktivität ersetzt. Der Computer '
       'übernimmt',
   'ev.forcedMarriage': '{victor} erzwingt die Heirat mit {spouse}',
-  'ev.forcedAbdication': '{name} muss abdanken !',
-  'ev.execution': '{name} wird hingerichtet !!!',
+  'ev.forcedAbdication': '{name} muss abdanken\u00A0!',
+  'ev.execution': '{name} wird hingerichtet\u00A0!!!',
   'ev.realmsMerged': '{realm} übernimmt {source}',
   'ev.realmTransferred': '{source} übergibt sein Reich an {realm}',
   'ev.tileTransferred': '{from} übergibt ({x}, {y}) an {realm}',
   'ev.crowned': '{name} von {realm} wird {office}',
   'ev.electionStartedKaiser': 'Kaiserwahl: die Wahl beginnt',
   'ev.electionStartedSultan': 'Sultanswahl: die Wahl beginnt',
-  'ev.electionTie': 'Die Wahl endet unentschieden: Stichwahl !',
+  'ev.electionTie':
+      'Die Wahl endet mit Stimmengleichstand: der Thron bleibt ein Jahr leer, '
+      'dann wird neu gewählt',
   'ev.interregnum': 'Interregnum: der Thron bleibt unbesetzt',
+  'ev.bribeReceived':
+      '{name} hat dir {amount} T zugesteckt, damit du für ihn stimmst',
   'ev.tributeCollectedSultan':
       '{realm} plündert den Sultansschatz: +{amount} T',
   'ev.tributeCollectedKaiser': '{realm} plündert den Kronschatz: +{amount} T',
-  'ev.newKurfuerst': '{name} wird Kurfürst',
+  'ev.newKurfuerst': '{name} ({realm}) wird Kurfürst',
   'ev.kurfuerstStripped': '{name} verliert die Kurfürstenwürde',
   'ev.officeHolderDied': 'Der Amtsinhaber ist verstorben',
-  'ev.assassination': '{victim} von {realm} wird hinterhältig ermordet !!!',
+  'ev.assassination': '{victim} von {realm} wird hinterhältig ermordet\u00A0!!!',
   'ev.assassinationSucceeded':
       'Deine Attentäter haben {victim} in {target} ermordet',
   'ev.assassinationFailed':
@@ -119,7 +135,7 @@ const Map<String, String> eventsDe = {
   'ev.intelGathered': '{realm}: Spionagebericht über {target} liegt vor',
   'ev.missionFailedCaught':
       'Spione in {target} gefangengenommen. Einer gesteht unter Folter, aus '
-      '{realm} geschickt worden zu sein !!!',
+      '{realm} geschickt worden zu sein\u00A0!!!',
   'ev.missionFailed': '{realm}: Spionagemission in {target} gescheitert',
   'ev.religionChanged': '{realm} wechselt die Religion',
   'ev.religionChangedPopularity':
@@ -131,30 +147,30 @@ const Map<String, String> eventsDe = {
       '{realm}: Erbfolgekrise, {heir} setzt sich durch',
   'ev.islamicSuccessionCrisisHuman':
       '{realm}: Erbfolgekrise, {heir} setzt sich durch; der Spieler verliert '
-      'die Kontrolle über das Reich !',
+      'die Kontrolle über das Reich\u00A0!',
   'ev.internalStrife': '{realm}: Umsturz, {newRuler} ergreift die Macht',
   'ev.peasantRevolt':
       '{realm}: Bauernaufstand. {men} Soldaten desertieren, {people} '
       'Einwohner kommen um, {taler} T werden geplündert',
   'ev.internalStrifeHuman':
       '{realm}: Umsturz, {newRuler} ergreift die Macht; der Spieler '
-      'verliert die Kontrolle über das Reich !',
+      'verliert die Kontrolle über das Reich\u00A0!',
   'ev.seatLost':
       'Durch Erbfolge fällt {realm} an ein fremdes Herrscherhaus. Der '
-      'Spieler verliert die Kontrolle über das Reich !',
+      'Spieler verliert die Kontrolle über das Reich\u00A0!',
   'ev.seatLostHeir':
       'Durch Erbfolge fällt {realm} an ein fremdes Herrscherhaus ({heir}). '
-      'Der Spieler verliert die Kontrolle über das Reich !',
-  'ev.bankruptcy': '{realm} ist bankrott ({debt} T Schulden) !',
+      'Der Spieler verliert die Kontrolle über das Reich\u00A0!',
+  'ev.bankruptcy': '{realm} ist bankrott ({debt} T Schulden)\u00A0!',
   'ev.bankruptcyHuman':
-      '{realm} ist bankrott ({debt} T Schulden) ! '
-      'Der Spieler verliert das Reich an ein neues Herrscherhaus !',
+      '{realm} ist bankrott ({debt} T Schulden)\u00A0! '
+      'Der Spieler verliert das Reich an ein neues Herrscherhaus\u00A0!',
   'ev.debtWarning':
       '{realm} steckt tief in Schulden ({debt} T). Noch {turnsLeft} Züge bis '
-      'zum Staatsbankrott !',
+      'zum Staatsbankrott\u00A0!',
   'ev.debtWarningOne':
       '{realm} steckt tief in Schulden ({debt} T). Noch {turnsLeft} Zug bis '
-      'zum Staatsbankrott !',
+      'zum Staatsbankrott\u00A0!',
   'ev.merchantFounder': 'Der Kaufmann {name} gründet eine neue Dynastie',
   'ev.totalExtinction': 'Alle Dynastien sind erloschen. Das Land verfällt',
   'ev.earthquake': 'Ein verheerendes Erdbeben verwüstet das Reich',
@@ -171,94 +187,94 @@ const Map<String, String> eventsDe = {
   'ev.gameDraw': 'Alle Dynastien sind erloschen. Das Land bleibt herrenlos',
 
   // ---- Drama popups ----
-  'ev.dramaAssassinationTitle': 'Attentat !!!',
+  'ev.dramaAssassinationTitle': 'Attentat\u00A0!!!',
   'ev.dramaAssassinationBody':
-      '{victim} wurde von gedungenen Mördern ermordet !',
-  'ev.dramaAssassinationSucceededTitle': 'Attentat erfolgreich !',
+      '{victim} wurde von gedungenen Mördern ermordet\u00A0!',
+  'ev.dramaAssassinationSucceededTitle': 'Attentat erfolgreich\u00A0!',
   'ev.dramaAssassinationSucceededBody':
       'Deine Attentäter haben {victim} in {target} ermordet. Niemand ahnt, '
       'wer den Auftrag gab.',
-  'ev.dramaAssassinationFoiledTitle': 'Attentat vereitelt !',
+  'ev.dramaAssassinationFoiledTitle': 'Attentat vereitelt\u00A0!',
   'ev.dramaAssassinationFoiledBody':
-      'Ein Anschlag auf {victim} ist fehlgeschlagen !',
+      'Ein Anschlag auf {victim} ist fehlgeschlagen\u00A0!',
   'ev.dramaAssassinationFoiledBodyCaught':
-      'Ein Anschlag auf {victim} ist fehlgeschlagen !\n'
+      'Ein Anschlag auf {victim} ist fehlgeschlagen\u00A0!\n'
       'Die gefassten Attentäter gestehen unter Folter: '
-      'der Auftrag kam aus {sponsor} !',
+      'der Auftrag kam aus {sponsor}\u00A0!',
   'ev.dramaAssassinationFailedTitle': 'Anschlag fehlgeschlagen',
   'ev.dramaAssassinationFailedBody':
       'Deine Attentäter haben {victim} nicht erwischt.',
   'ev.dramaAssassinationFailedBodyCaught':
-      'Deine Attentäter haben {victim} nicht erwischt und wurden gefasst ! '
-      'Dein Auftrag ist nun bekannt !',
-  'ev.dramaCrownedYouTitle': 'Du bist {office} !',
-  'ev.dramaCrownedYouBody': '{name} wird zum {office} gekrönt !',
+      'Deine Attentäter haben {victim} nicht erwischt und wurden gefasst\u00A0! '
+      'Dein Auftrag ist nun bekannt\u00A0!',
+  'ev.dramaCrownedYouTitle': 'Du bist {office}\u00A0!',
+  'ev.dramaCrownedYouBody': '{name} wird zum {office} gekrönt\u00A0!',
   'ev.dramaCrownedYouBodyAcclaimed':
-      '{name} wird ohne Gegenstimme zum {office} gekrönt !',
-  'ev.dramaCrownedOtherTitle': 'Ein neuer {office} !',
-  'ev.dramaCrownedOtherBody': '{name} von {realm} wird zum {office} gekrönt !',
+      '{name} wird ohne Gegenstimme zum {office} gekrönt\u00A0!',
+  'ev.dramaCrownedOtherTitle': 'Ein neuer {office}\u00A0!',
+  'ev.dramaCrownedOtherBody': '{name} von {realm} wird zum {office} gekrönt\u00A0!',
   'ev.dramaCrownedOtherBodyAcclaimed':
-      '{name} von {realm} wird ohne Gegenstimme zum {office} gekrönt !',
-  'ev.dramaInheritanceTitle': 'Erbschaft !',
+      '{name} von {realm} wird ohne Gegenstimme zum {office} gekrönt\u00A0!',
+  'ev.dramaInheritanceTitle': 'Erbschaft\u00A0!',
   'ev.dramaInheritanceBody':
       'Nach dem Tod von {deceased} fällt {realms} durch Erbfolge an {heir}. '
-      'Das Reich gehört nun deinem Haus, du führst es ab sofort mit !',
-  'ev.dramaRealmLostTitle': 'Reich verloren !',
+      'Das Reich gehört nun deinem Haus, du führst es ab sofort mit\u00A0!',
+  'ev.dramaRealmLostTitle': 'Reich verloren\u00A0!',
   'ev.dramaRealmOverrunYouBody':
       'Dein Reich wurde im Krieg vollständig überrannt. Du hast all dein '
-      'Land verloren !',
-  'ev.dramaRealmFallenTitle': 'Ein Reich ist gefallen !',
+      'Land verloren\u00A0!',
+  'ev.dramaRealmFallenTitle': 'Ein Reich ist gefallen\u00A0!',
   'ev.dramaRealmOverrunOtherBody':
       '{realm} wurde im Krieg vollständig überrannt '
-      'und hat sein gesamtes Land verloren !',
-  'ev.dramaRulerCapturedTitle': 'Herrscher gefangen !',
+      'und hat sein gesamtes Land verloren\u00A0!',
+  'ev.dramaRulerCapturedTitle': 'Herrscher gefangen\u00A0!',
   'ev.dramaRulerCapturedBody':
-      '{realm} nimmt den Herrscher von {loser} gefangen !',
+      '{realm} nimmt den Herrscher von {loser} gefangen\u00A0!',
   'ev.dramaRulerCapturedBodyNamed':
-      '{realm} nimmt den Herrscher von {loser} ({ruler}) gefangen !',
+      '{realm} nimmt den Herrscher von {loser} ({ruler}) gefangen\u00A0!',
   'ev.dramaInternalStrifeYouBody':
       'Umsturz in {realm}: die Zustimmung deines Volkes ist unter 20 '
-      'gefallen. {newRuler} ergreift die Macht ! Du hast die Kontrolle über '
+      'gefallen. {newRuler} ergreift die Macht\u00A0! Du hast die Kontrolle über '
       'das Reich verloren; der Computer regiert es fortan.',
-  'ev.dramaInternalStrifeTitle': 'Umsturz !',
+  'ev.dramaInternalStrifeTitle': 'Umsturz\u00A0!',
   'ev.dramaInternalStrifeOtherBody':
       '{realm}: die Zustimmung fiel unter 20. {newRuler} entthront den '
-      'Spieler und ergreift die Macht !',
-  'ev.dramaPeasantRevoltTitle': 'Bauernaufstand !',
+      'Spieler und ergreift die Macht\u00A0!',
+  'ev.dramaPeasantRevoltTitle': 'Bauernaufstand\u00A0!',
   'ev.dramaPeasantRevoltBody':
       'Die Zustimmung deines Volkes ist unter 20 gefallen. Die Bauern '
-      'erheben sich ! {men} Soldaten desertieren, {people} Einwohner kommen '
+      'erheben sich\u00A0! {men} Soldaten desertieren, {people} Einwohner kommen '
       'um, {taler} T werden geplündert. Der Aufstand verebbt, doch solange '
       'du Krieg führst oder dein Volk hungert, erheben sie sich wieder.',
   'ev.dramaBankruptcyYouBody':
       'Dein Reich {realm} ist bankrott ({debt} T Schulden). Die Gläubiger '
       'übergeben es einem neuen Herrscherhaus. Du hast die Kontrolle über '
       'das Reich verloren.',
-  'ev.dramaBankruptcyTitle': 'Staatsbankrott !',
+  'ev.dramaBankruptcyTitle': 'Staatsbankrott\u00A0!',
   'ev.dramaBankruptcyOtherBody':
       '{realm} ist bankrott ({debt} T Schulden). Der Spieler verliert das '
-      'Reich an ein neues Herrscherhaus !',
+      'Reich an ein neues Herrscherhaus\u00A0!',
   'ev.dramaIslamicCrisisYouBody':
       'Erbfolgekrise in {realm}: {heir} kann als Frau kein muslimisches '
       'Reich führen. Das Reich fällt unter Computer-Kontrolle. Du hast die '
       'Kontrolle verloren.',
-  'ev.dramaIslamicCrisisTitle': 'Erbfolgekrise !',
+  'ev.dramaIslamicCrisisTitle': 'Erbfolgekrise\u00A0!',
   'ev.dramaIslamicCrisisOtherBody':
       '{realm}: {heir} setzt sich durch. Der Spieler verliert die Kontrolle '
-      'über das Reich !',
+      'über das Reich\u00A0!',
   'ev.dramaSeatLostYouBody':
       'Durch Erbfolge ist {realm} an ein fremdes Herrscherhaus gefallen. Du '
       'hast die Kontrolle über das Reich verloren.',
   'ev.dramaSeatLostYouBodyHeir':
       'Durch Erbfolge ist {realm} an ein fremdes Herrscherhaus gefallen '
       '({heir}). Du hast die Kontrolle über das Reich verloren.',
-  'ev.dramaSeatLostOtherTitle': 'Reich durch Erbfolge verloren !',
+  'ev.dramaSeatLostOtherTitle': 'Reich durch Erbfolge verloren\u00A0!',
   'ev.dramaSeatLostOtherBody':
       'Durch Erbfolge fällt {realm} an ein fremdes Herrscherhaus. Der '
-      'Spieler verliert die Kontrolle über das Reich !',
+      'Spieler verliert die Kontrolle über das Reich\u00A0!',
   'ev.dramaSeatLostOtherBodyHeir':
       'Durch Erbfolge fällt {realm} an ein fremdes Herrscherhaus ({heir}). '
-      'Der Spieler verliert die Kontrolle über das Reich !',
+      'Der Spieler verliert die Kontrolle über das Reich\u00A0!',
   'ev.dramaPlayerKickedTitle': 'Spieler ersetzt',
   'ev.dramaPlayerKickedBody':
       'Der Spieler von {realm} wurde wegen Inaktivität aus der Partie '
@@ -278,6 +294,13 @@ const Map<String, String> eventsEn = {
   'ev.anno': 'Anno {year}',
   'ev.continue': 'Continue',
   'ev.ok': 'OK',
+  'ev.recapOwn': 'Your realm',
+  'ev.recapWorld': 'Around the world',
+  'ev.recapOtherHouses': 'Other houses: {list}',
+  'ev.recapWeddingsOne': '1 wedding',
+  'ev.recapWeddings': '{n} weddings',
+  'ev.recapBirthsOne': '1 birth',
+  'ev.recapBirths': '{n} births',
 
   // ---- Office nouns (identical in both languages, inserted as {office}) ----
   'ev.officeKaiser': 'Kaiser',
@@ -311,6 +334,11 @@ const Map<String, String> eventsEn = {
       '{realm}: the marriage is no longer possible '
       '(one of the partners is now bound)!',
   'ev.marriageRejected': '{realm}: the marriage proposal was rejected!',
+  'ev.marriageRejectedNamed':
+      'Marriage proposal from {proposer} ({from}) to {target} ({to}) '
+      'rejected',
+  'ev.marriageRejectedCommoner':
+      "{realm}: {proposer}'s proposal to a commoner was rejected",
   'ev.divorce': 'The marriage of {a} and {b} is dissolved (religion)',
   'ev.birth': '{parent} of {realm} celebrates the birth of {child}',
   'ev.personDied': '{name} of {realm} has died at the age of {age} ({cause})',
@@ -341,6 +369,7 @@ const Map<String, String> eventsEn = {
   'ev.winterEndsWarBetween':
       'Winter ends the war between {a} and {b}',
   'ev.peaceWish': '{realm} wishes for an end to the war',
+  'ev.peaceDeclined': '{realm} refuses peace, the war goes on',
   'ev.tileConquered': '{realm} conquers ({x}, {y}) from {from}',
   'ev.plunder': '{realm} plunders ({x}, {y}), victim: {victim}',
   'ev.claimPaidOut':
@@ -362,14 +391,17 @@ const Map<String, String> eventsEn = {
   'ev.crowned': '{name} of {realm} becomes {office}',
   'ev.electionStartedKaiser': 'Kaiser election: the vote begins',
   'ev.electionStartedSultan': 'Sultan election: the vote begins',
-  'ev.electionTie': 'The election ends in a tie: runoff!',
+  'ev.electionTie':
+      'The election ends in a tied vote: the throne stays empty for a year, '
+      'then a new vote is held',
   'ev.interregnum': 'Interregnum: the throne remains vacant',
+  'ev.bribeReceived': '{name} slipped you {amount} T to win your vote',
   'ev.tributeCollectedSultan':
       "{realm} plunders the Sultan's treasury: +{amount} T",
   'ev.tributeCollectedKaiser':
       '{realm} plunders the crown treasury: '
       '+{amount} T',
-  'ev.newKurfuerst': '{name} becomes Elector',
+  'ev.newKurfuerst': '{name} ({realm}) becomes Elector',
   'ev.kurfuerstStripped': '{name} is stripped of the electoral dignity',
   'ev.officeHolderDied': 'The office holder has died',
   'ev.assassination': '{victim} of {realm} is treacherously murdered!!!',

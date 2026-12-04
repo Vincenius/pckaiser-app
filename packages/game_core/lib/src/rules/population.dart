@@ -112,6 +112,17 @@ double _labor(Realm realm, int fields) => fields <= 0
     : ((realm.population - realm.armySize) / fields / workersPerLabor)
         .clamp(minLabor, maxLabor);
 
+/// Food one more [building] field (Kornfeld/Weide) yields for [realm] in
+/// an average year, at the labour the realm would have with it — the
+/// build menu's "food for about N people".
+int newFieldYield(GameState state, Realm realm, int building) {
+  if (state.isClassic) return classicNewFieldYield(realm, building);
+  final fields = workingFields(state, realm);
+  final mean =
+      building == Building.kornfeld ? grainYieldMean : livestockYieldMean;
+  return (_labor(realm, fields.grain + fields.livestock + 1) * mean).round();
+}
+
 /// How many more Kornfelder feed [realm] in an average year: 0 when its
 /// fields suffice (only the harvest was bad), null when more fields cannot
 /// help because too many people are soldiers.
@@ -357,6 +368,10 @@ void consumeFood(Realm realm) {
   realm.livestockHarvest = math.max(0, realm.livestockHarvest - toEat);
 }
 
+/// §8.3: population from which a town gets Marktrecht / Stadtrecht.
+const int marktPopulation = 500;
+const int stadtPopulation = 1000;
+
 /// §8.3 town transitions: Marktrecht at 500, Stadtrecht at 1000, death
 /// below 5 inhabitants (tile reverts to Kornfeld/Weide by terrain).
 void runTownTransitions(GameState state, Realm realm, List<GameEvent> events) {
@@ -364,7 +379,8 @@ void runTownTransitions(GameState state, Realm realm, List<GameEvent> events) {
   for (var i = realm.towns.length - 1; i >= 0; i--) {
     final town = realm.towns[i];
 
-    if (town.population >= 500 && town.buildingType < Building.markt) {
+    if (town.population >= marktPopulation &&
+        town.buildingType < Building.markt) {
       _setTownBuilding(state, realm, town, Building.markt);
       events.add(GameEvent(
         year: state.year,
@@ -374,7 +390,8 @@ void runTownTransitions(GameState state, Realm realm, List<GameEvent> events) {
         payload: {'name': town.name, 'building': Building.markt},
       ));
     }
-    if (town.population >= 1000 && town.buildingType < Building.stadt) {
+    if (town.population >= stadtPopulation &&
+        town.buildingType < Building.stadt) {
       _setTownBuilding(state, realm, town, Building.stadt);
       events.add(GameEvent(
         year: state.year,

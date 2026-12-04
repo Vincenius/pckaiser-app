@@ -1,14 +1,18 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/painting.dart' show HSLColor;
-import 'package:game_core/game_core.dart' show GameState;
+import 'package:game_core/game_core.dart' show GameState, World;
 
-/// Visual identity per realm slot (1–30): a color plus a pattern index —
-/// color is never the only channel (PROJECT_REQUIREMENTS accessibility).
+/// Map color per realm slot (1–30). Color is never the only channel: the
+/// map adds country border strokes and name captions (PROJECT_REQUIREMENTS
+/// accessibility).
 class RealmPalette {
   /// The swatches offered by the setup color picker (`Realm.colorArgb`
-  /// values) — hand-picked to read clearly on the green terrain, well
-  /// apart from each other and from the slot-derived defaults' band.
+  /// values), hand-picked to read clearly on the green terrain and well
+  /// apart from each other. Realms without a picked color get theirs from
+  /// [colorFor], which keeps clear of these picks.
   static const List<Color> setupChoices = [
     Color(0xFFD32F2F), // red
     Color(0xFFF57C00), // orange
@@ -24,22 +28,109 @@ class RealmPalette {
     Color(0xFF880E4F), // wine
   ];
 
+  /// Name of each [setupChoices] entry (same order), as the l10n key suffix
+  /// `game.color.<name>`. Screen readers announce the swatches by it.
+  static const List<String> setupChoiceNames = [
+    'red',
+    'orange',
+    'amber',
+    'brown',
+    'pink',
+    'purple',
+    'deepPurple',
+    'indigo',
+    'blue',
+    'cyan',
+    'slate',
+    'wine',
+  ];
+
   /// A realm's map color: the player-chosen [GameState] color when one was
-  /// picked at setup, otherwise a derived default — 30 well-separated
-  /// colors that read clearly on the green terrain: hues run 170°–430°
-  /// (mod 360) — blues, purples, reds, oranges, yellows — deliberately
-  /// skipping the 70°–170° green band. A coprime stride spreads
-  /// consecutive slots far apart on the wheel, and alternating lightness
-  /// doubles the effective separation.
+  /// picked at setup, otherwise one assigned to keep the largest possible
+  /// distance to every color already in play (see [_assign]).
   static Color colorFor(int slot, {GameState? state}) {
-    final argb = (state != null && slot >= 1 && slot <= state.realmCount)
-        ? state.realm(slot).colorArgb
-        : null;
-    if (argb != null) return Color(argb);
-    final hue = (170.0 + ((slot * 11) % 30) / 30.0 * 260.0) % 360.0;
-    final lightness = slot.isEven ? 0.58 : 0.44;
-    return HSLColor.fromAHSL(1.0, hue, 0.85, lightness).toColor();
+    final colors = _colorsFor(state);
+    if (slot >= 1 && slot <= colors.length) return colors[slot - 1];
+    return _candidates.first;
   }
+
+  static GameState? _cachedState;
+  static String? _cachedKey;
+  static List<Color> _cachedColors = const [];
+
+  /// All realm colors of [state], cached: [colorFor] runs for every map
+  /// tile on every repaint, the assignment only changes with the picks.
+  static List<Color> _colorsFor(GameState? state) {
+    if (state != null && identical(state, _cachedState)) return _cachedColors;
+    final picked = state == null
+        ? List<int?>.filled(World.realmCount, null)
+        : [for (final realm in state.realms) realm.colorArgb];
+    final key = picked.join(',');
+    if (key != _cachedKey) {
+      _cachedKey = key;
+      _cachedColors = _assign(picked);
+    }
+    _cachedState = state;
+    return _cachedColors;
+  }
+
+  /// Rough average of the grass tiles: auto colors keep away from it too.
+  static const Color _terrainGreen = Color(0xFF4C8C2B);
+
+  /// The pool for unpicked realms: 26 hues from 170° to 420° (skipping the
+  /// 70°–170° green band of the terrain) in three lightness steps.
+  static final List<Color> _candidates = [
+    for (final lightness in const [0.52, 0.38, 0.66])
+      for (var hue = 170; hue < 430; hue += 10)
+        HSLColor.fromAHSL(1.0, hue % 360.0, 0.85, lightness).toColor(),
+  ];
+
+  /// Colors per slot for the realms' [picked] colors (null = none picked).
+  ///
+  /// Picked colors are fixed. Every other slot, in slot order, takes the
+  /// pool color farthest from all colors placed so far and from the
+  /// terrain. Distance is the smallest color difference under normal
+  /// vision, protanopia and deuteranopia, so realms stay apart for
+  /// red-green color-blind players too. Deterministic: every device shows
+  /// the same colors for the same game.
+  static List<Color> _assign(List<int?> picked) {
+    final placed = <_Lab3>[
+      _Lab3.of(_terrainGreen),
+      for (final argb in picked)
+        if (argb != null) _Lab3.of(Color(argb)),
+    ];
+    final pool = [for (final c in _candidates) (c, _Lab3.of(c))];
+    final result = <Color>[];
+    for (final argb in picked) {
+      if (argb != null) {
+        result.add(Color(argb));
+        continue;
+      }
+      var best = 0;
+      var bestDistance = -1.0;
+      for (var i = 0; i < pool.length; i++) {
+        var nearest = double.infinity;
+        for (final other in placed) {
+          nearest = math.min(nearest, pool[i].$2.distanceTo(other));
+          if (nearest <= bestDistance) break;
+        }
+        if (nearest > bestDistance) {
+          best = i;
+          bestDistance = nearest;
+        }
+      }
+      final (color, lab) = pool.removeAt(best);
+      result.add(color);
+      placed.add(lab);
+    }
+    return result;
+  }
+
+  /// Smallest color difference (CIE76 ΔE, also under simulated red-green
+  /// color blindness) between two colors.
+  @visibleForTesting
+  static double distance(Color a, Color b) =>
+      _Lab3.of(a).distanceTo(_Lab3.of(b));
 
   /// Marks a realm's capital: a flag pole with a pennant in the realm
   /// color (no suitable sprite exists in the original tile set).
@@ -101,5 +192,68 @@ class RealmPalette {
     if (bottom) {
       canvas.drawLine(inner.bottomLeft, inner.bottomRight, border);
     }
+  }
+}
+
+/// A color in CIELAB as seen with normal vision, protanopia and
+/// deuteranopia: the basis of [RealmPalette]'s color distance.
+class _Lab3 {
+  _Lab3(this.views);
+
+  factory _Lab3.of(Color color) {
+    final linear = [color.r, color.g, color.b].map(_toLinear).toList();
+    return _Lab3([
+      _lab(linear),
+      _lab(_apply(_protan, linear)),
+      _lab(_apply(_deutan, linear)),
+    ]);
+  }
+
+  final List<List<double>> views;
+
+  /// Smallest CIE76 ΔE over the three views.
+  double distanceTo(_Lab3 other) {
+    var result = double.infinity;
+    for (var v = 0; v < views.length; v++) {
+      final a = views[v], b = other.views[v];
+      final d = math.sqrt(
+        (a[0] - b[0]) * (a[0] - b[0]) +
+            (a[1] - b[1]) * (a[1] - b[1]) +
+            (a[2] - b[2]) * (a[2] - b[2]),
+      );
+      result = math.min(result, d);
+    }
+    return result;
+  }
+
+  // Full-severity simulation matrices on linear RGB (Machado et al. 2009).
+  static const _protan = [
+    [0.152286, 1.052583, -0.204868],
+    [0.114503, 0.786281, 0.099216],
+    [-0.003882, -0.048116, 1.051998],
+  ];
+  static const _deutan = [
+    [0.367322, 0.860646, -0.227968],
+    [0.280085, 0.672501, 0.047413],
+    [-0.011820, 0.042940, 0.968881],
+  ];
+
+  static double _toLinear(double c) =>
+      c <= 0.04045 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+
+  static List<double> _apply(List<List<double>> m, List<double> rgb) => [
+    for (final row in m)
+      (row[0] * rgb[0] + row[1] * rgb[1] + row[2] * rgb[2]).clamp(0.0, 1.0),
+  ];
+
+  /// Linear sRGB to CIELAB (D65 white).
+  static List<double> _lab(List<double> rgb) {
+    final x = (0.4124 * rgb[0] + 0.3576 * rgb[1] + 0.1805 * rgb[2]) / 0.95047;
+    final y = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    final z = (0.0193 * rgb[0] + 0.1192 * rgb[1] + 0.9505 * rgb[2]) / 1.08883;
+    double f(double t) =>
+        t > 0.008856 ? math.pow(t, 1 / 3).toDouble() : 7.787 * t + 16 / 116;
+    final fx = f(x), fy = f(y), fz = f(z);
+    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
   }
 }

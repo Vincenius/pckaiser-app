@@ -367,7 +367,8 @@ void _placeStartingCross(
       claim(nx, ny, Building.dorf);
       final town = Town(
         name: dorfName,
-        population: 75 + rng.nextInt(50),
+        population: villageFoundingPopulation +
+            rng.nextInt(villageFoundingPopulationRoll),
         troopCapacity: 25,
         garrison: 0,
         buildingType: Building.dorf,

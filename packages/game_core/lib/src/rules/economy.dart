@@ -42,7 +42,7 @@ EconomyReport runEconomy(GameState state, Realm realm, Rng rng,
   if (realm.population > 0) {
     final base = rng.nextInt(realm.population) + realm.population;
     final rate = state.isClassic ? taxRateDefault : realm.taxRate;
-    report.tax = base * rate ~/ taxRateDefault;
+    report.tax = taxAtRate(base, rate);
     if (!state.isClassic && food != null && food.hungry) {
       final paid = report.tax * food.foodStock ~/ food.foodNeed;
       report.hungerTaxLoss = report.tax - paid;
@@ -140,31 +140,52 @@ List<GameEvent> collectCrownPots(GameState state, Realm realm) {
   return events;
 }
 
-/// The per-turn popularity reaction to [Realm.taxRate] (§7.1 tuning):
-/// resentment (high taxes) steps in every [taxPopularityHighStep] points
-/// above [taxRateDefault] — tighter than the goodwill side, so heavy
-/// taxation grinds mood down a little faster (user request). Goodwill
-/// (low taxes) accrues every [taxPopularityStep] points below the default
-/// but is withheld entirely while the realm is at war or war-weary
-/// (`Realm.recentWars > 0`) — taxes can never buy back the popularity a
-/// war costs, so a warring realm's mood keeps sinking even with
-/// rock-bottom taxes (user rule). Returns the applied change.
-int _taxPopularityEffect(GameState state, Realm realm) {
-  final rate = realm.taxRate;
-  final before = realm.popularity;
+/// Tax a roll of [base] (uniform in [pop, 2×pop), §7.1) yields at [rate].
+int taxAtRate(int base, int rate) => base * rate ~/ taxRateDefault;
+
+/// The yearly tax range at [rate] for [population] fed people (§7.1) —
+/// the tax-slider preview. Hungry realms pay less (modern, see
+/// [runEconomy]), the next harvest is not known yet.
+({int min, int max}) taxRange(int population, int rate) => population <= 0
+    ? (min: 0, max: 0)
+    : (
+        min: taxAtRate(population, rate),
+        max: taxAtRate(2 * population - 1, rate),
+      );
+
+/// Whether low-tax goodwill is withheld for [realm] right now: at war or
+/// war-weary (`Realm.recentWars > 0`) — taxes can never buy back the
+/// popularity a war costs (user rule).
+bool taxGoodwillWithheld(GameState state, Realm realm) =>
+    (state.activeWar?.isParticipant(realm.slot) ?? false) ||
+    realm.recentWars > 0;
+
+/// The per-turn popularity reaction to tax [rate] (§7.1 tuning), before
+/// clamping to 0..100: resentment (high taxes) steps in every
+/// [taxPopularityHighStep] points above [taxRateDefault] — tighter than
+/// the goodwill side, so heavy taxation grinds mood down a little faster
+/// (user request). Goodwill (low taxes) accrues every [taxPopularityStep]
+/// points below the default but is withheld entirely while
+/// [taxGoodwillWithheld], so a warring realm's mood keeps sinking even with
+/// rock-bottom taxes (user rule). Modern rules only; also the slider
+/// preview.
+int taxRatePopularityDelta(GameState state, Realm realm, int rate) {
   if (rate > taxRateDefault) {
-    final delta = -((rate - taxRateDefault) ~/ taxPopularityHighStep);
-    if (delta == 0) return 0;
-    realm.popularity = (realm.popularity + delta).clamp(0, 100);
-    return realm.popularity - before;
+    return -((rate - taxRateDefault) ~/ taxPopularityHighStep);
   }
   if (rate < taxRateDefault) {
-    final delta = (taxRateDefault - rate) ~/ taxPopularityStep;
-    if (delta == 0) return 0;
-    final atWar = state.activeWar?.isParticipant(realm.slot) ?? false;
-    if (atWar || realm.recentWars > 0) return 0;
-    realm.popularity = (realm.popularity + delta).clamp(0, 100);
-    return realm.popularity - before;
+    if (taxGoodwillWithheld(state, realm)) return 0;
+    return (taxRateDefault - rate) ~/ taxPopularityStep;
   }
   return 0;
+}
+
+/// Applies [taxRatePopularityDelta] for the realm's current rate; returns
+/// the applied change.
+int _taxPopularityEffect(GameState state, Realm realm) {
+  final delta = taxRatePopularityDelta(state, realm, realm.taxRate);
+  if (delta == 0) return 0;
+  final before = realm.popularity;
+  realm.popularity = (realm.popularity + delta).clamp(0, 100);
+  return realm.popularity - before;
 }

@@ -203,8 +203,17 @@ class FileStore implements GameStore {
   }
 
   @override
-  Future<void> saveMatch(MatchRecord match) async =>
-      _writeAtomic(_matchFile(match.id), match.toJson());
+  Future<void> saveMatch(MatchRecord match) async {
+    final file = _matchFile(match.id);
+    if (!file.existsSync()) {
+      // A new match, maybe under a reused room code. [saveChat] checks for
+      // the match before its async write, so a message sent while the old
+      // match was deleted can land after the delete: never hand it on.
+      final chat = _chatFile(match.id);
+      if (chat.existsSync()) chat.deleteSync();
+    }
+    await _writeAtomic(file, match.toJson());
+  }
 
   @override
   Future<void> deleteMatch(String id) async {

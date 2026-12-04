@@ -1,0 +1,212 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:game_core/game_core.dart' as gc;
+import 'package:pckaiser/l10n/labels.dart';
+import 'package:pckaiser/l10n/strings.dart';
+import 'package:pckaiser/services/local_game_session.dart';
+import 'package:pckaiser/services/save_service.dart';
+import 'package:pckaiser/state/game_controller.dart';
+import 'package:pckaiser/widgets/decisions.dart';
+import 'package:pckaiser/widgets/event_feed.dart';
+import 'package:pckaiser/wiki_link.dart';
+
+/// Turn-start report and recap after the UX tests of 2026-12-04: one dialog
+/// for numbers and news, year-on-year deltas, own rows for ship returns and
+/// promotions, and popups only after the summary.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  gc.GameEvent ev(
+    gc.GameState s,
+    int slot,
+    String type,
+    Map<String, dynamic> payload, {
+    int? year,
+  }) => gc.GameEvent(
+    year: year ?? s.year,
+    slot: slot,
+    type: type,
+    visibility: gc.EventVisibility.public,
+    payload: payload,
+  );
+
+  Future<GameController> start(
+    WidgetTester tester,
+    void Function(gc.GameState) arrange,
+  ) async {
+    late LocalGameSession session;
+    late Directory tmp;
+    await tester.runAsync(() async {
+      tmp = await Directory.systemTemp.createTemp('pckaiser_report_');
+      session = await LocalGameSession.create(
+        slotName: 'Test',
+        setup: gc.GameSetup(
+          humans: [
+            for (final (name, slot) in [('Anna', 1), ('Bert', 2)])
+              gc.HumanPlayerSetup(
+                founderName: name,
+                gender: 1,
+                countrySlot: slot,
+                dorfName: name,
+              ),
+          ],
+          reformationYear: 1020,
+          ottomanYear: 1040,
+          seed: 7,
+        ),
+        saves: SaveService(tmp),
+      );
+    });
+    addTearDown(() => tmp.delete(recursive: true));
+    final s = session.state;
+    s.events.clear();
+    s.recapBaselines[1] = s.prunedEventCount;
+    arrange(s);
+    final controller = GameController(session);
+    // Tall enough that the dialog's lazy list builds every row.
+    tester.view.physicalSize = const Size(1000, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (c) {
+            context = c;
+            return const Scaffold();
+          },
+        ),
+      ),
+    );
+    showRecapAndDecisions(context, controller, 1);
+    await tester.pumpAndSettle();
+    return controller;
+  }
+
+  void upkeeps(gc.GameState s) {
+    final realm = s.realm(1);
+    realm.treasury = 620;
+    realm.population = 400;
+    s.events.add(
+      ev(s, 1, 'turnUpkeep', {
+        'tax': 100,
+        'treasury': 500,
+        'population': 300,
+      }, year: s.year - 1),
+    );
+    s.events.add(
+      ev(s, 1, 'shipsReturned', {'invested': 80, 'returned': 49}),
+    );
+    s.events.add(
+      ev(s, 1, 'titlePromoted', {'titleClass': realm.titleClass}),
+    );
+    s.events.add(
+      ev(s, 1, 'turnUpkeep', {
+        'tax': 112,
+        'tribute': 0,
+        'wages': 7,
+        'treasury': 620,
+        'population': 400,
+        'populationDelta': 10,
+        'foodStock': 500,
+        'foodNeed': 390,
+      }),
+    );
+  }
+
+  testWidgets('report: deltas, ship and title rows, no zero tribute', (
+    tester,
+  ) async {
+    await start(tester, upkeeps);
+    expect(find.text('Steuern: +112 T (+12 zum Vorjahr)'), findsOneWidget);
+    expect(
+      find.text('${tr('treasury')}: 620 T (+120 zum Vorjahr)'),
+      findsOneWidget,
+    );
+    // New settlements count: +100 on last year, only +10 of it growth.
+    expect(
+      find.text(
+        'Bevölkerung: 400 Einwohner (+100 zum Vorjahr, davon +10 Wachstum)',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Sold: −7 T'), findsOneWidget);
+    expect(find.textContaining('Tribut'), findsNothing);
+    expect(
+      find.text('Handelsschiffe zurück: 49 T bei 80 T Einsatz (−31 T)'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Neuer Titel: '), findsOneWidget);
+    expect(find.textContaining('(vor dem Zuwachs)'), findsOneWidget);
+    final pages = tester
+        .widgetList<WikiButton>(find.byType(WikiButton))
+        .map((b) => b.page)
+        .toSet();
+    expect(pages, containsAll(['economy', 'food', 'moves', 'titles']));
+    // The ship return and promotion are rows of the report, not repeated
+    // as recap lines.
+    expect(find.text(tr('ev.recapOwn')), findsNothing);
+  });
+
+  testWidgets('one dialog: own news first, foreign family news bundled, '
+      'coronation popup after the summary', (tester) async {
+    await start(tester, (s) {
+      upkeeps(s);
+      s.events.addAll([
+        ev(s, 0, 'electionStarted', {'office': 'kaiser'}),
+        ev(s, 2, 'newKurfuerst', {'name': 'Günther'}),
+        ev(s, 3, 'wedding', {'a': 'Otto', 'b': 'Ida'}),
+        ev(s, 4, 'birth', {'parent': 'Ida', 'child': 'Karl'}),
+        ev(s, 5, 'birth', {'parent': 'Eva', 'child': 'Max'}),
+        ev(s, 3, 'buildingBuilt', {'x': 1, 'y': 1}),
+        ev(s, 1, 'townFounded', {'name': 'Neudorf'}),
+        ev(s, 2, 'crowned', {'name': 'Günther', 'office': 'kaiser'}),
+      ]);
+    });
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.text(tr('ev.recapOwn')), findsOneWidget);
+    expect(find.text(tr('ev.recapWorld')), findsOneWidget);
+    final own = tester.getTopLeft(find.textContaining('gründet Neudorf'));
+    final world = tester.getTopLeft(find.text(tr('ev.recapWorld')));
+    expect(own.dy, lessThan(world.dy));
+    expect(
+      find.textContaining('Günther (${realmName(2)}) wird Kurfürst'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Andere Häuser: 1 Hochzeit, 2 Geburten'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('baut'), findsNothing);
+    expect(find.text('Ein neuer Kaiser\u00A0!'), findsNothing);
+
+    await tester.tap(find.text(tr('game.continueButton')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ein neuer Kaiser\u00A0!'), findsOneWidget);
+  });
+
+  test('a refused proposal names both partners and their realms', () {
+    final e = gc.GameEvent(
+      year: 1001,
+      slot: 2,
+      type: 'marriageRejected',
+      visibility: gc.EventVisibility.public,
+      payload: {
+        'proposerId': 1,
+        'targetId': 2,
+        'proposer': 'Otto',
+        'proposerSlot': 1,
+        'target': 'Ida',
+        'targetSlot': 2,
+        'reason': 'declined',
+      },
+    );
+    expect(
+      describeEvent(e),
+      'Heiratsantrag von Otto (${realmName(1)}) an Ida (${realmName(2)}) '
+      'abgelehnt',
+    );
+  });
+}

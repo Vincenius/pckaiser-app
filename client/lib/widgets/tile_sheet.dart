@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart' as gc;
 
+import '../game/map_game.dart';
 import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../state/game_controller.dart';
@@ -14,8 +15,9 @@ Future<void> showTileActionSheet(
   BuildContext context,
   GameController controller,
   int x,
-  int y,
-) async {
+  int y, {
+  MapGame? mapGame,
+}) async {
   final state = controller.visibleState;
   final map = state.map;
   final slot = controller.currentSlot;
@@ -84,102 +86,132 @@ Future<void> showTileActionSheet(
 
   final isLand = gc.Terrain.isLand(terrain);
   // The build menu: on own empty tiles directly, on unowned adjacent land
-  // with an implicit claim (game_core claims as part of the build). Only
-  // buildings the treasury can pay for are offered, and only while a
-  // movement point is left (every build costs exactly 1).
+  // with an implicit claim (game_core claims as part of the build). Every
+  // build costs exactly 1 movement point. What the treasury or the Züge
+  // cannot pay for stays listed, greyed out with the reason, so the player
+  // still sees what the tile could take.
   // A war side only fights while another realm's turn is paused.
   final paused = controller.warPauseActive;
   final hasMoves = !paused && realm.movementPoints >= 1;
   final expandable =
+      !paused &&
       owner == gc.World.niemand &&
       isLand &&
-      hasMoves &&
       // The engine's own border test (claim-on-build rule).
       map.bordersSlot(x, y, slot);
   final buildable =
-      owner == slot && building == gc.Building.none && isLand && hasMoves;
+      !paused && owner == slot && building == gc.Building.none && isLand;
+  // The engine's own Hafen anchoring rule, so the menu never offers a
+  // harbor the engine refuses.
+  final hafenSite =
+      !paused &&
+      gc.Terrain.isWater(terrain) &&
+      gc.hafenSiteAnchored(state, slot, x, y);
   final money = realm.treasury;
 
-  // Build prices come straight from the engine's Building.cost table — the
-  // menu only offers what the treasury can pay; the engine re-validates the
-  // price on apply, so the two can never silently drift.
+  // Build prices come straight from the engine's Building.cost table; the
+  // engine re-validates the price on apply, so the two can never drift.
   int costOf(int b) => gc.Building.cost[b]!;
+
+  // Why the player cannot afford an option right now; null = they can.
+  String? blocker(int cost) => !hasMoves
+      ? tr('game.noMovesShort')
+      : money < cost
+      ? tr('game.missingTaler', {'amount': cost - money})
+      : null;
+
+  void buildOption(int b, String effect, Future<void> Function() onBuild) {
+    final reason = blocker(costOf(b));
+    actions.add(
+      ListTile(
+        enabled: reason == null,
+        title: Text(buildingName(b)),
+        subtitle: Text(reason == null ? effect : '$effect\n$reason'),
+        isThreeLine: reason != null,
+        trailing: Text('${costOf(b)} T'),
+        onTap: () async {
+          Navigator.pop(context);
+          await onBuild();
+        },
+      ),
+    );
+  }
+
+  Future<void> Function() build(int b) =>
+      () => run(gc.Build(slot: slot, x: x, y: y, building: b));
 
   // Classic: claiming land is a step (and a Zug) of its own.
   final classic = state.isClassic;
   if (classic && expandable) {
-    act(
-      tr('game.claimTile'),
-      tr('game.claimTileCost'),
-      gc.ClaimTile(slot: slot, x: x, y: y),
-    );
-  }
-  if (buildable || (expandable && !classic)) {
-    if (terrain == gc.Terrain.ebene && money >= costOf(gc.Building.kornfeld)) {
+    if (hasMoves) {
       act(
-        buildingName(gc.Building.kornfeld),
-        '${costOf(gc.Building.kornfeld)} T',
-        gc.Build(slot: slot, x: x, y: y, building: gc.Building.kornfeld),
+        tr('game.claimTile'),
+        tr('game.claimTileCost'),
+        gc.ClaimTile(slot: slot, x: x, y: y),
       );
-    }
-    if (gc.fieldFitsTerrain(state, gc.Building.weide, terrain) &&
-        money >= costOf(gc.Building.weide)) {
-      act(
-        buildingName(gc.Building.weide),
-        '${costOf(gc.Building.weide)} T',
-        gc.Build(slot: slot, x: x, y: y, building: gc.Building.weide),
-      );
-    }
-    if (money >= costOf(gc.Building.dorf)) {
+    } else {
       actions.add(
         ListTile(
-          title: Text(buildingName(gc.Building.dorf)),
-          trailing: Text('${costOf(gc.Building.dorf)} T'),
-          onTap: () async {
-            Navigator.pop(context);
-            final name = await _askTownName(context);
-            if (name == null || name.isEmpty) return;
-            // Founding a Dorf rolls its starting population — randomized
-            // actions clear the undo stack (PROJECT_REQUIREMENTS).
-            await run(
-              gc.Build(
-                slot: slot,
-                x: x,
-                y: y,
-                building: gc.Building.dorf,
-                townName: name,
-              ),
-              undoable: false,
-            );
-          },
+          enabled: false,
+          title: Text(tr('game.claimTile')),
+          subtitle: Text(tr('game.noMovesShort')),
+          trailing: Text(tr('game.claimTileCost')),
         ),
       );
     }
-    if (money >= costOf(gc.Building.burg)) {
-      act(
-        buildingName(gc.Building.burg),
-        '${costOf(gc.Building.burg)} T',
-        gc.Build(slot: slot, x: x, y: y, building: gc.Building.burg),
+  }
+  if (buildable || (expandable && !classic)) {
+    for (final field in [gc.Building.kornfeld, gc.Building.weide]) {
+      if (!gc.fieldFitsTerrain(state, field, terrain)) continue;
+      buildOption(
+        field,
+        tr('game.effectFood', {
+          'people': gc.newFieldYield(state, realm, field),
+        }),
+        build(field),
       );
     }
-    if (money >= costOf(gc.Building.palast)) {
-      act(
-        buildingName(gc.Building.palast),
-        '${costOf(gc.Building.palast)} T',
-        gc.Build(slot: slot, x: x, y: y, building: gc.Building.palast),
-      );
-    }
+    buildOption(
+      gc.Building.dorf,
+      tr('game.effectVillage', {
+        'min': gc.villageFoundingPopulation,
+        'max':
+            gc.villageFoundingPopulation + gc.villageFoundingPopulationRoll - 1,
+      }),
+      () async {
+        final name = await _askTownName(context, _suggestTownName(state, slot));
+        if (name == null || name.isEmpty) return;
+        // Founding a Dorf rolls its starting population — randomized
+        // actions clear the undo stack (PROJECT_REQUIREMENTS).
+        await run(
+          gc.Build(
+            slot: slot,
+            x: x,
+            y: y,
+            building: gc.Building.dorf,
+            townName: name,
+          ),
+          undoable: false,
+        );
+      },
+    );
+    buildOption(
+      gc.Building.burg,
+      tr('game.effectBurg'),
+      build(gc.Building.burg),
+    );
+    buildOption(
+      gc.Building.palast,
+      tr('game.effectPalast'),
+      build(gc.Building.palast),
+    );
   }
 
-  // Hafen: an unowned water tile next to own land.
-  if (gc.Terrain.isWater(terrain) &&
-      owner == gc.World.niemand &&
-      hasMoves &&
-      money >= costOf(gc.Building.hafen)) {
-    act(
-      buildingName(gc.Building.hafen),
-      '${costOf(gc.Building.hafen)} T',
-      gc.Build(slot: slot, x: x, y: y, building: gc.Building.hafen),
+  if (hafenSite) {
+    buildOption(
+      gc.Building.hafen,
+      tr('game.effectHafen'),
+      build(gc.Building.hafen),
     );
   }
 
@@ -256,7 +288,7 @@ Future<void> showTileActionSheet(
           enabled: hasMoves,
           onTap: () async {
             Navigator.pop(context);
-            final name = await _askColonyName(context, state);
+            final name = await _askColonyName(context, state, slot);
             if (name == null) return;
             // Founding rolls the starting population — randomized
             // actions clear the undo stack (PROJECT_REQUIREMENTS).
@@ -353,12 +385,79 @@ Future<void> showTileActionSheet(
     }
   }
 
+  // Own coast: the Hafen is built on the water tile, not on this one.
+  final coastHint =
+      owner == slot &&
+      isLand &&
+      map
+          .neighborsOf(x, y)
+          .any(
+            (n) =>
+                map.isWaterAt(n.$1, n.$2) &&
+                gc.hafenSiteAnchored(state, slot, n.$1, n.$2),
+          );
+
   final ownerLine = realmName(owner);
   final town = owner != gc.World.niemand
       ? state.realm(owner).towns.where((t) => t.x == x && t.y == y).toList()
       : const <gc.Town>[];
 
+  final terrainName = terrain == gc.Terrain.ebene
+      ? tr('game.terrainPlain')
+      : terrain == gc.Terrain.berg
+      ? tr('game.terrainMountain')
+      : tr('game.terrainWater');
+  final String tileTitle;
+  if (town.isNotEmpty) {
+    tileTitle = '${town.first.name} (${buildingName(building)})';
+  } else if (building != gc.Building.none) {
+    tileTitle = isLand
+        ? '${buildingName(building)} ($terrainName)'
+        : buildingName(building);
+  } else if (!isLand) {
+    tileTitle = terrainName;
+  } else {
+    tileTitle = tr(
+      owner == gc.World.niemand ? 'game.freeTile' : 'game.emptyTile',
+      {'terrain': terrainName},
+    );
+  }
+  // Own settlements show their size and the next town charter.
+  var tileSubtitle = ownerLine;
+  if (town.isNotEmpty && owner == slot) {
+    final t = town.first;
+    final next = switch (t.buildingType) {
+      gc.Building.dorf => (gc.Building.markt, gc.marktPopulation),
+      gc.Building.markt => (gc.Building.stadt, gc.stadtPopulation),
+      _ => null,
+    };
+    tileSubtitle += ' — ${tr('game.townPopulation', {'pop': t.population})}';
+    if (next != null) {
+      final stage = tr('game.nextTownStage', {
+        'building': buildingName(next.$1),
+        'pop': next.$2,
+      });
+      tileSubtitle += ' · $stage';
+    }
+  }
+
+  // The concrete reason when the tile offers nothing at all.
+  String fallbackReason() {
+    if (paused) return tr('game.noMovesLeft');
+    if (owner == gc.World.niemand) {
+      return tr(isLand ? 'game.notBordering' : 'game.hafenNeedsLand');
+    }
+    if (owner != slot) return tr('game.foreignTile', {'realm': ownerLine});
+    if (!hasMoves) return tr('game.noMovesLeft');
+    return tr('game.noActionHere');
+  }
+
   if (!context.mounted) return;
+  // Mark the tapped tile while its sheet is open. Not via selectedTile:
+  // that ring means "selected army" in the war preparation.
+  final mark = {map.index(x, y)};
+  final previousHighlight = mapGame?.highlightTiles;
+  mapGame?.highlightTiles = mark;
   await showModalBottomSheet<void>(
     context: context,
     builder: (context) => SafeArea(
@@ -367,19 +466,12 @@ Future<void> showTileActionSheet(
         children: [
           ListTile(
             title: Text(
-              '(${x + 1}, ${y + 1}) — ${terrain == gc.Terrain.ebene
-                  ? tr('game.terrainPlain')
-                  : terrain == gc.Terrain.berg
-                  ? tr('game.terrainMountain')
-                  : tr('game.terrainWater')}'
-              '${building == gc.Building.none ? '' : ' — ${buildingName(building)}'}'
+              '$tileTitle'
               // A war-plundered field lies fallow until it recovers
               // (engine rule 2026-07-19).
               '${state.map.isDevastatedAt(x, y, state.year) ? tr('game.devastatedUntil', {'year': state.map.devastatedUntil[state.map.index(x, y)]}) : ''}',
             ),
-            subtitle: Text(
-              town.isNotEmpty ? '$ownerLine — ${town.first.name}' : ownerLine,
-            ),
+            subtitle: Text(tileSubtitle),
             trailing: Text(
               tr('game.tileHeaderTrailing', {
                 'treasury': realm.treasury,
@@ -390,21 +482,21 @@ Future<void> showTileActionSheet(
             ),
           ),
           const Divider(height: 1),
-          if (actions.isEmpty)
-            ListTile(
-              title: Text(
-                !hasMoves
-                    ? tr('game.noMovesLeft')
-                    : (buildable || expandable) && money < 100
-                    ? tr('game.notEnoughTaler')
-                    : tr('game.noActionHere'),
-              ),
-            ),
+          if (actions.isEmpty) ListTile(title: Text(fallbackReason())),
           ...actions,
+          if (coastHint)
+            ListTile(
+              dense: true,
+              leading: const Icon(Icons.anchor),
+              title: Text(tr('game.hafenCoastHint')),
+            ),
         ],
       ),
     ),
   );
+  if (mapGame != null && identical(mapGame.highlightTiles, mark)) {
+    mapGame.highlightTiles = previousHighlight!;
+  }
 }
 
 /// Batch-cultivation sheet for a map box selection (long-press + drag):
@@ -567,7 +659,11 @@ Future<bool> _steerShip(
 
   // Accept the pick; name dialog and founding continue asynchronously.
   () async {
-    final name = await _askColonyName(context, controller.state);
+    final name = await _askColonyName(
+      context,
+      controller.visibleState,
+      slot,
+    );
     if (name == null) return;
     try {
       if (distance > 0) {
@@ -598,14 +694,34 @@ Future<bool> _steerShip(
 Future<String?> _askColonyName(
   BuildContext context,
   gc.GameState state,
+  int slot,
 ) async {
   if (state.isClassic) return '';
-  final name = await _askTownName(context);
+  final name = await _askTownName(context, _suggestTownName(state, slot));
   return name == null || name.isEmpty ? null : name;
 }
 
-Future<String?> _askTownName(BuildContext context) {
-  final controller = TextEditingController();
+/// A [gc.cityNames] entry no town carries yet, so the name dialog opens
+/// with a usable default (the engine refuses a nameless Dorf). Starts at
+/// the realm's slot so neighbours get different suggestions; empty once
+/// every name is taken.
+String _suggestTownName(gc.GameState state, int slot) {
+  final used = {
+    for (final realm in state.realms)
+      for (final town in realm.towns) town.name,
+  };
+  final names = gc.cityNames;
+  for (var i = 0; i < names.length; i++) {
+    final name = names[(slot + i) % names.length];
+    if (!used.contains(name)) return name;
+  }
+  return '';
+}
+
+Future<String?> _askTownName(BuildContext context, String suggestion) {
+  final controller = TextEditingController(text: suggestion)
+    // Pre-selected, so typing replaces the suggestion.
+    ..selection = TextSelection(baseOffset: 0, extentOffset: suggestion.length);
   return showDialog<String>(
     context: context,
     builder: (context) => AlertDialog(
@@ -620,9 +736,15 @@ Future<String?> _askTownName(BuildContext context) {
           onPressed: () => Navigator.pop(context),
           child: Text(tr('cancel')),
         ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, controller.text.trim()),
-          child: Text(tr('game.ok')),
+        // A Dorf needs a name: OK stays disabled while the field is blank.
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: controller,
+          builder: (context, value, _) => FilledButton(
+            onPressed: value.text.trim().isEmpty
+                ? null
+                : () => Navigator.pop(context, value.text.trim()),
+            child: Text(tr('game.ok')),
+          ),
         ),
       ],
     ),

@@ -1,5 +1,6 @@
 import '../actions/player_action.dart';
 import '../ai/ai_tuning.dart';
+import '../ai/place_names.dart';
 import '../data/tables.dart';
 import '../rng/rng.dart';
 import '../state/constants.dart';
@@ -47,7 +48,7 @@ PlayerAction? pickClassicBuildAction(
           y: spot.$2,
           building: building,
           townName: building == Building.dorf
-              ? placeNames[rng.nextInt(placeNames.length)]
+              ? freePlaceName(state, rng.nextInt(placeNames.length))
               : null,
         );
 

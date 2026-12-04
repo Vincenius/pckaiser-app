@@ -28,6 +28,7 @@ const _reportTypes = {
   'claimPaidOut',
   'realmOverrun',
   'peaceWish',
+  'peaceDeclined',
   'peaceAgreed',
   'forcedMarriage',
   'forcedAbdication',
@@ -377,7 +378,7 @@ _ReportEntry? _entryFor(gc.GameEvent event, int viewerSlot) {
     case 'claimPaidOut':
       final from = realmName(p['from'] as int? ?? 0);
       return _ReportEntry(
-        Icons.toll,
+        Icons.account_balance_wallet,
         event.slot == viewerSlot ? Colors.green : Colors.red,
         tr('war.claimPaidTitle'),
         tr('war.claimPaidBody', {
@@ -407,6 +408,15 @@ _ReportEntry? _entryFor(gc.GameEvent event, int viewerSlot) {
         Colors.blueGrey,
         tr('war.peaceWishTitle'),
         tr('war.peaceWishBody', {'realm': realm}),
+      );
+
+    case 'peaceDeclined':
+      if (event.slot == viewerSlot) return null;
+      return _ReportEntry(
+        Icons.handshake,
+        Colors.orange,
+        tr('war.peaceDeclinedTitle'),
+        tr('war.peaceDeclinedBody', {'realm': realm}),
       );
 
     case 'enemyMoved':
