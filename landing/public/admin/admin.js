@@ -118,7 +118,9 @@ function card(report) {
 	for (const message of report.messages) {
 		const item = el('li', null, message.id === report.message_id ? 'reported' : '');
 		const line = el('div', null, 'line');
-		line.append(el('strong', message.by_target ? report.target : report.reporter), el('time', date(message.at)));
+		// `by` since the group chat: a group message can come from a third player.
+		line.append(el('strong', message.by ?? (message.by_target ? report.target : report.reporter)), el('time', date(message.at)));
+		if (message.to_all) line.append(el('span', 'an alle', 'meta'));
 		if (deleted.has(message.id)) line.append(el('span', 'gelöscht', 'muted'));
 		else if (message.by_target) line.append(actionButton(report, 'delete_message', message.id));
 		item.append(line, el('div', message.text));

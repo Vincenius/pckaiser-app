@@ -104,9 +104,32 @@ GameState visibleStateFor(GameState state, int viewerSlot) {
         type: 'redacted',
         visibility: EventVisibility.owner,
       );
+      continue;
+    }
+    // A war's end is public, but its men lost hint at army strength,
+    // which outsiders may only learn through spies (2026-12-04).
+    final summary = event.payload['summary'];
+    if (summary is Map &&
+        !ownSlots.contains(summary['attackerSlot']) &&
+        !ownSlots.contains(summary['defenderSlot'])) {
+      filtered.events[i] = GameEvent(
+        year: event.year,
+        slot: event.slot,
+        type: event.type,
+        visibility: event.visibility,
+        participants: event.participants,
+        payload: {
+          ...event.payload,
+          'summary': {
+            for (final e in summary.entries)
+              if (!_lossKeys.contains(e.key)) e.key: e.value,
+          },
+        },
+      );
     }
   }
   filtered.recapBaselines.removeWhere((slot, _) => !ownSlots.contains(slot));
+  filtered.recapHeld.removeWhere((slot, _) => !ownSlots.contains(slot));
 
   // Election internals are hidden information: bribes and cast votes stay
   // on the server/master state only. Each participant's pending decision
@@ -133,6 +156,8 @@ GameState visibleStateFor(GameState state, int viewerSlot) {
     // shows it anyway (2026-12-03).
     filteredWar.planSlots.clear();
     filteredWar.planAnsweredSlots.clear();
+    filteredWar.attackerMenLost = 0;
+    filteredWar.defenderMenLost = 0;
   }
 
   // The map's troop markers would betray foreign army positions: rebuild
@@ -151,6 +176,9 @@ GameState visibleStateFor(GameState state, int viewerSlot) {
 
   return filtered;
 }
+
+/// War-summary keys only the two combatants may read.
+const _lossKeys = {'attackerMenLost', 'defenderMenLost'};
 
 /// Strips a foreign realm down to its public face. Identity, title, capital
 /// and town tiers stay (visible on the map anyway); all economy and

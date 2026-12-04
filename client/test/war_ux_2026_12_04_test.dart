@@ -126,11 +126,11 @@ void main() {
       expect(text, startsWith('Hessen hat dir den Krieg erklärt!'));
       expect(text, isNot(contains('eingefallen')));
     }
-    expect(tr('game.warBriefing'), contains('das ganze Reich'));
+    expect(tr('game.warBriefing'), contains('Königssitz'));
     appLocale.value = 'en';
     final en = tr('game.warBriefing', {'attacker': 'Hesse'});
     expect(en, startsWith('Hesse has declared war on you!'));
-    expect(en, contains('whole realm'));
+    expect(en, contains('royal seat'));
   });
 
   test('hot-seat hands the device to a human whose realm fell', () async {

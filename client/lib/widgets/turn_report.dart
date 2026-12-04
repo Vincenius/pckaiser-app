@@ -7,16 +7,6 @@ import '../state/game_controller.dart';
 import '../wiki_link.dart';
 import 'event_feed.dart' show recapRows, recapSections;
 
-/// The combat-morale bonus a realm's Beliebtheit currently buys, as whole
-/// percent for display — the same [gc.moraleFactor] the engine fights
-/// with, so the number shown is the number applied.
-({int attack, int defence}) moraleBonus(gc.GameState state, int slot) => (
-      attack:
-          ((gc.moraleFactor(state, slot, defending: false) - 1) * 100).round(),
-      defence:
-          ((gc.moraleFactor(state, slot, defending: true) - 1) * 100).round(),
-    );
-
 /// §21.2 popularity tier text for the turn report.
 String popularityTier(int value) => switch (value) {
   <= 10 => tr('game.popularityTierRevolt'),
@@ -84,8 +74,8 @@ Future<void> showTurnReport(
 
   final taxDelta = delta('tax');
   final treasuryDelta = delta('treasury');
-  final populationDelta = delta('population');
-  final growth = n('populationDelta');
+  // A game saved before the previous snapshot existed falls back to growth.
+  final populationChange = delta('population') ?? n('populationDelta');
 
   final ruler = state.person(realm.rulerId);
   // Stores plus harvest against the mouths they had to feed this year. A
@@ -95,15 +85,9 @@ Future<void> showTurnReport(
   final foodShort = foodStock < foodNeed;
   final missing = foodShort ? gc.missingFields(state, realm) : 0;
   final sections = recapSections(state, recap, slot, skip: {...upkeepNews});
-  final morale = moraleBonus(state, slot);
   final theme = Theme.of(context);
 
-  Widget row(
-    IconData icon,
-    String text, {
-    Color? color,
-    FontWeight? weight,
-  }) =>
+  Widget row(IconData icon, String text, {Color? color, FontWeight? weight}) =>
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(
@@ -153,8 +137,7 @@ Future<void> showTurnReport(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
                   tr('game.yourTurnGreeting', {
-                    'title': titleName(realm.titleClass),
-                    'name': ruler.name,
+                    'ruler': rulerLabelOf(state, slot) ?? ruler.name,
                   }),
                   style: theme.textTheme.titleSmall,
                 ),
@@ -253,33 +236,23 @@ Future<void> showTurnReport(
               '${treasuryDelta != null && treasuryDelta != 0 ? tr('game.vsLastYear', {'delta': _signed(treasuryDelta)}) : ''}',
               weight: FontWeight.w600,
             ),
-            if (foodNeed > 0)
-              row(
-                Icons.agriculture,
-                foodShort
-                    ? tr('game.foodShortLine', {
-                        'fed': foodStock,
-                        'need': foodNeed,
-                        'percent': foodStock * 100 ~/ foodNeed,
-                      })
-                    : tr('game.foodOkLine', {
-                        'stock': foodStock,
-                        'need': foodNeed,
-                        'left': realm.grainHarvest + realm.livestockHarvest,
-                      }),
-                color: foodShort ? theme.colorScheme.error : null,
-              ),
+            // Food is only worth a line when it runs short.
             if (foodShort)
               row(
-                Icons.warning_amber,
-                switch (missing) {
-                  null => tr('game.foodTooManySoldiers'),
-                  0 => tr('game.foodBadHarvest'),
-                  1 => tr('game.foodMissingOne'),
-                  _ => tr('game.foodMissingMany', {'n': missing}),
-                },
+                Icons.agriculture,
+                tr('game.foodShortLine', {
+                  'fed': foodStock,
+                  'need': foodNeed,
+                  'percent': foodStock * 100 ~/ foodNeed,
+                }),
                 color: theme.colorScheme.error,
               ),
+            if (foodShort && missing != 0)
+              row(Icons.warning_amber, switch (missing) {
+                null => tr('game.foodTooManySoldiers'),
+                1 => tr('game.foodMissingOne'),
+                _ => tr('game.foodMissingMany', {'n': missing}),
+              }, color: theme.colorScheme.error),
             if (n('hungerTaxLoss') > 0)
               row(
                 Icons.money_off,
@@ -304,16 +277,11 @@ Future<void> showTurnReport(
             row(
               Icons.people,
               tr('game.populationLine', {'population': realm.population}) +
-                  (populationDelta != null && populationDelta != growth
-                      ? (growth != 0
-                            ? tr('game.populationChange', {
-                                'delta': _signed(populationDelta),
-                                'growth': _signed(growth),
-                              })
-                            : tr('game.vsLastYear', {
-                                'delta': _signed(populationDelta),
-                              }))
-                      : (growth != 0 ? ' (${_signed(growth)})' : '')),
+                  (populationChange != 0
+                      ? tr('game.vsLastYear', {
+                          'delta': _signed(populationChange),
+                        })
+                      : ''),
             ),
             row(
               lowPopularity ? Icons.heart_broken : Icons.favorite,
@@ -327,17 +295,6 @@ Future<void> showTurnReport(
                 tr('game.uprisingRisk', {'limit': gc.uprisingPopularity}),
                 color: theme.colorScheme.error,
               ),
-            // The combat morale a high mood buys (2026-08-24). Only shown
-            // once there IS a bonus — at or below 50 the line would be a
-            // row of zeroes every single turn.
-            if (morale.attack > 0)
-              row(
-                Icons.military_tech,
-                tr('game.popularityMorale', {
-                  'attack': morale.attack,
-                  'defence': morale.defence,
-                }),
-              ),
             row(
               Icons.construction,
               tr(
@@ -349,7 +306,7 @@ Future<void> showTurnReport(
             ),
             if (!sections.isEmpty) ...[
               const Divider(height: 24),
-              ...recapRows(context, sections, slot),
+              ...recapRows(context, sections, slot, state: state),
             ],
           ],
         ),

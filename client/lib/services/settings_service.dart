@@ -158,6 +158,44 @@ class SettingsService {
     await _persist();
   }
 
+  /// Year whose turn report a seat of an online match last saw ([key] from
+  /// `TurnReportMemory`).
+  int? turnReportYear(String key) =>
+      (_data['turnReportYear'] as Map?)?[key] as int?;
+
+  Future<void> rememberTurnReportYear(String key, int year) async {
+    final years = Map<String, dynamic>.from(
+      (_data['turnReportYear'] as Map?) ?? const {},
+    );
+    if (years[key] == year) return;
+    years.remove(key);
+    years[key] = year;
+    while (years.length > _mapZoomEntries) {
+      years.remove(years.keys.first);
+    }
+    _data['turnReportYear'] = years;
+    await _persist();
+  }
+
+  /// Drama popups a seat of an online match already saw ([key] from
+  /// `DramaMemory`): `floor` (every event position below it counts as
+  /// shown) and `shown` (positions at or above it).
+  Map<String, dynamic>? shownDrama(String key) =>
+      ((_data['shownDrama'] as Map?)?[key] as Map?)?.cast<String, dynamic>();
+
+  Future<void> rememberShownDrama(String key, Map<String, dynamic> entry) async {
+    final all = Map<String, dynamic>.from(
+      (_data['shownDrama'] as Map?) ?? const {},
+    );
+    all.remove(key);
+    all[key] = entry;
+    while (all.length > _mapZoomEntries) {
+      all.remove(all.keys.first);
+    }
+    _data['shownDrama'] = all;
+    await _persist();
+  }
+
   /// Atomic write of the whole settings JSON (tmp + rename, same pattern
   /// as SaveService) — shared by every setter.
   Future<void> _persist() async {

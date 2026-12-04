@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart' as gc;
 
 import '../app_version.dart';
+import '../game/realm_palette.dart';
 import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../state/game_controller.dart';
@@ -13,7 +14,6 @@ import 'decisions.dart' show promptDecisionsFor, seatCandidates;
 import 'event_feed.dart';
 import 'family_tree.dart' show showFamilyTree;
 import 'toast_stack.dart';
-import 'turn_report.dart' show moraleBonus;
 
 void _toast(BuildContext context, String message) =>
     showGameToast(context, message);
@@ -82,7 +82,6 @@ void showCommerceMenu(BuildContext context, GameController controller) {
           if (!state.isClassic)
             ListTile(
               title: Text(tr('menus.taxesTitle', {'rate': realm.taxRate})),
-              subtitle: Text(tr('menus.taxesSubtitle')),
               onTap: () {
                 Navigator.pop(sheetContext);
                 _taxSheet(context, controller);
@@ -155,12 +154,47 @@ void showCommerceMenu(BuildContext context, GameController controller) {
                 controller,
                 max: realm.treasury,
                 titlePrefix: tr('menus.taler'),
-                onSubmit: (target, amount) => _tryAction(
-                  context,
-                  controller,
-                  gc.SendMoney(slot: slot, targetSlot: target, amount: amount),
-                  undoable: true,
-                ),
+                // From 0, so no share of the treasury goes out by accident.
+                initial: 0,
+                showRulers: true,
+                onSubmit: (target, amount) async {
+                  // Online a gift is final — name amount and recipient first.
+                  final sure = await showDialog<bool>(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      title: Text(
+                        tr('menus.sendMoneyConfirm', {
+                          'amount': amount,
+                          'recipient': _recipientName(controller, target),
+                        }),
+                      ),
+                      content: controller.supportsUndo
+                          ? null
+                          : Text(tr('menus.sendMoneyFinal')),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: Text(tr('cancel')),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: Text(tr('menus.sendMoney')),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (sure != true || !context.mounted) return;
+                  await _tryAction(
+                    context,
+                    controller,
+                    gc.SendMoney(
+                      slot: slot,
+                      targetSlot: target,
+                      amount: amount,
+                    ),
+                    undoable: true,
+                  );
+                },
               );
             },
           ),
@@ -541,12 +575,7 @@ void _investSheet(BuildContext context, GameController controller) {
     context,
     title: tr('investShips'),
     max: cap < realm.treasury ? cap : realm.treasury,
-    detail: (amount) => tr(
-      controller.state.isClassic
-          ? 'menus.investDetailClassic'
-          : 'menus.investDetail',
-      {'amount': amount},
-    ),
+    detail: (amount) => tr('menus.investDetail', {'amount': amount}),
     onSubmit: (amount) => _tryAction(
       context,
       controller,
@@ -593,6 +622,12 @@ void showMilitaryMenu(BuildContext context, GameController controller) {
                           : 'menus.recruitSubtitle',
                       {
                         'cost': gc.recruitCostPerMan,
+                        // The one-time class surcharges, so the price of a
+                        // cavalry or artillery unit is no surprise.
+                        'cav': troopClassName(gc.TroopClass.kavallerie),
+                        'cavCost': gc.classSurcharge(gc.TroopClass.kavallerie),
+                        'art': troopClassName(gc.TroopClass.artillerie),
+                        'artCost': gc.classSurcharge(gc.TroopClass.artillerie),
                         'capacity': freeCapacity,
                         'levy': levyLeft,
                       },
@@ -1729,8 +1764,7 @@ void _spySheet(
     controller,
     max: math.min(30, controller.currentRealm.treasury ~/ costPerAgent),
     initial: 1,
-    detail: (agents) =>
-        tr('menus.agentsDetail', {'cost': agents * costPerAgent}),
+    detail: (agents) => tr('menus.costs', {'cost': agents * costPerAgent}),
     onSubmit: (target, agents) async {
       final gc.ActionResult result;
       try {
@@ -1805,8 +1839,7 @@ void _assassinSheet(BuildContext context, GameController controller) {
     controller,
     max: math.min(30, controller.currentRealm.treasury ~/ gc.assassinCost),
     initial: 1,
-    detail: (agents) =>
-        tr('menus.agentsDetail', {'cost': agents * gc.assassinCost}),
+    detail: (agents) => tr('menus.costs', {'cost': agents * gc.assassinCost}),
     // One attempt per realm per round (engine gate) — a realm already
     // targeted this turn cannot be picked again.
     // (the classic rules know no such limit).
@@ -1821,9 +1854,6 @@ void _assassinSheet(BuildContext context, GameController controller) {
           title: Text(
             tr('menus.assassinConfirm', {'realm': realmName(target)}),
           ),
-          // The odds are deliberately poor (see the espionage ladder in
-          // game_core) — say so before the taler are gone.
-          content: Text(tr('menus.assassinRisk')),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -1948,14 +1978,11 @@ void showMiscMenu(BuildContext context, GameController controller) {
           ListTile(
             leading: const Icon(Icons.favorite),
             title: Text(tr('menus.marryCommoner')),
-            subtitle: Text(
-              commonerBlocked ??
-                  tr(
-                    state.isClassic
-                        ? 'menus.marryCommonerSubtitleClassic'
-                        : 'menus.marryCommonerSubtitle',
-                  ),
-            ),
+            subtitle: commonerBlocked != null
+                ? Text(commonerBlocked)
+                : state.isClassic
+                ? null
+                : Text(tr('menus.marryCommonerSubtitle')),
             enabled: commonerBlocked == null,
             onTap: () {
               Navigator.pop(sheetContext);
@@ -2045,7 +2072,6 @@ void showMiscMenu(BuildContext context, GameController controller) {
                       title: Text(tr('menus.changeReligionQuestion')),
                       content: Text(
                         tr('menus.religionConfirmBody', {
-                          'faith': tr(nameKey),
                           'cost': gc.religionChangeCost(religion),
                           'pop': gc.religionChangePopularity(state),
                         }),
@@ -2291,17 +2317,13 @@ void _showMarriageCandidates(
               }),
               style: Theme.of(sheetContext).textTheme.titleMedium,
             ),
-            subtitle: Text(tr('menus.marriageHeirsHint')),
           ),
           const Divider(height: 1),
           for (final p in candidates)
             ListTile(
               leading: Icon(p.isMale ? Icons.male : Icons.female),
               title: Text('${p.name} (${p.age})'),
-              subtitle: Text(
-                '${realmName(p.dynasty)} · '
-                '${_acceptChanceText(gc.marriageAcceptPercent(state, p))}',
-              ),
+              subtitle: Text(realmName(p.dynasty)),
               onTap: () {
                 Navigator.pop(sheetContext);
                 _proposeAndReveal(
@@ -2320,14 +2342,6 @@ void _showMarriageCandidates(
     ),
   );
 }
-
-/// The partner list's answer line: a computer realm's odds, or that a
-/// human player decides.
-String _acceptChanceText(int? percent) => percent == null
-    ? tr('menus.acceptsHuman')
-    : percent >= 100
-    ? tr('menus.acceptsAlways')
-    : tr('menus.acceptChance', {'percent': percent});
 
 /// "(B)ürgerlich heiraten": pick the dynasty member, then roll the 25%
 /// commoner acceptance with the reveal modal.
@@ -2355,10 +2369,7 @@ void _showCommonerMarriage(BuildContext context, GameController controller) {
               tr('menus.marryCommoner'),
               style: Theme.of(sheetContext).textTheme.titleMedium,
             ),
-            subtitle: Text(
-              '${tr('menus.whoShallMarry')}\n'
-              '${_acceptChanceText(gc.commonerAcceptPercent(state))}',
-            ),
+            subtitle: Text(tr('menus.whoShallMarry')),
           ),
           const Divider(height: 1),
           for (final p in proposers)
@@ -2522,8 +2533,6 @@ class _SuspenseRevealDialogState extends State<_SuspenseRevealDialog> {
 void showInfoMenu(BuildContext context, GameController controller) {
   final state = controller.visibleState;
   final realm = controller.currentRealm;
-  // What the realm's Beliebtheit is worth in battle right now (2026-08-24).
-  final morale = moraleBonus(state, realm.slot);
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -2536,7 +2545,7 @@ void showInfoMenu(BuildContext context, GameController controller) {
             ListTile(
               title: Text(
                 '${tr('menus.myRealm', {'realm': realmName(realm.slot)})}'
-                '${state.person(realm.rulerId) == null ? '' : ' (${titleName(realm.titleClass)} ${state.person(realm.rulerId)!.name})'}',
+                '${rulerLabelOf(state, realm.slot) == null ? '' : ' (${rulerLabelOf(state, realm.slot)})'}',
                 style: Theme.of(sheetContext).textTheme.titleMedium,
               ),
               subtitle: Padding(
@@ -2555,12 +2564,6 @@ void showInfoMenu(BuildContext context, GameController controller) {
                       }),
                     ),
                     Text('${tr('popularity')}: ${realm.popularity}'),
-                    Text(
-                      tr('menus.moraleStat', {
-                        'attack': morale.attack,
-                        'defence': morale.defence,
-                      }),
-                    ),
                     Text(
                       _armyText(
                         realm,
@@ -2877,6 +2880,14 @@ void _amountSheet(
   );
 }
 
+/// A realm with its player's name when a person plays it ("Bayern (Bernd)").
+String _recipientName(GameController controller, int slot) {
+  final player = controller.playerNameOf(slot);
+  return player == null
+      ? realmName(slot)
+      : '${realmName(slot)} ($player)';
+}
+
 void _targetThenAmount(
   BuildContext context,
   GameController controller, {
@@ -2886,6 +2897,9 @@ void _targetThenAmount(
   double? initial,
   Set<int> disabledSlots = const {},
   String? disabledNote,
+  // Realm color, ruler and a person mark for human realms, so the
+  // recipient is told apart at a glance (gifts go to a chosen person).
+  bool showRulers = false,
   required void Function(int targetSlot, int amount) onSubmit,
 }) {
   final state = controller.visibleState;
@@ -2900,10 +2914,38 @@ void _targetThenAmount(
           for (final realm in state.realms)
             if (realm.slot != controller.currentSlot && !realm.isVacant)
               ListTile(
+                leading: showRulers
+                    ? Icon(
+                        Icons.circle,
+                        color: RealmPalette.colorFor(realm.slot, state: state),
+                      )
+                    : null,
                 title: Text(realmName(realm.slot)),
                 subtitle:
                     disabledSlots.contains(realm.slot) && disabledNote != null
                     ? Text(disabledNote)
+                    : showRulers
+                    ? Text(state.person(realm.rulerId)?.name ?? '')
+                    : null,
+                trailing:
+                    showRulers &&
+                        state.dynasty(realm.slot).status ==
+                            gc.DynastyStatus.human
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.person,
+                            size: 18,
+                            semanticLabel: tr('menus.humanPlayer'),
+                          ),
+                          if (controller.playerNameOf(realm.slot)
+                              case final name?) ...[
+                            const SizedBox(width: 4),
+                            Text(name),
+                          ],
+                        ],
+                      )
                     : null,
                 enabled: !disabledSlots.contains(realm.slot),
                 onTap: () {

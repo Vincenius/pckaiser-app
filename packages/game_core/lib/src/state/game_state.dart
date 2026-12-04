@@ -49,6 +49,8 @@ class GameState {
     List<GameEvent>? events,
     this.prunedEventCount = 0,
     Map<int, int>? recapBaselines,
+    Map<int, int>? recapHeld,
+    this.turnStartEvent = 0,
     this.humanLossReason,
     this.aiTurnActed = false,
   })  : assert(realms.length == dynasties.length),
@@ -60,7 +62,8 @@ class GameState {
         assassinationOrders = assassinationOrders ?? [],
         pendingDecisions = pendingDecisions ?? [],
         events = events ?? [],
-        recapBaselines = recapBaselines ?? {};
+        recapBaselines = recapBaselines ?? {},
+        recapHeld = recapHeld ?? {};
 
   factory GameState.fromJson(Map<String, dynamic> raw) {
     // Older documents are migrated up to the current schema first; newer
@@ -132,6 +135,12 @@ class GameState {
           for (final e in ((json['recapBaselines'] as Map?) ?? {}).entries)
             int.parse(e.key as String): e.value as int,
         },
+        // Additive (2026-12-04) — older states owe no held-back news.
+        recapHeld: {
+          for (final e in ((json['recapHeld'] as Map?) ?? {}).entries)
+            int.parse(e.key as String): e.value as int,
+        },
+        turnStartEvent: json['turnStartEvent'] as int? ?? 0,
         humanLossReason: json['humanLossReason'] as String?,
         // Additive — old saves have never marked an AI action phase.
         aiTurnActed: json['aiTurnActed'] as bool? ?? false);
@@ -275,6 +284,18 @@ class GameState {
   /// survives app restarts (local) and travels with the match (online).
   final Map<int, int> recapBaselines;
 
+  /// Per-slot absolute event position from which news is still owed
+  /// although [recapBaselines] already moved past it: a war round report
+  /// shows only the war, and the own turn's end skips what other players
+  /// did during it. Events in `[held, baseline)` that no war report
+  /// covered return in the next recap (`recapEventsFor`).
+  final Map<int, int> recapHeld;
+
+  /// Absolute event position where the running human turn began — set by
+  /// the server, which moves the recap at the end of that turn
+  /// (`markRecapAfterTurn`). 0 = unknown.
+  int turnStartEvent;
+
   /// Why the most recent human-controlled seat lost control (keyword, e.g.
   /// `internalStrife`, `realmInherited`). Set at the moment of the loss by
   /// [noteHumanSeatLost]; read when the game ends in `humansDefeated` to
@@ -364,6 +385,8 @@ class GameState {
         events: List.of(events),
         prunedEventCount: prunedEventCount,
         recapBaselines: Map.of(recapBaselines),
+        recapHeld: Map.of(recapHeld),
+        turnStartEvent: turnStartEvent,
         humanLossReason: humanLossReason,
         aiTurnActed: aiTurnActed,
       );
@@ -406,6 +429,10 @@ class GameState {
         'recapBaselines': {
           for (final e in recapBaselines.entries) '${e.key}': e.value,
         },
+        'recapHeld': {
+          for (final e in recapHeld.entries) '${e.key}': e.value,
+        },
+        'turnStartEvent': turnStartEvent,
         'aiTurnActed': aiTurnActed,
         'humanLossReason': humanLossReason,
       };

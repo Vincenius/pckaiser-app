@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart'
-    show AiDifficulty, MapSize, minEventYear;
+    show AiDifficulty, MapSize, defaultWarStartYear, minEventYear;
 
 import '../l10n/strings.dart';
 import 'ai_difficulty_picker.dart';
@@ -161,7 +161,13 @@ class AdvancedOptionsCard extends StatelessWidget {
           _YearField(
             controller: warStart,
             label: tr('setup.warStartYearLabel'),
-            hint: tr('setup.originalYearHint', {'year': 1010}),
+            // The allowed range up front, so the host need not guess it
+            // from an error.
+            hint: tr('setup.warStartYearHint', {
+              'min': minWarStartYear,
+              'max': maxEventYear,
+              'year': defaultWarStartYear,
+            }),
             validate: warStartYearError,
           ),
           const SizedBox(height: 8),

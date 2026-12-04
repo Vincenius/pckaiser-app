@@ -7,14 +7,26 @@ import 'decisions.dart' show formatWarStartTime;
 /// One line on the running war, for players who only watch it. [war] is the
 /// raw `activeWar` JSON, or the shortened copy in the server's match list.
 /// Null without a war, or when an older server sends no war data.
-String? warStatusLine(Map? war, {String? awaitedName}) {
+/// [awaitedSlot] is the realm of [awaitedName], when known.
+String? warStatusLine(Map? war, {String? awaitedName, int? awaitedSlot}) {
   final attacker = war?['attackerSlot'] as int?;
   final defender = war?['defenderSlot'] as int?;
   if (war == null || attacker == null || defender == null) return null;
   final sides = {'a': realmName(attacker), 'b': realmName(defender)};
   switch (war['phase']) {
     case 'preparation':
-      if (awaitedName != null) {
+      // Only a missing plan answer is "still deciding" — a side that handed
+      // the war to the computer has decided (online test 2026-12-04). The
+      // answers are in the combatants' view only.
+      final answered = (war['planAnsweredSlots'] as List?)?.cast<int>();
+      final deciding =
+          awaitedName != null &&
+          (answered == null ||
+              (awaitedSlot != null
+                  ? !answered.contains(awaitedSlot)
+                  : !answered.contains(attacker) ||
+                        !answered.contains(defender)));
+      if (deciding) {
         return tr('online.warDeclaredWaiting', {...sides, 'name': awaitedName});
       }
       final startMs = war['scheduledStartMs'] as int? ?? 0;
@@ -38,7 +50,8 @@ String? warStatusLine(Map? war, {String? awaitedName}) {
   }
 }
 
-/// The public figures of a running war. Army strength stays hidden.
+/// The public figures of a running war. Army strength and losses stay
+/// hidden.
 class WarStatusCard extends StatelessWidget {
   const WarStatusCard({
     super.key,
@@ -46,6 +59,7 @@ class WarStatusCard extends StatelessWidget {
     required this.playerOf,
     this.statusLine,
     this.startLine,
+    this.noteLine,
   });
 
   final Map war;
@@ -56,13 +70,17 @@ class WarStatusCard extends StatelessWidget {
   /// When a war in preparation begins.
   final String? startLine;
 
+  /// A short note for the viewer, e.g. that their year turn resumes after
+  /// the war.
+  final String? noteLine;
+
   /// Name of the player ruling a realm; null for a computer realm.
   final String? Function(int slot) playerOf;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    Widget side(String slotKey, String roleKey, String lossesKey) {
+    Widget side(String slotKey, String roleKey) {
       final slot = war[slotKey] as int;
       return Padding(
         padding: const EdgeInsets.only(top: 8),
@@ -73,10 +91,8 @@ class WarStatusCard extends StatelessWidget {
               '${realmName(slot)} (${playerOf(slot) ?? tr('online.warComputer')})',
               style: theme.textTheme.titleSmall,
             ),
-            Text(
-              '${tr(roleKey)} · '
-              '${tr('online.warMenLost', {'n': war[lossesKey] as int? ?? 0})}',
-            ),
+            // Losses stay hidden: they hint at army strength (2026-12-04).
+            Text(tr(roleKey)),
           ],
         ),
       );
@@ -97,13 +113,13 @@ class WarStatusCard extends StatelessWidget {
                     }),
               style: theme.textTheme.titleMedium,
             ),
-            for (final line in [?statusLine, ?startLine])
+            for (final line in [?statusLine, ?startLine, ?noteLine])
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(line),
               ),
-            side('attackerSlot', 'online.warAttacker', 'attackerMenLost'),
-            side('defenderSlot', 'online.warDefender', 'defenderMenLost'),
+            side('attackerSlot', 'online.warAttacker'),
+            side('defenderSlot', 'online.warDefender'),
           ],
         ),
       ),

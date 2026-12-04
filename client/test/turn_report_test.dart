@@ -125,11 +125,9 @@ void main() {
       find.text('${tr('treasury')}: 620 T (+120 zum Vorjahr)'),
       findsOneWidget,
     );
-    // New settlements count: +100 on last year, only +10 of it growth.
+    // New settlements count: +100 on last year, not just the +10 growth.
     expect(
-      find.text(
-        'Bevölkerung: 400 Einwohner (+100 zum Vorjahr, davon +10 Wachstum)',
-      ),
+      find.text('Bevölkerung: 400 Einwohner (+100 zum Vorjahr)'),
       findsOneWidget,
     );
     expect(find.text('Sold: −7 T'), findsOneWidget);
@@ -139,7 +137,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Neuer Titel: '), findsOneWidget);
-    expect(find.textContaining('(vor dem Zuwachs)'), findsOneWidget);
+    // Enough food is no news: only a shortage gets a line.
+    expect(find.textContaining('Nahrung'), findsNothing);
     // One wiki link for the whole report, not one per row.
     final pages = tester
         .widgetList<WikiButton>(find.byType(WikiButton))

@@ -64,9 +64,9 @@ class EmpireCard extends StatelessWidget {
   /// greyed out and unselectable. Empty for local setup and hosting.
   final Set<int> takenSlots;
 
-  /// Helper text under the Dorf field while "Zufällig" is selected (local
-  /// setup: an empty Dorf falls back to the drawn realm's village; online
-  /// the server requires a name, so no hint is shown).
+  /// Helper text under the Dorf field while "Zufällig" is selected: an
+  /// empty Dorf falls back to the drawn realm's village (locally and on
+  /// the server).
   final String? randomDorfHint;
 
   /// Optional first row inside the card (local setup: "Spieler N" + remove).
@@ -210,19 +210,52 @@ class EmpireCard extends StatelessWidget {
                 ],
               ),
             ),
+            // Warn, don't block: two near-identical realms are hard to
+            // tell apart on the map, but the pick stays the player's.
+            if (color != null && _similarToTaken(color!))
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.warning_amber,
+                      size: 16,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        tr('setup.colorSimilar'),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
     );
   }
 
+  /// Whether [argb] comes close to a color another player already picked
+  /// (the same color counts as taken, not similar).
+  bool _similarToTaken(int argb) => takenColors.any(
+    (other) =>
+        other != argb && RealmPalette.looksSimilar(Color(argb), Color(other)),
+  );
+
   /// One tappable color dot; null = "Automatisch" (the slot-derived
-  /// default). A color another player already claimed is greyed out.
+  /// default). A color another player already claimed is greyed out, one
+  /// close to it carries a warning mark.
   /// [label] names the color for the tooltip and screen readers.
   Widget _colorSwatch(BuildContext context, int? argb, String label) {
     final theme = Theme.of(context);
     final selected = color == argb;
     final taken = argb != null && !selected && takenColors.contains(argb);
+    final similar = argb != null && !taken && _similarToTaken(argb);
     final swatch = Container(
       width: 32,
       height: 32,
@@ -238,6 +271,8 @@ class EmpireCard extends StatelessWidget {
           ? Icon(Icons.check,
               size: 18,
               color: argb == null ? theme.colorScheme.onSurface : Colors.white)
+          : similar
+          ? const Icon(Icons.warning_amber, size: 16, color: Colors.white)
           : argb == null
               ? Icon(Icons.shuffle,
                   size: 16, color: theme.colorScheme.onSurfaceVariant)
@@ -246,12 +281,18 @@ class EmpireCard extends StatelessWidget {
     // The dot stays 32 px, the tap area is the recommended 48 px.
     final target = SizedBox.square(dimension: 48, child: Center(child: swatch));
     return Tooltip(
-      message: label,
+      message: similar
+          ? tr('setup.colorSimilarLabel', {'color': label})
+          : label,
       child: Semantics(
         button: true,
         selected: selected,
         enabled: !taken,
-        label: taken ? tr('game.colorTaken', {'color': label}) : label,
+        label: taken
+            ? tr('game.colorTaken', {'color': label})
+            : similar
+            ? tr('setup.colorSimilarLabel', {'color': label})
+            : label,
         excludeSemantics: true,
         child: taken
             ? Opacity(opacity: 0.25, child: target)

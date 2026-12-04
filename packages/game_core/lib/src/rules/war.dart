@@ -529,7 +529,10 @@ List<GameEvent> resolveCombat(
       year: state.year,
       slot: slotA,
       type: 'battle',
-      visibility: EventVisibility.public,
+      // Unit names and losses betray army strength, which outsiders may
+      // only learn through spies — so only the two fighting sides see it.
+      visibility: EventVisibility.participants,
+      participants: [slotA, slotB],
       payload: {
         'attackerUnit': a.name,
         'defenderUnit': b.name,
@@ -1338,6 +1341,12 @@ void endWarRound(GameState state, Rng rng, List<GameEvent> events) {
 
   war.round++;
   war.steps.removeWhere((s) => s.round < war.round - 1);
+  war.peaceWishedLastRound
+    ..clear()
+    ..addAll([
+      for (final slot in [war.attackerSlot, war.defenderSlot])
+        if (war.wantsPeace(slot)) slot,
+    ]);
   war.attackerWantsPeace = false;
   war.defenderWantsPeace = false;
   // §11.5: every army may plunder once per round — new round, new budget.

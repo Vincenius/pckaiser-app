@@ -22,6 +22,7 @@ class OnlineGameSession implements LiveGameSession {
        _turnDeadline = _deadlineOf(view),
        _revision = view['revision'] as int?,
        _awaitedName = _awaitedNameOf(view),
+       _playerNames = _playerNamesOf(view),
        yourSlot = view['your_slot'] as int,
        turnTimeoutHours =
            (view['settings'] as Map?)?['turn_timeout_hours'] as int? {
@@ -54,6 +55,21 @@ class OnlineGameSession implements LiveGameSession {
 
   @override
   String? get awaitedName => _awaitedName;
+
+  Map<int, String> _playerNames;
+
+  /// Display name of the player on each human realm (slot → name), so
+  /// lists of realms can mark the ones a person plays.
+  Map<int, String> get playerNames => _playerNames;
+
+  static Map<int, String> _playerNamesOf(Map<String, dynamic> view) => {
+    for (final p in (view['players'] as List? ?? const []).cast<Map>())
+      if (p['display_name'] case final String name)
+        for (final slot
+            in (p['controlled_slots'] as List?)?.cast<int>() ??
+                [?(p['dynasty_index'] as int?)])
+          slot: name,
+  };
 
   @override
   DateTime? get turnDeadline => _turnDeadline;
@@ -241,6 +257,7 @@ class OnlineGameSession implements LiveGameSession {
     }
     _revision = view['revision'] as int? ?? _revision;
     _awaitedName = _awaitedNameOf(view);
+    _playerNames = _playerNamesOf(view);
     _yourTurn = view['your_turn'] == true;
     _turnDeadline = _deadlineOf(view);
     if (_yourTurn) seenEvents = _eventEnd;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pckaiser/l10n/labels.dart';
 import 'package:pckaiser/l10n/strings.dart';
 import 'package:pckaiser/screens/messages_screen.dart';
 import 'package:pckaiser/services/api_client.dart';
@@ -9,6 +10,8 @@ class _FakeApi extends ApiClient {
   _FakeApi() : super('http://localhost');
 
   int unread = 2;
+  int groupUnread = 0;
+  int inboxCalls = 0;
   bool blocked = false;
   bool offline = false;
   final List<Map<String, dynamic>> messages = [
@@ -20,6 +23,19 @@ class _FakeApi extends ApiClient {
     },
   ];
   final List<String> reports = [];
+  final List<String> blocks = [];
+  final List<String> sentTo = [];
+  final List<Map<String, dynamic>> group = [
+    {
+      'id': 7,
+      'mine': false,
+      'text': 'Hallo alle',
+      'at': '2026-12-03T09:00:00Z',
+      'ref': 'r2',
+      'name': 'Cora',
+      'slot': 3,
+    },
+  ];
 
   Map<String, dynamic> get _thread => {
     'blocked': blocked,
@@ -28,14 +44,35 @@ class _FakeApi extends ApiClient {
 
   @override
   Future<Map<String, dynamic>> inbox(String matchId, String playerId) async {
+    inboxCalls++;
     if (offline) throw ApiError(0, 'offline', failure: ApiFailure.offline);
     return {
-      'unread': unread,
+      'unread': unread + groupUnread,
+      'group': {
+        'ref': 'all',
+        'players': 3,
+        'unread': groupUnread,
+        'last': 'Hallo alle',
+        'last_at': '2026-12-03T09:00:00Z',
+        'last_name': 'Cora',
+      },
+      // Cora wrote last and has unread messages, Berta comes first anyway.
       'contacts': [
+        {
+          'ref': 'r2',
+          'name': 'Cora',
+          'slot': 3,
+          'order': 2,
+          'unread': 4,
+          'blocked': false,
+          'last': 'Neu',
+          'last_at': '2026-12-03T11:00:00Z',
+        },
         {
           'ref': 'r1',
           'name': 'Berta',
           'slot': 2,
+          'order': 1,
           'unread': unread,
           'blocked': blocked,
           'last': 'Hallo Anna',
@@ -51,6 +88,10 @@ class _FakeApi extends ApiClient {
     String playerId,
     String ref,
   ) async {
+    if (ref == 'all') {
+      groupUnread = 0;
+      return {'blocked': false, 'group': true, 'players': 3, 'messages': group};
+    }
     unread = 0;
     return _thread;
   }
@@ -62,6 +103,7 @@ class _FakeApi extends ApiClient {
     required String ref,
     required String text,
   }) async {
+    sentTo.add(ref);
     messages.add({
       'id': messages.length + 1,
       'mine': true,
@@ -78,6 +120,7 @@ class _FakeApi extends ApiClient {
     required String ref,
     required bool blocked,
   }) async {
+    blocks.add('$ref/$blocked');
     this.blocked = blocked;
     return _thread;
   }
@@ -123,6 +166,128 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> openGroup(WidgetTester tester) async {
+    await pumpButton(tester);
+    await tester.tap(find.byType(MessageButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tr('messages.groupTitle', {'n': 3})));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> chooseReason(WidgetTester tester, String reason) async {
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tr('messages.reason.$reason')).last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('everyone on top, then the players in turn order', (
+    tester,
+  ) async {
+    await pumpButton(tester);
+    await tester.tap(find.byType(MessageButton));
+    await tester.pumpAndSettle();
+    final group = tester.getTopLeft(
+      find.text(tr('messages.groupTitle', {'n': 3})),
+    );
+    final berta = tester.getTopLeft(find.textContaining('Berta ('));
+    final cora = tester.getTopLeft(find.textContaining('Cora ('));
+    expect(group.dy, lessThan(berta.dy));
+    expect(berta.dy, lessThan(cora.dy));
+    expect(find.text('Cora: Hallo alle'), findsOneWidget);
+    // Cora's unread messages stay marked.
+    expect(find.text('4'), findsOneWidget);
+  });
+
+  testWidgets('every button of a match shares one count and one poll', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              MessageButton(api: api, matchId: 'ABCDE', playerId: 'me'),
+              MessageButton(api: api, matchId: 'ABCDE', playerId: 'me'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2'), findsNWidgets(2));
+    final calls = api.inboxCalls;
+    await tester.pump(const Duration(seconds: 21));
+    await tester.pump();
+    expect(api.inboxCalls, calls + 1);
+    await tester.tap(find.byType(MessageButton).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Berta'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.mail_outline), findsNWidgets(2));
+  });
+
+  testWidgets('reading updates the count before going back', (tester) async {
+    await openConversation(tester);
+    final unread = UnreadMessages.acquire(api, 'ABCDE', 'me');
+    expect(unread.value, 0);
+    unread.release();
+  });
+
+  testWidgets('the group names the sender and realm of every message', (
+    tester,
+  ) async {
+    api.groupUnread = 1;
+    await openGroup(tester);
+    expect(find.text(tr('messages.groupTitle', {'n': 3})), findsOneWidget);
+    expect(find.text('Cora (${realmName(3)})'), findsOneWidget);
+    expect(find.text('Hallo alle'), findsOneWidget);
+    expect(find.byType(PopupMenuButton<String>), findsNothing);
+    await tester.enterText(find.byType(TextField), 'Frieden für alle');
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tr('messages.rulesAccept')));
+    await tester.pumpAndSettle();
+    expect(api.sentTo, ['all']);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('2'), findsOneWidget);
+  });
+
+  testWidgets('a group message reports or blocks its sender', (tester) async {
+    await openGroup(tester);
+    await tester.longPress(find.text('Hallo alle'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tr('messages.report')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('„An alle“'), findsOneWidget);
+    await chooseReason(tester, 'spam');
+    await tester.tap(find.text(tr('messages.report')));
+    await tester.pumpAndSettle();
+    expect(api.reports, ['r2/spam/7']);
+    await tester.longPress(find.text('Hallo alle'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tr('messages.blockName', {'name': 'Cora'})));
+    await tester.pumpAndSettle();
+    expect(api.blocks, ['r2/true']);
+  });
+
+  testWidgets('a report needs a reason first', (tester) async {
+    await openConversation(tester);
+    await tester.longPress(find.text('Hallo Anna'));
+    await tester.pumpAndSettle();
+    final send = find.widgetWithText(FilledButton, tr('messages.report'));
+    expect(tester.widget<FilledButton>(send).onPressed, isNull);
+    await chooseReason(tester, 'other');
+    expect(tester.widget<FilledButton>(send).onPressed, isNotNull);
+  });
+
   testWidgets('the badge shows the unread count and clears after reading', (
     tester,
   ) async {
@@ -164,10 +329,32 @@ void main() {
     expect(find.text('Frieden?'), findsOneWidget);
   });
 
+  testWidgets('the conversation names the recipient with the realm', (
+    tester,
+  ) async {
+    await openConversation(tester);
+    final recipient = 'Berta (${realmName(2)})';
+    expect(find.text(tr('messages.to', {'name': recipient})), findsOneWidget);
+    expect(
+      find.text(tr('messages.hint', {'name': recipient})),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the rules allow threats inside the game', (tester) async {
+    await openConversation(tester);
+    await tester.enterText(find.byType(TextField), 'Ich greife an');
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Drohungen im Spiel sind erlaubt'), findsOne);
+    expect(find.textContaining('echte Drohungen gegen Menschen'), findsOne);
+  });
+
   testWidgets('a long press reports that message', (tester) async {
     await openConversation(tester);
     await tester.longPress(find.text('Hallo Anna'));
     await tester.pumpAndSettle();
+    await chooseReason(tester, 'insult');
     await tester.tap(find.text(tr('messages.report')));
     await tester.pumpAndSettle();
     expect(api.reports, ['r1/insult/1']);

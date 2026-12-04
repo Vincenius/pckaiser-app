@@ -403,6 +403,13 @@ List<GameEvent> applyMoveTroop(GameState state, Realm realm, MoveTroop action) {
 /// client's Militär menu (which greys the button with this exact reason)
 /// — the gates exist exactly once.
 String? warDeclarationBlocker(GameState state, Realm realm) {
+  // A running war is the reason that matters right now: in the middle of
+  // their own war a player read "already waged war this year" instead.
+  final war = state.activeWar;
+  if (war != null) {
+    return coreMessage(
+        war.isParticipant(realm.slot) ? 'notDuringWar' : 'anotherWarActive');
+  }
   if (state.year < state.warStartYear) {
     return coreMessage('warTooEarly', {'year': state.warStartYear});
   }
@@ -411,9 +418,6 @@ String? warDeclarationBlocker(GameState state, Realm realm) {
   }
   if (realm.troops.where((t) => t.men > 0).isEmpty) {
     return coreMessage('notEnoughTroops');
-  }
-  if (state.activeWar != null) {
-    return coreMessage('anotherWarActive');
   }
   return null;
 }

@@ -12,6 +12,9 @@ class ChatMessage {
         DateTime.parse(json['at'] as String),
       );
 
+  /// [to] of a message for every seat of the match ("An alle").
+  static const String everyone = '*';
+
   final int id;
   final String from;
   final String to;
@@ -20,6 +23,8 @@ class ChatMessage {
 
   bool isBetween(String a, String b) =>
       (from == a && to == b) || (from == b && to == a);
+
+  bool get toEveryone => to == everyone;
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -53,6 +58,11 @@ class ChatRecord {
 
   List<ChatMessage> between(String a, String b) => _pair(a, b).toList();
 
+  List<ChatMessage> get group => [
+        for (final m in messages)
+          if (m.toEveryone) m,
+      ];
+
   int readUpTo(String reader, String sender) => _read['$reader>$sender'] ?? 0;
 
   void markRead(String reader, String sender) =>
@@ -61,10 +71,13 @@ class ChatRecord {
   void add(String from, String to, String text, DateTime at,
       {required int keep}) {
     messages.add(ChatMessage(_nextId++, from, to, text, at));
-    final pair = between(from, to);
-    if (pair.length > keep) {
-      final cut = pair[pair.length - keep].id;
-      messages.removeWhere((m) => m.isBetween(from, to) && m.id < cut);
+    final toEveryone = to == ChatMessage.everyone;
+    bool sameThread(ChatMessage m) =>
+        toEveryone ? m.toEveryone : m.isBetween(from, to);
+    final thread = messages.where(sameThread).toList();
+    if (thread.length > keep) {
+      final cut = thread[thread.length - keep].id;
+      messages.removeWhere((m) => sameThread(m) && m.id < cut);
     }
   }
 
@@ -137,7 +150,9 @@ class ReportRecord {
     required this.createdAt,
     this.closed = false,
     List<Map<String, dynamic>>? log,
-  }) : log = log ?? [];
+    Map<String, String>? names,
+  })  : log = log ?? [],
+        names = names ?? {};
 
   factory ReportRecord.fromJson(Map<String, dynamic> json) => ReportRecord(
         id: json['id'] as String,
@@ -159,6 +174,7 @@ class ReportRecord {
           for (final e in json['log'] as List? ?? const [])
             (e as Map).cast<String, dynamic>(),
         ],
+        names: (json['names'] as Map? ?? const {}).cast<String, String>(),
       );
 
   final String id;
@@ -179,6 +195,10 @@ class ReportRecord {
   bool closed;
   final List<Map<String, dynamic>> log;
 
+  /// Names of the other senders of reported "An alle" messages, keyed by
+  /// player id, at the time of the report.
+  final Map<String, String> names;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'match_id': matchId,
@@ -193,5 +213,6 @@ class ReportRecord {
         'created_at': createdAt.toIso8601String(),
         'closed': closed,
         'log': log,
+        if (names.isNotEmpty) 'names': names,
       };
 }

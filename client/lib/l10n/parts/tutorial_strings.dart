@@ -9,8 +9,8 @@ const Map<String, String> tutorialDe = {
   'tut.welcomeBody':
       'Du herrschst über {realm}, eines von 30 Reichen. Dein Ziel: Führe '
       'deine Dynastie vom Ritter zum Kaiser.\n\n'
-      'Ziehe die Karte mit einem Finger, zoome mit zwei oder mit + und − '
-      'am rechten Rand. Die Fahne markiert deinen Königssitz.',
+      'Ziehe die Karte mit einem Finger und zoome mit zwei. Die Fahne '
+      'markiert deinen Königssitz.',
   'tut.statsTitle': 'Deine Werte',
   'tut.statsBody':
       'Oben rechts stehen Jahr, Taler (Geldbörse), übrige Züge (Hammer) '
@@ -92,8 +92,8 @@ const Map<String, String> tutorialEn = {
   'tut.welcomeBody':
       'You rule {realm}, one of 30 realms. Your goal: lead your dynasty '
       'from knight to Kaiser.\n\n'
-      'Drag the map with one finger, zoom with two or with + and − on the '
-      'right edge. The flag marks your royal seat.',
+      'Drag the map with one finger and zoom with two. The flag marks your '
+      'royal seat.',
   'tut.statsTitle': 'Your stats',
   'tut.statsBody':
       'At the top right are the year, your Taler (wallet), moves left '

@@ -50,7 +50,7 @@ const Map<String, Map<String, String>> _apiMessages = {
         'Dieses Reich gibt es in dieser Partie nicht. Bitte wähle ein '
         'anderes.',
     'api.setupNamesRequired':
-        'Bitte gib einen Namen für deinen Herrscher und dein Dorf an.',
+        'Bitte gib einen Namen für deinen Herrscher an.',
     'api.nameRequired': 'Bitte gib einen Spielernamen ein.',
 
     // Managing players.
@@ -127,7 +127,7 @@ const Map<String, Map<String, String>> _apiMessages = {
         'That realm does not exist in this game. Please choose a different '
         'one.',
     'api.setupNamesRequired':
-        'Please enter a name for your ruler and your village.',
+        'Please enter a name for your ruler.',
     'api.nameRequired': 'Please enter a player name.',
     'api.notInMatch': 'You are not a participant of this game.',
     'api.playerNotInMatch': 'That player is not part of this game.',

@@ -44,6 +44,7 @@ export 'src/state/intel_report.dart';
 export 'src/state/map_size.dart';
 export 'src/state/pending_decision.dart';
 export 'src/state/pending_ship_return.dart';
+export 'src/state/recap.dart';
 export 'src/state/person.dart';
 export 'src/state/realm.dart';
 export 'src/state/ruleset.dart';

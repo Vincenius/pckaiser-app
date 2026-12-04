@@ -12,6 +12,7 @@ import '../services/api_client.dart';
 import '../services/game_session.dart';
 import '../services/online_game_session.dart';
 import '../state/game_controller.dart';
+import '../state/map_zoom_memory.dart';
 import '../widgets/connection_error.dart';
 import '../widgets/decisions.dart' show promptSeatChoice;
 import '../widgets/menus.dart';
@@ -72,9 +73,15 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
     widget.session,
     viewSlot: widget.viewerSlot,
   );
+  /// The seat's zoom from its own turns, so the scale does not jump
+  /// between playing and watching.
+  late final MapZoomMemory? _zoomMemory = MapZoomMemory.forSession(
+    widget.session,
+  );
   late final MapGame _game = MapGame(
     initial: _controller.visibleState,
     focusSlot: widget.focusSlot ?? widget.viewerSlot,
+    initialZoom: _zoomMemory?.read(widget.viewerSlot),
   );
 
   late ViewerStatus _status = (
@@ -109,12 +116,23 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
     }
   }
 
+  /// Polls faster while the own war is being prepared: its start is near
+  /// and the seat must not see it late (online test 2026-12-04).
+  Duration get pollInterval => _controller.warPrepSlot != null
+      ? const Duration(seconds: 3)
+      : const Duration(seconds: 10);
+
+  void _schedulePoll() {
+    _timer = Timer(pollInterval, () async {
+      await _poll();
+      if (mounted) _schedulePoll();
+    });
+  }
+
   @override
   void initState() {
     super.initState();
-    if (widget.poll != null) {
-      _timer = Timer.periodic(const Duration(seconds: 10), (_) => _poll());
-    }
+    if (widget.poll != null) _schedulePoll();
     // The viewer is not fully static: during a WAR PREPARATION the seat
     // may select own units and set their stance (the panel below) — the
     // controller then notifies, and the selection ring must follow.
@@ -171,10 +189,21 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
 
   @override
   void dispose() {
+    if (_game.isLoaded) _zoomMemory?.write(widget.viewerSlot, _game.zoom);
     _timer?.cancel();
     _controller.removeListener(_onControllerChanged);
     _controller.dispose();
     super.dispose();
+  }
+
+  /// Where the running war is fought: the last move's target, else the
+  /// defender's royal seat. Null without a war.
+  (int, int)? _warFocus() {
+    final war = _controller.state.activeWar;
+    if (war == null) return null;
+    if (war.steps.isNotEmpty) return (war.steps.last.toX, war.steps.last.toY);
+    final defender = _controller.state.realm(war.defenderSlot);
+    return (defender.capitalX, defender.capitalY);
   }
 
   void _switchRealm(int slot) {
@@ -229,6 +258,16 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
                 dense: true,
                 leading: const Icon(Icons.gavel),
                 title: Text(_status.warStatus!),
+                trailing: _warFocus() == null
+                    ? null
+                    : Tooltip(
+                        message: tr('online.showWarOnMap'),
+                        child: const Icon(Icons.my_location, size: 20),
+                      ),
+                onTap: switch (_warFocus()) {
+                  (final x, final y) => () => _game.focusOnTile(x, y),
+                  null => null,
+                },
               ),
             Expanded(child: GameWidget(game: _game)),
             if (_controller.tilePickActive)

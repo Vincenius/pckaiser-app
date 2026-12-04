@@ -50,6 +50,9 @@ class MessageService {
 
   static const String _moderationKey = '#moderation';
 
+  /// `:ref` of the conversation with every seat of the match ("An alle").
+  static const String groupRef = 'all';
+
   Future<(MatchRecord, ChatRecord)> _open(String id, String playerId) async {
     final match = await _store.match(id.length == 5 ? id.toUpperCase() : id);
     if (match == null) throw ApiException(404, 'api.unknownMatch');
@@ -63,7 +66,7 @@ class MessageService {
   Set<String> _partners(MatchRecord match, ChatRecord chat, String me) => {
         for (final p in match.players) p.playerId,
         for (final m in chat.messages)
-          if (m.from == me) m.to else if (m.to == me) m.from,
+          if (m.from == me && !m.toEveryone) m.to else if (m.to == me) m.from,
       }..remove(me);
 
   String _resolve(MatchRecord match, ChatRecord chat, String me, String ref) =>
@@ -72,6 +75,7 @@ class MessageService {
         orElse: () => throw ApiException(404, 'api.playerNotInMatch'),
       );
 
+  /// Private unread messages; see [_unreadGroup] for "An alle".
   int _unread(ChatRecord chat, String me, Moderation mod, {String? from}) =>
       chat.messages
           .where((m) =>
@@ -81,8 +85,35 @@ class MessageService {
               m.id > chat.readUpTo(me, m.from))
           .length;
 
-  Future<int> unreadCount(String matchId, String playerId) async => _unread(
-      await _store.chat(matchId), playerId, await _store.moderation());
+  int _unreadGroup(ChatRecord chat, String me, Moderation mod) {
+    final read = chat.readUpTo(me, ChatMessage.everyone);
+    return chat.messages
+        .where((m) =>
+            m.toEveryone &&
+            m.from != me &&
+            m.id > read &&
+            !mod.hasBlocked(me, m.from))
+        .length;
+  }
+
+  int _unreadAll(ChatRecord chat, String me, Moderation mod) =>
+      _unread(chat, me, mod) + _unreadGroup(chat, me, mod);
+
+  Future<int> unreadCount(String matchId, String playerId) async {
+    final chat = await _store.chat(matchId);
+    return _unreadAll(chat, playerId, await _store.moderation());
+  }
+
+  Future<String> _name(MatchRecord match, String playerId) async =>
+      (await _store.player(playerId))?.displayName ??
+      match.playerById(playerId)?.founderName ??
+      '?';
+
+  /// "An alle" without the messages of players [me] blocked.
+  List<ChatMessage> _groupFor(ChatRecord chat, Moderation mod, String me) => [
+        for (final m in chat.group)
+          if (!mod.hasBlocked(me, m.from)) m,
+      ];
 
   Future<Map<String, dynamic>> inbox(String matchId, String me) async {
     final (match, chat) = await _open(matchId, me);
@@ -93,10 +124,10 @@ class MessageService {
       final between = chat.between(me, id);
       contacts.add({
         'ref': seatRef(match.id, id),
-        'name': (await _store.player(id))?.displayName ??
-            seat?.founderName ??
-            '?',
+        'name': await _name(match, id),
         'slot': seat?.slot,
+        // The client lists seats in this order, former seats last.
+        'order': seat?.turnOrder,
         'unread': _unread(chat, me, mod, from: id),
         'blocked': mod.hasBlocked(me, id),
         'last': between.isEmpty ? null : between.last.text,
@@ -104,7 +135,50 @@ class MessageService {
             between.isEmpty ? null : between.last.at.toIso8601String(),
       });
     }
-    return {'unread': _unread(chat, me, mod), 'contacts': contacts};
+    final group = _groupFor(chat, mod, me);
+    final last = group.isEmpty ? null : group.last;
+    return {
+      'unread': _unreadAll(chat, me, mod),
+      'group': {
+        'ref': groupRef,
+        'players': match.players.length,
+        'unread': _unreadGroup(chat, me, mod),
+        'last': last?.text,
+        'last_at': last?.at.toIso8601String(),
+        'last_name': last == null || last.from == me
+            ? null
+            : await _name(match, last.from),
+      },
+      'contacts': contacts,
+    };
+  }
+
+  /// "An alle": every message names its sender and realm. Only names and
+  /// realms, which every seat already sees in the inbox.
+  Future<Map<String, dynamic>> _groupThread(
+      MatchRecord match, ChatRecord chat, Moderation mod, String me) async {
+    final names = <String, String>{};
+    final messages = <Map<String, dynamic>>[];
+    for (final m in _groupFor(chat, mod, me)) {
+      final mine = m.from == me;
+      messages.add({
+        'id': m.id,
+        'mine': mine,
+        'text': m.text,
+        'at': m.at.toIso8601String(),
+        if (!mine) ...{
+          'ref': seatRef(match.id, m.from),
+          'name': names[m.from] ??= await _name(match, m.from),
+          'slot': match.playerById(m.from)?.slot,
+        },
+      });
+    }
+    return {
+      'blocked': false,
+      'group': true,
+      'players': match.players.length,
+      'messages': messages,
+    };
   }
 
   Map<String, dynamic> _thread(
@@ -126,8 +200,15 @@ class MessageService {
   Future<Map<String, dynamic>> thread(String matchId, String me, String ref) =>
       _lock.run(matchId.toUpperCase(), () async {
         final (match, chat) = await _open(matchId, me);
-        final other = _resolve(match, chat, me, ref);
         final mod = await _store.moderation();
+        if (ref == groupRef) {
+          if (_unreadGroup(chat, me, mod) > 0) {
+            chat.markRead(me, ChatMessage.everyone);
+            await _store.saveChat(match.id, chat);
+          }
+          return _groupThread(match, chat, mod, me);
+        }
+        final other = _resolve(match, chat, me, ref);
         if (_unread(chat, me, mod, from: other) > 0) {
           chat.markRead(me, other);
           await _store.saveChat(match.id, chat);
@@ -139,7 +220,6 @@ class MessageService {
           String matchId, String me, String ref, String rawText) =>
       _lock.run(matchId.toUpperCase(), () async {
         final (match, chat) = await _open(matchId, me);
-        final other = _resolve(match, chat, me, ref);
         final text = rawText.trim();
         if (text.isEmpty || text.runes.length > maxLength) {
           throw ApiException(400, 'api.messageLength', {'n': maxLength});
@@ -149,18 +229,16 @@ class MessageService {
         if (mod.mutedUntil(me, now) != null) {
           throw ApiException(403, 'api.messagesMuted');
         }
+        _checkRate(chat, me, now);
+        if (ref == groupRef) {
+          return _sendToGroup(match, chat, mod, me, text, now);
+        }
+        final other = _resolve(match, chat, me, ref);
         if (mod.hasBlocked(me, other)) {
           throw ApiException(403, 'api.messageYouBlocked');
         }
         if (mod.hasBlocked(other, me) || match.playerById(other) == null) {
           throw ApiException(403, 'api.messageNotAccepted');
-        }
-        final lastMinute = now.subtract(const Duration(minutes: 1));
-        if (chat.messages
-                .where((m) => m.from == me && m.at.isAfter(lastMinute))
-                .length >=
-            maxPerMinute) {
-          throw ApiException(429, 'api.messageTooFast');
         }
         // One push per unread conversation, not one per message.
         final firstUnread = _unread(chat, other, mod, from: me) == 0;
@@ -176,6 +254,39 @@ class MessageService {
         }
         return _thread(chat, mod, me, other);
       });
+
+  /// Private and "An alle" messages share one limit.
+  void _checkRate(ChatRecord chat, String me, DateTime now) {
+    final lastMinute = now.subtract(const Duration(minutes: 1));
+    if (chat.messages
+            .where((m) => m.from == me && m.at.isAfter(lastMinute))
+            .length >=
+        maxPerMinute) {
+      throw ApiException(429, 'api.messageTooFast');
+    }
+  }
+
+  Future<Map<String, dynamic>> _sendToGroup(MatchRecord match, ChatRecord chat,
+      Moderation mod, String me, String text, DateTime now) async {
+    // One push per seat with no unread "An alle" message yet.
+    final notify = [
+      for (final p in match.players)
+        if (p.playerId != me &&
+            !mod.hasBlocked(p.playerId, me) &&
+            _unreadGroup(chat, p.playerId, mod) == 0)
+          p.playerId,
+    ];
+    chat.add(me, ChatMessage.everyone, text, now, keep: keptPerPair);
+    await _store.saveChat(match.id, chat);
+    String? sender;
+    for (final id in notify) {
+      final target = await _store.player(id);
+      if (target == null || !target.wantsPush(PushKind.message)) continue;
+      sender ??= await _name(match, me);
+      await _push.messageReceived(target, match, sender);
+    }
+    return _groupThread(match, chat, mod, me);
+  }
 
   Future<Map<String, dynamic>> setBlocked(
       String matchId, String me, String ref, bool blocked) async {
@@ -198,7 +309,29 @@ class MessageService {
       throw ApiException(400, 'api.badRequest');
     }
     final (match, chat) = await _open(matchId, me);
-    final other = _resolve(match, chat, me, ref);
+    // Anyone who wrote to everyone can be reported, former seats included.
+    final other = {
+      ..._partners(match, chat, me),
+      for (final m in chat.group)
+        if (m.from != me) m.from,
+    }.firstWhere(
+      (id) => seatRef(match.id, id) == ref,
+      orElse: () => throw ApiException(404, 'api.playerNotInMatch'),
+    );
+    final reported = [
+      for (final m in chat.messages)
+        if (m.id == messageId) m,
+    ].firstOrNull;
+    // A reported "An alle" message brings that whole conversation along.
+    final group = reported != null && reported.toEveryone
+        ? chat.group
+        : const <ChatMessage>[];
+    final names = <String, String>{};
+    for (final m in group) {
+      if (m.from != me && m.from != other) {
+        names[m.from] ??= await _name(match, m.from);
+      }
+    }
     await _lock.run(_moderationKey, () async {
       final all = await _store.reports();
       final now = _clock();
@@ -230,11 +363,17 @@ class MessageService {
         messageId: messageId ?? open?.messageId,
         // Messages deleted since the first report stay in evidence.
         messages: {
-          for (final m in [...?open?.messages, ...chat.between(me, other)])
+          for (final m in [
+            ...?open?.messages,
+            ...chat.between(me, other),
+            ...group,
+          ])
             m.id: m,
-        }.values.toList(),
+        }.values.toList()
+          ..sort((a, b) => a.id.compareTo(b.id)),
         createdAt: open?.createdAt ?? now,
         log: open?.log,
+        names: {...?open?.names, ...names},
       );
       await _store.saveReport(report);
       if (open == null) {
@@ -277,6 +416,12 @@ class MessageService {
               {
                 'id': m.id,
                 'by_target': m.from == r.target,
+                'by': m.from == r.target
+                    ? r.targetName
+                    : m.from == r.reporter
+                        ? r.reporterName
+                        : r.names[m.from] ?? '?',
+                'to_all': m.toEveryone,
                 'text': m.text,
                 'at': m.at.toIso8601String(),
               },

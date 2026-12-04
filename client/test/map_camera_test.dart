@@ -153,20 +153,8 @@ void main() {
     expect(game.zoom * tileSize, greaterThanOrEqualTo(48));
     final seatView = game.camera.viewfinder.position.clone();
 
-    // Zoom buttons.
-    await tester.tap(find.byTooltip(tr('game.zoomIn')));
-    await tester.pump();
-    expect(game.zoom, closeTo(MapGame.readableZoom * 1.5, 1e-9));
-    await tester.tap(find.byTooltip(tr('game.zoomOut')));
-    await tester.pump();
-    expect(game.zoom, closeTo(MapGame.readableZoom, 1e-9));
-    await tester.tap(find.byTooltip(tr('game.wholeMap')));
-    await tester.pump();
-    expect(game.zoom, lessThan(MapGame.readableZoom));
-    await tester.tap(find.byTooltip(tr('game.zoomIn')));
-    await tester.pump();
-
     // The realm chip brings the view back to the royal seat (zoom kept).
+    game.camera.viewfinder.zoom = MapGame.readableZoom / 1.5;
     final zoomBefore = game.zoom;
     game.camera.viewfinder.zoom = MapGame.readableZoom;
     game.camera.viewfinder.position = Vector2.zero();
@@ -205,8 +193,7 @@ void main() {
     final first = session.state.currentPlayer;
     await beginTurn(tester);
     expect(game.focusedSlot, first);
-    await tester.tap(find.byTooltip(tr('game.zoomIn')));
-    await tester.pump();
+    game.camera.viewfinder.zoom = MapGame.readableZoom * 1.5;
     final firstZoom = game.zoom;
 
     await endTurn(tester);
@@ -230,8 +217,7 @@ void main() {
     final session = await startSession(tester, [17]);
     var game = await pumpGame(tester, session);
     await beginTurn(tester);
-    await tester.tap(find.byTooltip(tr('game.zoomOut')));
-    await tester.pump();
+    game.camera.viewfinder.zoom = MapGame.readableZoom / 1.5;
     final zoom = game.zoom;
     expect(zoom, isNot(closeTo(MapGame.readableZoom, 1e-9)));
 

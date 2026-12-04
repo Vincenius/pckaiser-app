@@ -198,7 +198,8 @@ void main() {
     expect(tileOf(tester, 'Weide').enabled, isFalse);
     expect(find.textContaining('Fehlen ${weide - kornfeld} T'), findsOneWidget);
     expect(tileOf(tester, 'Palast').enabled, isFalse);
-    expect(find.textContaining('Nahrung für ca.'), findsNWidgets(2));
+    // Affordable options show no explanation, only blockers get a line.
+    expect(find.textContaining('Nahrung'), findsNothing);
 
     // Closing the sheet removes the mark again.
     await tester.tapAt(const Offset(5, 5));

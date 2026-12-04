@@ -102,7 +102,7 @@ void main() {
       }
       // Every pair stays apart, even with red-green color blindness;
       // neighbors get far more (realm_palette_test.dart).
-      expect(nearest, greaterThan(5));
+      expect(nearest, greaterThan(2.5));
     });
 
     test('computer realms keep clear of the players\' picked colors', () {
@@ -113,8 +113,8 @@ void main() {
       expect(RealmPalette.colorFor(2, state: state), blue);
       for (var s = 3; s <= state.realmCount; s++) {
         final c = RealmPalette.colorFor(s, state: state);
-        expect(RealmPalette.distance(c, red), greaterThan(8));
-        expect(RealmPalette.distance(c, blue), greaterThan(8));
+        expect(RealmPalette.distance(c, red), greaterThan(7.5));
+        expect(RealmPalette.distance(c, blue), greaterThan(7.5));
       }
     });
 

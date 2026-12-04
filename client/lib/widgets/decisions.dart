@@ -38,19 +38,23 @@ Future<void> showRecapAndDecisions(
   // realm belongs to the computer now, there is no turn to report on.
   final fallen = controller.fallenSeatEvent;
   if (fallen != null && controller.fallenSeat == slot) {
-    await showDramaPopupsFor(context, [fallen], slot);
+    await _dramaOnce(context, controller, [fallen], slot);
     controller.fallenSeatShown();
     return;
   }
   final war = controller.state.activeWar;
   if (war != null && war.isParticipant(slot)) {
     if (war.phase == gc.WarPhase.rounds) {
+      final report = roundReportEvents(war, controller.warRecapFor(slot));
       await showWarReport(
         context,
-        roundReportEvents(war, controller.recapFor(slot)),
+        report,
         viewerSlot: slot,
+        state: controller.visibleState,
         title: tr('dec.roundReport'),
       );
+      // A capture or a lost realm in the report must not pop up again.
+      controller.dramaMemory.markEvents(controller.state, slot, report);
       if (!context.mounted) return;
     }
     // A round may have resolved a ruler capture: surface its coercion
@@ -60,16 +64,35 @@ Future<void> showRecapAndDecisions(
   }
   // Taken before the report marks it seen: the popups below need it too.
   final recap = controller.recapFor(slot);
-  if (controller.state.realm(slot).isVacant) {
+  final year = controller.state.year;
+  // A turn that resumes after a war in the same year had its report
+  // already (online test 2026-12-04): only the news since then.
+  if (controller.state.realm(slot).isVacant ||
+      controller.turnReports.shown(slot, year)) {
     await showRecapCard(context, controller, slot);
   } else {
     controller.markRecapSeen(slot);
+    controller.turnReports.remember(slot, year);
     await showTurnReport(context, controller, slot, recap: recap);
   }
   if (!context.mounted) return;
   await promptDecisionsFor(context, controller, slot);
   if (!context.mounted) return;
-  await showDramaPopupsFor(context, recap, slot);
+  await _dramaOnce(context, controller, recap, slot);
+}
+
+/// Drama popups for [events] that this seat has not seen yet — the online
+/// overview may have shown a coronation already (one shared record).
+Future<void> _dramaOnce(
+  BuildContext context,
+  GameController controller,
+  List<gc.GameEvent> events,
+  int slot,
+) async {
+  final memory = controller.dramaMemory;
+  final fresh = memory.unshown(controller.state, slot, events);
+  memory.markEvents(controller.state, slot, events);
+  await showDramaPopupsFor(context, fresh, slot);
 }
 
 /// The subset of [events] that belongs to [war] — the round report must
@@ -382,7 +405,6 @@ Future<void> _promptDecision(
                   ? tr('dec.warPlanYouDeclared', {'realm': opponent})
                   : tr('dec.warPlanEnemyDeclared', {'realm': opponent}),
             }) +
-            (controller.isOnline ? tr('dec.warPlanOnline') : '') +
             (canMobilize ? tr('dec.warPlanMobilize') : ''),
         later: canMobilize ? tr('dec.warPlanLater') : null,
       );
@@ -423,21 +445,28 @@ Future<void> _promptDecision(
         // 2026-08-24, user request]`): the side that answers second reads
         // it here, the other one in the preparation panel's status line.
         final firstSlot = gc.warFirstActingSlot(controller.state);
+        // The war interrupts the own year's turn (online test 2026-12-04:
+        // players felt thrown out) — it is not lost.
+        final resumes = controller.ownedSlots.contains(
+          controller.state.currentPlayer,
+        );
         await _info(
           context,
           tr('dec.warStartTitle'),
-          agreedMs != null && agreedMs > 0
-              ? tr('dec.warStartConfirmed', {
-                    'time': formatWarStartTime(agreedMs),
-                  }) +
-                  switch (firstSlot) {
-                    null => '',
-                    final s when s == decision.decidingSlot =>
-                      tr('dec.warStartYouFirst'),
-                    final s =>
-                      tr('dec.warStartEnemyFirst', {'realm': realmName(s)}),
-                  }
-              : tr('dec.warStartSaved'),
+          (agreedMs != null && agreedMs > 0
+                  ? tr('dec.warStartConfirmed', {
+                          'time': formatWarStartTime(agreedMs),
+                        }) +
+                        switch (firstSlot) {
+                          null => '',
+                          final s when s == decision.decidingSlot =>
+                            tr('dec.warStartYouFirst'),
+                          final s => tr('dec.warStartEnemyFirst', {
+                            'realm': realmName(s),
+                          }),
+                        }
+                  : tr('dec.warStartSaved')) +
+              (resumes ? ' ${tr('war.turnResumesAfterWar')}' : ''),
         );
       }
 
@@ -522,6 +551,9 @@ Future<void> _promptDecision(
               controller: controller,
               slot: decision.decidingSlot,
               electorIds: electors,
+              rivalId: [
+                ...?state.activeElection?.finalistIds,
+              ].where((id) => id != p['finalistId']).firstOrNull,
               onSubmit: gifts.addAll,
             ),
           ),
@@ -830,9 +862,13 @@ class _BribeDialog extends StatefulWidget {
     required this.slot,
     required this.electorIds,
     required this.onSubmit,
+    this.rivalId,
   });
 
   final GameController controller;
+
+  /// The other finalist, named so the player knows whom they run against.
+  final int? rivalId;
 
   /// The deciding finalist's slot — whose treasury pays the bribes.
   final int slot;
@@ -860,6 +896,7 @@ class _BribeDialogState extends State<_BribeDialog> {
     final spent = _amounts.values.fold(0, (a, b) => a + b);
     final remaining = affordable - spent;
     final broke = affordable <= 0;
+    final rival = widget.controller.state.persons[widget.rivalId];
     return AlertDialog(
       title: Text(tr('dec.bribeTitle')),
       // A per-elector slider stacked over its own row so nothing is crammed
@@ -874,6 +911,17 @@ class _BribeDialogState extends State<_BribeDialog> {
         child: ListView(
           shrinkWrap: true,
           children: [
+            if (rival != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text(
+                  tr(rival.isMale ? 'dec.bribeRival' : 'dec.bribeRivalF', {
+                    'name': rival.name,
+                    'realm': realmName(rival.dynasty),
+                  }),
+                  style: theme.textTheme.titleSmall,
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.only(bottom: 4),
               child: Text(

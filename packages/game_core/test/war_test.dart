@@ -364,6 +364,11 @@ void main() {
       expect(battle.payload['attackerLosses'], greaterThanOrEqualTo(2),
           reason: 'no more 0-loss skirmishes');
       expect(battle.payload['defenderLosses'], greaterThanOrEqualTo(1));
+      // Unit names and losses are combatant-only (2026-12-04): outsiders
+      // learn foreign army strength through spies only.
+      expect(battle.visibleTo(1), isTrue);
+      expect(battle.visibleTo(2), isTrue);
+      expect(battle.visibleTo(3), isFalse);
 
       // Repeated attacks: one side must be wiped out within ~6 fights.
       var encounters = 1;

@@ -385,23 +385,6 @@ class MapGame extends FlameGame with ScaleDetector {
     if (size.x > 0 && size.y > 0) _clampCamera();
   }
 
-  /// Zoom buttons: scales by [factor] around the view center.
-  void zoomBy(double factor) {
-    if (!isMounted) return;
-    camera.viewfinder.zoom = (camera.viewfinder.zoom * factor).clamp(
-      _minZoom,
-      _maxZoom,
-    );
-    _clampCamera();
-  }
-
-  /// "Ganze Karte": zooms out until the whole map fits the view.
-  void showWholeMap() {
-    if (!isMounted) return;
-    camera.viewfinder.zoom = _wholeMapZoom.clamp(_minZoom, _maxZoom);
-    _clampCamera();
-  }
-
   /// Centers the camera on tile [x],[y] — used when a war unit is picked
   /// from the war panel's LIST (user request 2026-08-08): the army may be
   /// anywhere on the map, and hunting for the pulsing ring by hand made

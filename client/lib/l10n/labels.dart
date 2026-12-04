@@ -6,7 +6,7 @@ library;
 
 import 'package:game_core/game_core.dart' as gc;
 
-import 'strings.dart' show appLocale;
+import 'strings.dart' show appLocale, tr;
 
 const List<String> _buildingNamesDe = [
   '', // Building.none — callers pass [empty] for running text
@@ -176,4 +176,47 @@ String titleName(int titleClass) {
   return titleClass > 12
       ? _femaleTitlesEn[titleClass - 12]
       : _maleTitlesEn[titleClass];
+}
+
+/// The ruler as players address them: a crown replaces the noble title
+/// ("Kaiser Bernd"), an elector keeps it ("Ritter Konrad, Kurfürst").
+/// [titleClass] > 12 marks a woman (§16.1 female ladder).
+String rulerLabel({
+  required int titleClass,
+  required String name,
+  required int personId,
+  int? kaiserId,
+  int? sultanId,
+  Iterable<int> electorIds = const [],
+}) {
+  final female = titleClass > 12;
+  if (personId == kaiserId) {
+    return '${tr(female ? 'game.officeKaiserin' : 'game.officeKaiser')} $name';
+  }
+  if (personId == sultanId) {
+    return '${tr(female ? 'game.officeSultanin' : 'game.officeSultan')} $name';
+  }
+  final titled = '${titleName(titleClass)} $name';
+  if (electorIds.contains(personId)) {
+    return tr('game.rulerElector', {
+      'ruler': titled,
+      'office': tr(female ? 'game.officeElectress' : 'game.officeElector'),
+    });
+  }
+  return titled;
+}
+
+/// [rulerLabel] for the ruler of realm [slot]; null without a ruler.
+String? rulerLabelOf(gc.GameState state, int slot) {
+  final realm = state.realm(slot);
+  final ruler = state.person(realm.rulerId);
+  if (ruler == null) return null;
+  return rulerLabel(
+    titleClass: realm.titleClass,
+    name: ruler.name,
+    personId: ruler.id,
+    kaiserId: state.kaiserId,
+    sultanId: state.sultanId,
+    electorIds: state.kurfuerstenIds,
+  );
 }

@@ -6,8 +6,6 @@ const Map<String, String> menusDe = {
   'menus.surplusMarketPrice': 'Überschuß: {surplus} — Marktpreis {price} T',
   'menus.taxesTitle': 'Steuern: {rate} %',
   'menus.percentSuffix': ' %',
-  'menus.taxesSubtitle':
-      'Mehr Steuern bringen mehr Geld, senken aber die Beliebtheit',
   'menus.taxPreview': '≈ {min}–{max} T Steuern im Jahr',
   'menus.taxPreviewHungry':
       '≈ {min}–{max} T Steuern im Jahr, weniger, solange dein Volk hungert',
@@ -21,6 +19,9 @@ const Map<String, String> menusDe = {
       'Dein jetziges Reich geht in {realm} auf. Du kannst das nicht '
       'rückgängig machen.',
   'menus.sendMoneySubtitle': 'Taler an ein anderes Land überweisen',
+  'menus.sendMoneyConfirm': '{amount} T an {recipient} schicken?',
+  'menus.sendMoneyFinal': 'Du kannst das nicht rückgängig machen.',
+  'menus.humanPlayer': 'Spieler',
   'menus.taler': 'Taler',
   'menus.mergeWith': 'Reiche zusammenlegen: {realm}',
   'menus.transferRealm': 'Reich übertragen',
@@ -40,15 +41,15 @@ const Map<String, String> menusDe = {
       'Nur eigene Felder können übertragen werden',
   'menus.notMidWar': 'Nicht mitten im Krieg\u00A0!',
   'menus.yields': 'bringt {amount} T',
-  'menus.investDetailClassic': 'Einsatz {amount} T, der Ertrag kommt sofort',
   'menus.investDetail':
-      'Einsatz {amount} T, der Ertrag kehrt nächste Runde zurück',
+      'Einsatz {amount} T',
   // --- Military ---
   'menus.recruitSubtitleClassic':
-      '{cost} T pro Mann — freie Kapazität: {capacity}',
+      '{cost} T pro Mann, {cav} +{cavCost} T, {art} +{artCost} T — '
+      'freie Kapazität: {capacity}',
   'menus.recruitSubtitle':
-      '{cost} T pro Mann — freie Kapazität: {capacity} — '
-      'Aushebung dieses Jahr: {levy}',
+      '{cost} T pro Mann, {cav} +{cavCost} T, {art} +{artCost} T — '
+      'freie Kapazität: {capacity} — Aushebung dieses Jahr: {levy}',
   'menus.soeldnerSubtitle': '{cost} T pro Mann (plus Sold)',
   'menus.costs': 'kostet {cost} T',
   'menus.costPerMan': '{cost} T pro Mann',
@@ -100,7 +101,8 @@ const Map<String, String> menusDe = {
   'menus.drillDetail': '{cost} T — Qualität {from} → {to}',
   'menus.retrainTroop': 'Truppe umrüsten',
   'menus.soeldnerNoRetrain': 'Söldner können nicht umgerüstet werden',
-  'menus.retrainSubtitle': 'Gattung wechseln: {cost} T pro Mann plus Aufpreis',
+  'menus.retrainSubtitle':
+      'ab {cost} T pro Mann',
   'menus.mergeWithTroop': 'Vereinigen mit „{name}" ({men} Mann)',
   'menus.renameTroop': 'Truppe umbenennen',
   'menus.disbandTroop': 'Truppe auflösen',
@@ -124,7 +126,6 @@ const Map<String, String> menusDe = {
   'menus.guardsLevel': 'Spionageabwehr: {level} / {cap}',
   'menus.dismissFree': 'Entlassen ist kostenlos',
   'menus.agents': 'Agenten',
-  'menus.agentsDetail': 'kostet {cost} T — mehr Agenten, bessere Chancen',
   'menus.spyTitle': 'Spionage — {realm}',
   'menus.spiesUnderway': 'Die Spione sind unterwegs …',
   'menus.spyCaughtOne':
@@ -144,19 +145,14 @@ const Map<String, String> menusDe = {
       'Die Attentäter sind auf dem Weg\u00A0!!!\n\n'
       'Ob der Anschlag gelingt, erfährst du in einem der nächsten Züge.',
   'menus.assassinAlready': 'Diesen Zug schon Attentäter entsandt',
-  'menus.assassinRisk':
-      'Ein Anschlag bleibt ein Wagnis: je mehr Attentäter, desto besser die '
-      'Aussichten, doch die Leibwache des Ziels fängt viele ab. Wird einer '
-      'gefasst, nennt er dich unter Folter vor aller Welt.',
   // --- Dynasty & misc ---
   'menus.nobodyMarriageable': 'Niemand in deiner Dynastie kann heiraten\u00A0!',
   'menus.allProposed': 'Alle haben diesen Zug schon einen Antrag gestellt\u00A0!',
   'menus.dynastySubtitle':
       '{n} {n|Mitglied|Mitglieder} — fremde Dynastien über Info → Dynastien',
   'menus.marryCommoner': 'Bürgerlich heiraten',
-  'menus.marryCommonerSubtitleClassic':
-      'Eine Person aus dem Volk fragen',
-  'menus.marryCommonerSubtitle': 'Eine Person aus dem Volk heiraten. Sie kann nicht erben.',
+  'menus.marryCommonerSubtitle':
+      'Partner kann nicht erben',
   'menus.plunderTreasury': 'Staatskasse plündern',
   'menus.kaiserPot': '{amount} T im Kronschatz',
   'menus.sultanPot': '{amount} T im Sultansschatz',
@@ -175,12 +171,9 @@ const Map<String, String> menusDe = {
   'menus.religionOption': 'Religion: {religion}',
   'menus.religionCost': '{cost} T, −{pop} Beliebtheit',
   'menus.changeReligionQuestion': 'Religion wechseln?',
-  // German declines the faith adjective in place: {faith}en → "katholischen".
   'menus.religionConfirmBody':
-      'Deine Dynastie tritt zum {faith}en Glauben über.\n\n'
-      'Das kostet {cost} T und {pop} Beliebtheit, löst religiös '
-      'unpassende Ehen und kann den Kurfürstensitz kosten. '
-      'Wirklich wechseln?',
+      'Kostet {cost} T und {pop} Beliebtheit. Unpassende Ehen enden, und du '
+      'kannst die Kurwürde verlieren.',
   'menus.change': 'Wechseln',
   'menus.electors': 'Kurfürsten',
   'menus.free': 'gratis',
@@ -197,10 +190,6 @@ const Map<String, String> menusDe = {
   'menus.noPartner': 'Es gibt zur Zeit keinen passenden Partner\u00A0!',
   'menus.whoShallMarry': 'Wer aus deiner Dynastie soll heiraten?',
   'menus.partnerFor': 'Partner für {name} ({age})',
-  'menus.marriageHeirsHint': 'Kinder aus der Ehe können erben.',
-  'menus.acceptChance': 'nimmt mit {percent} % an',
-  'menus.acceptsAlways': 'nimmt immer an',
-  'menus.acceptsHuman': 'Mitspieler entscheidet selbst',
   'menus.marriageProposal': 'Heiratsantrag',
   'menus.proposalPending':
       'Der Antrag wird überbracht. Die Antwort folgt im nächsten Zug.',
@@ -212,8 +201,6 @@ const Map<String, String> menusDe = {
   'menus.armyStat': 'Armee: {n}',
   'menus.armyStatSoeldner': 'Armee: {n} + {s} Söldner',
   'menus.foodStoreStat': 'Nahrungsvorrat: {n}',
-  'menus.moraleStat':
-      'Kampfmoral: +{attack} % Angriff / +{defence} % Verteidigung',
   'menus.settlements': 'Siedlungen ({n})',
   'menus.dynasties': 'Dynastien',
   'menus.dynastiesSubtitle': 'Alle Reiche und ihre Herrscherhäuser',
@@ -270,8 +257,6 @@ const Map<String, String> menusEn = {
   'menus.surplusMarketPrice': 'Surplus: {surplus} — market price {price} T',
   'menus.taxesTitle': 'Taxes: {rate}%',
   'menus.percentSuffix': '%',
-  'menus.taxesSubtitle':
-      'Higher taxes bring more money but lower popularity',
   'menus.taxPreview': '≈ {min}–{max} T in taxes per year',
   'menus.taxPreviewHungry':
       '≈ {min}–{max} T in taxes per year, less while your people go hungry',
@@ -285,6 +270,9 @@ const Map<String, String> menusEn = {
       'Your current realm becomes part of {realm}. You can\'t undo '
       'this.',
   'menus.sendMoneySubtitle': 'Transfer Taler to another realm',
+  'menus.sendMoneyConfirm': 'Send {amount} T to {recipient}?',
+  'menus.sendMoneyFinal': "You can't undo this.",
+  'menus.humanPlayer': 'Player',
   'menus.taler': 'Taler',
   'menus.mergeWith': 'Merge realms: {realm}',
   'menus.transferRealm': 'Transfer realm',
@@ -303,13 +291,15 @@ const Map<String, String> menusEn = {
       'Only your own tiles can be transferred',
   'menus.notMidWar': 'Not in the midst of war!',
   'menus.yields': 'yields {amount} T',
-  'menus.investDetailClassic': 'Stake {amount} T, the returns arrive at once',
-  'menus.investDetail': 'Stake {amount} T, the returns arrive next turn',
+  'menus.investDetail':
+      'Stake {amount} T',
   // --- Military ---
   'menus.recruitSubtitleClassic':
-      '{cost} T per man — free capacity: {capacity}',
+      '{cost} T per man, {cav} +{cavCost} T, {art} +{artCost} T — '
+      'free capacity: {capacity}',
   'menus.recruitSubtitle':
-      '{cost} T per man — free capacity: {capacity} — levy this year: {levy}',
+      '{cost} T per man, {cav} +{cavCost} T, {art} +{artCost} T — '
+      'free capacity: {capacity} — levy this year: {levy}',
   'menus.soeldnerSubtitle': '{cost} T per man (plus wages)',
   'menus.costs': 'costs {cost} T',
   'menus.costPerMan': '{cost} T per man',
@@ -359,7 +349,8 @@ const Map<String, String> menusEn = {
   'menus.drillDetail': '{cost} T — quality {from} → {to}',
   'menus.retrainTroop': 'Retrain troops',
   'menus.soeldnerNoRetrain': 'Söldner cannot be retrained',
-  'menus.retrainSubtitle': 'Change class: {cost} T per man plus surcharge',
+  'menus.retrainSubtitle':
+      'from {cost} T per man',
   'menus.mergeWithTroop': 'Merge with "{name}" ({men} men)',
   'menus.renameTroop': 'Rename troops',
   'menus.disbandTroop': 'Disband troops',
@@ -382,7 +373,6 @@ const Map<String, String> menusEn = {
   'menus.guardsLevel': 'Guards: {level} / {cap}',
   'menus.dismissFree': 'Dismissal is free',
   'menus.agents': 'Agents',
-  'menus.agentsDetail': 'costs {cost} T — more agents, better odds',
   'menus.spyTitle': 'Espionage — {realm}',
   'menus.spiesUnderway': 'The spies are on their way …',
   'menus.spyCaughtOne':
@@ -400,19 +390,14 @@ const Map<String, String> menusEn = {
       'The assassins are on their way!!!\n\n'
       'Whether the deed succeeds you will learn in one of the coming turns.',
   'menus.assassinAlready': 'Assassins already sent this turn',
-  'menus.assassinRisk':
-      'An attempt stays a gamble: more assassins improve the odds, but the '
-      "target's bodyguard catches many of them. If one is caught, he names "
-      'you under torture for all the world to hear.',
   // --- Dynasty & misc ---
   'menus.nobodyMarriageable': 'No one in your dynasty can marry!',
   'menus.allProposed': 'Everyone has already proposed this turn!',
   'menus.dynastySubtitle':
       '{n} {n|member|members} — foreign dynasties under Info → Dynasties',
   'menus.marryCommoner': 'Marry a commoner',
-  'menus.marryCommonerSubtitleClassic':
-      'Ask someone of the common folk',
-  'menus.marryCommonerSubtitle': 'Wed someone of the common folk. They cannot inherit.',
+  'menus.marryCommonerSubtitle':
+      'Spouse cannot inherit',
   'menus.plunderTreasury': 'Plunder the state coffers',
   'menus.kaiserPot': '{amount} T in the crown treasure',
   'menus.sultanPot': "{amount} T in the Sultan's treasure",
@@ -431,12 +416,9 @@ const Map<String, String> menusEn = {
   'menus.religionOption': 'Religion: {religion}',
   'menus.religionCost': '{cost} T, −{pop} popularity',
   'menus.changeReligionQuestion': 'Change religion?',
-  // English needs no adjective declension — the {faith}en trick is
-  // German-only; here {faith} stands alone.
   'menus.religionConfirmBody':
-      'Your dynasty converts to the {faith} faith.\n\n'
-      'This costs {cost} T and {pop} popularity, dissolves religiously '
-      'mismatched marriages and can cost the Elector seat. Really convert?',
+      'Costs {cost} T and {pop} popularity. Mismatched marriages end, and '
+      'you may lose the Elector seat.',
   'menus.change': 'Convert',
   'menus.electors': 'Electors',
   'menus.free': 'free',
@@ -452,10 +434,6 @@ const Map<String, String> menusEn = {
   'menus.noPartner': 'There is no suitable match at present!',
   'menus.whoShallMarry': 'Who of your dynasty shall marry?',
   'menus.partnerFor': 'A match for {name} ({age})',
-  'menus.marriageHeirsHint': 'Children of the marriage can inherit.',
-  'menus.acceptChance': 'accepts {percent}% of the time',
-  'menus.acceptsAlways': 'always accepts',
-  'menus.acceptsHuman': 'a fellow player decides',
   'menus.marriageProposal': 'Marriage proposal',
   'menus.proposalPending':
       'The proposal is being delivered. The answer follows next turn.',
@@ -467,7 +445,6 @@ const Map<String, String> menusEn = {
   'menus.armyStat': 'Army: {n}',
   'menus.armyStatSoeldner': 'Army: {n} + {s} mercenaries',
   'menus.foodStoreStat': 'Food in store: {n}',
-  'menus.moraleStat': 'Morale: +{attack}% attack / +{defence}% defence',
   'menus.settlements': 'Settlements ({n})',
   'menus.dynasties': 'Dynasties',
   'menus.dynastiesSubtitle': 'All realms and their ruling houses',

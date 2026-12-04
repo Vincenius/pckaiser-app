@@ -160,6 +160,34 @@ void main() {
       expect(seat.slot, inInclusiveRange(1, 30));
     });
 
+    test('an empty village name becomes the drawn realm\'s village',
+        () async {
+      final (a, b) = await twoPlayers();
+      final match = await service.createMatch(
+        playerId: a.id,
+        settings: MatchSettings(seed: 42),
+        setup: setupFor('Anna', 1),
+      );
+      // "Zufällig": the player cannot know the realm, so cannot name it.
+      await service.joinMatch(
+        matchId: match.id,
+        playerId: b.id,
+        setup: {'founder_name': 'Berta', 'gender': 1, 'dorf_name': ' '},
+      );
+      final seat = (await store.match(match.id))!.playerById(b.id)!;
+      expect(seat.dorfName, cityNames[seat.slot - 1]);
+      // The ruler's name stays required.
+      final c = await service.registerPlayer(displayName: 'Carl');
+      await expectLater(
+        service.joinMatch(
+          matchId: match.id,
+          playerId: c.id,
+          setup: {'founder_name': '', 'gender': 0, 'dorf_name': ''},
+        ),
+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 400)),
+      );
+    });
+
     test('openSlots reports taken countries and the realm count', () async {
       final (a, b) = await twoPlayers();
       final match = await service.createMatch(
@@ -174,6 +202,23 @@ void main() {
       expect(slots['status'], 'waiting');
       expect(slots['realm_count'], MapSize.klein.defaultRealmCount);
       expect((slots['taken_slots'] as List).toSet(), {3, 5});
+    });
+
+    test('the view reports the seat cap for "3/6 Plätze"', () async {
+      final (a, b) = await twoPlayers();
+      final small = await service.createMatch(
+        playerId: a.id,
+        settings: MatchSettings(seed: 42, mapSize: 'klein', realmCount: 6),
+        setup: setupFor('Anna', 3),
+      );
+      expect((await service.view(small.id, a.id))['seat_cap'], 6);
+      // Big worlds stop at the original's 16 human seats.
+      final big = await service.createMatch(
+        playerId: b.id,
+        settings: MatchSettings(seed: 43),
+        setup: setupFor('Berta', 5),
+      );
+      expect((await service.view(big.id, b.id))['seat_cap'], 16);
     });
 
     test('outsiders may not view a match', () async {
@@ -248,6 +293,109 @@ void main() {
       record.stateJson = state.toJson();
       await store.saveMatch(record);
     }
+
+    /// Test-only: appends [event] to the stored master state.
+    Future<void> inject(MatchRecord match, GameEvent event) async {
+      final record = (await store.match(match.id))!;
+      final state = GameState.fromJson(record.stateJson!);
+      state.events.add(event);
+      record.stateJson = state.toJson();
+      await store.saveMatch(record);
+    }
+
+    Future<GameState> viewState(MatchRecord match, String playerId) async =>
+        GameState.fromJson(((await service.view(match.id, playerId))['state']
+                as Map)
+            .cast<String, dynamic>());
+
+    test(
+        'O3: what others did during the own turn reaches the next recap, '
+        'the own routine does not', () async {
+      final (a, b) = await twoPlayers();
+      final match = await twoHumanMatch(a, b);
+      final start = GameState.fromJson((await store.match(match.id))!.stateJson!);
+      final awaited = start.currentPlayer;
+      final awaitedId = awaited == 1 ? a.id : b.id;
+      expect(start.turnStartEvent,
+          start.prunedEventCount + start.events.length,
+          reason: 'the server notes where the human turn began');
+
+      // During the turn: the player's own building, then the other player
+      // answers a marriage proposal out of turn.
+      await inject(
+          match,
+          GameEvent(
+              year: start.year,
+              slot: awaited,
+              type: 'buildingBuilt',
+              visibility: EventVisibility.public,
+              payload: {'x': 0, 'y': 0, 'building': 1}));
+      await inject(
+          match,
+          GameEvent(
+              year: start.year,
+              slot: awaited,
+              type: 'wedding',
+              visibility: EventVisibility.public,
+              payload: {'a': 'X', 'b': 'Y', 'consented': true}));
+      await service.submit(
+          matchId: match.id, playerId: awaitedId, endTurn: true);
+
+      final recap = recapEventsFor(await viewState(match, awaitedId), awaited);
+      expect(recap.map((e) => e.type), contains('wedding'));
+      expect(recap.map((e) => e.type), isNot(contains('buildingBuilt')));
+    });
+
+    test('O4: news beside a war round stays owed for the year recap',
+        () async {
+      final (a, b) = await twoPlayers();
+      final match = await twoHumanMatch(a, b);
+      await armWar(match);
+      await service.submit(
+        matchId: match.id,
+        playerId: a.id,
+        actionJson: DeclareWar(slot: 1, targetSlot: 2).toJson(),
+      );
+      for (final (slot, id) in [(1, a.id), (2, b.id)]) {
+        final prep =
+            GameState.fromJson((await store.match(match.id))!.stateJson!);
+        final plan = prep.pendingDecisions
+            .singleWhere((d) => d.type == 'warPlan' && d.decidingSlot == slot);
+        await service.submit(
+          matchId: match.id,
+          playerId: id,
+          actionJson: ResolveDecision(
+              slot: slot, decisionId: plan.id, choice: {'auto': false})
+              .toJson(),
+        );
+      }
+      await service.submit(
+        matchId: match.id,
+        playerId: a.id,
+        actionJson: WarEndRound(slot: 1).toJson(),
+      );
+      // A birth elsewhere while Berta's round report is due.
+      await inject(
+          match,
+          GameEvent(
+              year: 1010,
+              slot: 5,
+              type: 'birth',
+              visibility: EventVisibility.public,
+              payload: {'parent': 'P', 'child': 'C'}));
+      await service.submit(
+        matchId: match.id,
+        playerId: b.id,
+        actionJson: WarEndRound(slot: 2).toJson(),
+      );
+
+      final berta = await viewState(match, b.id);
+      expect(recapEventsFor(berta, 2, owed: false).map((e) => e.type),
+          isNot(contains('birth')),
+          reason: 'the next round report starts after the round');
+      expect(recapEventsFor(berta, 2).map((e) => e.type), contains('birth'),
+          reason: 'the year recap still brings the birth');
+    });
 
     test('a lost royal seat is chosen out of turn', () async {
       final (a, b) = await twoPlayers();
@@ -1074,6 +1222,8 @@ void main() {
       var st = GameState.fromJson((await store.match(match.id))!.stateJson!);
       expect(st.activeWar!.phase, WarPhase.preparation);
       expect(st.activeWar!.autoSlots, {2});
+      expect(st.activeWar!.noShowSlots, isEmpty,
+          reason: 'handing over is a choice, not a missed start');
 
       // Second thoughts, out of turn: Berta takes the field after all.
       now = start.add(const Duration(hours: 1));
@@ -1346,9 +1496,103 @@ void main() {
           reason: 'a total no-show is delegated for the rest of the war');
       expect(swept.activeWar!.autoSlots, isNot(contains(1)),
           reason: 'Anna acted — she stays live');
+      expect(swept.activeWar!.noShowSlots, {2},
+          reason: 'her banner names the missed start as the reason');
       expect((await store.match(match.id))!.turnDeadline,
           now.add(const Duration(hours: 24)),
           reason: 'no longer a live duel: Anna gets the full turn clock');
+    });
+
+    test(
+        'the war clock is a round deadline: moves inside the round keep it, '
+        'the double opening clock lasts the whole first move '
+        '(fix 2026-12-04)', () async {
+      var now = DateTime.utc(2026, 1, 1);
+      service = MatchService(store, LogPushService(), clock: () => now);
+      final (a, b) = await twoPlayers();
+      final match = await twoHumanMatch(a, b,
+          settings: MatchSettings(
+              seed: 42, turnTimeoutHours: 24, warRoundTimeoutSeconds: 600));
+      await armWar(match);
+      await service.submit(
+        matchId: match.id,
+        playerId: a.id,
+        actionJson: DeclareWar(slot: 1, targetSlot: 2).toJson(),
+      );
+      final sofort = now.millisecondsSinceEpoch;
+      for (final (playerId, slot) in [(a.id, 1), (b.id, 2)]) {
+        await answerPlan(match, playerId, slot, {
+          'auto': false,
+          'slots': [sofort],
+        });
+      }
+      now = now.add(const Duration(minutes: 1));
+      expect(await service.sweepExpired(), 1);
+      Future<DateTime?> deadline() async =>
+          (await store.match(match.id))!.turnDeadline;
+      Future<void> stance(PlayerRecord p, int slot, int s) =>
+          service.submit(
+            matchId: match.id,
+            playerId: p.id,
+            actionJson:
+                SetTroopStance(slot: slot, unitIndex: 0, stance: s).toJson(),
+          );
+
+      // Anna's opening move: a double clock, armed once.
+      final firstRound =
+          GameState.fromJson((await store.match(match.id))!.stateJson!)
+              .activeWar!
+              .round;
+      final annaFirst = now.add(const Duration(seconds: 1200));
+      expect(await deadline(), annaFirst);
+      now = now.add(const Duration(minutes: 5));
+      await stance(a, 1, TroopStance.holdPosition);
+      expect(await deadline(), annaFirst,
+          reason: 'a move inside the round must not re-arm the clock — and '
+              'the double opening clock must survive her first action');
+      now = now.add(const Duration(minutes: 5));
+      await stance(a, 1, TroopStance.attack);
+      expect(await deadline(), annaFirst);
+
+      // Handover: Berta gets her own double opening clock, from now.
+      now = now.add(const Duration(minutes: 1));
+      await service.submit(
+        matchId: match.id,
+        playerId: a.id,
+        actionJson: WarEndRound(slot: 1).toJson(),
+      );
+      final bertaFirst = now.add(const Duration(seconds: 1200));
+      expect(await deadline(), bertaFirst);
+      now = now.add(const Duration(minutes: 12));
+      await stance(b, 2, TroopStance.attack);
+      expect(await deadline(), bertaFirst,
+          reason: 'her double clock lasts until the side changes');
+
+      // Next round: Anna is back on the normal clock, again kept for the
+      // whole round.
+      now = now.add(const Duration(minutes: 1));
+      await service.submit(
+        matchId: match.id,
+        playerId: b.id,
+        actionJson: WarEndRound(slot: 2).toJson(),
+      );
+      final st = GameState.fromJson((await store.match(match.id))!.stateJson!);
+      expect(st.activeWar!.round, firstRound + 1);
+      final annaSecond = now.add(const Duration(seconds: 600));
+      expect(await deadline(), annaSecond);
+      now = now.add(const Duration(minutes: 3));
+      await stance(a, 1, TroopStance.holdPosition);
+      expect(await deadline(), annaSecond);
+
+      // The deadline still fires as a round deadline.
+      now = annaSecond.add(const Duration(seconds: 1));
+      expect(await service.sweepExpired(), 1);
+      final swept =
+          GameState.fromJson((await store.match(match.id))!.stateJson!);
+      expect(swept.activeWar!.autoSlots, isEmpty,
+          reason: 'Anna acted before — no no-show handover');
+      expect(await deadline(), now.add(const Duration(seconds: 600)),
+          reason: 'Berta acted in round 1: the normal clock, freshly armed');
     });
 
     test(

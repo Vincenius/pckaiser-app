@@ -3,16 +3,21 @@ import 'package:game_core/game_core.dart' as gc;
 
 import '../l10n/labels.dart';
 import '../l10n/strings.dart' show tr;
+import '../l10n/tile_labels.dart';
 import '../wiki_link.dart';
 
 /// One rendered line of the war report popup.
 class _ReportEntry {
-  _ReportEntry(this.icon, this.color, this.title, this.body);
+  _ReportEntry(this.icon, this.color, this.title, this.body, {this.where});
 
   final IconData icon;
   final Color color;
   final String title;
   final String body;
+
+  /// Map coordinates, shown small after the title so the place can still
+  /// be found on the grid.
+  final String? where;
 }
 
 /// Event types the report popup covers; everything else stays in the feed.
@@ -43,19 +48,48 @@ const _reportTypes = {
 /// dialog) instead of burying them in the event feed. [viewerSlot] is the
 /// human war side — losses are phrased from their perspective. No-op when
 /// [events] contains nothing report-worthy. [title] defaults to the
-/// localized "Kriegsbericht"/"War report".
+/// localized "Kriegsbericht"/"War report". Places are named from [state]
+/// (town name or field type and owner) — pass the viewer's filtered
+/// `visibleState`, never the full one.
 Future<void> showWarReport(
   BuildContext context,
   List<gc.GameEvent> events, {
   required int viewerSlot,
+  required gc.GameState state,
   String? title,
 }) async {
   final entries = <_ReportEntry>[];
   var conquered = 0;
   int? conqueredBy;
+  // A troopless side's peace wish stands, so the AI refuses it once per
+  // skipped round — one line with the count instead of identical repeats.
+  final declinedBy = <int, int>{};
+  for (final event in events) {
+    if (event.type == 'peaceDeclined' && event.slot != viewerSlot) {
+      declinedBy.update(event.slot, (n) => n + 1, ifAbsent: () => 1);
+    }
+  }
 
   for (final event in events) {
     if (!_reportTypes.contains(event.type)) continue;
+    if (event.type == 'peaceDeclined') {
+      final count = declinedBy.remove(event.slot);
+      if (count == null) continue;
+      if (count > 1) {
+        entries.add(
+          _ReportEntry(
+            Icons.handshake,
+            Colors.orange,
+            tr('war.peaceDeclinedRepeatTitle', {'count': count}),
+            tr('war.peaceDeclinedRepeatBody', {
+              'realm': realmName(event.slot),
+              'count': count,
+            }),
+          ),
+        );
+        continue;
+      }
+    }
     // Tile conquests come in bursts (decisive victory, settlement) —
     // aggregated into one line below.
     if (event.type == 'tileConquered') {
@@ -63,7 +97,7 @@ Future<void> showWarReport(
       conqueredBy = event.slot;
       continue;
     }
-    final entry = _entryFor(event, viewerSlot);
+    final entry = _entryFor(event, viewerSlot, state);
     if (entry != null) entries.add(entry);
     // War-ending events carry the cumulative tally — render it as its own
     // "Kriegsbilanz" block right after the ending line.
@@ -151,8 +185,22 @@ Future<void> showWarReport(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        e.title,
+                      Text.rich(
+                        TextSpan(
+                          text: e.title,
+                          children: [
+                            if (e.where != null)
+                              TextSpan(
+                                text: '  ${e.where}',
+                                style: Theme.of(context).textTheme.labelSmall
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
+                                    ),
+                              ),
+                          ],
+                        ),
                         style: Theme.of(context).textTheme.titleSmall,
                       ),
                       Text(e.body),
@@ -175,6 +223,57 @@ Future<void> showWarReport(
   );
 }
 
+/// Report-only `enemyMoved`/`enemyHolds` events for the opponent's latest
+/// half-round in a war between two live sides, read from the war's step
+/// log. One line per unit, from its first to its last tile;
+/// units that died on the way are left to their battle lines. Empty without
+/// a running war.
+List<gc.GameEvent> opponentMoveEvents(gc.GameState state, int ownSlot) {
+  final war = state.activeWar;
+  if (war == null || !war.isParticipant(ownSlot)) return const [];
+  final enemySlot = war.opponentOf(ownSlot);
+  final firstStep = <int, gc.WarStep>{};
+  // Two live sides: the attacker opens every round, so the defender's
+  // half ran in the round that just ended, the attacker's in this one.
+  final round = ownSlot == war.attackerSlot ? war.round - 1 : war.round;
+  for (final step in war.steps.reversed) {
+    if (step.slot == ownSlot || step.round < round) break;
+    if (step.round == round) firstStep[step.unitId] = step;
+  }
+  final events = <gc.GameEvent>[];
+  for (final troop in state.realm(enemySlot).troops) {
+    final first = firstStep[troop.id];
+    if (first == null) continue;
+    if (first.fromX == troop.x && first.fromY == troop.y) continue;
+    events.add(
+      gc.GameEvent(
+        year: state.year,
+        slot: enemySlot,
+        type: 'enemyMoved',
+        visibility: gc.EventVisibility.public,
+        payload: {
+          'unit': troop.name,
+          'fromX': first.fromX,
+          'fromY': first.fromY,
+          'x': troop.x,
+          'y': troop.y,
+        },
+      ),
+    );
+  }
+  if (firstStep.isEmpty) {
+    events.add(
+      gc.GameEvent(
+        year: state.year,
+        slot: enemySlot,
+        type: 'enemyHolds',
+        visibility: gc.EventVisibility.public,
+      ),
+    );
+  }
+  return events;
+}
+
 /// The end-of-war overview: rounds, battles, and per side the men lost,
 /// plunder loot and tiles conquered over the WHOLE war (cumulative tally
 /// from `ActiveWar.summary()`).
@@ -186,9 +285,10 @@ _ReportEntry _warSummaryEntry(Map<String, dynamic> s, int viewerSlot) {
         : realmName(slot);
   }
 
-  String tally(String prefix, int menLost, int loot, int tiles, int won) {
+  String? tally(String prefix, int? menLost, int loot, int tiles, int won) {
     final parts = [
-      tr('war.tallyMenLost', {'n': menLost}),
+      // Missing for outsiders: `visibleStateFor` hides war losses.
+      if (menLost != null) tr('war.tallyMenLost', {'n': menLost}),
       // Won battles feed the war score since 2026-07-19 — worth showing.
       if (won > 0)
         tr(won == 1 ? 'war.tallyBattleWonOne' : 'war.tallyBattlesWon', {
@@ -200,6 +300,7 @@ _ReportEntry _warSummaryEntry(Map<String, dynamic> s, int viewerSlot) {
           'n': tiles,
         }),
     ];
+    if (parts.isEmpty) return null;
     return tr('war.tallyLine', {'side': prefix, 'parts': parts.join(', ')});
   }
 
@@ -208,16 +309,16 @@ _ReportEntry _warSummaryEntry(Map<String, dynamic> s, int viewerSlot) {
       'rounds': s['rounds'] ?? '?',
       'battles': s['battles'] ?? 0,
     }),
-    tally(
+    ?tally(
       side(s['attackerSlot'] as int?),
-      s['attackerMenLost'] as int? ?? 0,
+      s['attackerMenLost'] as int?,
       s['attackerLoot'] as int? ?? 0,
       s['attackerTilesTaken'] as int? ?? 0,
       s['attackerBattlesWon'] as int? ?? 0,
     ),
-    tally(
+    ?tally(
       side(s['defenderSlot'] as int?),
-      s['defenderMenLost'] as int? ?? 0,
+      s['defenderMenLost'] as int?,
       s['defenderLoot'] as int? ?? 0,
       s['defenderTilesTaken'] as int? ?? 0,
       s['defenderBattlesWon'] as int? ?? 0,
@@ -231,7 +332,11 @@ _ReportEntry _warSummaryEntry(Map<String, dynamic> s, int viewerSlot) {
   );
 }
 
-_ReportEntry? _entryFor(gc.GameEvent event, int viewerSlot) {
+_ReportEntry? _entryFor(
+  gc.GameEvent event,
+  int viewerSlot,
+  gc.GameState state,
+) {
   final p = event.payload;
   final realm = realmName(event.slot);
 
@@ -271,19 +376,27 @@ _ReportEntry? _entryFor(gc.GameEvent event, int viewerSlot) {
       ];
       final won =
           event.slot == viewerSlot ? attackerWon : !attackerWon;
+      final x = p['x'] as int, y = p['y'] as int;
+      final town = townOnTile(state, x, y);
       return _ReportEntry(
         Icons.gavel,
         won ? Colors.green : Colors.red,
-        tr('war.battleAt', {
-          'x': (p['x'] as int) + 1,
-          'y': (p['y'] as int) + 1,
-        }),
+        town != null
+            ? tr('war.battleAtTown', {'town': town.name})
+            : tr('war.battleOnTile', {'place': tilePlace(state, x, y)}),
         lines.join('\n'),
+        where: tileCoords(x, y),
       );
 
     case 'plunder':
+      final x = p['x'] as int, y = p['y'] as int;
+      // The payload keeps the field type from before the raid.
       final building = p['building'] as int? ?? 0;
-      final name = buildingName(building, empty: tr('war.bareTile'));
+      final town = townOnTile(state, x, y);
+      final buildingLabel = buildingName(building, empty: tr('war.bareTile'));
+      final name = town != null
+          ? '${town.name} ($buildingLabel)'
+          : buildingLabel;
       final victim = realmName(p['victim'] as int? ?? 0);
       final details = <String>[
         if (p['destroyed'] == true && p['lost'] == true)
@@ -301,12 +414,9 @@ _ReportEntry? _entryFor(gc.GameEvent event, int viewerSlot) {
         event.slot == viewerSlot ? Colors.orange : Colors.red,
         tr('war.plunderEntryTitle', {'building': name, 'victim': victim}),
         details.isEmpty
-            ? tr('war.plunderAt', {
-                'realm': realm,
-                'x': (p['x'] as int) + 1,
-                'y': (p['y'] as int) + 1,
-              })
+            ? tr('war.plunderNothing', {'realm': realm})
             : details.join('\n'),
+        where: tileCoords(x, y),
       );
 
     case 'rulerCaptured':
@@ -426,11 +536,12 @@ _ReportEntry? _entryFor(gc.GameEvent event, int viewerSlot) {
         tr('war.enemyMovedTitle'),
         tr('war.enemyMovedBody', {
           'unit': p['unit'],
-          'fromX': (p['fromX'] as int) + 1,
-          'fromY': (p['fromY'] as int) + 1,
-          'x': (p['x'] as int) + 1,
-          'y': (p['y'] as int) + 1,
+          'from': tilePlace(state, p['fromX'] as int, p['fromY'] as int),
+          'to': tilePlace(state, p['x'] as int, p['y'] as int),
         }),
+        where:
+            '${tileCoords(p['fromX'] as int, p['fromY'] as int)} → '
+            '${tileCoords(p['x'] as int, p['y'] as int)}',
       );
 
     case 'enemyHolds':

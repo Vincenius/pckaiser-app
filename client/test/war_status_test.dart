@@ -34,7 +34,7 @@ void main() {
         reason: 'the winner comes first');
   });
 
-  testWidgets('the card shows players, battles and losses', (tester) async {
+  testWidgets('the card shows players and battles, not losses', (tester) async {
     await tester.pumpWidget(MaterialApp(
       home: WarStatusCard(
         war: war('rounds', {'battles': 5, 'attackerMenLost': 120}),
@@ -42,7 +42,7 @@ void main() {
       ),
     ));
     expect(find.textContaining('Anna'), findsOneWidget);
-    expect(find.textContaining('120'), findsOneWidget);
+    expect(find.textContaining('120'), findsNothing);
     expect(find.textContaining('5'), findsOneWidget);
   });
 

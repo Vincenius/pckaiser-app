@@ -21,6 +21,7 @@ const Map<String, String> onlineDe = {
   'online.noMatchesYet':
       'Noch keine Online-Partien. Erstelle eine oder tritt per Raum-Code bei.',
   'online.waitingJoined': 'Wartet auf Spieler ({n} beigetreten)',
+  'online.waitingSeats': 'Wartet auf Spieler ({n}/{max} Plätze)',
   'online.finished': 'Beendet',
   'online.warStartLabel': 'Kriegsbeginn',
   'online.deadlineLabel': 'Frist',
@@ -89,8 +90,6 @@ const Map<String, String> onlineDe = {
       'Angreifer',
   'online.warDefender':
       'Verteidiger',
-  'online.warMenLost':
-      'Verluste: {n} Mann',
   'online.warComputer':
       'Computer',
   'online.victoryFinished': 'Sieg\u00A0! Die Partie ist beendet.',
@@ -111,6 +110,17 @@ const Map<String, String> onlineDe = {
   'online.idleTurns': '{n} {n|Zug|Züge} inaktiv',
   'online.kick': 'Rauswerfen',
   'online.eliminated': 'ausgeschieden',
+  'online.eliminatedTitle': 'Dein Reich ist verloren',
+  'online.eliminatedBody':
+      'Du spielst nicht mehr mit, kannst die Partie aber weiter verfolgen: '
+      'Spieler, Karte und Ereignisse bleiben sichtbar.',
+  'online.leaveEliminatedBody': 'Die Partie verschwindet aus deiner Liste.',
+  'online.settingsTitle': 'Einstellungen',
+  'online.settingsRules':
+      'Krieg ab {war} · Reformation {reformation} · Osmanen {ottoman} · '
+      'Computer: {ai}',
+  'online.hostLine': 'Gastgeber: {name}',
+  'online.showWarOnMap': 'Zum Kampfgebiet',
   'online.startGame': 'Spiel starten',
   'online.soloStartHint':
       'Du kannst auch allein gegen die Computer-Reiche starten. Danach kann '
@@ -130,7 +140,6 @@ const Map<String, String> onlineDe = {
   // Setup screen (online_setup_screen.dart)
   'online.enterRoomCode': 'Bitte den 5-stelligen Raum-Code eingeben',
   'online.rulerNeedsName': 'Der Herrscher braucht einen Namen',
-  'online.dorfNeedsName': 'Das erste Dorf braucht einen Namen',
   'online.newOnlineGame': 'Neue Online-Partie',
   'online.joinGame': 'Partie beitreten',
   'online.roomCode': 'Raum-Code',
@@ -240,6 +249,7 @@ const Map<String, String> onlineEn = {
   'online.noMatchesYet':
       'No online games yet. Create one or join with a room code.',
   'online.waitingJoined': 'Waiting for players ({n} joined)',
+  'online.waitingSeats': 'Waiting for players ({n}/{max} seats)',
   'online.finished': 'Finished',
   'online.warStartLabel': 'War begins',
   'online.deadlineLabel': 'Deadline',
@@ -308,8 +318,6 @@ const Map<String, String> onlineEn = {
       'Attacker',
   'online.warDefender':
       'Defender',
-  'online.warMenLost':
-      'Losses: {n} men',
   'online.warComputer':
       'computer',
   'online.victoryFinished': 'Victory! The game is over.',
@@ -330,6 +338,17 @@ const Map<String, String> onlineEn = {
   'online.idleTurns': '{n} {n|turn|turns} idle',
   'online.kick': 'Kick',
   'online.eliminated': 'eliminated',
+  'online.eliminatedTitle': 'Your realm is lost',
+  'online.eliminatedBody':
+      "You're out of the game but can keep following it: players, map and "
+      'events stay visible.',
+  'online.leaveEliminatedBody': 'The game disappears from your list.',
+  'online.settingsTitle': 'Settings',
+  'online.settingsRules':
+      'War from {war} · Reformation {reformation} · Ottomans {ottoman} · '
+      'Computer: {ai}',
+  'online.hostLine': 'Host: {name}',
+  'online.showWarOnMap': 'Go to the fighting',
   'online.startGame': 'Start game',
   'online.soloStartHint':
       'You can also start alone against the computer realms. After that, '
@@ -349,7 +368,6 @@ const Map<String, String> onlineEn = {
   // Setup screen (online_setup_screen.dart)
   'online.enterRoomCode': 'Please enter the 5-character room code',
   'online.rulerNeedsName': 'The ruler needs a name',
-  'online.dorfNeedsName': 'The first village needs a name',
   'online.newOnlineGame': 'New online game',
   'online.joinGame': 'Join game',
   'online.roomCode': 'Room code',

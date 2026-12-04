@@ -3,6 +3,7 @@ import 'package:game_core/game_core.dart' as gc;
 
 import '../l10n/labels.dart';
 import '../l10n/strings.dart';
+import '../l10n/tile_labels.dart';
 import '../state/game_controller.dart';
 
 const _warTypes = {
@@ -67,10 +68,16 @@ const _worldTypes = {
 };
 
 /// Human-readable line for an event. Falls back to the type name so new
-/// event types never break the feed.
-String describeEvent(gc.GameEvent e) {
+/// event types never break the feed. Places are named from [state] (town
+/// or field type) — pass the viewer's filtered `visibleState`; without it
+/// they fall back to map coordinates.
+String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
   final p = e.payload;
   final realm = e.slot >= 1 && e.slot <= 30 ? realmName(e.slot) : worldLabel();
+  // The place of a tile event; the acting realm's own name is left out
+  // ("Weide", not "Weide von Bayern" in "Bayern erobert …").
+  String at([int? owner]) =>
+      _eventPlace(state, p['x'] as int, p['y'] as int, owner ?? e.slot);
   return switch (e.type) {
     'turnUpkeep' => tr('ev.turnUpkeep', {
       'realm': realm,
@@ -79,25 +86,15 @@ String describeEvent(gc.GameEvent e) {
       'livestockYield': p['livestockYield'],
       'wages': p['wages'],
     }),
-    'tileClaimed' => tr('ev.tileClaimed', {
-      'realm': realm,
-      'x': (p['x'] as int) + 1,
-      'y': (p['y'] as int) + 1,
-    }),
-    'shipBought' => tr('ev.shipBought', {
-      'realm': realm,
-      'x': (p['x'] as int) + 1,
-      'y': (p['y'] as int) + 1,
-    }),
+    'tileClaimed' => tr('ev.tileClaimed', {'realm': realm, 'place': at()}),
+    'shipBought' => tr('ev.shipBought', {'realm': realm, 'place': at()}),
     'shipColonized' => tr('ev.shipColonized', {
       'realm': realm,
-      'x': (p['x'] as int) + 1,
-      'y': (p['y'] as int) + 1,
+      'place': at(),
     }),
     'buildingBuilt' => tr('ev.buildingBuilt', {
       'realm': realm,
-      'x': (p['x'] as int) + 1,
-      'y': (p['y'] as int) + 1,
+      'place': _builtPlace(state, p),
     }),
     'townFounded' => tr('ev.townFounded', {'realm': realm, 'name': p['name']}),
     'townPromoted' => tr(
@@ -128,13 +125,11 @@ String describeEvent(gc.GameEvent e) {
     }),
     'capitalRelocated' => tr('ev.capitalRelocated', {
       'realm': realm,
-      'x': (p['x'] as int) + 1,
-      'y': (p['y'] as int) + 1,
+      'place': at(),
     }),
     'capitalReseated' => tr('ev.capitalReseated', {
       'realm': realm,
-      'x': (p['x'] as int) + 1,
-      'y': (p['y'] as int) + 1,
+      'place': at(),
     }),
     'capitalLost' => tr('ev.capitalLost', {'realm': realm}),
     'wedding' => tr('ev.wedding', {'realm': realm, 'a': p['a'], 'b': p['b']}),
@@ -230,14 +225,12 @@ String describeEvent(gc.GameEvent e) {
     'peaceDeclined' => tr('ev.peaceDeclined', {'realm': realm}),
     'tileConquered' => tr('ev.tileConquered', {
       'realm': realm,
-      'x': (p['x'] as int) + 1,
-      'y': (p['y'] as int) + 1,
+      'place': at(),
       'from': realmName(p['from'] as int),
     }),
     'plunder' => tr('ev.plunder', {
       'realm': realm,
-      'x': (p['x'] as int) + 1,
-      'y': (p['y'] as int) + 1,
+      'place': at(p['victim'] as int),
       'victim': realmName(p['victim'] as int),
     }),
     'claimPaidOut' => tr('ev.claimPaidOut', {
@@ -265,22 +258,26 @@ String describeEvent(gc.GameEvent e) {
     }),
     'tileTransferred' => tr('ev.tileTransferred', {
       'realm': realm,
-      // 1-based like the confirm dialog and menus.tileAt.
-      'x': (p['x'] as int) + 1,
-      'y': (p['y'] as int) + 1,
+      'place': at(),
       'from': realmName(p['from'] as int),
     }),
-    'crowned' => tr('ev.crowned', {
-      'realm': realm,
-      'name': p['name'],
-      'office': _officeName(p['office']),
-    }),
+    'crowned' =>
+      tr('ev.crowned', {
+        'realm': realm,
+        'name': p['name'],
+        'office': _officeName(p['office']),
+      }) +
+      _votesSuffix(p),
     'electionStarted' => tr(
       p['office'] == 'kaiser'
           ? 'ev.electionStartedKaiser'
           : 'ev.electionStartedSultan',
     ),
-    'electionTie' => tr('ev.electionTie'),
+    'electionTie' => tr('ev.electionTie', {
+      'votes': p['votes'] == null
+          ? ''
+          : tr('ev.votesTie', {'n': p['votes']}),
+    }),
     'interregnum' => tr('ev.interregnum'),
     'bribeReceived' => tr('ev.bribeReceived', {
       'name': p['name'],
@@ -383,14 +380,59 @@ String describeEvent(gc.GameEvent e) {
     'janissariesDisbanded' => tr('ev.janissariesDisbanded', {'realm': realm}),
     'buildingDemolished' => tr('ev.buildingDemolished', {
       'realm': realm,
-      'x': (p['x'] as int) + 1,
-      'y': (p['y'] as int) + 1,
+      'place': _builtPlace(state, p),
     }),
     'gameWon' => tr('ev.gameWon', {'realm': realm}),
     'gameDraw' => tr('ev.gameDraw'),
     _ => '$realm: ${e.type}',
   };
 }
+
+/// A tile event's place: the town on it, else its building or terrain —
+/// with the owner when that is not [actor]. Coordinates without a state.
+String _eventPlace(gc.GameState? state, int x, int y, int actor) {
+  if (state == null || !state.map.inBounds(x, y)) return tileCoords(x, y);
+  final owner = state.map.ownerAt(x, y);
+  if (owner != actor) return tilePlace(state, x, y);
+  final town = townOnTile(state, x, y);
+  if (town != null) return town.name;
+  final building = state.map.buildingAt(x, y);
+  return building != gc.Building.none
+      ? buildingName(building)
+      : terrainName(state.map.terrainAt(x, y));
+}
+
+/// What was built or torn down, from the event itself (the tile may have
+/// changed since): "Weide (Ebene)", or the town's name with its building.
+String _builtPlace(gc.GameState? state, Map<String, dynamic> p) {
+  final x = p['x'] as int, y = p['y'] as int;
+  final building = p['building'] as int?;
+  if (state == null || building == null || !state.map.inBounds(x, y)) {
+    return state == null ? tileCoords(x, y) : _eventPlace(state, x, y, -1);
+  }
+  final town = townOnTile(state, x, y);
+  if (town != null) {
+    return '${town.name} (${buildingName(building)})';
+  }
+  return '${buildingName(building)} (${terrainName(state.map.terrainAt(x, y))})';
+}
+
+/// The vote count as its own line under a coronation popup.
+String _votesLine(Map<String, dynamic> p) => p['votes'] == null
+    ? ''
+    : '\n\n${tr('ev.votesLine', {
+        'for': p['votes'],
+        'against': p['votesAgainst'] ?? 0,
+      })}';
+
+/// " (3:2 Stimmen)" after an elected winner; empty when acclaimed or for
+/// events from before the count was recorded.
+String _votesSuffix(Map<String, dynamic> p) => p['votes'] == null
+    ? ''
+    : tr('ev.votesSuffix', {
+        'for': p['votes'],
+        'against': p['votesAgainst'] ?? 0,
+      });
 
 /// The two sides a war event names, or null: events of older games do not
 /// always carry them.
@@ -597,6 +639,7 @@ class _EventFeedSheetState extends State<_EventFeedSheet> {
                               event: e,
                               mine: {slot},
                               humanSlots: humanSlots,
+                              state: widget.controller.visibleState,
                             ),
                         ],
                         const SizedBox(height: 12),
@@ -621,11 +664,15 @@ class EventRow extends StatelessWidget {
     required this.mine,
     required this.humanSlots,
     this.sideBar = true,
+    this.state,
   });
 
   final gc.GameEvent event;
   final Set<int> mine;
   final Set<int> humanSlots;
+
+  /// Names places in the line (the viewer's filtered state).
+  final gc.GameState? state;
 
   /// Marks other human players with a bar too; off inside cards.
   final bool sideBar;
@@ -657,7 +704,7 @@ class EventRow extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              describeEvent(event),
+              describeEvent(event, state: state),
               style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: (isMine || otherHuman) ? FontWeight.w600 : null,
               ),
@@ -775,6 +822,11 @@ bool _popupWorthy(gc.GameEvent e, int slot) => switch (e.type) {
   'seatLost' => true, // only ever emitted for a human seat's loss
   // An idle player replaced by the AI — the whole table should be told.
   'playerKicked' => true,
+  // The answer of a player to the own marriage proposal (an AI answers on
+  // the spot): proposals to people wait out of sight otherwise.
+  'wedding' => e.payload['consented'] == true && e.slot == slot,
+  'marriageRejected' =>
+    e.payload['proposerSlot'] == slot && e.slot != slot,
   _ => false,
 };
 
@@ -934,26 +986,50 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
       Colors.amber,
       tr('ev.dramaCrownedYouTitle', {'office': _officeName(p['office'])}),
       tr(
-        p['acclaimed'] == true
-            ? 'ev.dramaCrownedYouBodyAcclaimed'
-            : 'ev.dramaCrownedYouBody',
-        {'name': p['name'], 'office': _officeName(p['office'])},
-      ),
+            p['acclaimed'] == true
+                ? 'ev.dramaCrownedYouBodyAcclaimed'
+                : 'ev.dramaCrownedYouBody',
+            {'name': p['name'], 'office': _officeName(p['office'])},
+          ) +
+          _votesLine(p),
     ),
     'crowned' => (
       Icons.emoji_events,
       Colors.amber,
       tr('ev.dramaCrownedOtherTitle', {'office': _officeName(p['office'])}),
       tr(
-        p['acclaimed'] == true
-            ? 'ev.dramaCrownedOtherBodyAcclaimed'
-            : 'ev.dramaCrownedOtherBody',
-        {
-          'name': p['name'],
-          'realm': realmName(e.slot),
-          'office': _officeName(p['office']),
-        },
-      ),
+            p['acclaimed'] == true
+                ? 'ev.dramaCrownedOtherBodyAcclaimed'
+                : 'ev.dramaCrownedOtherBody',
+            {
+              'name': p['name'],
+              'realm': realmName(e.slot),
+              'office': _officeName(p['office']),
+            },
+          ) +
+          _votesLine(p),
+    ),
+    'wedding' => (
+      Icons.favorite,
+      Colors.pink,
+      tr('ev.dramaProposalAcceptedTitle'),
+      tr('ev.dramaProposalAcceptedBody', {'a': p['a'], 'b': p['b']}),
+    ),
+    'marriageRejected' when p['reason'] != 'invalid' && p['target'] != null => (
+      Icons.heart_broken,
+      Colors.blueGrey,
+      tr('ev.dramaProposalRejectedTitle'),
+      tr('ev.dramaProposalRejectedBody', {
+        'proposer': p['proposer'],
+        'target': p['target'],
+        'realm': realmName(e.slot),
+      }),
+    ),
+    'marriageRejected' => (
+      Icons.heart_broken,
+      Colors.blueGrey,
+      tr('ev.dramaProposalRejectedTitle'),
+      describeEvent(e),
     ),
     'realmInherited' => (
       Icons.account_balance,
@@ -1221,8 +1297,9 @@ RecapSections recapSections(
 List<Widget> recapRows(
   BuildContext context,
   RecapSections sections,
-  int slot,
-) {
+  int slot, {
+  gc.GameState? state,
+}) {
   final theme = Theme.of(context);
   Widget heading(String text) => Padding(
     padding: const EdgeInsets.only(top: 8, bottom: 2),
@@ -1241,7 +1318,7 @@ List<Widget> recapRows(
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            '${e.year}: ${describeEvent(e)}',
+            '${e.year}: ${describeEvent(e, state: state)}',
             style: theme.textTheme.bodyMedium!.copyWith(
               fontWeight: FontWeight.w600,
             ),
@@ -1252,7 +1329,7 @@ List<Widget> recapRows(
   );
   Widget line(gc.GameEvent e) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 2),
-    child: Text('${e.year}: ${describeEvent(e)}'),
+    child: Text('${e.year}: ${describeEvent(e, state: state)}'),
   );
   final family = [
     if (sections.weddings == 1) tr('ev.recapWeddingsOne'),
@@ -1311,7 +1388,12 @@ Future<void> showRecapCard(
         width: double.maxFinite,
         child: ListView(
           shrinkWrap: true,
-          children: recapRows(context, sections, slot),
+          children: recapRows(
+            context,
+            sections,
+            slot,
+            state: controller.visibleState,
+          ),
         ),
       ),
       actions: [

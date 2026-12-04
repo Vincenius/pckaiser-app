@@ -898,20 +898,20 @@ class MatchService {
     // The setup map comes straight from the request body — a wrong field
     // TYPE is a client error (400), not a server 500.
     final String founderName;
-    final String dorfName;
+    final String dorfInput;
     final int gender;
     final int? requestedSlot;
     final int? requestedColor;
     try {
       founderName = clampName(setup['founder_name'] as String? ?? '');
-      dorfName = clampName(setup['dorf_name'] as String? ?? '');
+      dorfInput = clampName(setup['dorf_name'] as String? ?? '');
       gender = setup['gender'] as int? ?? 0;
       requestedSlot = setup['country_slot'] as int?;
       requestedColor = setup['color'] as int?;
     } on TypeError {
       throw ApiException(400, 'api.badRequest');
     }
-    if (founderName.isEmpty || dorfName.isEmpty) {
+    if (founderName.isEmpty) {
       throw ApiException(400, 'api.setupNamesRequired');
     }
     if (gender != 0 && gender != 1) {
@@ -937,6 +937,9 @@ class MatchService {
       free.shuffle();
       slot = free.first;
     }
+    // Empty with a random country: the drawn realm's historical village,
+    // as in the local setup (the player could not know the realm).
+    final dorfName = dorfInput.isEmpty ? cityNames[slot - 1] : dorfInput;
     // A color another seat already picked silently falls back to the
     // slot-derived default instead of rejecting the join — the openSlots
     // hint is best-effort, so two players CAN race for the same swatch.
@@ -1009,6 +1012,7 @@ class MatchService {
     if (state.dynasty(state.currentPlayer).status != DynastyStatus.human) {
       state = advanceUntilHuman(state, Rng(state.rngSeed)).state;
     }
+    _noteTurnStart(state);
     match.status = MatchStatus.active;
     await _commit(match, state, notify: true);
   }
@@ -1084,6 +1088,9 @@ class MatchService {
       // if it never fills (null = not scheduled yet). The championship:
       // its 16 seats and its fixed start.
       'seats': roomSeatsFor(match.settings),
+      // Most human seats the match takes (any match) — the waiting room
+      // shows "3/6 Plätze". Additive: older clients ignore it.
+      'seat_cap': seatCapFor(match.settings),
       'auto_start_at': match.autoStartAt?.toIso8601String(),
       'players': [
         for (final p in match.players)
@@ -1360,12 +1367,12 @@ class MatchService {
         throw ApiException(400, 'api.warBlocksTurn');
       }
       // The recap baseline ("seen up to here") moves when the player ends
-      // their turn — mirrors the local client's markRecapSeen. Keyed on the
-      // realm actually played (currentPlayer), which equals the home seat
-      // for a single-realm player but is the awaited realm for a player who
-      // holds several.
-      state.recapBaselines[state.currentPlayer] =
-          state.prunedEventCount + state.events.length;
+      // their turn. What other players did DURING the turn (a marriage
+      // answer, a vote) stays owed for the next recap — online they act
+      // out of turn. Keyed on the realm actually played (currentPlayer),
+      // which equals the home seat for a single-realm player but is the
+      // awaited realm for a player who holds several.
+      markRecapAfterTurn(state, state.currentPlayer);
       state = _endTurnAndAdvance(state, emitted);
     } else if (actionJson != null) {
       final PlayerAction rawAction;
@@ -1488,9 +1495,9 @@ class MatchService {
           // as a fresh recap, so the turn-start war report shows only what
           // happened since — not every battle of the war, every round. Set
           // before _resumeAfterWarIfOver so a post-war AI advance still lands
-          // in this player's next recap card.
-          state.recapBaselines[warSlot] =
-              state.prunedEventCount + state.events.length;
+          // in this player's next recap card. The report shows only the
+          // war, so the rest (births, foreign weddings) stays owed.
+          markRecapAfterWarRound(state, warSlot);
         } else {
           state = _apply(state, action, emitted);
         }
@@ -1823,7 +1830,11 @@ class MatchService {
         if (s.activeWar != null) {
           endWarRoundFor(s, idleSlot ?? war.attackerSlot, rng, ev);
         }
-        if (noShow) s.activeWar?.autoSlots.add(idleSlot);
+        if (noShow) {
+          s.activeWar?.autoSlots.add(idleSlot);
+          // Lets the side's banner say why the computer took over.
+          s.activeWar?.noShowSlots.add(idleSlot);
+        }
       }, ignored);
       state = _resumeAfterWarIfOver(state, ignored);
     } else {
@@ -1922,7 +1933,19 @@ class MatchService {
     emitted.addAll(ended.events);
     final advanced = advanceUntilHuman(ended.state, Rng(ended.state.rngSeed));
     emitted.addAll(advanced.events);
+    _noteTurnStart(advanced.state);
     return advanced.state;
+  }
+
+  /// Remembers where a human's turn began (`markRecapAfterTurn` reads it).
+  /// An advance that stopped at a war against a human has not reached a
+  /// human turn yet.
+  void _noteTurnStart(GameState state) {
+    if (state.activeWar != null ||
+        state.dynasty(state.currentPlayer).status != DynastyStatus.human) {
+      return;
+    }
+    state.turnStartEvent = state.prunedEventCount + state.events.length;
   }
 
   /// A war that interrupted an AI's turn leaves that turn half-finished
@@ -2027,6 +2050,29 @@ class MatchService {
       return deadline;
     }
     return now.add(Duration(seconds: match.settings.warRoundTimeoutSeconds));
+  }
+
+  /// True when [state] continues the same war-clock round as [previous]:
+  /// the same running human-vs-human war, phase and round, still awaiting
+  /// the same side. A change of clock (a side delegated or took command
+  /// back) is a new turn too, so it never inherits the other clock's
+  /// deadline.
+  bool _sameWarClockTurn(GameState? previous, GameState state) {
+    final before = previous?.activeWar;
+    final war = state.activeWar;
+    if (before == null || war == null) return false;
+    if (war.phase == WarPhase.preparation) return false;
+    if (before.attackerSlot != war.attackerSlot ||
+        before.defenderSlot != war.defenderSlot ||
+        before.phase != war.phase ||
+        before.round != war.round) {
+      return false;
+    }
+    final slot = _awaitedSlot(state);
+    return slot != null &&
+        slot == _awaitedSlot(previous!) &&
+        _warIsHumanVsHuman(previous) &&
+        _warIsHumanVsHuman(state);
   }
 
   bool _warIsHumanVsHuman(GameState state) {
@@ -2219,9 +2265,20 @@ class MatchService {
       } else {
         timeout = turnTimeout;
       }
-      match.turnDeadline = timeout == null || (awaited == null && !prep)
-          ? null
-          : _clock().add(timeout);
+      if (_sameWarClockTurn(previous, state) &&
+          (match.turnDeadline?.isAfter(_clock()) ?? false)) {
+        // `[FIX 2026-12-04]` The war clock is a deadline for the side's
+        // whole round, armed when the round or the acting side changes —
+        // not an idle timer. Re-arming it on every move inside the round
+        // cut the double opening clock short at the side's first action
+        // (it then counts as having acted) and let a live player stretch
+        // a round indefinitely. An already expired deadline is re-armed,
+        // so a sweep that left the round unchanged cannot fire in a loop.
+      } else {
+        match.turnDeadline = timeout == null || (awaited == null && !prep)
+            ? null
+            : _clock().add(timeout);
+      }
     }
 
     // Deadlock guard: a RUNNING war that awaits nobody and carries no

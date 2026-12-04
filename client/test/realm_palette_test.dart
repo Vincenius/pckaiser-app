@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart' as gc;
 import 'package:pckaiser/game/realm_palette.dart';
@@ -31,16 +33,17 @@ void main() {
     for (final size in gc.MapSize.values) {
       for (var seed = 1; seed <= 12; seed++) {
         final state = _game(seed, size);
-        // Before: down to ΔE 9.7 between neighbors on the big map.
+        // CIEDE2000 (stricter than the CIE76 used before, which let two
+        // blues pass as far apart).
         expect(
           RealmPalette.closestNeighborDistance(state, 10),
-          greaterThan(19),
+          greaterThan(13),
           reason: '$size seed $seed',
         );
         // Realms far apart may look closer, never alike.
         expect(
           RealmPalette.closestNeighborDistance(state, double.infinity),
-          greaterThan(5),
+          greaterThan(2.5),
           reason: '$size seed $seed',
         );
       }
@@ -70,5 +73,17 @@ void main() {
       expect((realm.homeX, realm.homeY), (realm.capitalX, realm.capitalY));
     }
     expect(loaded.toJson()['realms'][0]['homeX'], loaded.realms[0].capitalX);
+  });
+
+  test('two shades that both read as blue are not "far apart"', () {
+    // UX test 2026-12: an auto blue next to a picked blue looked alike while
+    // CIE76 rated them ΔE 47.
+    expect(
+      RealmPalette.distance(
+        const Color(0xFF1D1DED),
+        const Color(0xFF1E88E5),
+      ),
+      lessThan(20),
+    );
   });
 }

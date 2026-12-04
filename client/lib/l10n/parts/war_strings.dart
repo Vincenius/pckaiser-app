@@ -110,7 +110,11 @@ const Map<String, String> warDe = {
       'Der Gegner wünscht Frieden\u00A0! „Frieden" und „Runde beenden" beendet '
       'den Krieg ohne Gebietsänderungen.',
   'war.peaceWishSentBanner':
-      'Friedenswunsch geäußert. Der Gegner muss zustimmen.',
+      'Friedenswunsch geäußert. Er gilt nur für diese Runde. Stimmt der '
+      'Gegner nicht zu, wünsche nächste Runde erneut Frieden.',
+  'war.peaceWishStandingBanner':
+      'Dein Friedenswunsch gilt für jede weitere Runde, weil du keine '
+      'Truppen mehr hast.',
   'war.objectiveBannerClassic':
       'Ziel: Erreiche den gegnerischen Königssitz (Fahne), dann gehört dir '
       'das ganze Reich. Nach Runde 20 beendet der Winter den Krieg.',
@@ -151,6 +155,16 @@ const Map<String, String> warDe = {
   'war.occupiesEnemy': 'Besetzt feindliches Gebiet',
   'war.stanceTooltip': 'Haltung: {stance}',
   'war.unitChipLabel': '{name} · {men} Mann · ⚔ {strength}',
+  // Online-Test 2026-12-04 (Runde 3)
+  'war.legendStrength': '⚔ Kampfstärke',
+  'war.legendStack': '{letters}: mehrere Gattungen auf einem Feld',
+  'war.autopilotBannerChosen':
+      'Der Computer führt deine Truppen in diesem Krieg gegen {enemy}.',
+  'war.enemyWishedPeaceLastRound': '{realm} wünschte letzte Runde Frieden.',
+  'war.turnResumesAfterWar': 'Dein Jahreszug geht nach dem Krieg weiter.',
+  'war.ownTroopTitle': 'Deine Truppe „{unit}"',
+  'war.mergeHere': 'Hierhin ziehen',
+  'war.selectThis': 'Diese auswählen',
   'war.attackConfirmTitle': 'Angreifen?',
   'war.attackConfirm': 'Angreifen',
   'war.attackOwn': 'Deine Truppe: {unit}',
@@ -175,10 +189,11 @@ const Map<String, String> warDe = {
   'war.peaceAction': 'Frieden',
   'war.withdrawPeaceTooltip': 'Friedenswunsch zurückziehen',
   'war.peaceTooltipClassic':
-      'Frieden wünschen. Stimmen beide Seiten zu, entscheiden die Punkte über die Beute',
+      'Frieden wünschen (nur für diese Runde). Stimmen beide Seiten zu, '
+      'entscheiden die Punkte über die Beute',
   'war.peaceTooltip':
-      'Frieden wünschen. Stimmen beide Seiten zu, endet der Krieg ohne '
-      'Gebietsänderungen',
+      'Frieden wünschen (nur für diese Runde). Stimmen beide Seiten zu, endet '
+      'der Krieg ohne Gebietsänderungen',
   'war.endRound': 'Runde beenden',
   'war.roundReportTitle': 'Rundenbericht',
 
@@ -188,11 +203,8 @@ const Map<String, String> warDe = {
   'war.showExplanation': 'Erklärung zeigen',
   'war.done': 'Fertig',
   'war.settlementWinnerHelp':
-      'Wähle deine Beute: Tippe Felder des Verlierers an, die an dein '
-      'Land grenzen, um sie zu übernehmen. Jedes Feld kostet seinen Wert '
-      '(Markt {market}, Stadt {town}, leeres Land {bare}). „Auto-Annexion" '
-      'nimmt automatisch bezahlbare Felder ab deiner Grenze. Der nicht '
-      'genutzte Rest wird in Talern ausgezahlt.',
+      'Tippe angrenzende Felder des Verlierers an. Den Rest bekommst du in '
+      'Talern.',
   'war.settlementLoserHelp': 'Der Sieger wählt nun Felder deines Landes.',
   'war.takeWholeLand': 'Ganzes Land übernehmen',
   'war.autoAnnex': 'Auto-Annexion',
@@ -232,7 +244,9 @@ const Map<String, String> warDe = {
   'war.attackSucceeded': 'Der Angriff war erfolgreich.',
   'war.attackPrevailed': 'Die Angreifer behalten die Oberhand.',
   'war.defenderPrevailed': 'Die Verteidiger schlagen den Angriff zurück.',
-  'war.battleAt': 'Schlacht bei ({x}, {y})',
+  'war.battleAtTown': 'Schlacht bei {town}',
+  'war.battleOnTile': 'Schlacht: {place}',
+  'war.tileOf': '{tile} von {realm}',
   'war.bareTile': 'Feld',
   'war.plunderEntryTitle': 'Plünderung: {building} von {victim}',
   'war.plunderFieldLost':
@@ -241,7 +255,7 @@ const Map<String, String> warDe = {
       'Das Feld ist verwüstet und liegt {years} Jahre brach.',
   'war.plunderLoot': '{loot} Taler erbeutet.',
   'war.plunderKilled': '{count} Einwohner getötet.',
-  'war.plunderAt': '{realm} plündert bei ({x}, {y}).',
+  'war.plunderNothing': '{realm} plündert, findet aber nichts.',
   'war.rulerCapturedTitle': 'Herrscher gefangen\u00A0!',
   'war.theRuler': 'den Herrscher',
   'war.rulerCapturedBody':
@@ -249,17 +263,11 @@ const Map<String, String> warDe = {
   'war.capitalSeizedTitle': 'Königssitz besetzt\u00A0!',
   'war.capitalLostTitle': 'Dein Königssitz ist besetzt\u00A0!',
   'war.capitalSeizedBody':
-      'Deine Armee hält den Königssitz von {besieged}. Übersteht sie dort '
-      'die nächste Runde, ist der Krieg gewonnen, auch wenn der Feind '
-      'inzwischen deinen Königssitz besetzt. Hältst du dann auch jede Stadt, '
-      'jede Burg und jeden Palast des Feindes, bekommst du sein ganzes Land. '
-      'Sonst richtet sich dein Anspruch nach Punkten.',
+      'Deine Armee hält den Königssitz von {besieged}. Hältst du ihn die '
+      'nächste Runde, ist der Krieg gewonnen.',
   'war.capitalLostBody':
-      '{realm} hält deinen Königssitz\u00A0! Erobere das Feld in der nächsten '
-      'Runde zurück, sonst ist der Krieg verloren. Den Königssitz des '
-      'Feindes zu besetzen hilft dir nicht, denn er war zuerst da. Sind dann '
-      'auch alle deine Städte, Burgen und Paläste besetzt, verlierst du dein '
-      'ganzes Land\u00A0!',
+      '{realm} hält deinen Königssitz\u00A0! Erobere ihn in der nächsten Runde '
+      'zurück, sonst ist der Krieg verloren.',
   'war.warEndTitle': 'Kriegsende',
   'war.warWonConquered':
       '{realm} gewinnt den Krieg und übernimmt das gesamte Reich von '
@@ -293,9 +301,12 @@ const Map<String, String> warDe = {
   'war.peaceDeclinedTitle': 'Frieden abgelehnt',
   'war.peaceDeclinedBody':
       '{realm} lehnt deinen Friedenswunsch ab. Der Krieg geht weiter.',
+  'war.peaceDeclinedRepeatTitle': 'Frieden abgelehnt ({count}×)',
+  'war.peaceDeclinedRepeatBody':
+      '{realm} lehnt deinen Friedenswunsch in {count} Runden ab. Der Krieg '
+      'geht weiter.',
   'war.enemyMovedTitle': 'Feindbewegung',
-  'war.enemyMovedBody':
-      '„{unit}" rückt von ({fromX}, {fromY}) nach ({x}, {y}) vor.',
+  'war.enemyMovedBody': '„{unit}" rückt vor: {from} → {to}.',
   'war.enemyHoldsTitle': 'Feindlage',
   'war.enemyHoldsBody': '{realm} hält seine Stellungen. Keine Bewegung.',
   'war.forcedMarriageTitle': 'Zwangsheirat',
@@ -404,7 +415,12 @@ const Map<String, String> warEn = {
   'war.enemyWantsPeaceBanner':
       'The enemy wishes for peace! "Peace" and "End round" ends the war '
       'without territorial changes.',
-  'war.peaceWishSentBanner': 'Peace wish declared. The enemy must consent.',
+  'war.peaceWishSentBanner':
+      'Peace wish declared. It only counts for this round. If the enemy does '
+      'not agree, wish for peace again next round.',
+  'war.peaceWishStandingBanner':
+      'Your peace wish stands for every later round, because you have no '
+      'troops left.',
   'war.objectiveBannerClassic':
       'Objective: Reach the enemy royal seat (flag) and the whole realm is '
       'yours. After round 20 winter ends the war.',
@@ -444,6 +460,16 @@ const Map<String, String> warEn = {
   'war.occupiesEnemy': 'Occupies enemy territory',
   'war.stanceTooltip': 'Stance: {stance}',
   'war.unitChipLabel': '{name} · {men} men · ⚔ {strength}',
+  // Online test 2026-12-04 (round 3)
+  'war.legendStrength': '⚔ combat strength',
+  'war.legendStack': '{letters}: several classes on one tile',
+  'war.autopilotBannerChosen':
+      'The computer commands your troops in this war against {enemy}.',
+  'war.enemyWishedPeaceLastRound': '{realm} wished for peace last round.',
+  'war.turnResumesAfterWar': 'Your turn for this year continues after the war.',
+  'war.ownTroopTitle': 'Your troop "{unit}"',
+  'war.mergeHere': 'Move here',
+  'war.selectThis': 'Select this one',
   'war.attackConfirmTitle': 'Attack?',
   'war.attackConfirm': 'Attack',
   'war.attackOwn': 'Your troop: {unit}',
@@ -467,10 +493,11 @@ const Map<String, String> warEn = {
   'war.peaceAction': 'Peace',
   'war.withdrawPeaceTooltip': 'Withdraw the peace wish',
   'war.peaceTooltipClassic':
-      'Wish for peace. If both sides agree, the score decides the spoils',
+      'Wish for peace (this round only). If both sides agree, the score '
+      'decides the spoils',
   'war.peaceTooltip':
-      'Wish for peace. If both sides agree, the war ends without territorial '
-      'changes',
+      'Wish for peace (this round only). If both sides agree, the war ends '
+      'without territorial changes',
   'war.endRound': 'End round',
   'war.roundReportTitle': 'Round report',
 
@@ -480,10 +507,7 @@ const Map<String, String> warEn = {
   'war.showExplanation': 'Show explanation',
   'war.done': 'Done',
   'war.settlementWinnerHelp':
-      "Choose your spoils: Tap the loser's tiles bordering your land to take "
-      'them over. Each tile costs its value (market {market}, town {town}, '
-      'bare land {bare}). "Auto-annex" automatically takes affordable tiles '
-      'from your border. The unused remainder is paid out in Taler.',
+      "Tap the loser's tiles bordering your land. You get the rest in Taler.",
   'war.settlementLoserHelp': 'The victor now chooses tiles of your land.',
   'war.takeWholeLand': 'Take the whole land',
   'war.autoAnnex': 'Auto-annex',
@@ -523,7 +547,9 @@ const Map<String, String> warEn = {
   'war.attackSucceeded': 'The attack succeeded.',
   'war.attackPrevailed': 'The attackers gain the upper hand.',
   'war.defenderPrevailed': 'The defenders drive the attack back.',
-  'war.battleAt': 'Battle at ({x}, {y})',
+  'war.battleAtTown': 'Battle at {town}',
+  'war.battleOnTile': 'Battle: {place}',
+  'war.tileOf': '{tile} of {realm}',
   'war.bareTile': 'Bare tile',
   'war.plunderEntryTitle': 'Plunder: {building} of {victim}',
   'war.plunderFieldLost': 'The tile is destroyed and belongs to nobody.',
@@ -531,7 +557,7 @@ const Map<String, String> warEn = {
       'The tile is devastated and lies fallow for {years} years.',
   'war.plunderLoot': '{loot} Taler looted.',
   'war.plunderKilled': '{count} {count|inhabitant|inhabitants} killed.',
-  'war.plunderAt': '{realm} plunders at ({x}, {y}).',
+  'war.plunderNothing': '{realm} plunders but finds nothing.',
   'war.rulerCapturedTitle': 'Ruler captured!',
   'war.theRuler': 'the ruler',
   'war.rulerCapturedBody':
@@ -539,16 +565,11 @@ const Map<String, String> warEn = {
   'war.capitalSeizedTitle': 'Royal seat occupied!',
   'war.capitalLostTitle': 'Your royal seat is occupied!',
   'war.capitalSeizedBody':
-      'Your army holds the royal seat of {besieged}. If it survives the next '
-      'round there, you win the war, even if the enemy occupies your royal '
-      'seat in the meantime. If you then also hold every enemy town, castle '
-      'and palace, you get their whole land. Otherwise your claim depends on '
-      'points.',
+      'Your army holds the royal seat of {besieged}. Hold it through the next '
+      'round to win the war.',
   'war.capitalLostBody':
-      '{realm} holds your royal seat! Retake the tile in the next round, or '
-      'the war is lost. Occupying the enemy royal seat will not help, '
-      'because they got there first. If all your towns, castles and palaces '
-      'are occupied by then as well, you lose your whole land!',
+      '{realm} holds your royal seat! Retake it in the next round, or the war '
+      'is lost.',
   'war.warEndTitle': 'End of the war',
   'war.warWonConquered':
       '{realm} wins the war and takes over the entire realm of {loser}!',
@@ -579,9 +600,11 @@ const Map<String, String> warEn = {
   'war.peaceDeclinedTitle': 'Peace refused',
   'war.peaceDeclinedBody':
       '{realm} refuses your offer of peace. The war goes on.',
+  'war.peaceDeclinedRepeatTitle': 'Peace refused ({count}×)',
+  'war.peaceDeclinedRepeatBody':
+      '{realm} refuses your offer of peace in {count} rounds. The war goes on.',
   'war.enemyMovedTitle': 'Enemy movement',
-  'war.enemyMovedBody':
-      '"{unit}" advances from ({fromX}, {fromY}) to ({x}, {y}).',
+  'war.enemyMovedBody': '"{unit}" advances: {from} → {to}.',
   'war.enemyHoldsTitle': 'Enemy positions',
   'war.enemyHoldsBody': '{realm} holds its positions. No movement.',
   'war.forcedMarriageTitle': 'Forced marriage',

@@ -1083,6 +1083,7 @@ void resolveWarPreparation(GameState state, Rng rng, List<GameEvent> events,
   if (force) {
     for (final slot in sides.where(unanswered)) {
       war.autoSlots.add(slot);
+      war.noShowSlots.add(slot);
       war.planSlots.remove(slot);
     }
     state.pendingDecisions.removeWhere((d) => d.type == 'warPlan');

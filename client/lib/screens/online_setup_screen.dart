@@ -202,11 +202,6 @@ class _OnlineSetupScreenState extends State<OnlineSetupScreen> {
     if (_founder.text.trim().isEmpty) {
       return tr('online.rulerNeedsName');
     }
-    // Unlike the local setup there is no empty-Dorf fallback: the server
-    // requires a name even for a random country.
-    if (_dorf.text.trim().isEmpty) {
-      return tr('online.dorfNeedsName');
-    }
     if (_isHost) {
       return validateEventYears(
         reformation: _reformation.text,
@@ -298,6 +293,8 @@ class _OnlineSetupScreenState extends State<OnlineSetupScreen> {
             nameLabel: tr('online.rulerName'),
             nameMaxLength: 20,
             dorf: _dorf,
+            // Empty = the server names it after the drawn realm's village.
+            randomDorfHint: tr('setup.randomDorfHint'),
             gender: _gender,
             onGenderChanged: (v) => setState(() => _gender = v),
             countrySlot: _slot,

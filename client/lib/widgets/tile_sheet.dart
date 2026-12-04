@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart' as gc;
 import '../game/map_game.dart';
 import '../l10n/labels.dart';
 import '../l10n/strings.dart';
+import '../l10n/tile_labels.dart';
 import '../state/game_controller.dart';
 import 'menus.dart' show showTroopActions;
 
@@ -120,14 +121,13 @@ Future<void> showTileActionSheet(
       ? tr('game.missingTaler', {'amount': cost - money})
       : null;
 
-  void buildOption(int b, String effect, Future<void> Function() onBuild) {
+  void buildOption(int b, Future<void> Function() onBuild) {
     final reason = blocker(costOf(b));
     actions.add(
       ListTile(
         enabled: reason == null,
         title: Text(buildingName(b)),
-        subtitle: Text(reason == null ? effect : '$effect\n$reason'),
-        isThreeLine: reason != null,
+        subtitle: reason == null ? null : Text(reason),
         trailing: Text('${costOf(b)} T'),
         onTap: () async {
           Navigator.pop(context);
@@ -163,56 +163,30 @@ Future<void> showTileActionSheet(
   if (buildable || (expandable && !classic)) {
     for (final field in [gc.Building.kornfeld, gc.Building.weide]) {
       if (!gc.fieldFitsTerrain(state, field, terrain)) continue;
-      buildOption(
-        field,
-        tr('game.effectFood', {
-          'people': gc.newFieldYield(state, realm, field),
-        }),
-        build(field),
-      );
+      buildOption(field, build(field));
     }
-    buildOption(
-      gc.Building.dorf,
-      tr('game.effectVillage', {
-        'min': gc.villageFoundingPopulation,
-        'max':
-            gc.villageFoundingPopulation + gc.villageFoundingPopulationRoll - 1,
-      }),
-      () async {
-        final name = await _askTownName(context, _suggestTownName(state, slot));
-        if (name == null || name.isEmpty) return;
-        // Founding a Dorf rolls its starting population — randomized
-        // actions clear the undo stack (PROJECT_REQUIREMENTS).
-        await run(
-          gc.Build(
-            slot: slot,
-            x: x,
-            y: y,
-            building: gc.Building.dorf,
-            townName: name,
-          ),
-          undoable: false,
-        );
-      },
-    );
-    buildOption(
-      gc.Building.burg,
-      tr('game.effectBurg'),
-      build(gc.Building.burg),
-    );
-    buildOption(
-      gc.Building.palast,
-      tr('game.effectPalast'),
-      build(gc.Building.palast),
-    );
+    buildOption(gc.Building.dorf, () async {
+      final name = await _askTownName(context, _suggestTownName(state, slot));
+      if (name == null || name.isEmpty) return;
+      // Founding a Dorf rolls its starting population — randomized
+      // actions clear the undo stack (PROJECT_REQUIREMENTS).
+      await run(
+        gc.Build(
+          slot: slot,
+          x: x,
+          y: y,
+          building: gc.Building.dorf,
+          townName: name,
+        ),
+        undoable: false,
+      );
+    });
+    buildOption(gc.Building.burg, build(gc.Building.burg));
+    buildOption(gc.Building.palast, build(gc.Building.palast));
   }
 
   if (hafenSite) {
-    buildOption(
-      gc.Building.hafen,
-      tr('game.effectHafen'),
-      build(gc.Building.hafen),
-    );
+    buildOption(gc.Building.hafen, build(gc.Building.hafen));
   }
 
   // Colony ships: buy at an own Hafen, steer over water (1 Zug per
@@ -249,9 +223,9 @@ Future<void> showTileActionSheet(
       ListTile(
         leading: const Icon(Icons.sailing),
         title: Text(tr('game.steerShip')),
-        subtitle: Text(tr(
-            classic ? 'game.steerShipHintClassic' : 'game.steerShipHint',
-          )),
+        subtitle: Text(
+          tr(classic ? 'game.steerShipHintClassic' : 'game.steerShipHint'),
+        ),
         enabled: hasMoves,
         onTap: () {
           Navigator.pop(context);
@@ -334,10 +308,7 @@ Future<void> showTileActionSheet(
         ListTile(
           leading: const Icon(Icons.groups_2),
           title: Text(
-            tr('game.troopTileTitle', {
-              'name': troop.name,
-              'men': troop.men,
-            }),
+            tr('game.troopTileTitle', {'name': troop.name, 'men': troop.men}),
           ),
           subtitle: Text(tr('game.troopTileSubtitle')),
           onTap: () {
@@ -369,9 +340,7 @@ Future<void> showTileActionSheet(
         ListTile(
           leading: const Icon(Icons.visibility),
           title: Text(
-            tr('game.spiedArmyTitle', {
-              'realm': realmName(report.targetSlot),
-            }),
+            tr('game.spiedArmyTitle', {'realm': realmName(report.targetSlot)}),
           ),
           subtitle: Text(
             tr('game.spiedArmySubtitle', {
@@ -402,43 +371,12 @@ Future<void> showTileActionSheet(
       ? state.realm(owner).towns.where((t) => t.x == x && t.y == y).toList()
       : const <gc.Town>[];
 
-  final terrainName = terrain == gc.Terrain.ebene
-      ? tr('game.terrainPlain')
-      : terrain == gc.Terrain.berg
-      ? tr('game.terrainMountain')
-      : tr('game.terrainWater');
-  final String tileTitle;
-  if (town.isNotEmpty) {
-    tileTitle = '${town.first.name} (${buildingName(building)})';
-  } else if (building != gc.Building.none) {
-    tileTitle = isLand
-        ? '${buildingName(building)} ($terrainName)'
-        : buildingName(building);
-  } else if (!isLand) {
-    tileTitle = terrainName;
-  } else {
-    tileTitle = tr(
-      owner == gc.World.niemand ? 'game.freeTile' : 'game.emptyTile',
-      {'terrain': terrainName},
-    );
-  }
-  // Own settlements show their size and the next town charter.
+  final tileTitle = tileTitleOf(state, x, y);
+  // Own settlements show their size.
   var tileSubtitle = ownerLine;
   if (town.isNotEmpty && owner == slot) {
-    final t = town.first;
-    final next = switch (t.buildingType) {
-      gc.Building.dorf => (gc.Building.markt, gc.marktPopulation),
-      gc.Building.markt => (gc.Building.stadt, gc.stadtPopulation),
-      _ => null,
-    };
-    tileSubtitle += ' — ${tr('game.townPopulation', {'pop': t.population})}';
-    if (next != null) {
-      final stage = tr('game.nextTownStage', {
-        'building': buildingName(next.$1),
-        'pop': next.$2,
-      });
-      tileSubtitle += ' · $stage';
-    }
+    tileSubtitle +=
+        ' — ${tr('game.townPopulation', {'pop': town.first.population})}';
   }
 
   // The concrete reason when the tile offers nothing at all.
@@ -512,15 +450,10 @@ Future<bool> showFieldBatchSheet(
 ) async {
   final realm = controller.currentRealm;
   final slot = controller.currentSlot;
-  List<({int x, int y})> planFor(int building) => gc.planFieldCultivation(
-        controller.state,
-        slot,
-        selectedFields,
-        building,
-      );
+  List<({int x, int y})> planFor(int building) =>
+      gc.planFieldCultivation(controller.state, slot, selectedFields, building);
   final plans = {
-    for (final b in [gc.Building.kornfeld, gc.Building.weide])
-      b: planFor(b),
+    for (final b in [gc.Building.kornfeld, gc.Building.weide]) b: planFor(b),
   };
   var built = false;
 
@@ -560,8 +493,9 @@ Future<bool> showFieldBatchSheet(
             if (plan.isNotEmpty)
               ListTile(
                 title: Text('${buildingName(building)} ×${plan.length}'),
-                trailing:
-                    Text('${plan.length * gc.Building.cost[building]!} T'),
+                trailing: Text(
+                  '${plan.length * gc.Building.cost[building]!} T',
+                ),
                 onTap: () async {
                   Navigator.pop(sheetContext);
                   built = true;
@@ -659,11 +593,7 @@ Future<bool> _steerShip(
 
   // Accept the pick; name dialog and founding continue asynchronously.
   () async {
-    final name = await _askColonyName(
-      context,
-      controller.visibleState,
-      slot,
-    );
+    final name = await _askColonyName(context, controller.visibleState, slot);
     if (name == null) return;
     try {
       if (distance > 0) {

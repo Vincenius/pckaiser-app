@@ -197,6 +197,37 @@ void main() {
       expect(bystander.activeWar!.movesLeft, isEmpty);
     });
 
+    test('hides war losses from non-participants (2026-12-04)', () {
+      state.activeWar = ActiveWar(attackerSlot: 2, defenderSlot: 1)
+        ..attackerMenLost = 120
+        ..defenderMenLost = 80
+        ..battles = 4;
+      state.events.add(GameEvent(
+        year: 1000,
+        slot: 2,
+        type: 'warWon',
+        visibility: EventVisibility.public,
+        payload: {'loserSlot': 1, 'summary': state.activeWar!.summary()},
+      ));
+      Map<String, dynamic> summaryFor(GameState s) =>
+          (s.events.last.payload['summary'] as Map).cast<String, dynamic>();
+
+      final participant = visibleStateFor(state, 1);
+      expect(participant.activeWar!.attackerMenLost, 120);
+      expect(summaryFor(participant)['defenderMenLost'], 80);
+
+      final bystander = visibleStateFor(state, 3);
+      expect(bystander.activeWar!.attackerMenLost, 0);
+      expect(bystander.activeWar!.defenderMenLost, 0);
+      expect(bystander.activeWar!.battles, 4, reason: 'the count is public');
+      final summary = summaryFor(bystander);
+      expect(summary.containsKey('attackerMenLost'), isFalse);
+      expect(summary.containsKey('defenderMenLost'), isFalse);
+      expect(summary['battles'], 4);
+      expect(summaryFor(state)['attackerMenLost'], 120,
+          reason: 'the master state keeps the tally');
+    });
+
     test('never leaks the RNG seed', () {
       expect(visibleStateFor(state, 1).rngSeed, 0);
       expect(state.rngSeed, isNot(0));

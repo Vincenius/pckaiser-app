@@ -5,20 +5,22 @@ import 'package:flutter/services.dart';
 import 'package:game_core/game_core.dart' as gc;
 
 import '../game/realm_palette.dart';
-import '../l10n/labels.dart' show realmName, titleName;
+import '../l10n/labels.dart' show realmName, rulerLabel;
 import '../l10n/strings.dart' show formatTimestamp, tr;
 import '../services/api_client.dart';
 import '../services/online_game_session.dart';
 import '../services/online_service.dart';
 import '../state/game_controller.dart';
+import '../state/drama_memory.dart';
 import '../widgets/connection_error.dart';
-import '../widgets/decisions.dart' show decisionNeedsMap, promptDecisionsFor;
+import '../widgets/decisions.dart'
+    show decisionNeedsMap, formatWarStartTime, promptDecisionsFor;
 import '../widgets/event_feed.dart'
     show isForeignWarNews, showDramaPopupsFor, showWarNews;
 import '../widgets/war_status.dart';
 import '../widgets/message_button.dart';
 import '../widgets/room_card.dart'
-    show formatCountdown, roomIcon, roomStartLine, roomTitle;
+    show formatCountdown, roomIcon, roomStartLine, roomSummary, roomTitle;
 import '../widgets/update_banner.dart';
 import '../widgets/waiting_overview.dart';
 import 'game_screen.dart';
@@ -55,11 +57,10 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
   bool _promptingDecisions = false;
   bool _refreshing = false;
 
-  /// Absolute event positions already surfaced as out-of-turn drama popups
-  /// (so the 10 s poll never re-pops the same coronation). Seeded with the
-  /// history on first load so opening the screen never replays old drama.
-  final Set<int> _shownDrama = {};
-  bool _dramaSeeded = false;
+  /// Drama popups this seat already saw — shared with the turn start and
+  /// kept across app restarts, so the 10 s poll never re-pops the same
+  /// coronation and the turn start does not repeat it.
+  late final DramaMemory _drama = DramaMemory.forMatch(widget.matchId);
 
   @override
   void initState() {
@@ -130,17 +131,14 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     final state = session.state;
     final base = state.prunedEventCount;
 
-    // First load: remember the whole history as "seen" so we never replay
-    // drama from before the screen was opened. On the player's own turn the
-    // turn-start recap (GameScreen handoff) tells the news, so it counts as
-    // seen too and must not pop up here after the turn.
-    if (!_dramaSeeded || view['your_turn'] == true) {
-      _dramaSeeded = true;
-      for (var i = 0; i < state.events.length; i++) {
-        _shownDrama.add(base + i);
-      }
-      return;
-    }
+    // On the player's own turn the turn-start recap (GameScreen handoff)
+    // tells the news and marks its popups.
+    if (view['your_turn'] == true) return;
+    // Everything before the seat's unseen recap was in an earlier turn
+    // start: news since the last own turn pops up here once, older never.
+    final baseline = state.recapBaselines[mySlot] ?? 0;
+    final held = state.recapHeld[mySlot];
+    final recapStart = held != null && held < baseline ? held : baseline;
 
     // The realm-loss family ('internalStrife' … 'seatLost') is only
     // popup-worthy when a HUMAN seat fell — the payload flag decides in
@@ -154,17 +152,27 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       'bankruptcy',
       'islamicSuccessionCrisis',
       'seatLost',
+      // A player's answer to the own marriage proposal.
+      'wedding',
+      'marriageRejected',
     };
     final fresh = <gc.GameEvent>[];
     final warNews = <gc.GameEvent>[];
+    final handled = <int>[];
     final mine = gc.humanControlledSlots(state, mySlot);
     for (var i = 0; i < state.events.length; i++) {
       final pos = base + i;
-      if (!_shownDrama.add(pos)) continue; // already handled
+      if (pos < recapStart) continue;
       final e = state.events[i];
-      if (strong.contains(e.type)) fresh.add(e);
-      if (isForeignWarNews(state, e, mine)) warNews.add(e);
+      final isStrong = strong.contains(e.type);
+      final isWarNews = isForeignWarNews(state, e, mine);
+      if (!isStrong && !isWarNews) continue;
+      if (_drama.isShown(mySlot, pos)) continue; // already handled
+      handled.add(pos);
+      if (isStrong) fresh.add(e);
+      if (isWarNews) warNews.add(e);
     }
+    _drama.markShown(mySlot, handled, floor: recapStart);
     if ((fresh.isEmpty && warNews.isEmpty) || !mounted) return;
     _promptingDecisions = true; // reuse the lock so dialogs never overlap
     try {
@@ -174,6 +182,19 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       _promptingDecisions = false;
     }
   }
+
+  /// The own war's captures and losses were in the war report while the
+  /// player watched or played — no second popup afterwards.
+  void _markOwnWarShown(gc.GameState state, int mySlot) {
+    _drama.markShown(mySlot, [
+      for (var i = 0; i < state.events.length; i++)
+        if (_ownWarDrama(state.events[i], mySlot)) state.prunedEventCount + i,
+    ]);
+  }
+
+  static bool _ownWarDrama(gc.GameEvent e, int slot) =>
+      (e.type == 'realmOverrun' || e.type == 'rulerCaptured') &&
+      (e.slot == slot || e.payload['loserSlot'] == slot);
 
   /// Decisions the player put off ("decide later") — the poll must not ask
   /// again every few seconds; the war panel still offers the answer.
@@ -273,9 +294,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       MaterialPageRoute(builder: (_) => GameScreen.online(session: session)),
     );
     _playing = false;
-    for (var i = 0; i < session.seenEvents; i++) {
-      _shownDrama.add(i);
-    }
+    _markOwnWarShown(session.state, session.yourSlot);
     await _refresh();
   }
 
@@ -464,7 +483,14 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
               'waiting' when template != null =>
                 '${roomTitle(template) ?? tr('online.openGame')} · '
                     '${tr('online.seatsOf', {'n': players.length, 'max': roomSeats})}',
-              'waiting' => tr('online.waitingJoined', {'n': players.length}),
+              // An older server sends no seat cap: keep the plain count.
+              'waiting' => switch (view['seat_cap']) {
+                final int cap => tr('online.waitingSeats', {
+                  'n': players.length,
+                  'max': cap,
+                }),
+                _ => tr('online.waitingJoined', {'n': players.length}),
+              },
               _ =>
                 view['winner'] == widget.service.playerId
                     ? tr('online.victoryFinished')
@@ -479,13 +505,42 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
                 : null,
           ),
         ),
+        if (status == 'waiting') _settingsCard(theme, view, players),
+        if (active && eliminated.any((e) => e.isYou))
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tr('online.eliminatedTitle'),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(tr('online.eliminatedBody')),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _leave,
+                    icon: const Icon(Icons.logout),
+                    label: Text(tr('online.leaveGame')),
+                  ),
+                ],
+              ),
+            ),
+          ),
         if (status == 'active' && warJson != null)
           WarStatusCard(
             war: warJson,
-            statusLine: warStatusLine(warJson, awaitedName: awaitedName),
-            startLine: warPreparing && view['turn_deadline'] != null
-                ? '${tr('online.warStartLabel')}: '
-                      '${formatTimestamp(view['turn_deadline'] as String)}'
+            statusLine: warStatusLine(
+              warJson,
+              awaitedName: awaitedName,
+              awaitedSlot: awaitedSlot,
+            ),
+            startLine: warPreparing ? _warStartLine(view) : null,
+            // The war paused this player's own year turn.
+            noteLine: mySlots.contains(state?.currentPlayer)
+                ? tr('war.turnResumesAfterWar')
                 : null,
             playerOf: (slot) {
               for (final row in rows) {
@@ -847,8 +902,8 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
         mySlots.contains(warJson['defenderSlot'] as int?);
   }
 
-  /// Title and name of the realm's current ruler; null when it has none or
-  /// the view carries no state.
+  /// Title (or crown) and name of the realm's current ruler; null when it
+  /// has none or the view carries no state.
   String? _rulerLine(Map<String, dynamic> view, int slot) {
     final state = view['state'] as Map?;
     if (state == null) return null;
@@ -858,11 +913,89 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       if (rulerId == null) return null;
       for (final p in (state['persons'] as List).cast<Map>()) {
         if (p['id'] == rulerId) {
-          return '${titleName(realm['titleClass'] as int? ?? 0)} ${p['name']}';
+          return rulerLabel(
+            titleClass: realm['titleClass'] as int? ?? 0,
+            name: '${p['name']}',
+            personId: rulerId as int,
+            kaiserId: state['kaiserId'] as int?,
+            sultanId: state['sultanId'] as int?,
+            electorIds: (state['kurfuerstenIds'] as List?)?.cast<int>() ??
+                const [],
+          );
         }
       }
     }
     return null;
+  }
+
+  /// What the host chose, so joiners know what they signed up for.
+  Widget _settingsCard(
+    ThemeData theme,
+    Map<String, dynamic> view,
+    List<Map> players,
+  ) {
+    final settings =
+        (view['settings'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final ai = switch (settings['ai_difficulty']) {
+      'leicht' => tr('setup.aiEasy'),
+      'schwer' => tr('setup.aiHard'),
+      _ => tr('setup.aiMedium'),
+    };
+    // Mirrors the server's `realmCountFor`: unset = the size's default.
+    final size = gc.MapSize.fromName(settings['map_size'] as String?);
+    final realms = ((settings['realm_count'] as int?) ?? size.defaultRealmCount)
+        .clamp(size.minRealmCount, size.maxRealmCount);
+    String? host;
+    for (final p in players) {
+      if (view['creator_id'] != null && p['player_id'] == view['creator_id']) {
+        host = p['display_name'] as String?;
+      }
+    }
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(tr('online.settingsTitle'), style: theme.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(
+              roomSummary({...settings, 'realm_count': realms}),
+            ),
+            Text(
+              tr('online.settingsRules', {
+                'war': settings['war_start_year'] ?? 1010,
+                'reformation': settings['reformation_year'] ?? 1020,
+                'ottoman': settings['ottoman_year'] ?? 1040,
+                'ai': ai,
+              }),
+            ),
+            if (host != null) Text(tr('online.hostLine', {'name': host})),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// "Kriegsbeginn: …" from the preparation's deadline; null once it has
+  /// passed — the status line then already says "jeden Moment".
+  String? _warStartLine(Map<String, dynamic> view) {
+    final raw = view['turn_deadline'] as String?;
+    final start = raw == null ? null : DateTime.tryParse(raw);
+    if (start == null || !start.isAfter(DateTime.now())) return null;
+    return '${tr('online.warStartLabel')}: '
+        '${formatWarStartTime(start.millisecondsSinceEpoch)}';
+  }
+
+  /// This seat holds no realm any more (an older server sends no
+  /// `controlled_slots` — then it never counts as out).
+  bool _iAmEliminated(Map<String, dynamic> view) {
+    for (final p in (view['players'] as List).cast<Map>()) {
+      if (p['player_id'] != widget.service.playerId) continue;
+      final controlled = p['controlled_slots'] as List?;
+      return controlled != null && controlled.isEmpty;
+    }
+    return false;
   }
 
   /// Own realms that may choose a new royal seat right now.
@@ -934,6 +1067,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       ),
     );
     _playing = false;
+    _markOwnWarShown(session.state, session.yourSlot);
     if (!mounted) return;
     if (play == true) {
       await _play();
@@ -976,6 +1110,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
         : warStatusLine(
             (view['state'] as Map?)?['activeWar'] as Map?,
             awaitedName: awaitedName,
+            awaitedSlot: awaitedSlot,
           );
     return (waitingFor: waitingFor, warStatus: warStatus, yourTurn: false);
   }
@@ -996,6 +1131,9 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
         content: Text(switch (status) {
           'waiting' when deletes => tr('online.deleteWaitingBody'),
           'waiting' => tr('online.leaveWaitingBody'),
+          // Nothing left for the computer to take over.
+          'active' when _iAmEliminated(view) =>
+            tr('online.leaveEliminatedBody'),
           'active' => tr('online.leaveActiveBody'),
           _ => tr('online.removeFinishedBody'),
         }),

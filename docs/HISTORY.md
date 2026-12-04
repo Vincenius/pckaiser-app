@@ -6,6 +6,88 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-04 — Foreign battles hidden (user request)
+
+Live-watching a war was already combatant-only (`online.watchWar` button,
+`visibleStateFor` clears snapshots/steps and foreign troops). But every
+`battle` event was public, so the event feed ("Alle") showed outsiders the
+unit names and losses of other realms' wars — army intel otherwise only
+available through spies. `battle` is now `participants: [slotA, slotB]`.
+Follow-up (user decision): men lost are combatant-only too. `visibleStateFor`
+zeroes `activeWar.attacker/defenderMenLost` and drops those keys from war-end
+`summary` payloads for outsiders; the online `WarStatusCard` no longer shows
+losses (`online.warMenLost` removed), the war tally skips missing numbers.
+Battle count, outcome, `tileConquered` and `plunder` (incl. loot) stay
+public. Both rulesets (visibility fix, no rule change).
+
+## 2026-12-04 — Online test round, second batch (user request)
+
+From the checked findings of the online match (`Desktop/pckaiser-ux-test/
+bewertung-online.md`), all bugs and UX points plus the group chat:
+- Recap: the server keeps what others did during a human's turn
+  (`recapHeld`/`turnStartEvent`, `game_core/src/state/recap.dart`) and what
+  happened beside a war round; own routine actions are filtered. Popups once
+  per match+seat (`DramaMemory`), yearly report once per year
+  (`TurnReportMemory`). Marriage answers to the proposer as popups. Offices in
+  names (`rulerLabel`: Kaiser/Sultan/Kurfürst). `bribeReceived` also for human
+  bribes; `crowned`/`electionTie` carry votes; bribe dialog names the rival.
+  Event feed names places (`describeEvent(state:)`).
+- War: round report after watching the opponent (with plunder and moves),
+  war summary when the war ends in the opponent's turn, "decides" status only
+  without a plan answer, autopilot text by `noShowSlots`, enemy peace wish of
+  the last round (`peaceWishedLastRound`), the own war is named first when
+  declaring another, war clock in the own turn, unit legend, "Hierhin ziehen",
+  "yearly turn continues", 3 s viewer poll during preparation.
+- Messages: group channel "An alle" (see ARCHITECTURE "Messages"), fixed list
+  order, shared unread poll, no preselected report reason. The privacy
+  policy (§5.2, §5.3, retention) still describes one-to-one messages only:
+  open, user decision.
+- Menus/lobby: send money from 0 with confirmation and human markers, cavalry/
+  artillery surcharges in the military menu, "3/6 Plätze" (`seat_cap`), war
+  year range hint, similar-color warning in setup.
+- Realm colors: CIEDE2000 instead of CIE76 (an auto blue next to a picked blue
+  scored ΔE 47 in CIE76, 18.6 in CIEDE2000); constants retuned (0.75 per tile,
+  floors 3 and 8, setup warning 10).
+Not done (user decision): holding the peace wish across halves, food in year
+one, exile instead of elimination, spy odds.
+
+## 2026-12-04 — Online test round fixes (user request)
+
+Three agents played an online match against each other on a local server
+(web test build). Fixed from their findings:
+- Server: the war clock is one deadline per side's round (`_sameWarClockTurn`
+  in `_commit`); it used to restart with every move, so the double opening
+  clock ended with the first action (59 → 29 min). Empty village name on a
+  random seat: the server takes the drawn realm's first village.
+- Client online: "Zug spielen" opens the turn directly (the handoff screen
+  stays only when the turn comes back while the map is open,
+  `beginOnlineTurn`); waiting room lists the settings and the host; a past
+  war start time is no longer shown; spectators tap the war line to jump to
+  the fighting; eliminated players get an explanation and a leave button;
+  chat names the recipient and realm; the chat rules allow in-game threats
+  (report reason "real threat").
+- War reports name the place (`l10n/tile_labels.dart`, shared with the tile
+  sheet) instead of coordinates; repeated `peaceDeclined` lines are merged;
+  the peace button says the wish counts for the current round only.
+Not changed (user decision): no warning before declaring war.
+
+## 2026-12-04 — Zoom panel removed (user request)
+
+The +/−/"Ganze Karte" buttons under the stats chip are gone (with
+`MapGame.zoomBy`/`showWholeMap` and their strings); the map zooms by pinch
+only. Tutorial welcome text updated. Both rulesets, no rule change.
+
+## 2026-12-04 — Less explanation in the UI (user request)
+
+The UI shows only what a decision needs (costs, blockers, warnings); the
+mechanics live in the wiki. Removed: build-option effects (food per field,
+village inhabitants, Burg/Palast/Hafen blurbs) and the next town stage,
+marriage acceptance odds and the heirs hint, combat morale (turn report and
+Mein Reich), the "enough food" and growth split in the turn report, the tax
+subtitle and the assassination risk paragraph. War briefing, capital
+banners, war-plan and start-time dialogs, settlement help and the religion
+confirm are cut to one or two sentences. Both rulesets, no rule change.
+
 ## 2026-12-04 — "Frauen können überall herrschen" follows the ruleset (user request)
 
 The setup option is gone (local + online setup, `GameSetup`, `MatchSettings`,

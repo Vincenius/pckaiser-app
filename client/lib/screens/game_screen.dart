@@ -135,14 +135,24 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         // The tutorial is single-player: skip the hot-seat handoff blocker
         // and its recap popup so the first step card appears immediately.
         if (widget.tutorial) controller.confirmHandoff();
+        // Online the player opened this turn with "Zug spielen" and nobody
+        // takes the device over, so the start screen would only cost a tap.
+        // It stays for a turn that comes back while the map is open
+        // (`beginOnlineTurn`), where it marks the change of turn.
+        final startNow =
+            session.isOnline &&
+            controller.handoffPending &&
+            !controller.gameOver;
+        if (startNow) controller.confirmHandoff();
         final zoomMemory = MapZoomMemory.forSession(session);
         _zoomMemory = zoomMemory;
-        final focusSlot = controller.watchingWar
+        final fixedFocus = controller.watchingWar || startNow;
+        final focusSlot = fixedFocus
             ? controller.currentSlot
             : controller.visibleState.currentPlayer;
         final game = MapGame(
           initial: controller.visibleState,
-          focusSlot: controller.watchingWar ? controller.currentSlot : null,
+          focusSlot: fixedFocus ? controller.currentSlot : null,
           initialZoom: zoomMemory?.read(focusSlot),
         );
         game.onTileTap = (x, y) => _onTileTap(controller, x, y);
@@ -197,6 +207,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           _controller = controller;
           _game = game;
         });
+        if (startNow) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _openTurn(controller, controller.currentSlot);
+          });
+        }
       },
       onError: (Object e, StackTrace _) {
         // A corrupt save or failed session setup would otherwise leave the
@@ -409,12 +424,15 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         now.defenderSlot != before.defenderSlot ||
         now.round < before.round;
     if (ended) {
-      // The own turn's recap reports the end of the war itself.
-      if (!controller.awaitingRemote) {
-        controller.beginOnlineTurn();
-      } else {
-        await showWarReport(context, news, viewerSlot: ownSlot);
-      }
+      // The war's tally first, also when the own turn comes back with it:
+      // the turn start alone only had one recap line for the war's end.
+      await showWarReport(
+        context,
+        news,
+        viewerSlot: ownSlot,
+        state: controller.visibleState,
+      );
+      if (mounted && !controller.awaitingRemote) controller.beginOnlineTurn();
       return;
     }
     final battles = [
@@ -427,16 +445,30 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     }
     // Watching ended without a turn (the computer took over this side).
     if (controller.awaitingRemote) return;
-    // Shown live already; the next round report must not repeat them.
-    controller.markRecapSeen(slot);
     HapticFeedback.mediumImpact();
-    _toast(
-      battles.isEmpty
-          ? tr('onlineYourTurn')
-          : '${_liveBattleText(battles, slot)} ${tr('onlineYourTurn')}',
-    );
+    _toast(tr('onlineYourTurn'));
     await _maybeShowWarAlert(controller, slot);
-    if (mounted) await promptDecisionsFor(context, controller, slot);
+    if (!mounted) return;
+    // The live toasts only named battles: the report also lists the
+    // plunders, own losses and the opponent's marches of the half-round.
+    final war = controller.state.activeWar;
+    if (war != null && war.phase == gc.WarPhase.rounds) {
+      await showWarReport(
+        context,
+        [
+          ...roundReportEvents(war, controller.recapFor(ownSlot)),
+          ...opponentMoveEvents(controller.visibleState, ownSlot),
+        ],
+        viewerSlot: ownSlot,
+        state: controller.visibleState,
+        title: tr('war.roundReportTitle'),
+      );
+      if (!mounted) return;
+    }
+    // Shown now; a later turn-start report must not repeat it.
+    controller.markRecapSeen(ownSlot);
+    if (slot != ownSlot) controller.markRecapSeen(slot);
+    await promptDecisionsFor(context, controller, slot);
   }
 
   String _liveBattleText(List<gc.GameEvent> battles, int slot) {
@@ -946,13 +978,19 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
     final realm = controller.state.realm(slot);
     final tappedUnit = realm.troops.indexWhere((t) => t.x == x && t.y == y);
+    final selected = controller.selectedWarUnit;
     if (tappedUnit >= 0) {
-      controller.selectWarUnit(
-        tappedUnit == controller.selectedWarUnit ? null : tappedUnit,
-      );
+      // Another own army tapped while one is selected: joining it is a
+      // march like any other, so offer it next to switching the selection.
+      if (selected != null &&
+          canJoinWarUnit(controller.state, slot, selected, x, y) &&
+          await _askJoin(realm.troops[tappedUnit]) == true) {
+        await _marchToward(controller, slot, selected, x, y);
+        return;
+      }
+      controller.selectWarUnit(tappedUnit == selected ? null : tappedUnit);
       return;
     }
-    final selected = controller.selectedWarUnit;
     if (selected == null || selected >= realm.troops.length) {
       final enemyHere = controller.state
           .realm(war.opponentOf(slot))
@@ -970,6 +1008,25 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     }
     await _marchToward(controller, slot, selected, x, y);
   }
+
+  /// "Hierhin ziehen" (true) or "Diese auswählen" (false); null when the
+  /// dialog was dismissed.
+  Future<bool?> _askJoin(gc.Troop target) => showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(tr('war.ownTroopTitle', {'unit': target.name})),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(tr('war.selectThis')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(tr('war.mergeHere')),
+        ),
+      ],
+    ),
+  );
 
   /// Marches the selected unit toward (tx, ty): ONE engine `WarMarch`
   /// walks the whole order — shortest passable route, as far as the round's
@@ -1005,7 +1062,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (unitIndex >= troops.length) controller.selectWarUnit(null);
 
     if (!mounted) return;
-    await showWarReport(context, report, viewerSlot: slot);
+    await showWarReport(
+      context,
+      report,
+      viewerSlot: slot,
+      state: controller.visibleState,
+    );
     // A capital capture ends the war mid-march: resume the paused AI turn.
     if (controller.state.activeWar == null) {
       await controller.resumeAfterWar();
@@ -1061,8 +1123,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                                 controller,
                                 vitals: controller.state.activeWar == null,
                               ),
-                              const SizedBox(height: 8),
-                              _mapButtons(game),
                             ],
                           ),
                         ),
@@ -1435,36 +1495,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (open == true && mounted) showInfoMenu(context, controller);
   }
 
-  /// Zoom in / out and "whole map" — for one-handed play and for players
-  /// who do not know the pinch gesture. IconButtons keep the 48 px tap
-  /// target; their tooltips double as screen-reader labels.
-  Widget _mapButtons(MapGame game) {
-    return Card(
-      margin: EdgeInsets.zero,
-      color: Theme.of(context).colorScheme.surfaceContainerHigh,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton(
-            onPressed: () => game.zoomBy(1.5),
-            icon: const Icon(Icons.add),
-            tooltip: tr('game.zoomIn'),
-          ),
-          IconButton(
-            onPressed: () => game.zoomBy(1 / 1.5),
-            icon: const Icon(Icons.remove),
-            tooltip: tr('game.zoomOut'),
-          ),
-          IconButton(
-            onPressed: game.showWholeMap,
-            icon: const Icon(Icons.zoom_out_map),
-            tooltip: tr('game.wholeMap'),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// Asks for confirmation, then leaves the game back to the main menu —
   /// every completed turn is auto-saved, so leaving is always safe.
   Future<void> _confirmLeaveGame() async {
@@ -1697,11 +1727,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   _rememberZoom();
                   game.focusOnRealm(slot, zoom: _zoomMemory?.read(slot));
                 }
-                // Only the seat is chosen here, the turn starts later.
-                if (controller.seatChoiceSlot != null) return;
-                await _maybeShowWarAlert(controller, slot);
-                if (!mounted) return;
-                await showRecapAndDecisions(context, controller, slot);
+                await _openTurn(controller, slot);
               },
               child: Padding(
                 padding: const EdgeInsets.all(8),
@@ -1712,6 +1738,15 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         ),
       ),
     );
+  }
+
+  /// The turn-start popups: war briefing, then report and decisions.
+  Future<void> _openTurn(GameController controller, int slot) async {
+    // Only the seat is chosen here, the turn starts later.
+    if (controller.seatChoiceSlot != null) return;
+    await _maybeShowWarAlert(controller, slot);
+    if (!mounted) return;
+    await showRecapAndDecisions(context, controller, slot);
   }
 
   /// Plain-language reason for the defeat screen, keyed off the

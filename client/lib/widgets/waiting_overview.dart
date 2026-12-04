@@ -124,6 +124,7 @@ class RecentEventsCard extends StatelessWidget {
                 mine: slots.toSet(),
                 humanSlots: humans,
                 sideBar: false,
+                state: controller.visibleState,
               ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),

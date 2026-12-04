@@ -24,39 +24,22 @@ const Map<String, String> gameDe = {
   'game.talerAmount': '{n} T',
   'game.hudYearInfo': 'Jede Runde ist ein Jahr.',
   'game.hudTreasuryInfo':
-      'Deine Taler (T). Damit bezahlst du Bauten, Truppen und Handel.',
+      'Bezahlt Bauten, Truppen und Handel.',
   'game.hudMovesInfo':
-      'Bauen und Erweitern kostet je einen Zug. Das Spiel würfelt deine '
-      'Züge jede Runde neu aus.',
+      'Bauen und Erweitern kostet je einen Zug.',
   'game.hudPopularityInfo':
-      'Hohe Beliebtheit bringt mehr Züge. Sinkt sie zu tief, kannst du '
-      'dein Reich verlieren.',
+      'Sinkt sie zu tief, verlierst du dein Reich.',
   'game.hudOpenInfo': 'Alle Werte (Mein Reich)',
   'game.centerOnSeat': 'Karte auf deinen Königssitz zentrieren',
-  'game.zoomIn': 'Hineinzoomen',
-  'game.zoomOut': 'Herauszoomen',
-  'game.wholeMap': 'Ganze Karte',
   'game.warTitle': 'Krieg\u00A0!',
   'game.warBriefingClassic':
-      '{attacker} hat dir den Krieg erklärt!\n\nTippe eine '
-      'deiner Truppen an (Schild auf farbigem Wappen) und dann ein Ziel auf '
-      'der Karte: feindliche Armeen werden angegriffen. Einmal pro Runde '
-      'kannst du auf feindlichem Boden plündern.\n\nErreicht eine Armee den '
-      'gegnerischen Königssitz (Fahne), gehört dem Sieger das ganze Reich. '
-      'Einigt ihr euch auf Frieden oder kommt der Winter, entscheiden die '
-      'Punkte über die Beute.',
+      '{attacker} hat dir den Krieg erklärt!\n\nWähle eine Truppe, dann ein '
+      'Ziel auf der Karte. Wer den gegnerischen Königssitz (Fahne) erreicht, '
+      'bekommt das ganze Reich.',
   'game.warBriefing':
-      '{attacker} hat dir den Krieg erklärt!\n\nTippe eine '
-      'deiner Truppen an (Schild auf farbigem Wappen) und dann ein Ziel auf '
-      'der Karte: feindliche Armeen werden angegriffen. Einmal pro Runde '
-      'kannst du auf feindlichem Boden plündern.\n\nDer Krieg endet, wenn '
-      'beide Seiten Frieden wünschen (ohne Gebietsänderungen), spätestens im '
-      'Winter, oder wenn eine Armee den gegnerischen Königssitz (Fahne) über '
-      'eine volle Runde hält: dann wird der Herrscher gefangen genommen. '
-      'Besetzt der Sieger in diesem Moment auch jede Stadt, Burg und jeden '
-      'Palast des Reichs, bekommt er das ganze Reich. Sonst wählt er Felder '
-      'im Wert seiner Punkte. Ist das Reich sehr klein, darf er alles '
-      'nehmen.',
+      '{attacker} hat dir den Krieg erklärt!\n\nWähle eine Truppe, dann ein '
+      'Ziel auf der Karte. Halte den gegnerischen Königssitz (Fahne) eine '
+      'volle Runde, um zu siegen.',
   'game.toArms': 'Zu den Waffen\u00A0!',
   'game.defeatTail':
       'Keine menschliche Dynastie hält mehr die Macht. Eure Herrschaft ist '
@@ -117,12 +100,6 @@ const Map<String, String> gameDe = {
   'game.freeTile': 'Freies Feld ({terrain})',
   'game.emptyTile': 'Leeres Feld ({terrain})',
   'game.townPopulation': 'Einwohner: {pop}',
-  'game.nextTownStage': '{building} ab {pop}',
-  'game.effectFood': 'Nahrung für ca. {people} Leute',
-  'game.effectVillage': '+{min}–{max} Einwohner, zahlt Steuern',
-  'game.effectBurg': 'Ansehen und Schutz, kann Königssitz werden',
-  'game.effectPalast': 'Viel Ansehen und Schutz, kann Königssitz werden',
-  'game.effectHafen': 'Bringt Taler, hier kaufst du Schiffe',
   'game.missingTaler': 'Fehlen {amount} T',
   'game.noMovesShort': 'Keine Züge mehr',
   'game.hafenNeedsLand': 'Ein Hafen muss an dein Land grenzen',
@@ -151,10 +128,14 @@ const Map<String, String> gameDe = {
   'game.popularityTierDecent': 'Nicht gerade niedrig',
   'game.popularityTierHigh': 'Sehr hoch',
   'game.popularityTierVeryHigh': 'Unglaublich hoch',
-  'game.popularityMorale':
-      'Das Volk steht hinter dir: +{attack} % Angriff, '
-      '+{defence} % Verteidigung im Kampf.',
-  'game.yourTurnGreeting': '{title} {name}, Ihr seid am Zug\u00A0!',
+  'game.yourTurnGreeting': '{ruler}, Ihr seid am Zug\u00A0!',
+  'game.officeKaiser': 'Kaiser',
+  'game.officeKaiserin': 'Kaiserin',
+  'game.officeSultan': 'Sultan',
+  'game.officeSultanin': 'Sultanin',
+  'game.officeElector': 'Kurfürst',
+  'game.officeElectress': 'Kurfürstin',
+  'game.rulerElector': '{ruler}, {office}',
   'game.taxesLine': 'Steuern: +{tax} T',
   'game.harborIncomeSuffix': ' — Häfen: +{income} T',
   'game.taxPopularityLine': 'Steuersatz {rate} %: {pop} Beliebtheit',
@@ -169,12 +150,8 @@ const Map<String, String> gameDe = {
   'game.wagesLine': 'Sold: −{wages} T',
   'game.vsLastYear': ' ({delta} zum Vorjahr)',
   'game.populationLine': 'Bevölkerung: {population} Einwohner',
-  'game.populationChange': ' ({delta} zum Vorjahr, davon {growth} Wachstum)',
   'game.foodShortLine':
       'Nahrung reicht nur für {fed} von {need} Leuten ({percent} %)\u00A0!',
-  'game.foodOkLine':
-      'Nahrung reicht für alle: {stock} für {need} Leute (vor dem '
-      'Zuwachs), {left} bleiben im Vorrat.',
   'game.shipsReturnedLine':
       'Handelsschiffe zurück: {returned} T bei {invested} T Einsatz '
       '({diff} T)',
@@ -183,8 +160,6 @@ const Map<String, String> gameDe = {
       'Es fehlt etwa 1 Feld. Baue ein Kornfeld oder eine Weide\u00A0!',
   'game.foodMissingMany':
       'Es fehlen etwa {n} Felder. Baue Kornfelder und Weiden\u00A0!',
-  'game.foodBadHarvest':
-      'In einem normalen Jahr reichen deine Felder. Lege mehr Vorrat an.',
   'game.foodTooManySoldiers':
       'Zu viele Leute sind Soldaten, sie fehlen bei der Ernte\u00A0!',
   'game.foodTaxLoss': 'Hunger: {tax} T weniger Steuern',
@@ -267,37 +242,22 @@ const Map<String, String> gameEn = {
   'game.talerAmount': '{n} T',
   'game.hudYearInfo': 'Each round is one year.',
   'game.hudTreasuryInfo':
-      'Your Taler (T). You pay for buildings, troops and trade with them.',
+      'Pays for buildings, troops and trade.',
   'game.hudMovesInfo':
-      'Building and expanding cost one move each. The game rerolls your '
-      'moves every round.',
+      'Building and expanding cost one move each.',
   'game.hudPopularityInfo':
-      'High popularity brings more moves. If it drops too low, you can '
-      'lose your realm.',
+      'If it drops too low, you lose your realm.',
   'game.hudOpenInfo': 'All stats (My realm)',
   'game.centerOnSeat': 'Center the map on your royal seat',
-  'game.zoomIn': 'Zoom in',
-  'game.zoomOut': 'Zoom out',
-  'game.wholeMap': 'Whole map',
   'game.warTitle': 'War!',
   'game.warBriefingClassic':
-      '{attacker} has declared war on you!\n\nTap one of your '
-      'troops (a shield on a colored crest), then a target on the map: enemy '
-      'armies will be attacked. Once per round you may plunder on enemy '
-      'soil.\n\nAn army that reaches the enemy royal seat (the flag) wins '
-      'the whole realm. If both sides agree on peace or winter comes, the '
-      'score decides the spoils.',
+      '{attacker} has declared war on you!\n\nSelect a troop, then a target '
+      'on the map. Whoever reaches the enemy royal seat (the flag) wins the '
+      'whole realm.',
   'game.warBriefing':
-      '{attacker} has declared war on you!\n\nTap one of your '
-      'troops (a shield on a colored crest), then a target on the map: enemy '
-      'armies will be attacked. Once per round you may plunder on enemy '
-      'soil.\n\nThe war ends when both sides desire peace (with no change of '
-      'territory), at the latest in winter, or when an army holds the enemy '
-      'royal seat (the flag) for a full round: its ruler is taken captive. '
-      'If the victor also occupies every town, castle and palace of the '
-      'realm at that moment, they win the whole realm. Otherwise they pick '
-      'tiles worth their score. If the realm is very small, they may take '
-      'all of it.',
+      '{attacker} has declared war on you!\n\nSelect a troop, then a target '
+      'on the map. Hold the enemy royal seat (the flag) for a full round to '
+      'win.',
   'game.toArms': 'To arms!',
   'game.defeatTail':
       'No human dynasty holds power any longer. Your reign is history.',
@@ -356,12 +316,6 @@ const Map<String, String> gameEn = {
   'game.freeTile': 'Free tile ({terrain})',
   'game.emptyTile': 'Empty tile ({terrain})',
   'game.townPopulation': 'Population: {pop}',
-  'game.nextTownStage': '{building} at {pop}',
-  'game.effectFood': 'Feeds about {people} people',
-  'game.effectVillage': '+{min}–{max} inhabitants, pays taxes',
-  'game.effectBurg': 'Prestige and defence, can be your royal seat',
-  'game.effectPalast': 'Lots of prestige and defence, can be your royal seat',
-  'game.effectHafen': 'Earns Taler, lets you buy ships',
   'game.missingTaler': '{amount} T short',
   'game.noMovesShort': 'No moves left',
   'game.hafenNeedsLand': 'A harbor must border your land',
@@ -389,10 +343,14 @@ const Map<String, String> gameEn = {
   'game.popularityTierDecent': 'Not exactly low',
   'game.popularityTierHigh': 'Very high',
   'game.popularityTierVeryHigh': 'Unbelievably high',
-  'game.popularityMorale':
-      'The people are behind you: +{attack}% attack, '
-      '+{defence}% defence in battle.',
-  'game.yourTurnGreeting': '{title} {name}, it is your turn!',
+  'game.yourTurnGreeting': '{ruler}, it is your turn!',
+  'game.officeKaiser': 'Kaiser',
+  'game.officeKaiserin': 'Empress',
+  'game.officeSultan': 'Sultan',
+  'game.officeSultanin': 'Sultana',
+  'game.officeElector': 'Elector',
+  'game.officeElectress': 'Electress',
+  'game.rulerElector': '{ruler}, {office}',
   'game.taxesLine': 'Taxes: +{tax} T',
   'game.harborIncomeSuffix': ' — harbors: +{income} T',
   'game.taxPopularityLine': 'Tax rate {rate}%: {pop} popularity',
@@ -407,12 +365,8 @@ const Map<String, String> gameEn = {
   'game.wagesLine': 'Wages: −{wages} T',
   'game.vsLastYear': ' ({delta} on last year)',
   'game.populationLine': 'Population: {population} inhabitants',
-  'game.populationChange': ' ({delta} on last year, {growth} from growth)',
   'game.foodShortLine':
       'There is food for only {fed} of {need} people ({percent}%)!',
-  'game.foodOkLine':
-      'There is food for everyone: {stock} for {need} people (before '
-      'growth), {left} left in store.',
   'game.shipsReturnedLine':
       'Trade ships back: {returned} T on a {invested} T stake ({diff} T)',
   'game.titlePromotedLine': 'New title: {title}',
@@ -420,8 +374,6 @@ const Map<String, String> gameEn = {
       'You are short of about 1 field. Build a grain field or a pasture!',
   'game.foodMissingMany':
       'You are short of about {n} fields. Build grain fields and pastures!',
-  'game.foodBadHarvest':
-      'In a normal year your fields are enough. Keep more food in store.',
   'game.foodTooManySoldiers':
       'Too many of your people are soldiers and missing from the harvest!',
   'game.foodTaxLoss': 'Hunger: {tax} T less in taxes',

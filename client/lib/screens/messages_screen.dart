@@ -7,9 +7,13 @@ import '../l10n/strings.dart';
 import '../services/api_client.dart';
 import '../services/settings_service.dart';
 import '../widgets/connection_error.dart';
-import '../widgets/message_button.dart' show UnreadBadge;
+import '../widgets/message_button.dart' show UnreadBadge, UnreadMessages;
 
-/// The players of a match to write to, unread conversations first.
+/// `ref` of the conversation with every seat ("An alle"), as on the server.
+const String groupRef = 'all';
+
+/// "An alle" on top, then the players of a match in turn order. A fixed
+/// order: sorting by the last message made testers write to the wrong one.
 class MessagesScreen extends StatefulWidget {
   const MessagesScreen({
     super.key,
@@ -28,6 +32,9 @@ class MessagesScreen extends StatefulWidget {
 
 class _MessagesScreenState extends State<MessagesScreen> {
   List<Map<String, dynamic>>? _contacts;
+
+  /// "An alle"; null from a server without it.
+  Map<String, dynamic>? _group;
   ApiError? _error;
   late final Timer _timer;
   bool _loading = false;
@@ -54,18 +61,23 @@ class _MessagesScreenState extends State<MessagesScreen> {
         for (final c in inbox['contacts'] as List)
           (c as Map).cast<String, dynamic>(),
       ];
+      // Former seats (no order) last.
       contacts.sort((a, b) {
-        final unread = (b['unread'] as int).compareTo(a['unread'] as int);
-        if (unread != 0) return unread;
-        final last = (b['last_at'] as String? ?? '').compareTo(
-          a['last_at'] as String? ?? '',
-        );
-        if (last != 0) return last;
+        final oa = a['order'] as int?, ob = b['order'] as int?;
+        if ((oa == null) != (ob == null)) return oa == null ? 1 : -1;
+        final order = (oa ?? 0).compareTo(ob ?? 0);
+        if (order != 0) return order;
         return (a['name'] as String).compareTo(b['name'] as String);
       });
+      UnreadMessages.report(
+        widget.matchId,
+        widget.playerId,
+        inbox['unread'] as int? ?? 0,
+      );
       if (!mounted) return;
       setState(() {
         _contacts = contacts;
+        _group = (inbox['group'] as Map?)?.cast<String, dynamic>();
         _error = null;
       });
     } on ApiError catch (e) {
@@ -84,10 +96,34 @@ class _MessagesScreenState extends State<MessagesScreen> {
           playerId: widget.playerId,
           ref: contact['ref'] as String,
           name: contact['name'] as String,
+          slot: contact['slot'] as int?,
+          players: contact['ref'] == groupRef
+              ? contact['players'] as int? ?? 0
+              : null,
         ),
       ),
     );
     if (mounted) await _load();
+  }
+
+  Widget _groupTile(Map<String, dynamic> group) {
+    final last = group['last'] as String?;
+    final by = group['last_name'] as String?;
+    return ListTile(
+      leading: UnreadBadge(
+        count: group['unread'] as int? ?? 0,
+        child: const Icon(Icons.groups),
+      ),
+      title: Text(tr('messages.groupTitle', {'n': group['players']})),
+      subtitle: last == null
+          ? null
+          : Text(
+              by == null ? last : '$by: $last',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+      onTap: () => _open({...group, 'name': tr('messages.group')}),
+    );
   }
 
   @override
@@ -105,6 +141,8 @@ class _MessagesScreenState extends State<MessagesScreen> {
                 padding: EdgeInsets.all(32),
                 child: Center(child: CircularProgressIndicator()),
               ),
+            if (contacts != null && contacts.isNotEmpty && _group != null)
+              _groupTile(_group!),
             if (contacts != null && contacts.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(24),
@@ -141,7 +179,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
   }
 }
 
-/// The private conversation with one player.
+/// The private conversation with one player, or "An alle".
 class ConversationScreen extends StatefulWidget {
   const ConversationScreen({
     super.key,
@@ -150,6 +188,8 @@ class ConversationScreen extends StatefulWidget {
     required this.playerId,
     required this.ref,
     required this.name,
+    this.slot,
+    this.players,
   });
 
   final ApiClient api;
@@ -160,6 +200,18 @@ class ConversationScreen extends StatefulWidget {
   final String ref;
   final String name;
 
+  /// The other player's realm, named next to them; null when unknown.
+  final int? slot;
+
+  /// Seats of the match in "An alle"; null in a private conversation.
+  final int? players;
+
+  bool get group => players != null;
+
+  /// "Bernd (Böhmen)": a tester wrote to the wrong player twice, so the
+  /// recipient is named with the realm wherever the message is typed.
+  String get recipient => slot == null ? name : '$name (${realmName(slot!)})';
+
   @override
   State<ConversationScreen> createState() => _ConversationScreenState();
 }
@@ -169,6 +221,7 @@ class _ConversationScreenState extends State<ConversationScreen> {
 
   final TextEditingController _text = TextEditingController();
   List<Map<String, dynamic>>? _messages;
+  late int _players = widget.players ?? 0;
   bool _blocked = false;
   bool _sending = false;
   bool _loading = false;
@@ -195,12 +248,21 @@ class _ConversationScreenState extends State<ConversationScreen> {
 
   void _take(Map<String, dynamic> thread) {
     if (!mounted) return;
+    final messages = [
+      for (final m in thread['messages'] as List)
+        (m as Map).cast<String, dynamic>(),
+    ];
+    // Reading marked new messages as read: update the badges at once.
+    final before = _messages;
+    if (before == null ||
+        (messages.isNotEmpty &&
+            (before.isEmpty || before.last['id'] != messages.last['id']))) {
+      UnreadMessages.refreshFor(widget.matchId, widget.playerId);
+    }
     setState(() {
       _blocked = thread['blocked'] == true;
-      _messages = [
-        for (final m in thread['messages'] as List)
-          (m as Map).cast<String, dynamic>(),
-      ];
+      _players = thread['players'] as int? ?? _players;
+      _messages = messages;
       _error = null;
     });
   }
@@ -299,17 +361,19 @@ class _ConversationScreenState extends State<ConversationScreen> {
     }
   }
 
-  Future<void> _report({int? messageId}) async {
+  /// [ref] and [name] name the sender of a message in "An alle".
+  Future<void> _report({int? messageId, String? ref, String? name}) async {
     final report = await showDialog<({String reason, String comment})>(
       context: context,
-      builder: (_) => ReportDialog(name: widget.name),
+      builder: (_) =>
+          ReportDialog(name: name ?? widget.name, group: widget.group),
     );
     if (report == null) return;
     try {
       await widget.api.reportPlayer(
         matchId: widget.matchId,
         playerId: widget.playerId,
-        ref: widget.ref,
+        ref: ref ?? widget.ref,
         reason: report.reason,
         comment: report.comment,
         messageId: messageId,
@@ -320,32 +384,82 @@ class _ConversationScreenState extends State<ConversationScreen> {
     }
   }
 
+  /// A message in "An alle": report its sender or hide them.
+  Future<void> _groupMessageMenu(Map<String, dynamic> message) async {
+    final name = message['name'] as String? ?? '?';
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.flag_outlined),
+              title: Text(tr('messages.report')),
+              onTap: () => Navigator.pop(context, 'report'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.block),
+              title: Text(tr('messages.blockName', {'name': name})),
+              onTap: () => Navigator.pop(context, 'block'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final ref = message['ref'] as String?;
+    if (ref == null || !mounted) return;
+    if (choice == 'report') {
+      await _report(messageId: message['id'] as int, ref: ref, name: name);
+    } else if (choice == 'block') {
+      _changes++;
+      try {
+        await widget.api.blockPlayer(
+          matchId: widget.matchId,
+          playerId: widget.playerId,
+          ref: ref,
+          blocked: true,
+        );
+        _toast(tr('messages.blockedName', {'name': name}));
+      } on ApiError catch (e) {
+        _toast(e.message);
+      }
+      _changes++;
+      await _load();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final messages = _messages;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.name),
+        title: Text(
+          widget.group
+              ? tr('messages.groupTitle', {'n': _players})
+              : tr('messages.to', {'name': widget.recipient}),
+        ),
         actions: [
-          PopupMenuButton<String>(
-            onSelected: (choice) => switch (choice) {
-              'report' => _report(),
-              _ => _setBlocked(!_blocked),
-            },
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                value: 'report',
-                child: Text(tr('messages.reportPlayer')),
-              ),
-              PopupMenuItem(
-                value: 'block',
-                child: Text(
-                  tr(_blocked ? 'messages.unblock' : 'messages.block'),
+          if (!widget.group)
+            PopupMenuButton<String>(
+              onSelected: (choice) => switch (choice) {
+                'report' => _report(),
+                _ => _setBlocked(!_blocked),
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'report',
+                  child: Text(tr('messages.reportPlayer')),
                 ),
-              ),
-            ],
-          ),
+                PopupMenuItem(
+                  value: 'block',
+                  child: Text(
+                    tr(_blocked ? 'messages.unblock' : 'messages.block'),
+                  ),
+                ),
+              ],
+            ),
         ],
       ),
       body: SafeArea(
@@ -363,7 +477,9 @@ class _ConversationScreenState extends State<ConversationScreen> {
                       child: Padding(
                         padding: const EdgeInsets.all(24),
                         child: Text(
-                          tr('messages.empty', {'name': widget.name}),
+                          widget.group
+                              ? tr('messages.groupEmpty')
+                              : tr('messages.empty', {'name': widget.name}),
                           textAlign: TextAlign.center,
                         ),
                       ),
@@ -410,7 +526,9 @@ class _ConversationScreenState extends State<ConversationScreen> {
             maxLines: 4,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
-              hintText: tr('messages.hint'),
+              hintText: widget.group
+                  ? tr('messages.groupHint')
+                  : tr('messages.hint', {'name': widget.recipient}),
               border: const OutlineInputBorder(),
               isDense: true,
               counterText: '',
@@ -444,12 +562,16 @@ class _ConversationScreenState extends State<ConversationScreen> {
             borderRadius: BorderRadius.circular(12),
             onLongPress: mine
                 ? null
+                : widget.group
+                ? () => _groupMessageMenu(message)
                 : () => _report(messageId: message['id'] as int),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (widget.group && !mine)
+                    _sender(theme, message, foreground),
                   Text(
                     message['text'] as String,
                     style: TextStyle(color: foreground),
@@ -468,13 +590,33 @@ class _ConversationScreenState extends State<ConversationScreen> {
       ),
     );
   }
+
+  /// "Bernd (Böhmen)" above a message in "An alle".
+  Widget _sender(
+    ThemeData theme,
+    Map<String, dynamic> message,
+    Color foreground,
+  ) {
+    final name = message['name'] as String? ?? '?';
+    final slot = message['slot'] as int?;
+    return Text(
+      slot == null ? name : '$name (${realmName(slot)})',
+      style: theme.textTheme.labelMedium?.copyWith(
+        color: foreground,
+        fontWeight: FontWeight.bold,
+      ),
+    );
+  }
 }
 
 /// Reason and optional comment of a report.
 class ReportDialog extends StatefulWidget {
-  const ReportDialog({super.key, required this.name});
+  const ReportDialog({super.key, required this.name, this.group = false});
 
   final String name;
+
+  /// The report comes from "An alle": that conversation goes along.
+  final bool group;
 
   @override
   State<ReportDialog> createState() => _ReportDialogState();
@@ -493,7 +635,9 @@ class _ReportDialogState extends State<ReportDialog> {
   ];
 
   final TextEditingController _comment = TextEditingController();
-  String _reason = _reasons.first;
+
+  /// No reason chosen in advance: a preset one ended up in reports unread.
+  String? _reason;
 
   @override
   void dispose() {
@@ -509,11 +653,17 @@ class _ReportDialogState extends State<ReportDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(tr('messages.reportBody', {'name': widget.name})),
+          Text(
+            tr(
+              widget.group ? 'messages.reportBodyGroup' : 'messages.reportBody',
+              {'name': widget.name},
+            ),
+          ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
             initialValue: _reason,
             isExpanded: true,
+            hint: Text(tr('messages.reasonHint')),
             items: [
               for (final r in _reasons)
                 DropdownMenuItem(
@@ -541,10 +691,12 @@ class _ReportDialogState extends State<ReportDialog> {
         child: Text(tr('cancel')),
       ),
       FilledButton(
-        onPressed: () => Navigator.pop(context, (
-          reason: _reason,
-          comment: _comment.text.trim(),
-        )),
+        onPressed: _reason == null
+            ? null
+            : () => Navigator.pop(context, (
+                reason: _reason!,
+                comment: _comment.text.trim(),
+              )),
         child: Text(tr('messages.report')),
       ),
     ],

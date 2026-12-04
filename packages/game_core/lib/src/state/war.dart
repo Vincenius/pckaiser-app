@@ -128,8 +128,12 @@ class ActiveWar {
     List<WarStep>? steps,
     this.stepSeq = 0,
     Map<int, bool>? trooplessPeace,
+    Set<int>? noShowSlots,
+    Set<int>? peaceWishedLastRound,
   })  : snapshots = snapshots ?? {},
         trooplessPeace = trooplessPeace ?? {},
+        noShowSlots = noShowSlots ?? {},
+        peaceWishedLastRound = peaceWishedLastRound ?? {},
         movesLeft = movesLeft ?? {},
         autoSlots = autoSlots ?? {},
         planSlots = planSlots ?? {},
@@ -206,6 +210,11 @@ class ActiveWar {
           for (final e in ((json['trooplessPeace'] as Map?) ?? {}).entries)
             int.parse(e.key as String): e.value as bool,
         },
+        // Additive fields (2026-12-04) — older saves know no reason for a
+        // delegation and no wish from the previous round.
+        noShowSlots: (json['noShowSlots'] as List?)?.cast<int>().toSet(),
+        peaceWishedLastRound:
+            (json['peaceWishedLastRound'] as List?)?.cast<int>().toSet(),
         // Additive fields (2026-12-03) — older saves have no step log.
         steps: [
           for (final s in json['steps'] as List? ?? const [])
@@ -332,6 +341,17 @@ class ActiveWar {
   /// act. A side not in the map has not been asked yet.
   final Map<int, bool> trooplessPeace;
 
+  /// Sides in [autoSlots] because they missed the war's start (preparation
+  /// deadline or a first round without any input), not because they handed
+  /// the war over themselves. Display data only: the autopilot banner names
+  /// the reason.
+  final Set<int> noShowSlots;
+
+  /// Sides that wished peace in the round that ended last. The wish resets
+  /// with the round, so the side that opens the next round would never see
+  /// the opponent's offer otherwise. Display data only.
+  final Set<int> peaceWishedLastRound;
+
   void logStep({
     required int slot,
     required int unitId,
@@ -425,6 +445,8 @@ class ActiveWar {
         steps: List.of(steps),
         stepSeq: stepSeq,
         trooplessPeace: Map.of(trooplessPeace),
+        noShowSlots: Set.of(noShowSlots),
+        peaceWishedLastRound: Set.of(peaceWishedLastRound),
       );
 
   Map<String, dynamic> toJson() => {
@@ -467,5 +489,7 @@ class ActiveWar {
         'trooplessPeace': {
           for (final e in trooplessPeace.entries) '${e.key}': e.value,
         },
+        'noShowSlots': noShowSlots.toList(),
+        'peaceWishedLastRound': peaceWishedLastRound.toList(),
       };
 }

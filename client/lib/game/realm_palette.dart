@@ -93,15 +93,15 @@ class RealmPalette {
   /// How much one tile of distance between two home positions counts as
   /// color difference (ΔE). Neighbors a few tiles apart must differ
   /// clearly; realms across the map may look alike, nobody compares them.
-  static const double _deltaEPerTile = 1.5;
+  static const double _deltaEPerTile = 0.75;
 
   /// Every pair of realms, however far apart, keeps at least this color
   /// difference when the pool allows it, so no two realms look identical.
-  static const double _minDeltaE = 6;
+  static const double _minDeltaE = 3;
 
   /// Players find their realm by the color they picked, so no computer
   /// realm anywhere comes closer to a picked color than this.
-  static const double _minDeltaEToPicked = 10;
+  static const double _minDeltaEToPicked = 8;
 
   /// Homes closer than this count as neighbors when deciding which realm
   /// picks its color first.
@@ -199,7 +199,15 @@ class RealmPalette {
     return closest;
   }
 
-  /// Smallest color difference (CIE76 ΔE, also under simulated red-green
+  /// Below this color difference two picked colors are hard to tell apart
+  /// on the map (e.g. purple and indigo); the setup warns but allows it.
+  static const double similarPickDeltaE = 10;
+
+  /// Whether [a] and [b] are closer than [similarPickDeltaE].
+  static bool looksSimilar(Color a, Color b) =>
+      distance(a, b) < similarPickDeltaE;
+
+  /// Smallest color difference (CIEDE2000 ΔE, also under simulated red-green
   /// color blindness) between two colors.
   @visibleForTesting
   static double distance(Color a, Color b) =>
@@ -288,19 +296,71 @@ class _Lab3 {
 
   final List<List<double>> views;
 
-  /// Smallest CIE76 ΔE over the three views.
+  /// Smallest CIEDE2000 ΔE over the three views. CIE76 (plain Lab
+  /// distance) overrated differences between blues: two shades that both
+  /// read as "blue" scored ΔE 47 (UX test 2026-12).
   double distanceTo(_Lab3 other) {
     var result = double.infinity;
     for (var v = 0; v < views.length; v++) {
-      final a = views[v], b = other.views[v];
-      final d = math.sqrt(
-        (a[0] - b[0]) * (a[0] - b[0]) +
-            (a[1] - b[1]) * (a[1] - b[1]) +
-            (a[2] - b[2]) * (a[2] - b[2]),
-      );
-      result = math.min(result, d);
+      result = math.min(result, _deltaE2000(views[v], other.views[v]));
     }
     return result;
+  }
+
+  /// CIEDE2000 colour difference (Sharma, Wu & Dalal 2005), kL = kC = kH = 1.
+  static double _deltaE2000(List<double> lab1, List<double> lab2) {
+    const rad = math.pi / 180;
+    final l1 = lab1[0], a1 = lab1[1], b1 = lab1[2];
+    final l2 = lab2[0], a2 = lab2[1], b2 = lab2[2];
+    final c1 = math.sqrt(a1 * a1 + b1 * b1);
+    final c2 = math.sqrt(a2 * a2 + b2 * b2);
+    final cMean = (c1 + c2) / 2;
+    final cMean7 = math.pow(cMean, 7).toDouble();
+    final g = 0.5 * (1 - math.sqrt(cMean7 / (cMean7 + 6103515625.0)));
+    final a1p = (1 + g) * a1, a2p = (1 + g) * a2;
+    final c1p = math.sqrt(a1p * a1p + b1 * b1);
+    final c2p = math.sqrt(a2p * a2p + b2 * b2);
+    double hue(double b, double a) {
+      if (a == 0 && b == 0) return 0;
+      final h = math.atan2(b, a) / rad;
+      return h < 0 ? h + 360 : h;
+    }
+
+    final h1p = hue(b1, a1p), h2p = hue(b2, a2p);
+    final dLp = l2 - l1;
+    final dCp = c2p - c1p;
+    var dhp = 0.0;
+    if (c1p * c2p != 0) {
+      dhp = h2p - h1p;
+      if (dhp > 180) dhp -= 360;
+      if (dhp < -180) dhp += 360;
+    }
+    final dHp = 2 * math.sqrt(c1p * c2p) * math.sin(dhp * rad / 2);
+    final lMean = (l1 + l2) / 2;
+    final cMeanP = (c1p + c2p) / 2;
+    var hMeanP = h1p + h2p;
+    if (c1p * c2p != 0) {
+      if ((h1p - h2p).abs() > 180) {
+        hMeanP = h1p + h2p < 360 ? (hMeanP + 360) / 2 : (hMeanP - 360) / 2;
+      } else {
+        hMeanP = hMeanP / 2;
+      }
+    }
+    final t = 1 -
+        0.17 * math.cos((hMeanP - 30) * rad) +
+        0.24 * math.cos(2 * hMeanP * rad) +
+        0.32 * math.cos((3 * hMeanP + 6) * rad) -
+        0.20 * math.cos((4 * hMeanP - 63) * rad);
+    final dTheta = 30 * math.exp(-math.pow((hMeanP - 275) / 25, 2));
+    final cMeanP7 = math.pow(cMeanP, 7).toDouble();
+    final rc = 2 * math.sqrt(cMeanP7 / (cMeanP7 + 6103515625.0));
+    final lm50 = (lMean - 50) * (lMean - 50);
+    final sl = 1 + 0.015 * lm50 / math.sqrt(20 + lm50);
+    final sc = 1 + 0.045 * cMeanP;
+    final sh = 1 + 0.015 * cMeanP * t;
+    final rt = -math.sin(2 * dTheta * rad) * rc;
+    final fl = dLp / sl, fc = dCp / sc, fh = dHp / sh;
+    return math.sqrt(fl * fl + fc * fc + fh * fh + rt * fc * fh);
   }
 
   // Full-severity simulation matrices on linear RGB (Machado et al. 2009).

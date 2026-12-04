@@ -29,10 +29,10 @@ const Map<String, String> eventsDe = {
   'ev.turnUpkeep':
       '{realm}: Steuern {tax} T, Ernte '
       '{grainYield}/{livestockYield}, Sold {wages} T',
-  'ev.tileClaimed': '{realm} beansprucht ({x}, {y})',
-  'ev.shipBought': '{realm} kauft ein Schiff im Hafen ({x}, {y})',
-  'ev.shipColonized': '{realm} kolonisiert ({x}, {y}) per Schiff',
-  'ev.buildingBuilt': '{realm} baut auf ({x}, {y})',
+  'ev.tileClaimed': '{realm} beansprucht ein Feld ({place})',
+  'ev.shipBought': '{realm} kauft ein Schiff ({place})',
+  'ev.shipColonized': '{realm} kolonisiert per Schiff ein Feld ({place})',
+  'ev.buildingBuilt': '{realm} baut: {place}',
   'ev.townFounded': '{realm} gründet {name}',
   'ev.townPromotedMarket': 'Dem Ort {name} wurde das Marktrecht verliehen',
   'ev.townPromotedTown': 'Dem Ort {name} wurde das Stadtrecht verliehen',
@@ -43,10 +43,9 @@ const Map<String, String> eventsDe = {
       '{realm}: Handelsschiffe kehren zurück, Erlös {returned} T (Einsatz '
       '{invested} T)',
   'ev.moneySent': '{realm} schickt {amount} T an {target}',
-  'ev.capitalRelocated': '{realm} verlegt den Königssitz nach ({x}, {y})',
+  'ev.capitalRelocated': '{realm} verlegt den Königssitz nach {place}',
   'ev.capitalReseated':
-      '{realm} bestimmt nach dem Verlust einen neuen Königssitz bei ({x}, '
-      '{y})',
+      '{realm} bestimmt nach dem Verlust einen neuen Königssitz: {place}',
   'ev.capitalLost':
       '{realm} hat den Königssitz verloren und darf gratis einen neuen '
       'wählen',
@@ -93,8 +92,8 @@ const Map<String, String> eventsDe = {
       'Der Winter beendet den Krieg zwischen {a} und {b}',
   'ev.peaceWish': '{realm} wünscht ein Ende des Krieges',
   'ev.peaceDeclined': '{realm} lehnt Frieden ab, der Krieg geht weiter',
-  'ev.tileConquered': '{realm} erobert ({x}, {y}) von {from}',
-  'ev.plunder': '{realm} plündert ({x}, {y}), Opfer: {victim}',
+  'ev.tileConquered': '{realm} erobert {place} von {from}',
+  'ev.plunder': '{realm} plündert {place}, Opfer: {victim}',
   'ev.claimPaidOut': '{realm} erhält {amount} T Kriegsentschädigung von {from}',
   'ev.realmOverrun': '{realm} hat sein gesamtes Land verloren\u00A0!',
   'ev.humansDefeated':
@@ -109,13 +108,13 @@ const Map<String, String> eventsDe = {
   'ev.execution': '{name} wird hingerichtet\u00A0!!!',
   'ev.realmsMerged': '{realm} übernimmt {source}',
   'ev.realmTransferred': '{source} übergibt sein Reich an {realm}',
-  'ev.tileTransferred': '{from} übergibt ({x}, {y}) an {realm}',
+  'ev.tileTransferred': '{from} übergibt {place} an {realm}',
   'ev.crowned': '{name} von {realm} wird {office}',
   'ev.electionStartedKaiser': 'Kaiserwahl: die Wahl beginnt',
   'ev.electionStartedSultan': 'Sultanswahl: die Wahl beginnt',
   'ev.electionTie':
-      'Die Wahl endet mit Stimmengleichstand: der Thron bleibt ein Jahr leer, '
-      'dann wird neu gewählt',
+      'Die Wahl endet mit Stimmengleichstand{votes}: der Thron bleibt ein '
+      'Jahr leer, dann wird neu gewählt',
   'ev.interregnum': 'Interregnum: der Thron bleibt unbesetzt',
   'ev.bribeReceived':
       '{name} hat dir {amount} T zugesteckt, damit du für ihn stimmst',
@@ -182,7 +181,7 @@ const Map<String, String> eventsDe = {
   'ev.janissariesDisbanded':
       'Die Janitscharen von {realm} lösen sich auf. Einem neuen Herrn dienen '
       'sie nicht.',
-  'ev.buildingDemolished': '{realm} reißt ({x}, {y}) ab',
+  'ev.buildingDemolished': '{realm} reißt ab: {place}',
   'ev.gameWon': '{realm} ist der alleinige Herrscher des ganzen Landes!',
   'ev.gameDraw': 'Alle Dynastien sind erloschen. Das Land bleibt herrenlos',
 
@@ -211,6 +210,15 @@ const Map<String, String> eventsDe = {
   'ev.dramaCrownedYouBody': '{name} wird zum {office} gekrönt\u00A0!',
   'ev.dramaCrownedYouBodyAcclaimed':
       '{name} wird ohne Gegenstimme zum {office} gekrönt\u00A0!',
+  'ev.votesTie': ' ({n}:{n})',
+  'ev.votesSuffix': ' ({for}:{against} Stimmen)',
+  'ev.votesLine': 'Stimmen: {for} zu {against}',
+  'ev.dramaProposalAcceptedTitle': 'Antrag angenommen',
+  'ev.dramaProposalAcceptedBody':
+      '{b} nimmt den Antrag an. {a} und {b} sind verheiratet.',
+  'ev.dramaProposalRejectedTitle': 'Antrag abgelehnt',
+  'ev.dramaProposalRejectedBody':
+      '{target} ({realm}) lehnt den Antrag von {proposer} ab.',
   'ev.dramaCrownedOtherTitle': 'Ein neuer {office}\u00A0!',
   'ev.dramaCrownedOtherBody': '{name} von {realm} wird zum {office} gekrönt\u00A0!',
   'ev.dramaCrownedOtherBodyAcclaimed':
@@ -310,10 +318,10 @@ const Map<String, String> eventsEn = {
   'ev.turnUpkeep':
       '{realm}: taxes {tax} T, harvest '
       '{grainYield}/{livestockYield}, wages {wages} T',
-  'ev.tileClaimed': '{realm} claims ({x}, {y})',
-  'ev.shipBought': '{realm} buys a ship at the harbor ({x}, {y})',
-  'ev.shipColonized': '{realm} colonizes ({x}, {y}) by ship',
-  'ev.buildingBuilt': '{realm} builds at ({x}, {y})',
+  'ev.tileClaimed': '{realm} claims a tile ({place})',
+  'ev.shipBought': '{realm} buys a ship ({place})',
+  'ev.shipColonized': '{realm} colonizes a tile by ship ({place})',
+  'ev.buildingBuilt': '{realm} builds: {place}',
   'ev.townFounded': '{realm} founds {name}',
   'ev.townPromotedMarket': '{name} has been granted market rights',
   'ev.townPromotedTown': '{name} has been granted town rights',
@@ -324,9 +332,9 @@ const Map<String, String> eventsEn = {
       '{realm}: trade ships return, proceeds {returned} T (stake {invested} '
       'T)',
   'ev.moneySent': '{realm} sends {amount} T to {target}',
-  'ev.capitalRelocated': '{realm} moves its royal seat to ({x}, {y})',
+  'ev.capitalRelocated': '{realm} moves its royal seat to {place}',
   'ev.capitalReseated':
-      '{realm} chooses a new royal seat at ({x}, {y}) after the loss',
+      '{realm} chooses a new royal seat after the loss: {place}',
   'ev.capitalLost':
       '{realm} has lost its royal seat and may choose a new one for free',
   'ev.wedding': '{a} of {realm} marries {b}',
@@ -370,8 +378,8 @@ const Map<String, String> eventsEn = {
       'Winter ends the war between {a} and {b}',
   'ev.peaceWish': '{realm} wishes for an end to the war',
   'ev.peaceDeclined': '{realm} refuses peace, the war goes on',
-  'ev.tileConquered': '{realm} conquers ({x}, {y}) from {from}',
-  'ev.plunder': '{realm} plunders ({x}, {y}), victim: {victim}',
+  'ev.tileConquered': '{realm} conquers {place} from {from}',
+  'ev.plunder': '{realm} plunders {place}, victim: {victim}',
   'ev.claimPaidOut':
       '{realm} receives {amount} T in war reparations from {from}',
   'ev.realmOverrun': '{realm} has lost all of its land!',
@@ -387,13 +395,13 @@ const Map<String, String> eventsEn = {
   'ev.execution': '{name} is executed!!!',
   'ev.realmsMerged': '{realm} takes over {source}',
   'ev.realmTransferred': '{source} hands its realm over to {realm}',
-  'ev.tileTransferred': '{from} transfers ({x}, {y}) to {realm}',
+  'ev.tileTransferred': '{from} transfers {place} to {realm}',
   'ev.crowned': '{name} of {realm} becomes {office}',
   'ev.electionStartedKaiser': 'Kaiser election: the vote begins',
   'ev.electionStartedSultan': 'Sultan election: the vote begins',
   'ev.electionTie':
-      'The election ends in a tied vote: the throne stays empty for a year, '
-      'then a new vote is held',
+      'The election ends in a tied vote{votes}: the throne stays empty for a '
+      'year, then a new vote is held',
   'ev.interregnum': 'Interregnum: the throne remains vacant',
   'ev.bribeReceived': '{name} slipped you {amount} T to win your vote',
   'ev.tributeCollectedSultan':
@@ -457,7 +465,7 @@ const Map<String, String> eventsEn = {
       'Janissaries ({men} men) garrison the royal seat!',
   'ev.janissariesDisbanded':
       'The Janissaries of {realm} disband. They serve no new master.',
-  'ev.buildingDemolished': '{realm} demolishes ({x}, {y})',
+  'ev.buildingDemolished': '{realm} demolishes: {place}',
   'ev.gameWon': '{realm} is the sole ruler of the whole land!',
   'ev.gameDraw':
       'All dynasties have died out. The land remains without a master',
@@ -484,6 +492,15 @@ const Map<String, String> eventsEn = {
   'ev.dramaCrownedYouBody': '{name} is crowned {office}!',
   'ev.dramaCrownedYouBodyAcclaimed':
       '{name} is crowned {office} without a dissenting vote!',
+  'ev.votesTie': ' ({n}:{n})',
+  'ev.votesSuffix': ' ({for}:{against} votes)',
+  'ev.votesLine': 'Votes: {for} to {against}',
+  'ev.dramaProposalAcceptedTitle': 'Proposal accepted',
+  'ev.dramaProposalAcceptedBody':
+      '{b} accepts the proposal. {a} and {b} are married.',
+  'ev.dramaProposalRejectedTitle': 'Proposal declined',
+  'ev.dramaProposalRejectedBody':
+      '{target} ({realm}) declines the proposal from {proposer}.',
   'ev.dramaCrownedOtherTitle': 'A new {office}!',
   'ev.dramaCrownedOtherBody': '{name} of {realm} is crowned {office}!',
   'ev.dramaCrownedOtherBodyAcclaimed':

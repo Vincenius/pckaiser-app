@@ -391,7 +391,8 @@ void advanceElection(GameState state, Rng rng, List<GameEvent> events) {
       slot: 0,
       type: 'electionTie',
       visibility: EventVisibility.public,
-      payload: {'office': election.office.name},
+      // Votes per finalist for the display (2026-12-04, additive).
+      payload: {'office': election.office.name, 'votes': bestVotes},
     ));
     return;
   }
@@ -410,12 +411,15 @@ void advanceElection(GameState state, Rng rng, List<GameEvent> events) {
     ));
     return;
   }
-  _crown(state, election.office, winner, events);
+  final cast = counts.values.fold(0, (a, b) => a + b);
+  _crown(state, election.office, winner, events,
+      votes: (bestVotes, cast - bestVotes));
 }
 
+/// [votes] (for, against) of an elected winner — shown with the result.
 void _crown(
     GameState state, Office office, Person winner, List<GameEvent> events,
-    {bool acclaimed = false}) {
+    {bool acclaimed = false, (int, int)? votes}) {
   if (office == Office.kaiser) {
     state.kaiserId = winner.id;
     state.kaiserChronicle.add(ChronicleRecord(
@@ -440,6 +444,8 @@ void _crown(
       'office': office.name,
       'name': winner.name,
       'acclaimed': acclaimed,
+      if (votes != null) 'votes': votes.$1,
+      if (votes != null) 'votesAgainst': votes.$2,
     },
   ));
 }

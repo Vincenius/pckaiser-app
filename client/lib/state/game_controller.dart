@@ -5,7 +5,10 @@ import 'package:game_core/game_core.dart';
 
 import '../l10n/strings.dart';
 import '../services/game_session.dart';
+import '../services/online_game_session.dart';
 import 'action_feedback.dart';
+import 'drama_memory.dart';
+import 'turn_report_memory.dart';
 
 /// UI-facing game state for one running game (local hot-seat or online):
 /// wraps the session, manages the in-turn undo stack (local only), drives
@@ -34,6 +37,14 @@ class GameController extends ChangeNotifier {
 
   final GameSession _session;
   final List<GameState> _undoStack = [];
+
+  /// Drama popups each seat already saw (shared with the online overview).
+  late final DramaMemory dramaMemory = DramaMemory.forSession(_session);
+
+  /// Which year's turn report each seat already saw.
+  late final TurnReportMemory turnReports = TurnReportMemory.forSession(
+    _session,
+  );
 
   /// What each [_undoStack] entry's action did (parallel list; null = no
   /// description) — named in the "Rückgängig: …" note.
@@ -77,6 +88,13 @@ class GameController extends ChangeNotifier {
   String? get awaitedName {
     final session = _session;
     return session is LiveGameSession ? session.awaitedName : null;
+  }
+
+  /// Online: the name of the player on realm [slot], null for a computer
+  /// realm or a local game.
+  String? playerNameOf(int slot) {
+    final session = _session;
+    return session is OnlineGameSession ? session.playerNames[slot] : null;
   }
 
   /// Set by the screen that owns the map: completes once the opponent's
@@ -457,18 +475,14 @@ class GameController extends ChangeNotifier {
   /// Events the seated player has not seen yet — the recap card. The
   /// baseline is an absolute event position (`prunedEventCount + index`,
   /// stable across pruning) stored in the game state, so it survives app
-  /// restarts (and lives server-side for online seats).
-  List<GameEvent> recapFor(int slot) {
-    final baseline = state.recapBaselines[slot] ?? 0;
-    final from = (baseline - state.prunedEventCount).clamp(
-      0,
-      state.events.length,
-    );
-    return [
-      for (var i = from; i < state.events.length; i++)
-        if (state.events[i].visibleTo(slot)) state.events[i],
-    ];
-  }
+  /// restarts (and lives server-side for online seats). Includes the news
+  /// a war round report left out (`recapEventsFor`).
+  List<GameEvent> recapFor(int slot) => recapEventsFor(state, slot);
+
+  /// The events since the last war round report of [slot] — without the
+  /// news the year's recap still owes.
+  List<GameEvent> warRecapFor(int slot) =>
+      recapEventsFor(state, slot, owed: false);
 
   void confirmHandoff() {
     _handoffPending = false;
@@ -570,7 +584,14 @@ class GameController extends ChangeNotifier {
     // auto-save) — endTurn copies the state right after, carrying it
     // over. Online the server moves the baseline at end_turn; this local
     // write only keeps the recap from re-showing within the turn.
-    state.recapBaselines[slot] = state.prunedEventCount + state.events.length;
+    // During the own war's rounds only the war was reported: the other
+    // news stays owed for the next recap.
+    final war = state.activeWar;
+    if (war != null && war.phase == WarPhase.rounds && war.isParticipant(slot)) {
+      markRecapAfterWarRound(state, slot);
+    } else {
+      markRecapCaughtUp(state, slot);
+    }
   }
 
   /// Deterministic in-turn action — undoable locally
@@ -710,7 +731,7 @@ class GameController extends ChangeNotifier {
         // server already moved the baseline (and ran any post-war AI advance
         // after it); re-doing it here would hide those post-war events from
         // the recap — so only the local engine needs this.
-        if (!_session.isOnline) markRecapSeen(actingSlot);
+        if (!_session.isOnline) markRecapAfterWarRound(state, actingSlot);
       }
       await _resumeAfterWarIfOver();
       _maybeRequestSeatHandoff();

@@ -16,6 +16,15 @@ class _Notifier implements ReportNotifier {
   }
 }
 
+class _Push extends LogPushService {
+  final List<String> to = [];
+
+  @override
+  Future<void> messageReceived(
+          PlayerRecord player, MatchRecord match, String senderName) async =>
+      to.add(player.id);
+}
+
 Matcher _rejects(int status) =>
     throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', status));
 
@@ -259,6 +268,167 @@ void main() {
     await store.saveMatch(
         MatchRecord(id: match, settings: MatchSettings(), players: []));
     expect((await store.chat(match)).messages, isEmpty);
+  });
+
+  group('An alle', () {
+    const all = MessageService.groupRef;
+    Future<Map<String, dynamic>> sendAll(PlayerRecord from,
+            [String text = 'Hallo alle']) =>
+        messages.send(match, from.id, all, text);
+    Future<List> readAll(PlayerRecord me) async =>
+        (await messages.thread(match, me.id, all))['messages'] as List;
+
+    test('reaches every seat with sender and realm, never an id', () async {
+      await sendAll(a, 'Frieden?');
+      final seen = await readAll(b);
+      expect(seen.single['text'], 'Frieden?');
+      expect(seen.single['name'], 'Anna');
+      expect(seen.single['slot'], 1);
+      expect(seen.single['ref'], ref(a));
+      expect((await readAll(c)).single['mine'], isFalse);
+      expect((await readAll(a)).single['mine'], isTrue);
+      await expectLater(
+          messages.thread(match, outsider.id, all), _rejects(403));
+      await expectLater(
+          messages.send(match, outsider.id, all, 'x'), _rejects(403));
+      for (final me in [b, c]) {
+        final json = jsonEncode([
+          await messages.thread(match, me.id, all),
+          await messages.inbox(match, me.id),
+        ]);
+        expect(json, isNot(contains(a.id)));
+      }
+      // Private conversations stay private.
+      expect(await read(b, a), isEmpty);
+    });
+
+    test('the inbox lists the group with players and last message', () async {
+      await sendAll(a, 'Erste');
+      await sendAll(c, 'Zweite');
+      final group = (await messages.inbox(match, b.id))['group'] as Map;
+      expect(group['ref'], all);
+      expect(group['players'], 3);
+      expect(group['unread'], 2);
+      expect(group['last'], 'Zweite');
+      expect(group['last_name'], 'Cora');
+      final contacts = (await messages.inbox(match, b.id))['contacts'] as List;
+      expect([for (final c in contacts) c['order']], containsAll([0, 2]));
+      expect(contacts.map((c) => c['ref']), isNot(contains(all)));
+    });
+
+    test('unread counts per player and clears on reading', () async {
+      await sendAll(a);
+      await send(c, b);
+      expect(await messages.unreadCount(match, b.id), 2);
+      expect(await messages.unreadCount(match, c.id), 1);
+      expect(await messages.unreadCount(match, a.id), 0);
+      await readAll(b);
+      expect(await messages.unreadCount(match, b.id), 1);
+      expect(await messages.unreadCount(match, c.id), 1);
+      expect((await messages.inbox(match, b.id))['group']['unread'], 0);
+    });
+
+    test('a blocked sender disappears for the blocker only', () async {
+      await sendAll(a, 'Spam');
+      await messages.setBlocked(match, b.id, ref(a), true);
+      expect(await readAll(b), isEmpty);
+      expect(await messages.unreadCount(match, b.id), 0);
+      expect((await messages.inbox(match, b.id))['group']['last'], isNull);
+      expect(await readAll(c), hasLength(1));
+      await sendAll(b, 'Trotzdem');
+      expect((await readAll(c)).last['text'], 'Trotzdem');
+      await messages.setBlocked(match, b.id, ref(a), false);
+      expect(await readAll(b), hasLength(2));
+    });
+
+    test('length, speed and writing bans apply', () async {
+      await expectLater(sendAll(a, '  '), _rejects(400));
+      await expectLater(sendAll(a, 'x' * 501), _rejects(400));
+      for (var i = 0; i < MessageService.maxPerMinute - 1; i++) {
+        await sendAll(a);
+      }
+      await send(a, b);
+      // One limit for private and group messages together.
+      await expectLater(sendAll(a), _rejects(429));
+      await messages.report(match, b.id, ref(a), reason: 'spam');
+      await moderate((await only())['id'] as String, 'mute_1d');
+      now = now.add(const Duration(minutes: 2));
+      await expectLater(sendAll(a), _rejects(403));
+    });
+
+    test('keeps the latest 200 messages', () async {
+      final chat = ChatRecord();
+      for (var i = 0; i < MessageService.keptPerPair + 5; i++) {
+        chat.add(a.id, ChatMessage.everyone, '$i', now,
+            keep: MessageService.keptPerPair);
+      }
+      chat.add(a.id, b.id, 'privat', now, keep: MessageService.keptPerPair);
+      expect(chat.group, hasLength(MessageService.keptPerPair));
+      expect(chat.group.first.text, '5');
+      expect(chat.between(a.id, b.id).single.text, 'privat');
+    });
+
+    test('a reported group message brings the conversation to the admin',
+        () async {
+      await sendAll(c, 'Hallo');
+      await sendAll(a, 'böse');
+      final id = (await readAll(b)).last['id'] as int;
+      await messages.report(match, b.id, ref(a),
+          reason: 'insult', messageId: id);
+      final report = await only();
+      expect(report['target'], 'Anna');
+      expect(report['message_id'], id);
+      final shown = report['messages'] as List;
+      expect([for (final m in shown) m['by']], ['Cora', 'Anna']);
+      expect([for (final m in shown) m['to_all']], [true, true]);
+      expect(shown.last['by_target'], isTrue);
+      final json = jsonEncode(report);
+      for (final p in [a, b, c]) {
+        expect(json, isNot(contains(p.id)));
+      }
+      await moderate(report['id'] as String, 'delete_message', messageId: id);
+      expect([for (final m in await readAll(b)) m['text']], ['Hallo']);
+    });
+
+    test('a group sender without a private conversation can be reported '
+        'after leaving', () async {
+      await matches.startMatch(matchId: match, playerId: a.id);
+      await sendAll(c, 'böse');
+      final id = (await readAll(b)).single['id'] as int;
+      await matches.leaveMatch(matchId: match, playerId: c.id);
+      final left = (await readAll(b)).single;
+      expect(left['name'], 'Cora');
+      expect(left['slot'], isNull);
+      await messages.report(match, b.id, ref(c),
+          reason: 'hate', messageId: id);
+      expect((await only())['target'], 'Cora');
+      // Not a contact: no private conversation existed.
+      final contacts = (await messages.inbox(match, b.id))['contacts'] as List;
+      expect(contacts.map((x) => x['ref']), isNot(contains(ref(c))));
+    });
+
+    test('one push per player until they read', () async {
+      final push = _Push();
+      messages = MessageService(store, push, notifier, clock: () => now);
+      await sendAll(a);
+      await sendAll(a);
+      expect(push.to, unorderedEquals([b.id, c.id]));
+      await readAll(b);
+      await sendAll(a);
+      expect(push.to, unorderedEquals([b.id, c.id, b.id]));
+      await messages.setBlocked(match, c.id, ref(b), true);
+      await readAll(c);
+      await sendAll(b);
+      expect(push.to.where((id) => id == c.id), hasLength(1));
+    });
+
+    test('blocking the group or reporting it as a player is refused',
+        () async {
+      await expectLater(
+          messages.setBlocked(match, b.id, all, true), _rejects(404));
+      await expectLater(
+          messages.report(match, b.id, all, reason: 'spam'), _rejects(404));
+    });
   });
 
   group('admin', () {

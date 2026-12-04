@@ -160,9 +160,10 @@ void main() {
     }
     expect(game?.isLoaded, isTrue);
 
-    // Begin the turn, then answer every popup the turn start raises —
-    // among them the two decisions.
-    await tester.tap(find.text('Zug beginnen'));
+    // "Zug spielen" opens the turn directly (no start screen online):
+    // answer every popup the turn start raises — among them the two
+    // decisions.
+    expect(find.text('Zug beginnen'), findsNothing);
     // Answer whatever is on screen; a dialog raised only after the next
     // await must still be caught, so this never stops at the first quiet
     // frame. The hand-back retries every 200 ms in between.

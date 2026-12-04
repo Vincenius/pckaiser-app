@@ -1187,7 +1187,8 @@ List<GameEvent> _resolveDecision(
           state.dynasty(proposer.dynasty).religion ==
               state.dynasty(target.dynasty).religion;
       if (choice['accept'] == true && stillValid) {
-        marry(state, proposer, target, events);
+        // `consented`: a player answered — the proposer gets a popup.
+        marry(state, proposer, target, events, consented: true);
       } else {
         events.add(GameEvent(
           year: state.year,
@@ -1384,10 +1385,34 @@ List<GameEvent> _resolveDecision(
         gifts.add((electorId, amount));
         total += amount;
       }
+      // Totals per bribed human realm, as for an AI finalist: the money
+      // must not appear in their treasury unexplained.
+      final toHumans = <int, int>{};
       for (final (electorId, amount) in gifts) {
         realm.treasury -= amount;
-        realmRuledBy(state, electorId)?.treasury += amount;
+        final electorRealm = realmRuledBy(state, electorId);
+        electorRealm?.treasury += amount;
         election.addBribe(electorId, finalistId, amount);
+        if (electorRealm != null &&
+            state.dynasty(electorRealm.slot).status == DynastyStatus.human) {
+          toHumans[electorRealm.slot] =
+              (toHumans[electorRealm.slot] ?? 0) + amount;
+        }
+      }
+      final finalist = state.persons[finalistId];
+      for (final entry in toHumans.entries) {
+        events.add(GameEvent(
+          year: state.year,
+          slot: entry.key,
+          type: 'bribeReceived',
+          visibility: EventVisibility.owner,
+          payload: {
+            'office': election.office.name,
+            'name': finalist?.name ?? '?',
+            'from': realm.slot,
+            'amount': entry.value,
+          },
+        ));
       }
       election.bribesDone.add(finalistId);
       advanceElection(state, rng, events);

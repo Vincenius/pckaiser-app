@@ -249,8 +249,11 @@ Map<String, Object> marriageRejectionNames(Person? proposer, Person? target) => 
 /// AI commoner-marriage fallback (§14.3 loop) — that is a hidden internal
 /// demographic event, not a diplomatically meaningful union, so it is not
 /// posted to the public feed (and AI internal state is hidden info anyway).
+///
+/// [consented] marks a wedding a player agreed to (`marriageConsent`), so
+/// the proposer learns of the answer.
 void marry(GameState state, Person a, Person b, List<GameEvent> events,
-    {bool announce = true}) {
+    {bool announce = true, bool consented = false}) {
   a.spouseId = b.id;
   b.spouseId = a.id;
   final husband = a.isMale ? a : b;
@@ -276,7 +279,13 @@ void marry(GameState state, Person a, Person b, List<GameEvent> events,
     slot: a.dynasty,
     type: 'wedding',
     visibility: EventVisibility.public,
-    payload: {'a': a.name, 'b': b.name, 'aId': a.id, 'bId': b.id},
+    payload: {
+      'a': a.name,
+      'b': b.name,
+      'aId': a.id,
+      'bId': b.id,
+      if (consented) 'consented': true,
+    },
   ));
 }
 

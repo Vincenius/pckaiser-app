@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart' as gc;
 
-import '../l10n/labels.dart' show realmName, troopClassName;
+import '../l10n/labels.dart'
+    show realmName, troopClassInitial, troopClassName;
 import '../l10n/strings.dart' show tr;
 import '../state/game_controller.dart';
 import 'decisions.dart'
@@ -127,6 +128,18 @@ class _WarPanelState extends State<WarPanel> {
           children: [
             header,
             _prepStatusBanner(theme, war, slot, owesPlan: owesPlan),
+            // Online the war takes the seat away mid-turn: players thought
+            // their year's turn was lost (online test 2026-12-04).
+            if (!owesPlan &&
+                controller.isOnline &&
+                controller.ownedSlots.contains(state.currentPlayer))
+              _banner(
+                theme,
+                Icons.update,
+                tr('war.turnResumesAfterWar'),
+                background: theme.colorScheme.surface,
+                foreground: theme.colorScheme.onSurfaceVariant,
+              ),
             if (!_prepCollapsed) ...[
               if (owesPlan)
                 Padding(
@@ -656,6 +669,14 @@ class _WarPanelState extends State<WarPanel> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+          // The war clock runs on the own turn too, not only while watching.
+          if (controller.isOnline &&
+              !widget.offline &&
+              controller.turnDeadline != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: _Countdown(until: controller.turnDeadline!),
+            ),
           Tooltip(
             message: tr(
               controller.state.isClassic
@@ -724,12 +745,31 @@ class _WarPanelState extends State<WarPanel> {
           foreground: Colors.green.shade900,
         ),
       );
-    } else if (war.wantsPeace(slot)) {
+    } else if (war.peaceWishedLastRound.contains(enemySlot)) {
+      // The wish resets with the round, before the side that opens the next
+      // one could see it (online test 2026-12-04).
       banners.add(
         _banner(
           theme,
           Icons.handshake_outlined,
-          tr('war.peaceWishSentBanner'),
+          tr('war.enemyWishedPeaceLastRound', {'realm': realmName(enemySlot)}),
+          background: theme.colorScheme.surface,
+          foreground: theme.colorScheme.onSurfaceVariant,
+        ),
+      );
+    }
+    if (!enemyReady && war.wantsPeace(slot)) {
+      // The wish resets every round — testers only guessed that — except a
+      // troopless side's, which stands for the rest of the war.
+      banners.add(
+        _banner(
+          theme,
+          Icons.handshake_outlined,
+          tr(
+            war.trooplessPeace[slot] == true
+                ? 'war.peaceWishStandingBanner'
+                : 'war.peaceWishSentBanner',
+          ),
           background: theme.colorScheme.surface,
           foreground: theme.colorScheme.onSurfaceVariant,
         ),
@@ -887,7 +927,13 @@ class _WarPanelState extends State<WarPanel> {
             _banner(
               theme,
               Icons.smart_toy_outlined,
-              tr('war.autopilotBanner', {'enemy': realmName(enemySlot)}),
+              // Only a missed start is the player's doing to explain.
+              tr(
+                war.noShowSlots.contains(slot)
+                    ? 'war.autopilotBanner'
+                    : 'war.autopilotBannerChosen',
+                {'enemy': realmName(enemySlot)},
+              ),
               background: theme.colorScheme.surface,
               foreground: theme.colorScheme.onSurfaceVariant,
             ),
@@ -1038,6 +1084,13 @@ class _WarPanelState extends State<WarPanel> {
                           ),
                       ],
                     ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  warLegend(),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -1424,6 +1477,7 @@ class _WarPanelState extends State<WarPanel> {
                       context,
                       events,
                       viewerSlot: slot,
+                      state: controller.visibleState,
                       title: tr('war.plunderReportTitle'),
                     );
                   }
@@ -1487,6 +1541,7 @@ class _WarPanelState extends State<WarPanel> {
                   context,
                   events,
                   viewerSlot: slot,
+                  state: controller.visibleState,
                   title: tr('war.roundReportTitle'),
                 );
               }
@@ -1644,14 +1699,7 @@ class _WarPanelState extends State<WarPanel> {
             if (!_settlementCollapsed) ...[
               Text(
                 isWinner
-                    ? tr('war.settlementWinnerHelp', {
-                        'market': gc.Building.value[gc.Building.markt],
-                        'town': gc.Building.value[gc.Building.stadt],
-                        'bare': gc.settlementTileValue(
-                          controller.state,
-                          gc.Building.none,
-                        ),
-                      })
+                    ? tr('war.settlementWinnerHelp')
                     : tr('war.settlementLoserHelp'),
                 style: theme.textTheme.bodySmall,
                 textAlign: TextAlign.center,
@@ -1760,6 +1808,7 @@ class _WarPanelState extends State<WarPanel> {
         context,
         result.events,
         viewerSlot: slot,
+        state: controller.visibleState,
         title: tr('war.peaceTreatyTitle'),
       );
     }
@@ -1803,6 +1852,7 @@ class _WarPanelState extends State<WarPanel> {
         context,
         result.events,
         viewerSlot: slot,
+        state: controller.visibleState,
         title: tr('war.peaceTreatyTitle'),
       );
     }
@@ -1841,6 +1891,7 @@ class _WarPanelState extends State<WarPanel> {
         context,
         result.events,
         viewerSlot: slot,
+        state: controller.visibleState,
         title: tr('war.peaceTreatyTitle'),
       );
     }
@@ -1850,6 +1901,35 @@ class _WarPanelState extends State<WarPanel> {
       await promptDecisionsFor(context, controller, slot);
     }
   }
+}
+
+/// Whether [slot]'s selected unit [unitIndex] can still march onto the own
+/// army at ([x],[y]) this round — the map then offers "Hierhin ziehen".
+bool canJoinWarUnit(gc.GameState state, int slot, int unitIndex, int x, int y) {
+  final war = state.activeWar;
+  final troops = state.realm(slot).troops;
+  if (war == null ||
+      war.phase != gc.WarPhase.rounds ||
+      unitIndex >= troops.length) {
+    return false;
+  }
+  final troop = troops[unitIndex];
+  if (troop.x == x && troop.y == y) return false;
+  final moves = war.movesLeft[slot] ?? const <int>[];
+  return unitIndex < moves.length && moves[unitIndex] > 0;
+}
+
+/// The key to the unit chips and map badges: "⚔ n" and the class letters
+/// (a stack shows several, e.g. "IK").
+String warLegend() {
+  const classes = [0, 1, 2];
+  return [
+    tr('war.legendStrength'),
+    for (final c in classes) '${troopClassInitial(c)} ${troopClassName(c)}',
+    tr('war.legendStack', {
+      'letters': '${troopClassInitial(0)}${troopClassInitial(1)}',
+    }),
+  ].join(' · ');
 }
 
 /// Remaining time until [until], ticking every second.
