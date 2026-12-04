@@ -79,23 +79,23 @@ String describeEvent(gc.GameEvent e) {
     }),
     'tileClaimed' => tr('ev.tileClaimed', {
       'realm': realm,
-      'x': p['x'],
-      'y': p['y'],
+      'x': (p['x'] as int) + 1,
+      'y': (p['y'] as int) + 1,
     }),
     'shipBought' => tr('ev.shipBought', {
       'realm': realm,
-      'x': p['x'],
-      'y': p['y'],
+      'x': (p['x'] as int) + 1,
+      'y': (p['y'] as int) + 1,
     }),
     'shipColonized' => tr('ev.shipColonized', {
       'realm': realm,
-      'x': p['x'],
-      'y': p['y'],
+      'x': (p['x'] as int) + 1,
+      'y': (p['y'] as int) + 1,
     }),
     'buildingBuilt' => tr('ev.buildingBuilt', {
       'realm': realm,
-      'x': p['x'],
-      'y': p['y'],
+      'x': (p['x'] as int) + 1,
+      'y': (p['y'] as int) + 1,
     }),
     'townFounded' => tr('ev.townFounded', {'realm': realm, 'name': p['name']}),
     'townPromoted' => tr(
@@ -210,14 +210,14 @@ String describeEvent(gc.GameEvent e) {
     'peaceWish' => tr('ev.peaceWish', {'realm': realm}),
     'tileConquered' => tr('ev.tileConquered', {
       'realm': realm,
-      'x': p['x'],
-      'y': p['y'],
+      'x': (p['x'] as int) + 1,
+      'y': (p['y'] as int) + 1,
       'from': realmName(p['from'] as int),
     }),
     'plunder' => tr('ev.plunder', {
       'realm': realm,
-      'x': p['x'],
-      'y': p['y'],
+      'x': (p['x'] as int) + 1,
+      'y': (p['y'] as int) + 1,
       'victim': realmName(p['victim'] as int),
     }),
     'claimPaidOut' => tr('ev.claimPaidOut', {
@@ -356,8 +356,8 @@ String describeEvent(gc.GameEvent e) {
     'janissariesDisbanded' => tr('ev.janissariesDisbanded', {'realm': realm}),
     'buildingDemolished' => tr('ev.buildingDemolished', {
       'realm': realm,
-      'x': p['x'],
-      'y': p['y'],
+      'x': (p['x'] as int) + 1,
+      'y': (p['y'] as int) + 1,
     }),
     'gameWon' => tr('ev.gameWon', {'realm': realm}),
     'gameDraw' => tr('ev.gameDraw'),

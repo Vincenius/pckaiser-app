@@ -20,6 +20,14 @@ const Map<String, String> gameDe = {
   'game.annoRealm': 'Anno {year} — {realm}',
   'game.anno': 'Anno {year}',
   'game.warTitle': 'Krieg !',
+  'game.warBriefingClassic':
+      '{attacker} ist mit Armeen in dein Land eingefallen !\n\nTippe eine '
+      'deiner Truppen an (Schild auf farbigem Wappen) und dann ein Ziel auf '
+      'der Karte: feindliche Armeen werden angegriffen. Einmal pro Runde '
+      'kannst du auf feindlichem Boden plündern.\n\nErreicht eine Armee den '
+      'gegnerischen Königssitz (Fahne), gehört dem Sieger das ganze Reich. '
+      'Einigt ihr euch auf Frieden oder kommt der Winter, entscheiden die '
+      'Punkte über die Beute.',
   'game.warBriefing':
       '{attacker} ist mit Armeen in dein Land eingefallen !\n\nTippe eine '
       'deiner Truppen an (Schild auf farbigem Wappen) und dann ein Ziel auf '
@@ -63,12 +71,17 @@ const Map<String, String> gameDe = {
       'Das Schiff geht hier im Hafen vor Anker. Tippe es danach an, um es zu '
       'steuern',
   'game.steerShip': 'Schiff steuern',
+  'game.steerShipHintClassic':
+      '1 Zug pro Wasserfeld. Ist das Ziel ein freies Landfeld, nimmt das '
+      'Schiff es in Besitz',
   'game.steerShipHint':
       '1 Zug pro Wasserfeld. Ist das Ziel ein freies Landfeld, gründet das '
       'Schiff dort ein Dorf',
   'game.steerShipPickHint':
       'Schiff steuern: Wasserfeld antippen (1 Zug pro Feld). Ein freies '
       'Landfeld wird kolonisiert',
+  'game.colonizeClassic': 'Kolonisieren: Feld in Besitz nehmen',
+  'game.colonizeHintClassic': 'Das Schiff wird dabei aufgelöst',
   'game.colonize': 'Kolonisieren: Dorf gründen',
   'game.colonizeHint': 'Das Schiff wird dabei aufgelöst, die Siedler bleiben',
   'game.troopTileTitle': '„{name}" — {men} Mann',
@@ -172,6 +185,13 @@ const Map<String, String> gameEn = {
   'game.annoRealm': 'Anno {year} — {realm}',
   'game.anno': 'Anno {year}',
   'game.warTitle': 'War!',
+  'game.warBriefingClassic':
+      '{attacker} has invaded your land with armies!\n\nTap one of your '
+      'troops (a shield on a colored crest), then a target on the map: enemy '
+      'armies will be attacked. Once per round you may plunder on enemy '
+      'soil.\n\nAn army that reaches the enemy royal seat (the flag) wins '
+      'the whole realm. If both sides agree on peace or winter comes, the '
+      'score decides the spoils.',
   'game.warBriefing':
       '{attacker} has invaded your land with armies!\n\nTap one of your '
       'troops (a shield on a colored crest), then a target on the map: enemy '
@@ -212,12 +232,17 @@ const Map<String, String> gameEn = {
       'The ship drops anchor here in the harbor. Tap it afterwards to steer '
       'it',
   'game.steerShip': 'Steer ship',
+  'game.steerShipHintClassic':
+      '1 move per water tile. If the target is a free land tile, the ship '
+      'claims it',
   'game.steerShipHint':
       '1 move per water tile. If the target is a free land tile, the ship '
       'founds a village there',
   'game.steerShipPickHint':
       'Steer ship: tap a water tile (1 move per tile). A free land tile will '
       'be colonized',
+  'game.colonizeClassic': 'Colonize: claim the tile',
+  'game.colonizeHintClassic': 'The ship is used up',
   'game.colonize': 'Colonize: found a village',
   'game.colonizeHint': 'The ship is used up, the settlers remain',
   'game.troopTileTitle': '"{name}" — {men} men',

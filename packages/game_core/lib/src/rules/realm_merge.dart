@@ -3,6 +3,7 @@ import '../state/dynasty.dart';
 import '../state/game_event.dart';
 import '../state/game_state.dart';
 import '../state/realm.dart';
+import 'dynasty.dart' show moveHouse;
 import 'population.dart' show cutGarrisonTroops;
 import 'titles.dart' show baseTitleClass;
 import 'troops.dart' show disbandJanissaries;
@@ -82,14 +83,7 @@ void mergeRealms(GameState state, int targetSlot, int sourceSlot, Rng rng,
 
   // Dynasty members move to the target's dynasty.
   final sourceDynasty = state.dynasty(sourceSlot);
-  final targetDynasty = state.dynasty(targetSlot);
-  for (final id in List.of(sourceDynasty.memberIds)) {
-    final person = state.persons[id];
-    if (person == null) continue;
-    person.dynasty = targetSlot;
-    targetDynasty.memberIds.add(id);
-  }
-  sourceDynasty.memberIds.clear();
+  moveHouse(state, sourceSlot, targetSlot, events);
 
   // One-off movement bonus by RANK — the original's raw titleClass byte
   // gave a female ruler's realm 12 extra Züge (fixed 2026-12-03). Then
@@ -142,6 +136,16 @@ void transferRealm(GameState state, int targetSlot, int sourceSlot, Rng rng,
   final name = state.persons[formerRulerId]?.name ?? '';
   if (state.kaiserId == formerRulerId) {
     state.kaiserId = null;
+    events.add(GameEvent(
+      year: state.year,
+      slot: sourceSlot,
+      type: 'forcedAbdication',
+      visibility: EventVisibility.public,
+      payload: {'name': name},
+    ));
+  }
+  if (state.sultanId == formerRulerId) {
+    state.sultanId = null;
     events.add(GameEvent(
       year: state.year,
       slot: sourceSlot,

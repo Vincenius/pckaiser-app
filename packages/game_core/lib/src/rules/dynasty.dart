@@ -229,7 +229,11 @@ void marry(GameState state, Person a, Person b, List<GameEvent> events,
       state.dynasty(wife.dynasty).status == DynastyStatus.human &&
       state.dynasty(husband.dynasty).status != DynastyStatus.human;
   if (!wifeKeepsLine) {
-    husband.childrenIds.addAll(wife.childrenIds);
+    // A couple that marries again already shares its children.
+    husband.childrenIds.addAll([
+      for (final id in wife.childrenIds)
+        if (!husband.childrenIds.contains(id)) id,
+    ]);
     wife.childrenIds.clear();
   }
   if (!announce) return;
@@ -288,6 +292,40 @@ void divorceIncompatibleCouples(
         visibility: EventVisibility.public,
         payload: {'a': person.name, 'b': spouse.name},
       ));
+    }
+  }
+}
+
+/// Takes the members of the house of [fromSlot] into the house of [toSlot].
+void moveHouse(
+    GameState state, int fromSlot, int toSlot, List<GameEvent> events) {
+  final source = state.dynasty(fromSlot);
+  final target = state.dynasty(toSlot);
+  final moved = List.of(source.memberIds);
+  source.memberIds.clear();
+  for (final id in moved) {
+    final person = state.persons[id];
+    if (person == null) continue;
+    person.dynasty = toSlot;
+    target.memberIds.add(id);
+  }
+  if (state.isClassic) return;
+  // They take the target's faith, with the usual consequences (§14.4, §17.2).
+  if (target.religion == Religion.moslemisch) {
+    state.kurfuerstenIds.removeWhere(moved.contains);
+  }
+  divorceIncompatibleCouples(state, toSlot, events);
+}
+
+/// Modern: a house whose home realm fell but that still rules elsewhere
+/// moves there. Vacant slots take no turns, so its members would neither
+/// age nor have children, and its heirs would count as a vacant slot's.
+void rehomeHouse(GameState state, int slot, List<GameEvent> events) {
+  if (state.isClassic || !state.realm(slot).isVacant) return;
+  for (final realm in state.realms) {
+    if (realm.slot != slot && state.person(realm.rulerId)?.dynasty == slot) {
+      moveHouse(state, slot, realm.slot, events);
+      return;
     }
   }
 }

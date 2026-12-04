@@ -1549,7 +1549,13 @@ void showEspionageMenu(BuildContext context, GameController controller) {
               _amountSheet(
                 context,
                 title: tr('guards'),
-                max: gc.guardCap - controller.currentRealm.guardLevel,
+                max: math.min(
+                  gc.guardCap - controller.currentRealm.guardLevel,
+                  math.max(
+                    0,
+                    controller.currentRealm.treasury ~/ gc.guardCost,
+                  ),
+                ),
                 allowNegative: controller.currentRealm.guardLevel,
                 detail: (delta) => delta > 0
                     ? tr('menus.costs', {'cost': delta * gc.guardCost})

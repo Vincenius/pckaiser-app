@@ -6,6 +6,25 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-03 — Privacy policy on the landing page (user request)
+
+Moved from vincentwill.com to <https://pckaiser.com/datenschutz/> (+ English)
+and rewritten for messages, reports, the championship and the website.
+
+## 2026-12-03 — Second review of 1.0.0 and the older code (user request)
+
+Engine: an open troop gift no longer enters a running war (crash, frozen
+match); Kaiser/Sultan without a realm lose the office (`runOfficePhase`); a
+house whose home fell moves to a realm it still rules (modern, `rehomeHouse`:
+its members never aged); merges divorce mixed couples (modern); amounts cannot
+overflow; a late forced marriage no longer overwrites one; enemy unit orders
+are hidden. Server: a decision that costs the running turn no longer freezes
+the match, the frozen-match sweep also covers matches without a war, FCM calls
+time out after 10 s, war sides may only take war actions out of turn, the
+attacker gets no "under attack" push, names are cut. Client: no build menu out
+of turn, live watching across two wars, back button, event coordinates.
+Open: the reminder push at 80 % of the turn time was never built.
+
 ## 2026-12-03 — Review of 1.0.0 against main
 
 Fixed: a second human attacker in the same year gave the defender another

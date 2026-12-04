@@ -284,9 +284,12 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 10),
             FilledButton.tonalIcon(
-              onPressed: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const OnlineScreen())),
+              onPressed: () async {
+                await Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const OnlineScreen()));
+                if (mounted) await _load();
+              },
               icon: const Icon(Icons.cloud),
               label: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),

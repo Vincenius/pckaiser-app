@@ -1,0 +1,122 @@
+---
+import Privacy from '../components/Privacy.astro';
+---
+
+<Privacy lang="de">
+	<p>Stand: 3. Dezember 2026</p>
+	<p>Hier steht, welche personenbezogenen Daten die App PCKaiser, die Website pckaiser.com und das Wiki wiki.pckaiser.com verarbeiten, wozu und auf welcher Rechtsgrundlage. PCKaiser ist ein privates, nicht-kommerzielles Hobby-Projekt ohne Werbung, Tracking und Analyse-Tools.</p>
+
+	<h2>1. Verantwortlicher</h2>
+	<address>
+		Vincent Will<br />
+		Landsberger Allee 171d<br />
+		10369 Berlin<br />
+		E-Mail: <a href="mailto:mail@vincentwill.com">mail@vincentwill.com</a>
+	</address>
+
+	<h2>2. Überblick</h2>
+	<ul>
+		<li>Lokales Spiel: Spielstände und Spielzüge bleiben auf deinem Gerät.</li>
+		<li>Online-Spiel: Wir speichern dein Profil, deine Partien und deine Nachrichten auf unserem Server.</li>
+		<li>App-Start: Die App fragt unseren Server, ob die Anmeldung zur Weltmeisterschaft offen ist, auch wenn du nur lokal spielst. Auf Android und iOS verbindet sie sich außerdem mit Firebase von Google (Abschnitt 7).</li>
+	</ul>
+
+	<h2>3. Daten auf deinem Gerät</h2>
+	<p>Die App speichert auf deinem Gerät:</p>
+	<ul>
+		<li>Spielstände samt den Namen, die du vergibst,</li>
+		<li>Einstellungen, etwa Sprache und Benachrichtigungen,</li>
+		<li>für das Online-Spiel deine Spieler-ID, deinen Anzeigenamen und die Serveradresse.</li>
+	</ul>
+	<p>Du löschst Spielstände in der App und alle Daten, indem du die App deinstallierst. Hast du die Datensicherung deines Geräts eingeschaltet, kann das Betriebssystem App-Daten in dein Google- oder Apple-Konto sichern. Darauf haben wir keinen Zugriff.</p>
+
+	<h2>4. Berechtigungen</h2>
+	<p>Die App braucht Internetzugang für Online-Funktionen. Für Push-Benachrichtigungen fragt sie um Erlaubnis, wenn du das Online-Spiel einrichtest oder der Ankündigung der Weltmeisterschaft zustimmst. Die Erlaubnis ist freiwillig. Auf Standort, Kontakte, Kamera und Mikrofon greift die App nicht zu.</p>
+
+	<h2>5. Online-Spiel</h2>
+	<h3>5.1 Profil und Partien</h3>
+	<p>Wir verarbeiten:</p>
+	<ul>
+		<li>eine zufällige Spieler-ID, die dein Gerät erzeugt. Es gibt kein Konto mit E-Mail-Adresse oder Passwort. Andere Spieler erhalten diese ID nicht,</li>
+		<li>deinen Anzeigenamen. Er muss nicht dein echter Name sein,</li>
+		<li>Sprache und Version der App, die gewählten Benachrichtigungen und den Zeitpunkt, an dem dein Profil entstanden ist,</li>
+		<li>deine Partien: Spielzustand, Spielzüge, Einstellungen, gewähltes Land und Farbe, Namen und Geschlecht deiner Spielfiguren, Dorfnamen, gewählte Kriegstermine und verpasste Züge.</li>
+	</ul>
+	<p>Deine Mitspieler sehen deinen Anzeigenamen und die Spieldaten, die sie nach den Regeln sehen dürfen. Öffentliche Partien kann jeder Online-Spieler vor dem Start in der Lobby finden. Ist der Kriegsgegner am Zug, kannst du ihm live zusehen und umgekehrt.</p>
+	<p>Rechtsgrundlage ist die Bereitstellung des Online-Spiels (Art. 6 Abs. 1 lit. b DSGVO).</p>
+
+	<h3>5.2 Private Nachrichten</h3>
+	<p>In Online-Partien kannst du anderen Spielern schreiben. Wir speichern Absender, Empfänger, Text (höchstens 500 Zeichen), Zeitpunkt und bis wohin du gelesen hast. In der App sehen nur die beiden Beteiligten die Nachrichten. Sie sind nicht Ende-zu-Ende-verschlüsselt und liegen lesbar auf dem Server. Wir lesen sie, wenn ein Spieler sie meldet.</p>
+	<p>Rechtsgrundlage ist die Bereitstellung der Nachrichtenfunktion (Art. 6 Abs. 1 lit. b DSGVO).</p>
+
+	<h3>5.3 Blockieren und melden</h3>
+	<p>Wenn du jemanden blockierst, speichern wir beide Spieler-IDs. Wenn du jemanden meldest, speichern wir:</p>
+	<ul>
+		<li>Spieler-IDs und Anzeigenamen von dir und der gemeldeten Person,</li>
+		<li>Partie, Grund, Zeitpunkt und deinen Kommentar,</li>
+		<li>eine Kopie eures Gesprächs,</li>
+		<li>unsere Entscheidungen dazu.</li>
+	</ul>
+	<p>Die gemeldete Person erfährt von uns nicht, wer sie gemeldet hat. Wir prüfen Meldungen von Hand. Wir können Nachrichten löschen, einen Anzeigenamen zurücksetzen oder jemandem das Schreiben auf Zeit oder dauerhaft verbieten. Automatische Entscheidungen gibt es dabei nicht.</p>
+	<p>Rechtsgrundlage ist unser berechtigtes Interesse, Spieler vor Beleidigungen und Missbrauch zu schützen (Art. 6 Abs. 1 lit. f DSGVO).</p>
+
+	<h3>5.4 Weltmeisterschaft</h3>
+	<p>Wenn du an der jährlichen Weltmeisterschaft teilnimmst, speichern wir dauerhaft deine Spieler-ID, deinen Anzeigenamen zu diesem Zeitpunkt, dein Land, deine Platzierung und wann und warum du ausgeschieden bist. Die Rangliste ist öffentlich und in der App für alle sichtbar, ohne deine Spieler-ID.</p>
+	<p>Rechtsgrundlagen sind die Durchführung der Weltmeisterschaft (Art. 6 Abs. 1 lit. b DSGVO) und unser berechtigtes Interesse an einer Rangliste über die Jahre (Art. 6 Abs. 1 lit. f DSGVO). Du kannst der Nennung deines Namens widersprechen.</p>
+
+	<h2>6. Server und Logdaten</h2>
+	<p>Bei jedem Zugriff auf Spielserver, Website oder Wiki verarbeitet der Server deine IP-Adresse, Zeitpunkt, aufgerufene Adresse und Statuscode, bei Website und Wiki auch Angaben deines Browsers. Aufgerufene Adressen des Spielservers können deine Spieler-ID enthalten. Wir nutzen die Daten, um die Dienste sicher zu betreiben und Missbrauch abzuwehren (Art. 6 Abs. 1 lit. f DSGVO).</p>
+	<p>Die Server betreibt IONOS SE, Elgendorfer Straße 57, 56410 Montabaur, in einem Rechenzentrum in Deutschland, in unserem Auftrag (Art. 28 DSGVO).</p>
+
+	<h2>7. Push-Benachrichtigungen</h2>
+	<p>Für Push-Benachrichtigungen auf Android und iOS nutzen wir Firebase Cloud Messaging von Google. Die App startet Firebase bei jedem Start. Dabei kann Firebase eine Installations-ID und ein Geräte-Token erzeugen und Google deine IP-Adresse erhalten, auch bevor du Benachrichtigungen erlaubst.</p>
+	<ul>
+		<li>Erlaubst du Benachrichtigungen im Online-Spiel, speichern wir dein Geräte-Token auf unserem Server.</li>
+		<li>Google erhält von uns Token, Art und Text der Benachrichtigung und meist die Kennung der Partie. Bei neuen Nachrichten steht der Anzeigename des Absenders im Text, der Inhalt der Nachricht nicht.</li>
+		<li>Stimmst du der Ankündigung der Weltmeisterschaft zu, meldet die App dein Gerät bei Google für dieses Thema in deiner Sprache an. Dafür brauchst du kein Online-Profil.</li>
+		<li>Auf iOS stellt Apple die Benachrichtigungen zu.</li>
+	</ul>
+	<p>Anbieter sind Google Ireland Limited und Google LLC. Google kann Daten in den USA verarbeiten und ist nach dem EU-US Data Privacy Framework zertifiziert. Mehr dazu: <a href="https://firebase.google.com/support/privacy">Firebase</a>, <a href="https://policies.google.com/privacy">Google</a>, <a href="https://www.apple.com/legal/privacy/">Apple</a>.</p>
+	<p>Rechtsgrundlage für Benachrichtigungen ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit in den Geräteeinstellungen widerrufen. Einige Arten von Benachrichtigungen schaltest du einzeln in den Optionen der App ab. Die technische Einrichtung von Firebase beruht auf unserem berechtigten Interesse, Benachrichtigungen anbieten zu können (Art. 6 Abs. 1 lit. f DSGVO).</p>
+
+	<h2>8. Website und Wiki</h2>
+	<p>Website und Wiki setzen für Besucher keine Cookies und laden keine Inhalte von anderen Anbietern. Wählst du im Wiki ein helles oder dunkles Design, merkt sich dein Browser diese Wahl. Im geschützten Verwaltungsbereich gibt es ein Anmelde-Cookie, das nur der Betreiber erhält.</p>
+	<p>Links zu Google Play, Discord, GitHub und anderen Seiten übertragen erst Daten an diese Anbieter, wenn du sie öffnest. Dort gelten deren Datenschutzerklärungen.</p>
+
+	<h2>9. Empfänger und Drittländer</h2>
+	<ul>
+		<li>IONOS SE: Betrieb der Server in Deutschland.</li>
+		<li>Google: Firebase Cloud Messaging, auch in den USA möglich.</li>
+		<li>Apple: Zustellung von Benachrichtigungen auf iOS, auch in den USA möglich.</li>
+		<li>Andere Spieler: die Daten, die in Abschnitt 5 genannt sind.</li>
+	</ul>
+	<p>Wir verkaufen keine Daten und geben sie nicht für Werbung weiter.</p>
+
+	<h2>10. Speicherdauer</h2>
+	<ul>
+		<li>Wartende Partien: 7 Tage nach der letzten Änderung. Die Weltmeisterschaft bleibt bis zu ihrem Start bestehen.</li>
+		<li>Beendete Partien: 30 Tage nach der letzten Änderung.</li>
+		<li>Laufende Partien ohne Aktivität: mindestens 365 Tage, mit einer Push-Warnung mindestens 14 Tage vor dem Löschen. Wenn du eine laufende Partie verlässt, spielt der Computer dein Reich weiter. Die Spieldaten bleiben bis zum Löschen der Partie. Sie wird auch gelöscht, sobald kein Spieler mehr übrig ist.</li>
+		<li>Nachrichten: bis zum Löschen der Partie, höchstens die letzten 200 je Gespräch. Ausgenommen sind Kopien in Meldungen.</li>
+		<li>Meldungen: bis 90 Tage nach der letzten Entscheidung, sobald sie abgeschlossen sind. Gilt noch ein Schreibverbot, bleiben sie länger.</li>
+		<li>Blockierungen: bis du sie aufhebst oder ihre Löschung verlangst.</li>
+		<li>Schreibverbote: bis wir sie aufheben oder ihren Eintrag löschen.</li>
+		<li>Profil und Geräte-Token: bis du die Löschung verlangst. Ein neues Token ersetzt das alte. Ein Widerruf der Erlaubnis löscht das Token nicht von selbst.</li>
+		<li>Rangliste der Weltmeisterschaft: dauerhaft, solange du nicht erfolgreich widersprichst.</li>
+		<li>Logdaten: so lange, wie wir sie für Betrieb und Sicherheit brauchen.</li>
+	</ul>
+
+	<h2>11. Deine Rechte</h2>
+	<p>Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Einwilligungen kannst du jederzeit für die Zukunft widerrufen (Art. 7 Abs. 3).</p>
+	<p>Schreib dafür an die E-Mail-Adresse in Abschnitt 1, auch wenn du dein Online-Profil löschen lassen willst. Da ein Profil nur an der zufälligen Spieler-ID hängt, müssen wir eventuell nachfragen, um es dir zuzuordnen (Art. 11 DSGVO).</p>
+	<p>Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO), zum Beispiel bei der Berliner Beauftragten für Datenschutz und Informationsfreiheit.</p>
+
+	<h2>12. Sicherheit</h2>
+	<p>App, Website und Wiki übertragen Daten verschlüsselt (TLS). Der Server schickt jedem Spieler nur die Spieldaten, die er nach den Regeln sehen darf.</p>
+
+	<h2>13. Kinder</h2>
+	<p>Die App richtet sich nicht gezielt an Kinder, und wir erheben nicht wissentlich Daten von Kindern. Eltern und Erziehungsberechtigte können sich an die Adresse in Abschnitt 1 wenden.</p>
+
+	<h2>14. Änderungen</h2>
+	<p>Wir passen diese Erklärung an, wenn sich App, Website oder Datenverarbeitung ändern. Die aktuelle Fassung steht auf dieser Seite.</p>
+</Privacy>

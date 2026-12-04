@@ -15,6 +15,7 @@ import 'titles.dart' show baseTitleClass;
 /// World-phase office bookkeeping (§17): refill Kurfürst seats, then start
 /// or advance a Kaiser/Sultan election.
 void runOfficePhase(GameState state, Rng rng, List<GameEvent> events) {
+  _removeRealmlessHolders(state, events);
   refillKurfuersten(state, rng, events);
   if (state.activeElection == null) {
     if (state.kaiserId == null) {
@@ -25,6 +26,24 @@ void runOfficePhase(GameState state, Rng rng, List<GameEvent> events) {
     }
   }
   advanceElection(state, rng, events);
+}
+
+/// Kaiser and Sultan need a realm: without one nobody can collect the pot
+/// and no new election starts. One check for all ways of losing a realm.
+void _removeRealmlessHolders(GameState state, List<GameEvent> events) {
+  for (final id in {state.kaiserId, state.sultanId}) {
+    if (id == null || realmRuledBy(state, id) != null) continue;
+    if (state.kaiserId == id) state.kaiserId = null;
+    if (state.sultanId == id) state.sultanId = null;
+    final person = state.persons[id];
+    events.add(GameEvent(
+      year: state.year,
+      slot: person?.dynasty ?? 0,
+      type: 'forcedAbdication',
+      visibility: EventVisibility.public,
+      payload: {'name': person?.name ?? ''},
+    ));
+  }
 }
 
 /// The realm a person rules (first slot found), or null.

@@ -176,7 +176,7 @@ class MatchService {
       final existing = id == null ? null : await _store.player(id);
       final player = PlayerRecord(
         id: id ?? uuidV4(),
-        displayName: displayName.trim(),
+        displayName: clampName(displayName),
         fcmToken: fcmToken ?? existing?.fcmToken,
         // Carried over for the same reason as the token: a rename must not
         // silently switch every notification the player turned off back on.
@@ -208,7 +208,7 @@ class MatchService {
         player.appVersion = appVersion;
       }
       if (displayName != null && displayName.trim().isNotEmpty) {
-        player.displayName = displayName.trim();
+        player.displayName = clampName(displayName);
       }
       if (fcmToken != null) player.fcmToken = fcmToken;
       if (locale != null) player.locale = locale;
@@ -839,6 +839,12 @@ class MatchService {
           step: _nextExitStep(match));
     }
     final ignored = <GameEvent>[];
+    final war = state.activeWar;
+    final warSlot = war == null
+        ? null
+        : [war.attackerSlot, war.defenderSlot]
+            .where((s) => state.dynasty(s).humanPlayer == seat.turnOrder)
+            .firstOrNull;
     // Answer the seat's open decisions with their defaults while the
     // dynasty still counts as human (mirrors the timeout sweep).
     for (final d in [...state.pendingDecisions]) {
@@ -883,7 +889,9 @@ class MatchService {
     // advances to the next human (or the game ends humansDefeated).
     state = _resumeAfterWarIfOver(state, ignored);
     match.players.remove(seat);
-    await _commit(match, state, notify: true);
+    // The leaver acted: an opponent left alone with an earlier start time
+    // gets the same notice as after a delegation.
+    await _commit(match, state, notify: true, actorSlot: warSlot);
   }
 
   void _seat(MatchRecord match, String playerId, Map<String, dynamic> setup) {
@@ -895,8 +903,8 @@ class MatchService {
     final int? requestedSlot;
     final int? requestedColor;
     try {
-      founderName = (setup['founder_name'] as String?)?.trim() ?? '';
-      dorfName = (setup['dorf_name'] as String?)?.trim() ?? '';
+      founderName = clampName(setup['founder_name'] as String? ?? '');
+      dorfName = clampName(setup['dorf_name'] as String? ?? '');
       gender = setup['gender'] as int? ?? 0;
       requestedSlot = setup['country_slot'] as int?;
       requestedColor = setup['color'] as int?;
@@ -1394,8 +1402,10 @@ class MatchService {
               (s, rng, ev) => resolveWarPreparation(s, rng, ev,
                   waitWhenAllManual: match.settings.turnTimeoutHours != null),
               emitted);
-          state = _resumeAfterWarIfOver(state, emitted);
         }
+        // An answer can cost the player the realm whose turn it is (a
+        // refused conversion executes the ruler): the AI turn must go on.
+        state = _resumeAfterWarIfOver(state, emitted);
       } else if (action is WarPrepPlan &&
           state.activeWar?.phase == WarPhase.preparation &&
           state.activeWar!.isParticipant(action.slot)) {
@@ -1456,6 +1466,11 @@ class MatchService {
         // actions (grain sale, movement points) every year.
         if (action.slot != _awaitedSlot(state)) {
           throw ApiException(403, 'api.actionNotAwaited');
+        }
+        if (state.activeWar != null &&
+            action.slot != state.currentPlayer &&
+            !isWarAction(action)) {
+          throw ApiException(403, 'api.notYourTurn');
         }
         if (action is WarEndRound) {
           // The engine entry point for awaited war-round input: a
@@ -1554,11 +1569,10 @@ class MatchService {
 
   /// Self-heal for matches that carry NO deadline although something is
   /// awaited — they can never be picked up by [sweepExpired] again and are
-  /// frozen for good. The one known producer was a war whose every side
-  /// ended up on the autopilot: nothing is awaited, so no clock was armed
-  /// and the war stood still forever (the match with it, since a running
-  /// war blocks every normal turn). The root causes are fixed in
-  /// [_commit]/[_sweepMatch]; this pass repairs matches that already went
+  /// frozen for good. Known producers: a war whose every side ended up on
+  /// the autopilot (nothing awaited, so no clock was armed), and a decision
+  /// that handed the running turn to the AI. The root causes are fixed in
+  /// [_commit]/[_sweepMatch]/[_submit]; this pass repairs matches that already went
   /// into that state on an older build. Returns how many it revived.
   Future<int> _sweepFrozenMatches() async {
     var revived = 0;
@@ -1568,20 +1582,22 @@ class MatchService {
           candidate.stateJson == null) {
         continue;
       }
-      // Cheap pre-filter off the raw JSON: only a running war can freeze a
-      // match this way. A timer-less match legitimately has no deadline.
-      if (candidate.stateJson!['activeWar'] == null) continue;
       try {
+        // Cheap pre-filter off the raw JSON: a timer-less match legitimately
+        // has no deadline while it waits for a human's turn.
+        if (_waitsForTurn(candidate.stateJson!)) continue;
         final healed = await _locked(candidate.id, () async {
           final match = await _store.match(candidate.id);
           if (match == null ||
               match.status != MatchStatus.active ||
               match.turnDeadline != null ||
-              match.stateJson?['activeWar'] == null) {
+              match.stateJson == null) {
             return false;
           }
           final state = _load(match);
-          if (_awaitedSlot(state) != null) return false; // not frozen
+          if (_awaitedSlot(state) != null || _gameOver(state)) {
+            return false; // not frozen
+          }
           print('[sweep] reviving frozen match ${match.id}');
           await _sweepMatch(match);
           return true;
@@ -1592,6 +1608,13 @@ class MatchService {
       }
     }
     return revived;
+  }
+
+  bool _waitsForTurn(Map<String, dynamic> stateJson) {
+    if (stateJson['activeWar'] != null) return false;
+    final current = stateJson['currentPlayer'] as int;
+    final dynasty = (stateJson['dynasties'] as List)[current - 1] as Map;
+    return dynasty['status'] == DynastyStatus.human.name;
   }
 
   /// ~15 minutes before an AGREED duel start, nudge both live combatants
@@ -1824,9 +1847,12 @@ class MatchService {
               ignored);
         }
         state = _endTurnAndAdvance(state, ignored);
+      } else {
+        state = _resumeAfterWarIfOver(state, ignored);
       }
     }
-    await _commit(match, state, notify: true);
+    await _commit(match, state,
+        notify: true, turnTimedOut: idleSeat != null);
     if (await _autoKickIdle(match, idleSeat)) return;
     await _saveMatch(match);
   }
@@ -2052,6 +2078,7 @@ class MatchService {
     GameState state, {
     required bool notify,
     int? actorSlot,
+    bool turnTimedOut = false,
   }) async {
     final previous = match.stateJson == null ? null : _load(match);
     final previousAwaited =
@@ -2280,16 +2307,18 @@ class MatchService {
 
     if (!notify || awaited == null) return;
     if (state.activeWar != null && !hadWar) {
-      // Both human combatants learn about a fresh war (ARCHITECTURE
-      // "war clock") — the awaited one must act, the other may delegate
-      // their next round to the clock or play it live.
+      // The attacked human learns about a fresh war (ARCHITECTURE
+      // "war clock").
       final war = state.activeWar!;
       for (final slot in [war.attackerSlot, war.defenderSlot]) {
+        // Whoever declared it knows, and the text addresses the attacked.
+        if (slot == actorSlot) continue;
         final p = await _pushTarget(
             _playerForSlot(match, state, slot), PushKind.warStarted);
         if (p != null) await _push.warStarted(p, match);
       }
-    } else if (awaited != previousAwaited) {
+    } else if (awaited != previousAwaited || turnTimedOut) {
+      // After a missed turn the same player may be up again (last human).
       final player = await _store.player(awaited);
       if (player != null) await _push.yourTurn(player, match);
     }

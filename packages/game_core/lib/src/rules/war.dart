@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../classic/classic_rules.dart';
+import '../actions/apply_action.dart' show deliverTroopGift;
 import '../actions/player_action.dart' show ActionException;
 import '../l10n/messages.dart';
 import '../rng/rng.dart';
@@ -70,6 +71,16 @@ ActiveWar startWar(GameState state, int attackerSlot, int defenderSlot, Rng rng,
       troop.stance =
           slot == attackerSlot ? TroopStance.attack : TroopStance.holdPosition;
     }
+  }
+  // Gifts already on their way arrive now: no army grows during a war.
+  for (final decision in [
+    for (final d in state.pendingDecisions)
+      if (d.type == 'troopTransfer' &&
+          (d.decidingSlot == attackerSlot || d.decidingSlot == defenderSlot))
+        d,
+  ]) {
+    state.pendingDecisions.remove(decision);
+    deliverTroopGift(state, decision, rng, events ?? <GameEvent>[]);
   }
   final war = ActiveWar(
     attackerSlot: attackerSlot,
@@ -811,6 +822,14 @@ void applyCoercion(GameState state, String option, Person victor,
           events);
 
     case 'forcedMarriage':
+      // The answer may come late: both must still be free to marry.
+      if (victor.spouseId != null ||
+          capturedRuler.spouseId != null ||
+          victor.dynasty == capturedRuler.dynasty ||
+          state.dynasty(victor.dynasty).religion !=
+              state.dynasty(capturedRuler.dynasty).religion) {
+        break;
+      }
       dyn.marry(state, victor, capturedRuler, events);
       events.add(GameEvent(
         year: state.year,
@@ -1874,6 +1893,7 @@ void checkLandLoss(GameState state, Realm loser, List<GameEvent> events) {
   state.noteHumanSeatLost(loser.slot, 'realmOverrun');
   dynasty.status = DynastyStatus.ai;
   dynasty.humanPlayer = null;
+  dyn.rehomeHouse(state, loser.slot, events);
   state.rebuildTroopMarkers();
 }
 

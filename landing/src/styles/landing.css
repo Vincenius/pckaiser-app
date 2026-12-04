@@ -86,3 +86,12 @@ footer a { color: var(--text); }
 	.map { height: 60rem; background: linear-gradient(transparent 60%, var(--dark)), linear-gradient(rgb(28 24 21 / .6), rgb(28 24 21 / .6)), url(/map-blur.webp) center / cover; }
 	.phones { max-width: 30rem; height: min(30rem, 80vw); }
 }
+
+.privacy { width: 100%; max-width: 48rem; margin-inline: auto; padding: 2rem var(--pad) 4rem; overflow-wrap: break-word; }
+.privacy h1 { margin-bottom: 1.5rem; font-size: clamp(2.5rem, 7vw, 4.5rem); line-height: 1; }
+.privacy h2 { margin-top: 2.75rem; }
+.privacy h3 { margin: 1.5rem 0 0; font-size: 1.2rem; }
+.privacy p, .privacy ul, .privacy address { margin-top: .75rem; }
+.privacy ul { padding-left: 1.4rem; }
+.privacy li + li { margin-top: .5rem; }
+.privacy address { font-style: normal; }

@@ -1,0 +1,43 @@
+---
+import '@fontsource/grenze-gotisch/latin-600.css';
+import '../styles/landing.css';
+import { texts } from '../texts';
+
+interface Props {
+	lang: keyof typeof texts;
+}
+
+const { lang } = Astro.props;
+const t = texts[lang];
+const other = texts[t.other.lang as keyof typeof texts];
+const absolute = (path: string) => new URL(path, Astro.site).href;
+---
+
+<!doctype html>
+<html lang={lang}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{t.privacy.title} | PCKaiser</title>
+		<meta name="description" content={t.privacy.description} />
+		<meta name="theme-color" content="#1c1815" />
+		<link rel="canonical" href={absolute(t.privacy.path)} />
+		<link rel="alternate" hreflang="de" href={absolute(texts.de.privacy.path)} />
+		<link rel="alternate" hreflang="en" href={absolute(texts.en.privacy.path)} />
+		<link rel="alternate" hreflang="x-default" href={absolute(texts.de.privacy.path)} />
+		<link rel="icon" href="/favicon.png" />
+	</head>
+	<body>
+		<header>
+			<nav class="links" aria-label={t.nav}>
+				<a href={t.path}>PCKaiser</a>
+				<a href={t.wiki}>Wiki</a>
+				<a class="lang" href={other.privacy.path} lang={t.other.lang} hreflang={t.other.lang}>{t.other.label}</a>
+			</nav>
+		</header>
+		<main class="privacy">
+			<h1>{t.privacy.title}</h1>
+			<slot />
+		</main>
+	</body>
+</html>

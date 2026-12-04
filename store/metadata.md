@@ -59,7 +59,7 @@ Spionage und Attentate, Kaiserwahlen und offenen Krieg.
 
 - [ ] Screenshots (phone + 7"/10" tablet) — take after the first device run
 - [ ] Feature graphic 1024×500 (Play) — can be composed from `imgs/`
-- [ ] Privacy policy URL (online play stores player name, push token,
+- [ ] Privacy policy URL: <https://pckaiser.com/datenschutz/> (online play stores player name, push token,
       language, app version, messages, blocks and reports on the
       server)
 - [ ] Data safety form and content rating: private messages between players

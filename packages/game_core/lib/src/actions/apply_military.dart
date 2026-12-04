@@ -65,10 +65,13 @@ void _requireLevy(GameState state, Realm realm, int men) {
   }
 }
 
+/// Bounded, so that no price or quarters check can overflow.
+bool _validMen(int men) => men > 0 && men <= 1 << 40;
+
 List<GameEvent> applyRecruitTroops(
     GameState state, Realm realm, RecruitTroops action, Rng rng) {
   _requireMobilizable(state, realm);
-  if (action.men <= 0) throw ActionException(coreMessage('notPossible'));
+  if (!_validMen(action.men)) throw ActionException(coreMessage('notPossible'));
   if (action.troopClass < TroopClass.infanterie ||
       action.troopClass > TroopClass.artillerie) {
     throw ActionException(coreMessage('unknownTroopClass'));
@@ -123,7 +126,7 @@ List<GameEvent> applyRecruitTroops(
 List<GameEvent> applyHireSoeldner(
     GameState state, Realm realm, HireSoeldner action) {
   _requireMobilizable(state, realm);
-  if (action.men <= 0) throw ActionException(coreMessage('notPossible'));
+  if (!_validMen(action.men)) throw ActionException(coreMessage('notPossible'));
   final cost = soeldnerCost(action.men);
   if (realm.treasury < cost) {
     throw ActionException(coreMessage('notEnoughTaler', {'cost': cost}));
@@ -159,7 +162,7 @@ List<GameEvent> applyReinforceTroop(
     GameState state, Realm realm, ReinforceTroop action, Rng rng) {
   _requireMobilizable(state, realm);
   final troop = unitAt(realm, action.unitIndex);
-  if (action.men <= 0) throw ActionException(coreMessage('notPossible'));
+  if (!_validMen(action.men)) throw ActionException(coreMessage('notPossible'));
   // Söldner ignore garrison capacity and the levy; the price split lives
   // in [reinforceCost] (keyed on garrisonCounted, never on quality — a
   // drilled regular shares the Söldner quality value).
@@ -327,6 +330,22 @@ bool isMobilization(PlayerAction action) =>
     action is DrillTroop ||
     action is TrainTroop ||
     action is MoveTroop;
+
+/// The actions a war side may take while the war pauses another realm's
+/// turn; anything else would be a turn out of order.
+bool isWarAction(PlayerAction action) =>
+    action is WarMove ||
+    action is WarMarch ||
+    action is WarNavalTransport ||
+    action is WarPlunder ||
+    action is WarPeaceWish ||
+    action is WarEndRound ||
+    action is SettlementAnnex ||
+    action is SettlementAnnexMany ||
+    action is SettlementTakeAll ||
+    action is SettlementFinish ||
+    action is SetTroopStance ||
+    action is RenameTroop;
 
 /// A unit raised by the attacker during the preparation gets the same
 /// starting orders `startWar` gave the rest of its army.
@@ -1155,7 +1174,7 @@ List<GameEvent> applyAdjustGuards(
     GameState state, Realm realm, AdjustGuards action) {
   if (action.delta == 0) throw ActionException(coreMessage('notPossible'));
   if (action.delta > 0) {
-    if (realm.guardLevel + action.delta > guardCap) {
+    if (action.delta > guardCap - realm.guardLevel) {
       throw ActionException(coreMessage('guardsNotArmy'));
     }
     final cost = action.delta * guardCost;

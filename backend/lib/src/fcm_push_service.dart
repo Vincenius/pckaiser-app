@@ -38,6 +38,10 @@ class FcmPushService implements PushService {
 
   static const _scopes = ['https://www.googleapis.com/auth/firebase.messaging'];
 
+  /// The match stays locked while its pushes go out: a hanging request must
+  /// not stop the game.
+  static const _timeout = Duration(seconds: 10);
+
   final String _projectId;
   final ServiceAccountCredentials _credentials;
   AutoRefreshingAuthClient? _client;
@@ -54,7 +58,7 @@ class FcmPushService implements PushService {
     final token = player.fcmToken;
     if (token == null || token.isEmpty) return;
     try {
-      _client ??= await clientViaServiceAccount(_credentials, _scopes);
+      _client ??= await clientViaServiceAccount(_credentials, _scopes).timeout(_timeout);
       final response = await _client!.post(
         Uri.parse(
             'https://fcm.googleapis.com/v1/projects/$_projectId/messages:send'),
@@ -66,7 +70,7 @@ class FcmPushService implements PushService {
             'data': {'kind': kind, if (match != null) 'match_id': match.id},
           },
         }),
-      );
+      ).timeout(_timeout);
       if (response.statusCode != 200) {
         print('[push] FCM ${response.statusCode}: ${response.body}');
       }
@@ -85,7 +89,7 @@ class FcmPushService implements PushService {
     String body,
   ) async {
     try {
-      _client ??= await clientViaServiceAccount(_credentials, _scopes);
+      _client ??= await clientViaServiceAccount(_credentials, _scopes).timeout(_timeout);
       final response = await _client!.post(
         Uri.parse(
             'https://fcm.googleapis.com/v1/projects/$_projectId/messages:send'),
@@ -97,7 +101,7 @@ class FcmPushService implements PushService {
             'data': {'kind': kind},
           },
         }),
-      );
+      ).timeout(_timeout);
       if (response.statusCode != 200) {
         print('[push] FCM topic ${response.statusCode}: ${response.body}');
       }

@@ -206,5 +206,4 @@ Troop _battlefieldTroop(Troop t) => Troop(
       x: t.x,
       y: t.y,
       id: t.id,
-      stance: t.stance,
     );

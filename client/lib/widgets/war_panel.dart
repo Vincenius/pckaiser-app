@@ -656,7 +656,11 @@ class _WarPanelState extends State<WarPanel> {
             ),
           ),
           Tooltip(
-            message: tr('war.winterRuleTooltip'),
+            message: tr(
+              controller.state.isClassic
+                  ? 'war.winterRuleTooltipClassic'
+                  : 'war.winterRuleTooltip',
+            ),
             child: Text(
               tr('war.roundCounter', {'round': war.round + 1}),
               style: theme.textTheme.labelSmall,
@@ -710,7 +714,11 @@ class _WarPanelState extends State<WarPanel> {
         _banner(
           theme,
           Icons.handshake,
-          tr('war.enemyWantsPeaceBanner'),
+          tr(
+            controller.state.isClassic
+                ? 'war.enemyWantsPeaceBannerClassic'
+                : 'war.enemyWantsPeaceBanner',
+          ),
           background: Colors.green.shade100,
           foreground: Colors.green.shade900,
         ),
@@ -1724,7 +1732,7 @@ class _WarPanelState extends State<WarPanel> {
     if (controller.state.activeWar != null) return;
     // The annex took the loser's last tile — the settlement is over.
     try {
-      await controller.endWarRound(); // resumes AI advance
+      await controller.resumeAfterWar();
     } on gc.ActionException catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
@@ -1765,7 +1773,7 @@ class _WarPanelState extends State<WarPanel> {
       return;
     }
     try {
-      await controller.endWarRound(); // resumes AI advance
+      await controller.resumeAfterWar();
     } on gc.ActionException catch (e) {
       // Online the server can reject the round end (turn already advanced,
       // or the build is out of date) — mirror the header button's handling.
@@ -1805,7 +1813,7 @@ class _WarPanelState extends State<WarPanel> {
       return;
     }
     try {
-      await controller.endWarRound(); // resumes AI advance
+      await controller.resumeAfterWar();
     } on gc.ActionException catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)

@@ -1,0 +1,122 @@
+---
+import Privacy from '../../components/Privacy.astro';
+---
+
+<Privacy lang="en">
+	<p>Last updated: 3 December 2026</p>
+	<p>This page explains which personal data the PCKaiser app, the website pckaiser.com and the wiki at wiki.pckaiser.com process, why, and on which legal basis. PCKaiser is a private, non-commercial hobby project without ads, tracking or analytics. If the versions differ, the German one applies.</p>
+
+	<h2>1. Controller</h2>
+	<address>
+		Vincent Will<br />
+		Landsberger Allee 171d<br />
+		10369 Berlin, Germany<br />
+		Email: <a href="mailto:mail@vincentwill.com">mail@vincentwill.com</a>
+	</address>
+
+	<h2>2. Overview</h2>
+	<ul>
+		<li>Local games: your saves and moves stay on your device.</li>
+		<li>Online games: we store your profile, matches and messages on our server.</li>
+		<li>App start: the app asks our server whether World Championship sign-up is open, even if you only play locally. On Android and iOS it also connects to Google's Firebase (section 7).</li>
+	</ul>
+
+	<h2>3. Data on your device</h2>
+	<p>The app stores on your device:</p>
+	<ul>
+		<li>saved games with the names you choose,</li>
+		<li>settings such as language and notifications,</li>
+		<li>for online games your player ID, display name and the server address.</li>
+	</ul>
+	<p>You can delete saves in the app, and all data by uninstalling it. If device backup is on, your operating system may back up app data to your Google or Apple account. We have no access to that.</p>
+
+	<h2>4. Permissions</h2>
+	<p>The app needs internet access for online features. It asks for permission to send push notifications when you set up online play or agree to the World Championship announcement. This permission is optional. The app does not access your location, contacts, camera or microphone.</p>
+
+	<h2>5. Online games</h2>
+	<h3>5.1 Profile and matches</h3>
+	<p>We process:</p>
+	<ul>
+		<li>a random player ID created by your device. There is no account with an email address or password. Other players do not receive this ID,</li>
+		<li>your display name, which need not be your real name,</li>
+		<li>the app's language and version, your notification choices and the time your profile was created,</li>
+		<li>your matches: game state, moves, settings, chosen country and colour, names and gender of your characters, village names, chosen war times and missed turns.</li>
+	</ul>
+	<p>The other players in a match see your display name and the game data the rules let them see. Any online player can find public matches in the lobby before they start. When your war opponent is on the move, you can watch live, and they can watch you.</p>
+	<p>The legal basis is providing the online game (Art. 6(1)(b) GDPR).</p>
+
+	<h3>5.2 Private messages</h3>
+	<p>In online matches you can write to other players. We store the sender, recipient, text (up to 500 characters), time and how far you have read. In the app, only the two people involved can see the messages. They are not end-to-end encrypted and are readable on the server. We read them if a player reports them.</p>
+	<p>The legal basis is providing the message feature (Art. 6(1)(b) GDPR).</p>
+
+	<h3>5.3 Blocking and reporting</h3>
+	<p>If you block someone, we store both player IDs. If you report someone, we store:</p>
+	<ul>
+		<li>the player IDs and display names of you and the reported person,</li>
+		<li>the match, reason, time and your comment,</li>
+		<li>a copy of your conversation,</li>
+		<li>our decisions on the report.</li>
+	</ul>
+	<p>We do not tell the reported person who reported them. We review reports by hand. We can delete messages, reset a display name, or stop someone from writing for a time or for good. No decisions are automated.</p>
+	<p>The legal basis is our legitimate interest in protecting players from insults and abuse (Art. 6(1)(f) GDPR).</p>
+
+	<h3>5.4 World Championship</h3>
+	<p>If you take part in the yearly World Championship, we permanently store your player ID, your display name at that time, your country, your placing, and when and why you dropped out. The ranking is public and everyone can see it in the app, without your player ID.</p>
+	<p>The legal bases are running the championship (Art. 6(1)(b) GDPR) and our legitimate interest in a ranking across the years (Art. 6(1)(f) GDPR). You can object to your name being shown.</p>
+
+	<h2>6. Servers and logs</h2>
+	<p>Whenever you access the game server, website or wiki, the server processes your IP address, the time, the address requested and the status code, and for the website and wiki also details sent by your browser. Addresses on the game server can contain your player ID. We use this data to run the services securely and prevent abuse (Art. 6(1)(f) GDPR).</p>
+	<p>The servers are run for us by IONOS SE, Elgendorfer Straße 57, 56410 Montabaur, in a data centre in Germany (Art. 28 GDPR).</p>
+
+	<h2>7. Push notifications</h2>
+	<p>For push notifications on Android and iOS we use Google's Firebase Cloud Messaging. The app starts Firebase each time it launches. Firebase may then create an installation ID and a device token, and Google may receive your IP address, even before you allow notifications.</p>
+	<ul>
+		<li>If you allow notifications for online play, we store your device token on our server.</li>
+		<li>We send Google the token, the type and text of the notification and usually the match ID. For new messages the text includes the sender's display name, but not the message itself.</li>
+		<li>If you agree to the World Championship announcement, the app registers your device with Google for that topic in your language. You do not need an online profile for this.</li>
+		<li>On iOS, Apple delivers the notifications.</li>
+	</ul>
+	<p>The providers are Google Ireland Limited and Google LLC. Google may process data in the USA and is certified under the EU-US Data Privacy Framework. More: <a href="https://firebase.google.com/support/privacy">Firebase</a>, <a href="https://policies.google.com/privacy">Google</a>, <a href="https://www.apple.com/legal/privacy/">Apple</a>.</p>
+	<p>The legal basis for notifications is your consent (Art. 6(1)(a) GDPR). You can withdraw it at any time in your device settings. You can turn off some kinds of notification separately in the app's options. The technical setup of Firebase is based on our legitimate interest in being able to offer notifications (Art. 6(1)(f) GDPR).</p>
+
+	<h2>8. Website and wiki</h2>
+	<p>The website and wiki set no cookies for visitors and load no content from other providers. If you choose a light or dark design in the wiki, your browser remembers it. The protected admin area has a login cookie that only the operator receives.</p>
+	<p>Links to Google Play, Discord, GitHub and other sites send data to those providers only when you open them. Their own privacy policies apply there.</p>
+
+	<h2>9. Recipients and other countries</h2>
+	<ul>
+		<li>IONOS SE: runs the servers in Germany.</li>
+		<li>Google: Firebase Cloud Messaging, possibly also in the USA.</li>
+		<li>Apple: delivers notifications on iOS, possibly also in the USA.</li>
+		<li>Other players: the data named in section 5.</li>
+	</ul>
+	<p>We do not sell data or pass it on for advertising.</p>
+
+	<h2>10. How long we keep data</h2>
+	<ul>
+		<li>Waiting matches: 7 days after the last change. The World Championship stays until it starts.</li>
+		<li>Finished matches: 30 days after the last change.</li>
+		<li>Running matches without activity: at least 365 days, with a push warning at least 14 days before deletion. If you leave a running match, the computer plays your realm on. The game data stays until the match is deleted. A match is also deleted once no player is left.</li>
+		<li>Messages: until the match is deleted, at most the last 200 per conversation. Copies in reports are the exception.</li>
+		<li>Reports: until 90 days after the last decision, once closed. They stay longer while a writing ban applies.</li>
+		<li>Blocks: until you lift them or ask us to delete them.</li>
+		<li>Writing bans: until we lift them or delete their entry.</li>
+		<li>Profile and device token: until you ask us to delete them. A new token replaces the old one. Withdrawing the permission does not delete the token by itself.</li>
+		<li>World Championship ranking: permanently, unless you object successfully.</li>
+		<li>Logs: as long as we need them for operation and security.</li>
+	</ul>
+
+	<h2>11. Your rights</h2>
+	<p>You have the right to access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), restriction (Art. 18), data portability (Art. 20) and objection (Art. 21). You can withdraw consent at any time for the future (Art. 7(3)).</p>
+	<p>Write to the email address in section 1, also if you want your online profile deleted. A profile is tied only to the random player ID, so we may have to ask for details to match it to you (Art. 11 GDPR).</p>
+	<p>You can complain to a data protection authority (Art. 77 GDPR), for example the Berlin Commissioner for Data Protection and Freedom of Information.</p>
+
+	<h2>12. Security</h2>
+	<p>The app, website and wiki send data encrypted (TLS). The server sends each player only the game data the rules let them see.</p>
+
+	<h2>13. Children</h2>
+	<p>The app is not aimed at children, and we do not knowingly collect data from them. Parents and guardians can write to the address in section 1.</p>
+
+	<h2>14. Changes</h2>
+	<p>We update this policy when the app, website or data processing changes. The current version is on this page.</p>
+</Privacy>

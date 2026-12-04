@@ -24,7 +24,9 @@ class OnlineGameSession implements LiveGameSession {
        _awaitedName = _awaitedNameOf(view),
        yourSlot = view['your_slot'] as int,
        turnTimeoutHours =
-           (view['settings'] as Map?)?['turn_timeout_hours'] as int?;
+           (view['settings'] as Map?)?['turn_timeout_hours'] as int? {
+    if (_yourTurn) seenEvents = _eventEnd;
+  }
 
   final ApiClient api;
   final String matchId;
@@ -40,6 +42,11 @@ class OnlineGameSession implements LiveGameSession {
   final int? turnTimeoutHours;
 
   GameState _state;
+
+  /// Event position up to which the own turn has told the news.
+  int seenEvents = 0;
+
+  int get _eventEnd => _state.prunedEventCount + _state.events.length;
   bool _yourTurn;
   DateTime? _turnDeadline;
   int? _revision;
@@ -236,6 +243,7 @@ class OnlineGameSession implements LiveGameSession {
     _awaitedName = _awaitedNameOf(view);
     _yourTurn = view['your_turn'] == true;
     _turnDeadline = _deadlineOf(view);
+    if (_yourTurn) seenEvents = _eventEnd;
   }
 
   List<GameEvent> _eventsOf(Map<String, dynamic> view) => [

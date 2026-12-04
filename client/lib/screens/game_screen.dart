@@ -300,6 +300,18 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         !controller.gameOver &&
         controller.liveWarSlot != null;
     _livePolling = true;
+    try {
+      await _pollLive(controller, live, wanted);
+    } finally {
+      _livePolling = false;
+    }
+  }
+
+  Future<void> _pollLive(
+    GameController controller,
+    LiveGameSession live,
+    bool Function() wanted,
+  ) async {
     while (wanted()) {
       // Captured right before the new state replaces the old one: an own
       // action may have changed it while the request was open.
@@ -353,7 +365,6 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         await Future<void>.delayed(const Duration(seconds: 3));
       }
     }
-    _livePolling = false;
   }
 
   /// Tells the watching player what the new state means for them.
@@ -371,7 +382,14 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     );
     final news = roundReportEvents(before, state.events.skip(from));
     final slot = controller.currentSlot;
-    if (state.activeWar == null) {
+    final now = state.activeWar;
+    // The same update may already carry the next war.
+    final ended =
+        now == null ||
+        now.attackerSlot != before.attackerSlot ||
+        now.defenderSlot != before.defenderSlot ||
+        now.round < before.round;
+    if (ended) {
       // The own turn's recap reports the end of the war itself.
       if (!controller.awaitingRemote) {
         controller.beginOnlineTurn();
@@ -388,6 +406,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       if (battles.isNotEmpty) _toast(_liveBattleText(battles, slot));
       return;
     }
+    // Watching ended without a turn (the computer took over this side).
+    if (controller.awaitingRemote) return;
     // Shown live already; the next round report must not repeat them.
     controller.markRecapSeen(slot);
     HapticFeedback.mediumImpact();
@@ -1462,7 +1482,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         // Long briefing — must scroll on small screens / large text scale.
         content: SingleChildScrollView(
           child: Text(
-            tr('game.warBriefing', {'attacker': realmName(war.attackerSlot)}),
+            tr(
+              controller.state.isClassic
+                  ? 'game.warBriefingClassic'
+                  : 'game.warBriefing',
+              {'attacker': realmName(war.attackerSlot)},
+            ),
           ),
         ),
         actions: [

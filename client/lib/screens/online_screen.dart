@@ -66,6 +66,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
       return;
     }
     await _reload();
+    if (!mounted) return;
     // Clients poll on foreground (no WebSockets in V2's first cut).
     _refresh = Timer.periodic(
       const Duration(seconds: 20),

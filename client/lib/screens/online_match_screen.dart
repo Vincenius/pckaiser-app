@@ -273,6 +273,9 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       MaterialPageRoute(builder: (_) => GameScreen.online(session: session)),
     );
     _playing = false;
+    for (var i = 0; i < session.seenEvents; i++) {
+      _shownDrama.add(i);
+    }
     await _refresh();
   }
 

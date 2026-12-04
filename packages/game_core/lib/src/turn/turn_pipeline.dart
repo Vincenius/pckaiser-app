@@ -1,4 +1,5 @@
 import '../rng/rng.dart';
+import '../actions/apply_action.dart' show deliverTroopGift;
 import '../rules/dynasty.dart';
 import '../rules/espionage.dart';
 import '../rules/events.dart';
@@ -151,6 +152,9 @@ void _startRound(GameState state, Rng rng, List<GameEvent> events) {
   // checkLandLoss — no round sweep needed.
   runWorldEvents(state, rng, events);
   normalizeTowns(state);
+  for (final realm in state.realms) {
+    rehomeHouse(state, realm.slot, events);
+  }
   // Re-seat any realm whose capital tile was lost this round (earthquake,
   // bankruptcy seizure); humans may then choose another one
   // with a `relocateCapital` decision.
@@ -181,6 +185,15 @@ void _startRound(GameState state, Rng rng, List<GameEvent> events) {
   // resolve — vacant slots take no turns — so drop them.
   state.assassinationOrders
       .removeWhere((o) => state.realm(o.targetSlot).isVacant);
+
+  // A gift to a realm that has since turned AI still arrives.
+  for (final d in state.pendingDecisions) {
+    if (d.type == 'troopTransfer' &&
+        state.dynasty(d.decidingSlot).status != DynastyStatus.human &&
+        !state.realm(d.decidingSlot).isVacant) {
+      deliverTroopGift(state, d, rng, events);
+    }
+  }
 
   // Decisions are only created for human dynasties; one whose slot has
   // since turned AI or vacant (strife, capture, merge) is never surfaced

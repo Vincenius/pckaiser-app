@@ -126,7 +126,17 @@ Future<void> promptDecisionsFor(
         )
         .toList();
     if (decisions.isEmpty) return;
-    await _promptDecision(context, controller, decisions.first, skip);
+    try {
+      await _promptDecision(context, controller, decisions.first, skip);
+    } on gc.ActionException catch (e) {
+      // Online the answer can be rejected or get lost: it stays open.
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(e.message)));
+      }
+      return;
+    }
   }
 }
 
@@ -300,24 +310,27 @@ Future<void> _promptDecision(
       final heir = await showDialog<int>(
         context: context,
         barrierDismissible: false,
-        builder: (context) => SimpleDialog(
-          // Doubles as the death notice: this dialog is the first thing the
-          // player sees after the loss, possibly while seated at another of
-          // their slots.
-          title: Text(tr('dec.heirChoiceTitle', {'name': p['deceasedName']})),
-          children: [
-            for (final id in candidates)
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(context, id),
-                child: _genderedOption(
-                  state.persons[id],
-                  tr('dec.personWithAge', {
-                    'name': state.persons[id]!.name,
-                    'age': state.persons[id]!.age,
-                  }),
+        builder: (context) => PopScope(
+          canPop: false,
+          child: SimpleDialog(
+            // Doubles as the death notice: this dialog is the first thing the
+            // player sees after the loss, possibly while seated at another of
+            // their slots.
+            title: Text(tr('dec.heirChoiceTitle', {'name': p['deceasedName']})),
+            children: [
+              for (final id in candidates)
+                SimpleDialogOption(
+                  onPressed: () => Navigator.pop(context, id),
+                  child: _genderedOption(
+                    state.persons[id],
+                    tr('dec.personWithAge', {
+                      'name': state.persons[id]!.name,
+                      'age': state.persons[id]!.age,
+                    }),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       );
       await controller.resolveDecision(decision.id, decision.decidingSlot, {
@@ -451,21 +464,24 @@ Future<void> _promptDecision(
       final vote = await showDialog<int>(
         context: context,
         barrierDismissible: false,
-        builder: (context) => SimpleDialog(
-          title: Text(tr('dec.electionVoteTitle')),
-          children: [
-            for (final id in finalists)
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(context, id),
-                child: _genderedOption(
-                  state.persons[id],
-                  tr('dec.electionCandidate', {
-                    'name': state.persons[id]?.name ?? '?',
-                    'amount': bribes['$id'] ?? 0,
-                  }),
+        builder: (context) => PopScope(
+          canPop: false,
+          child: SimpleDialog(
+            title: Text(tr('dec.electionVoteTitle')),
+            children: [
+              for (final id in finalists)
+                SimpleDialogOption(
+                  onPressed: () => Navigator.pop(context, id),
+                  child: _genderedOption(
+                    state.persons[id],
+                    tr('dec.electionCandidate', {
+                      'name': state.persons[id]?.name ?? '?',
+                      'amount': bribes['$id'] ?? 0,
+                    }),
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       );
       await controller.resolveDecision(decision.id, decision.decidingSlot, {
@@ -479,11 +495,14 @@ Future<void> _promptDecision(
         await showDialog<void>(
           context: context,
           barrierDismissible: false,
-          builder: (context) => _BribeDialog(
-            controller: controller,
-            slot: decision.decidingSlot,
-            electorIds: electors,
-            onSubmit: gifts.addAll,
+          builder: (context) => PopScope(
+            canPop: false,
+            child: _BribeDialog(
+              controller: controller,
+              slot: decision.decidingSlot,
+              electorIds: electors,
+              onSubmit: gifts.addAll,
+            ),
           ),
         );
       }
@@ -700,24 +719,27 @@ Future<bool?> _yesNoLater(
 }) => showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (context) => AlertDialog(
-      title: Text(title),
-      content: SingleChildScrollView(child: Text(message)),
-      actions: [
-        if (later != null)
+    builder: (context) => PopScope(
+      canPop: false,
+      child: AlertDialog(
+        title: Text(title),
+        content: SingleChildScrollView(child: Text(message)),
+        actions: [
+          if (later != null)
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(later),
+            ),
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(later),
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(tr('dec.no')),
           ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(tr('dec.no')),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(tr('dec.yes')),
-        ),
-      ],
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(tr('dec.yes')),
+          ),
+        ],
+      ),
     ),
   );
 

@@ -75,6 +75,9 @@ const Map<String, String> warDe = {
 
   // --- War panel: header & banners ---
   'war.headerVs': 'Krieg gegen {enemy}',
+  'war.winterRuleTooltipClassic':
+      'Nach Runde 20 beendet der Winter den Krieg. Dann entscheidet, wer mit '
+      'stärkeren Truppen wertvolleres feindliches Gebiet besetzt hält.',
   'war.winterRuleTooltip':
       'Nach Runde 20 beendet der Winter den Krieg. Dann entscheidet, wer '
       'mehr (und wertvolleres) feindliches Gebiet besetzt hält und wer mehr '
@@ -99,6 +102,9 @@ const Map<String, String> warDe = {
       'Der Feind hält deinen Königssitz und war zuerst dort. Seinen '
       'Königssitz zu besetzen rettet dich nicht: Erobere deinen zurück, '
       'sonst ist der Krieg verloren.',
+  'war.enemyWantsPeaceBannerClassic':
+      'Der Gegner wünscht Frieden ! „Frieden" und „Runde beenden" beendet '
+      'den Krieg. Die Punkte entscheiden über die Beute.',
   'war.enemyWantsPeaceBanner':
       'Der Gegner wünscht Frieden ! „Frieden" und „Runde beenden" beendet '
       'den Krieg ohne Gebietsänderungen.',
@@ -349,6 +355,9 @@ const Map<String, String> warEn = {
 
   // --- War panel: header & banners ---
   'war.headerVs': 'War against {enemy}',
+  'war.winterRuleTooltipClassic':
+      'After round 20 winter ends the war. The side whose stronger troops '
+      'hold more valuable enemy territory comes out ahead.',
   'war.winterRuleTooltip':
       'After round 20 winter ends the war. The side that holds more (and '
       'more valuable) enemy territory and has won more battles comes out '
@@ -371,6 +380,9 @@ const Map<String, String> warEn = {
   'war.capitalRaceLostBanner':
       'The enemy holds your royal seat and got there first. Occupying theirs '
       'will not save you: retake yours, or the war is lost.',
+  'war.enemyWantsPeaceBannerClassic':
+      'The enemy wishes for peace! "Peace" and "End round" ends the war. The '
+      'score decides the spoils.',
   'war.enemyWantsPeaceBanner':
       'The enemy wishes for peace! "Peace" and "End round" ends the war '
       'without territorial changes.',

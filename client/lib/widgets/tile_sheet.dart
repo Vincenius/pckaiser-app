@@ -87,7 +87,9 @@ Future<void> showTileActionSheet(
   // with an implicit claim (game_core claims as part of the build). Only
   // buildings the treasury can pay for are offered, and only while a
   // movement point is left (every build costs exactly 1).
-  final hasMoves = realm.movementPoints >= 1;
+  // A war side only fights while another realm's turn is paused.
+  final paused = controller.warPauseActive;
+  final hasMoves = !paused && realm.movementPoints >= 1;
   final expandable =
       owner == gc.World.niemand &&
       isLand &&
@@ -183,7 +185,7 @@ Future<void> showTileActionSheet(
 
   // Colony ships: buy at an own Hafen, steer over water (1 Zug per
   // tile), colonize a free coastal tile into a Dorf.
-  if (owner == slot && building == gc.Building.hafen) {
+  if (!paused && owner == slot && building == gc.Building.hafen) {
     actions.add(
       ListTile(
         leading: const Icon(Icons.sailing),
@@ -207,7 +209,7 @@ Future<void> showTileActionSheet(
 
   // Own ship on the tapped tile: steer it. The voyage costs 1 Zug per
   // water tile of the shortest sea route (engine-validated).
-  for (var i = 0; i < realm.ships.length; i++) {
+  for (var i = 0; !paused && i < realm.ships.length; i++) {
     final ship = realm.ships[i];
     if (ship.x != x || ship.y != y) continue;
     final shipIndex = i;
@@ -215,7 +217,9 @@ Future<void> showTileActionSheet(
       ListTile(
         leading: const Icon(Icons.sailing),
         title: Text(tr('game.steerShip')),
-        subtitle: Text(tr('game.steerShipHint')),
+        subtitle: Text(tr(
+            classic ? 'game.steerShipHintClassic' : 'game.steerShipHint',
+          )),
         enabled: hasMoves,
         onTap: () {
           Navigator.pop(context);
@@ -230,7 +234,10 @@ Future<void> showTileActionSheet(
   }
 
   // Free land tile next to one of the own ships: found the colony.
-  if (owner == gc.World.niemand && isLand && building == gc.Building.none) {
+  if (!paused &&
+      owner == gc.World.niemand &&
+      isLand &&
+      building == gc.Building.none) {
     final shipIndex = realm.ships.indexWhere(
       (s) => (s.x - x).abs() + (s.y - y).abs() == 1,
     );
@@ -238,9 +245,13 @@ Future<void> showTileActionSheet(
       actions.add(
         ListTile(
           leading: const Icon(Icons.flag),
-          title: Text(tr('game.colonize')),
+          title: Text(tr(classic ? 'game.colonizeClassic' : 'game.colonize')),
           subtitle: Text(
-            hasMoves ? tr('game.colonizeHint') : tr('game.noMovesLeft'),
+            !hasMoves
+                ? tr('game.noMovesLeft')
+                : tr(
+                    classic ? 'game.colonizeHintClassic' : 'game.colonizeHint',
+                  ),
           ),
           enabled: hasMoves,
           onTap: () async {
@@ -264,7 +275,8 @@ Future<void> showTileActionSheet(
       );
     }
   }
-  if (owner == slot &&
+  if (!paused &&
+      owner == slot &&
       building != gc.Building.none &&
       building != gc.Building.dorf &&
       building != gc.Building.markt &&

@@ -915,6 +915,41 @@ int quarterTransferredTroop(GameState state, Realm recipient, Troop troop,
   return troop.men;
 }
 
+/// Stations the unit of a `troopTransfer` decision at ([x], [y]), or at the
+/// capital when that is no own tile.
+void deliverTroopGift(GameState state, PendingDecision decision, Rng rng,
+    List<GameEvent> events,
+    {int? x, int? y}) {
+  final recipient = state.realm(decision.decidingSlot);
+  final position = x != null &&
+          y != null &&
+          state.map.inBounds(x, y) &&
+          state.map.ownerAt(x, y) == recipient.slot
+      ? (x, y)
+      : (recipient.capitalX, recipient.capitalY);
+  final troop = Troop.fromJson(
+      (decision.payload['sourceTroop'] as Map).cast<String, dynamic>());
+  // Quarters the unit and cuts the men the recipient cannot house —
+  // without it `armySize` would outgrow the town garrisons it is
+  // supposed to mirror (see [quarterTransferredTroop]).
+  final received = quarterTransferredTroop(state, recipient, troop,
+      x: position.$1, y: position.$2, rng: rng);
+  // Saves from before 2026-12-03 can hold an open gift mid-war. The war's
+  // list must stay aligned with the troops.
+  if (received > 0) state.activeWar?.movesLeft[recipient.slot]?.add(0);
+  events.add(GameEvent(
+    year: state.year,
+    slot: recipient.slot,
+    type: 'troopsReceived',
+    visibility: EventVisibility.owner,
+    payload: {
+      'sourceSlot': decision.payload['sourceSlot'],
+      'men': received,
+      'name': troop.name,
+    },
+  ));
+}
+
 /// "Geld schicken" (§6.2): transfer Taler to another living realm.
 List<GameEvent> _sendMoney(GameState state, Realm realm, SendMoney action) {
   if (action.targetSlot < 1 ||
@@ -1254,33 +1289,8 @@ List<GameEvent> _resolveDecision(
       }
 
     case 'troopTransfer':
-      final raw = (payload['sourceTroop'] as Map).cast<String, dynamic>();
-      final recipient = state.realm(decision.decidingSlot);
-      final x = choice['x'] as int?;
-      final y = choice['y'] as int?;
-      final position = x != null &&
-              y != null &&
-              state.map.inBounds(x, y) &&
-              state.map.ownerAt(x, y) == recipient.slot
-          ? (x, y)
-          : (recipient.capitalX, recipient.capitalY);
-      final troop = Troop.fromJson(raw);
-      // Quarters the unit and cuts the men the recipient cannot house —
-      // without it `armySize` would outgrow the town garrisons it is
-      // supposed to mirror (see [quarterTransferredTroop]).
-      final received = quarterTransferredTroop(state, recipient, troop,
-          x: position.$1, y: position.$2, rng: rng);
-      events.add(GameEvent(
-        year: state.year,
-        slot: decision.decidingSlot,
-        type: 'troopsReceived',
-        visibility: EventVisibility.owner,
-        payload: {
-          'sourceSlot': payload['sourceSlot'],
-          'men': received,
-          'name': troop.name,
-        },
-      ));
+      deliverTroopGift(state, decision, rng, events,
+          x: choice['x'] as int?, y: choice['y'] as int?);
 
     case 'childName':
       final child = state.persons[payload['childId'] as int];
@@ -1344,6 +1354,11 @@ List<GameEvent> _resolveDecision(
         // died) — a stale answer is a no-op that consumes the decision.
         break;
       }
+      // A negative treasury (e.g. after a lost war's reparations) must still
+      // accept the empty "no bribe" submission — only reject spending more
+      // than is actually available, never the zero case, or the finalist is
+      // soft-locked in the bribe prompt with no way to confirm.
+      final affordable = realm.treasury > 0 ? realm.treasury : 0;
       // Validate exactly the gifts that will be applied — summing raw
       // amounts would let negative entries offset an over-spend.
       final gifts = <(int, int)>[];
@@ -1355,16 +1370,12 @@ List<GameEvent> _resolveDecision(
         if (amount <= 0 || !election.electorIds.contains(electorId)) {
           continue;
         }
+        // Compared before adding: a huge amount would overflow the sum.
+        if (amount > affordable - total) {
+          throw ActionException(coreMessage('notEnoughTalerBribe'));
+        }
         gifts.add((electorId, amount));
         total += amount;
-      }
-      // A negative treasury (e.g. after a lost war's reparations) must still
-      // accept the empty "no bribe" submission — only reject spending more
-      // than is actually available, never the zero case, or the finalist is
-      // soft-locked in the bribe prompt with no way to confirm.
-      final affordable = realm.treasury > 0 ? realm.treasury : 0;
-      if (total > affordable) {
-        throw ActionException(coreMessage('notEnoughTalerBribe'));
       }
       for (final (electorId, amount) in gifts) {
         realm.treasury -= amount;

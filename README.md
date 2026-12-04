@@ -382,6 +382,9 @@ every wiki change.
 
 `landing/` is the page at <https://pckaiser.com> (Astro, German, English under
 `/en/`). It needs Node ≥ 22.12. Texts and links are in `src/texts.ts`.
+The privacy policy for app, website and wiki is `src/pages/datenschutz.astro`
+and `src/pages/en/privacy.astro`: update both whenever the data the app or
+server processes or keeps changes.
 
 ```bash
 cd landing
