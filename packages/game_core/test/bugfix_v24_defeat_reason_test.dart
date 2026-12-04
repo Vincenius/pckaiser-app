@@ -23,7 +23,7 @@ GameState _game({int seed = 2026}) => newGame(GameSetup(
       seed: seed,
       // The first test needs the faithful §15.4 male-priority rules so the
       // daughter is skipped and the realm falls to the foreign spouse.
-      genderEqualSuccession: false,
+      ruleset: Ruleset.classic,
     ));
 
 void main() {

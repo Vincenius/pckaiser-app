@@ -4,10 +4,6 @@ import 'package:test/test.dart';
 GameState freshGame({
   int seed = 2026,
   List<int> humanSlots = const [1],
-  // Default false here so the succession tests exercise the faithful
-  // original behaviour (male-priority heirs, §15.5 Islamic crisis); the
-  // gender-equal option is covered by its own tests below.
-  bool genderEqualSuccession = false,
   Ruleset ruleset = Ruleset.modern,
 }) =>
     newGame(GameSetup(
@@ -23,7 +19,6 @@ GameState freshGame({
       reformationYear: 1020,
       ottomanYear: 1040,
       seed: seed,
-      genderEqualSuccession: genderEqualSuccession,
       ruleset: ruleset,
     ));
 
@@ -273,8 +268,10 @@ void main() {
       expect((inherited.payload['slots'] as List).cast<int>(), [2]);
     });
 
-    test('Islamic succession crisis flips a human dynasty to AI (§15.5)', () {
-      final state = startGame(freshGame(), Rng(1)).state;
+    test('classic: Islamic succession crisis flips a human dynasty to AI '
+        '(§15.5)', () {
+      final state =
+          startGame(freshGame(ruleset: Ruleset.classic), Rng(1)).state;
       state.year = 1041;
       final dynasty = state.dynasty(1);
       dynasty.religion = Religion.moslemisch;
@@ -299,10 +296,10 @@ void main() {
     });
 
     test(
-        'gender-equal option keeps a Muslim realm human under a female heir '
+        'modern keeps a Muslim realm human under a female heir '
         '(§15.5 disabled)', () {
       final state =
-          startGame(freshGame(genderEqualSuccession: true), Rng(1)).state;
+          startGame(freshGame(), Rng(1)).state;
       state.year = 1041;
       final dynasty = state.dynasty(1);
       dynasty.religion = Religion.moslemisch;
@@ -321,16 +318,16 @@ void main() {
       handleDeath(state, ruler, Rng(5), events);
 
       expect(dynasty.status, DynastyStatus.human,
-          reason: 'no Islamic succession crisis when the option is on');
+          reason: 'no Islamic succession crisis in the modern ruleset');
       expect(dynasty.humanPlayer, isNotNull);
       expect(state.realm(1).rulerId, daughter.id);
       expect(events.any((e) => e.type == 'islamicSuccessionCrisis'), isFalse);
     });
 
-    test('gender-equal option: the eldest child inherits regardless of gender',
+    test('modern: the eldest child inherits regardless of gender',
         () {
       final state =
-          startGame(freshGame(genderEqualSuccession: true), Rng(1)).state;
+          startGame(freshGame(), Rng(1)).state;
       state.year = 1010;
       final dynasty = state.dynasty(1);
       final ruler = state.person(state.realm(1).rulerId)!;

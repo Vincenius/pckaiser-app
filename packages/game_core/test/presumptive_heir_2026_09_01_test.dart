@@ -5,7 +5,8 @@ import 'package:test/test.dart';
 /// "Thronfolger" badge (2026-09-01). It walks the §15.4 priority chain with
 /// the ruler still ALIVE, so it must never crown the ruler themself and
 /// must never invent an heir where the engine would roll dice.
-GameState _game({bool genderEqualSuccession = false}) => startGame(
+// Default classic: the male-priority chain only exists there.
+GameState _game({Ruleset ruleset = Ruleset.classic}) => startGame(
       newGame(GameSetup(
         humans: [
           HumanPlayerSetup(
@@ -18,7 +19,7 @@ GameState _game({bool genderEqualSuccession = false}) => startGame(
         reformationYear: 1020,
         ottomanYear: 1040,
         seed: 2026,
-        genderEqualSuccession: genderEqualSuccession,
+        ruleset: ruleset,
       )),
       Rng(1),
     ).state;
@@ -54,7 +55,7 @@ void main() {
     });
 
     test('gender-equal succession takes the first child of any gender', () {
-      final state = _game(genderEqualSuccession: true);
+      final state = _game(ruleset: Ruleset.modern);
       final ruler = state.persons[state.realm(1).rulerId]!;
       final daughter = _child(state, ruler, 'Adelheid', 1, 20);
       _child(state, ruler, 'Heinrich', 0, 12);

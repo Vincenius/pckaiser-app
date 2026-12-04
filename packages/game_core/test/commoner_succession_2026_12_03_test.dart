@@ -3,7 +3,6 @@ import 'package:test/test.dart';
 
 GameState _game({
   Ruleset ruleset = Ruleset.modern,
-  bool equal = true,
   int gender = 0,
 }) =>
     startGame(
@@ -20,7 +19,6 @@ GameState _game({
         ottomanYear: 1040,
         seed: 2026,
         ruleset: ruleset,
-        genderEqualSuccession: equal,
       )),
       Rng(1),
     ).state;
@@ -44,21 +42,18 @@ Person _child(GameState s, Person parent, Person other) {
 }
 
 void main() {
-  for (final equal in [true, false]) {
-    for (final gender in [0, 1]) {
-      test('a commoner spouse never inherits (equal $equal, ruler $gender)',
-          () {
-        final s = _game(equal: equal, gender: gender);
-        final ruler = _ruler(s);
-        _wedCommoner(s, ruler);
-        expect(presumptiveHeir(s, 1), isNull);
-        final events = <GameEvent>[];
-        handleDeath(s, ruler, Rng(1), events);
-        expect(_ruler(s).dynasty, isNot(1));
-        expect(events.map((e) => e.type), contains('dynastyExtinct'));
-        expect(s.dynasty(1).status, DynastyStatus.ai);
-      });
-    }
+  for (final gender in [0, 1]) {
+    test('a commoner spouse never inherits (ruler $gender)', () {
+      final s = _game(gender: gender);
+      final ruler = _ruler(s);
+      _wedCommoner(s, ruler);
+      expect(presumptiveHeir(s, 1), isNull);
+      final events = <GameEvent>[];
+      handleDeath(s, ruler, Rng(1), events);
+      expect(_ruler(s).dynasty, isNot(1));
+      expect(events.map((e) => e.type), contains('dynastyExtinct'));
+      expect(s.dynasty(1).status, DynastyStatus.ai);
+    });
   }
 
   test('a child of the marriage inherits, the commoner is no heir choice', () {

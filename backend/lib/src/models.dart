@@ -218,7 +218,6 @@ class MatchSettings {
     this.reformationYear = 1020,
     this.ottomanYear = 1040,
     this.warStartYear = 1010,
-    this.genderEqualSuccession = true,
     this.suggestChildNames = true,
     this.aiDifficulty = 'mittel',
     this.mapSize = 'gross',
@@ -246,7 +245,6 @@ class MatchSettings {
         reformationYear: json['reformation_year'] as int? ?? 1020,
         ottomanYear: json['ottoman_year'] as int? ?? 1040,
         warStartYear: json['war_start_year'] as int? ?? 1010,
-        genderEqualSuccession: json['gender_equal_succession'] as bool? ?? true,
         suggestChildNames: json['suggest_child_names'] as bool? ?? true,
         // Normalized at the boundary: an unknown client value would
         // otherwise be stored and echoed to every seat while the game
@@ -285,10 +283,6 @@ class MatchSettings {
 
   /// First year war declarations are allowed (§11.1; original 1010).
   final int warStartYear;
-
-  /// Gender-neutral succession (deviation from the original) — passed into
-  /// the game world at start as `GameState.genderEqualSuccession`.
-  final bool genderEqualSuccession;
 
   /// Prefill the newborn-naming dialog with a suggested name — passed into
   /// the game world at start as `GameState.suggestChildNames`.
@@ -337,7 +331,6 @@ class MatchSettings {
         'reformation_year': reformationYear,
         'ottoman_year': ottomanYear,
         'war_start_year': warStartYear,
-        'gender_equal_succession': genderEqualSuccession,
         'suggest_child_names': suggestChildNames,
         'ai_difficulty': aiDifficulty,
         'map_size': mapSize,

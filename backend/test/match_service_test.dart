@@ -2493,7 +2493,8 @@ void main() {
   });
 
   group('settings flow into the game', () {
-    test('warStartYear and gender-equal succession reach the game state',
+    test('warStartYear and child-name setting reach the game state; '
+        'succession is always gender-equal online',
         () async {
       final a = await service.registerPlayer(displayName: 'Solo');
       final match = await createStarted(
@@ -2501,14 +2502,13 @@ void main() {
         MatchSettings(
             seed: 42,
             warStartYear: 1015,
-            genderEqualSuccession: false,
             suggestChildNames: false),
         setupFor('Solo', 1),
       );
       final state =
           GameState.fromJson((await store.match(match.id))!.stateJson!);
       expect(state.warStartYear, 1015);
-      expect(state.genderEqualSuccession, isFalse);
+      expect(state.genderEqualSuccession, isTrue);
       expect(state.suggestChildNames, isFalse);
     });
 

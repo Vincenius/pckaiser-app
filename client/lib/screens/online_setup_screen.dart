@@ -76,7 +76,6 @@ class _OnlineSetupScreenState extends State<OnlineSetupScreen> {
   int? _timeoutHours = 24;
   var _warRoundMinutes = 10;
   var _isPublic = false;
-  var _genderEqualSuccession = true;
   var _suggestChildNames = true;
   var _aiDifficulty = gc.AiDifficulty.mittel;
   var _mapSize = gc.MapSize.gross;
@@ -245,7 +244,6 @@ class _OnlineSetupScreenState extends State<OnlineSetupScreen> {
           ottomanYear: int.parse(_ottoman.text),
           warStartYear: int.parse(_warStart.text),
           isPublic: _isPublic,
-          genderEqualSuccession: _genderEqualSuccession,
           suggestChildNames: _suggestChildNames,
           aiDifficulty: _aiDifficulty,
           mapSize: _mapSize,
@@ -327,9 +325,6 @@ class _OnlineSetupScreenState extends State<OnlineSetupScreen> {
               onRealmCountChanged: _applyRealmCount,
               aiDifficulty: _aiDifficulty,
               onAiDifficultyChanged: (v) => setState(() => _aiDifficulty = v),
-              genderEqualSuccession: _genderEqualSuccession,
-              onGenderEqualSuccessionChanged: (v) =>
-                  setState(() => _genderEqualSuccession = v),
               suggestChildNames: _suggestChildNames,
               onSuggestChildNamesChanged: (v) =>
                   setState(() => _suggestChildNames = v),

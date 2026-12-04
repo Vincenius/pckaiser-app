@@ -185,8 +185,6 @@ void main() {
                 onRealmCountChanged: (_) {},
                 aiDifficulty: gc.AiDifficulty.mittel,
                 onAiDifficultyChanged: (_) {},
-                genderEqualSuccession: true,
-                onGenderEqualSuccessionChanged: (_) {},
                 suggestChildNames: true,
                 onSuggestChildNamesChanged: (_) {},
               ),

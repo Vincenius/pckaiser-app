@@ -23,6 +23,7 @@ import '../widgets/decisions.dart';
 import '../widgets/menus.dart';
 import '../widgets/message_button.dart';
 import '../widgets/tile_sheet.dart';
+import '../widgets/toast_stack.dart';
 import '../widgets/war_attack_confirm.dart';
 import '../widgets/war_panel.dart';
 import '../widgets/war_report.dart';
@@ -543,11 +544,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     // Callers await war submissions first — online the listener may have
     // popped this screen in the meantime.
     if (!mounted) return;
-    // Replace instead of queue: repeated taps (e.g. picking loot the claim
-    // can't pay for) would otherwise stack 4s snackbars for minutes.
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showGameToast(context, message);
   }
 
   /// Commits every selected tile to the transfer target, one engine action
@@ -1124,6 +1121,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                             ),
                           ),
                         ),
+                      // Bottom-left, above the menu bar: a full-width
+                      // SnackBar covered the menu (user report 2026-12-04).
+                      const Positioned(left: 8, bottom: 8, child: ToastStack()),
                     ],
                   ),
                 ),

@@ -996,7 +996,6 @@ class MatchService {
           : match.settings.ottomanYear,
       warStartYear:
           match.settings.warStartYear < 1000 ? 1000 : match.settings.warStartYear,
-      genderEqualSuccession: match.settings.genderEqualSuccession,
       suggestChildNames: match.settings.suggestChildNames,
       aiDifficulty: AiDifficulty.fromName(match.settings.aiDifficulty),
       // Online is always modern, whatever a client sends.

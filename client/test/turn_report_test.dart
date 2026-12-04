@@ -140,11 +140,12 @@ void main() {
     );
     expect(find.textContaining('Neuer Titel: '), findsOneWidget);
     expect(find.textContaining('(vor dem Zuwachs)'), findsOneWidget);
+    // One wiki link for the whole report, not one per row.
     final pages = tester
         .widgetList<WikiButton>(find.byType(WikiButton))
         .map((b) => b.page)
-        .toSet();
-    expect(pages, containsAll(['economy', 'food', 'moves', 'titles']));
+        .toList();
+    expect(pages, ['turn']);
     // The ship return and promotion are rows of the report, not repeated
     // as recap lines.
     expect(find.text(tr('ev.recapOwn')), findsNothing);

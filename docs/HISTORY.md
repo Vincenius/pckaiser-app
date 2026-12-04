@@ -6,6 +6,16 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-04 — "Frauen können überall herrschen" follows the ruleset (user request)
+
+The setup option is gone (local + online setup, `GameSetup`, `MatchSettings`,
+client `MatchSetup`). `GameState.genderEqualSuccession` is now a getter
+`!isClassic`: modern always uses gender-equal succession (no §15.5 crisis),
+classic always the original male priority. Rules are not versioned, so
+running games switch to their ruleset's behaviour on load; the key is still
+written to JSON for older readers and ignored on read. Tests that pinned
+male priority now run the classic ruleset.
+
 ## 2026-12-04 — UX test round on a phone-sized browser build (user request)
 
 Four agents that had not seen the code played hot-seat games at 393×852

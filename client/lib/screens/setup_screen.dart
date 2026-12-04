@@ -58,8 +58,6 @@ class _SetupScreenState extends State<SetupScreen> {
   /// Set by the first start attempt with an empty name: from then on the
   /// name fields show their error in place until filled in.
   bool _showNameErrors = false;
-  // Deviation from the original — on by default for new games.
-  bool _genderEqualSuccession = true;
   bool _suggestChildNames = true;
   AiDifficulty _aiDifficulty = AiDifficulty.mittel;
   Ruleset _ruleset = Ruleset.modern;
@@ -252,7 +250,6 @@ class _SetupScreenState extends State<SetupScreen> {
       reformationYear: int.parse(_reformation.text),
       ottomanYear: int.parse(_ottoman.text),
       warStartYear: int.parse(_warStart.text),
-      genderEqualSuccession: _genderEqualSuccession,
       suggestChildNames: _suggestChildNames,
       aiDifficulty: _aiDifficulty,
       ruleset: _ruleset,
@@ -313,12 +310,7 @@ class _SetupScreenState extends State<SetupScreen> {
           const SizedBox(height: 24),
           RulesetPicker(
             value: _ruleset,
-            // Each ruleset brings its own succession default; the switch
-            // below stays free to change.
-            onChanged: (v) => setState(() {
-              _ruleset = v;
-              _genderEqualSuccession = v == Ruleset.modern;
-            }),
+            onChanged: (v) => setState(() => _ruleset = v),
           ),
           const SizedBox(height: 24),
           AdvancedOptionsCard(
@@ -331,9 +323,6 @@ class _SetupScreenState extends State<SetupScreen> {
             onRealmCountChanged: _applyRealmCount,
             aiDifficulty: _aiDifficulty,
             onAiDifficultyChanged: (v) => setState(() => _aiDifficulty = v),
-            genderEqualSuccession: _genderEqualSuccession,
-            onGenderEqualSuccessionChanged: (v) =>
-                setState(() => _genderEqualSuccession = v),
             suggestChildNames: _suggestChildNames,
             onSuggestChildNamesChanged: (v) =>
                 setState(() => _suggestChildNames = v),

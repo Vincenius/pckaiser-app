@@ -14,7 +14,7 @@ import 'package:test/test.dart';
 GameState _game({
   int seed = 2026,
   int gender = 1, // 1 = female founder ruling slot 1 (BB)
-  bool genderEqualSuccession = true,
+  Ruleset ruleset = Ruleset.modern,
 }) =>
     newGame(GameSetup(
       humans: [
@@ -28,7 +28,7 @@ GameState _game({
       reformationYear: 1020,
       ottomanYear: 1040,
       seed: seed,
-      genderEqualSuccession: genderEqualSuccession,
+      ruleset: ruleset,
     ));
 
 /// A male king ruling the (AI) slot [slot], stripped to just himself so
@@ -146,7 +146,7 @@ void main() {
     test('with the setting OFF, a married queen\'s realm still passes to the '
         'foreign spouse', () {
       final state =
-          startGame(_game(genderEqualSuccession: false), Rng(1)).state;
+          startGame(_game(ruleset: Ruleset.classic), Rng(1)).state;
       state.year = 1010;
       final queen = state.person(state.realm(1).rulerId)!;
       final king = _foreignKing(state, 2);

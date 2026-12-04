@@ -103,7 +103,6 @@ Future<void> showTurnReport(
     String text, {
     Color? color,
     FontWeight? weight,
-    Widget? trailing,
   }) =>
       Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
@@ -121,7 +120,6 @@ Future<void> showTurnReport(
                 ),
               ),
             ),
-            ?trailing,
           ],
         ),
       );
@@ -130,8 +128,20 @@ Future<void> showTurnReport(
   await showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text(
-        tr('game.annoRealm', {'year': state.year, 'realm': realmName(slot)}),
+      // One help link for the whole report — a button on every row was
+      // noise.
+      title: Row(
+        children: [
+          Expanded(
+            child: Text(
+              tr('game.annoRealm', {
+                'year': state.year,
+                'realm': realmName(slot),
+              }),
+            ),
+          ),
+          const WikiButton('turn'),
+        ],
       ),
       content: SizedBox(
         width: double.maxFinite,
@@ -158,7 +168,6 @@ Future<void> showTurnReport(
                   }),
                   color: Colors.amber.shade800,
                   weight: FontWeight.w600,
-                  trailing: const WikiButton('titles'),
                 ),
             row(
               Icons.account_balance_wallet,
@@ -171,7 +180,6 @@ Future<void> showTurnReport(
                           'income': n('harborIncome'),
                         })
                       : ''),
-              trailing: const WikiButton('economy'),
             ),
             for (final e in upkeepNews)
               if (e.type == 'shipsReturned')
@@ -238,7 +246,6 @@ Future<void> showTurnReport(
                     : n('tribute') > 0
                     ? tr('game.tributeLine', {'tribute': n('tribute')})
                     : tr('game.wagesLine', {'wages': n('wages')}),
-                trailing: const WikiButton('economy'),
               ),
             row(
               Icons.account_balance,
@@ -261,7 +268,6 @@ Future<void> showTurnReport(
                         'left': realm.grainHarvest + realm.livestockHarvest,
                       }),
                 color: foodShort ? theme.colorScheme.error : null,
-                trailing: const WikiButton('food'),
               ),
             if (foodShort)
               row(
@@ -314,7 +320,6 @@ Future<void> showTurnReport(
               '${tr('popularity')}: ${realm.popularity} — '
               '${popularityTier(realm.popularity)}',
               color: lowPopularity ? theme.colorScheme.error : null,
-              trailing: const WikiButton('popularity'),
             ),
             if (lowPopularity && !state.isClassic)
               row(
@@ -341,7 +346,6 @@ Future<void> showTurnReport(
                     : 'game.buildsThisRoundMany',
                 {'moves': realm.movementPoints},
               ),
-              trailing: const WikiButton('moves'),
             ),
             if (!sections.isEmpty) ...[
               const Divider(height: 24),

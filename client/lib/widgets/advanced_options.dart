@@ -83,8 +83,6 @@ class AdvancedOptionsCard extends StatelessWidget {
     required this.onRealmCountChanged,
     required this.aiDifficulty,
     required this.onAiDifficultyChanged,
-    required this.genderEqualSuccession,
-    required this.onGenderEqualSuccessionChanged,
     required this.suggestChildNames,
     required this.onSuggestChildNamesChanged,
     this.extras = const [],
@@ -102,8 +100,6 @@ class AdvancedOptionsCard extends StatelessWidget {
   final ValueChanged<int> onRealmCountChanged;
   final AiDifficulty aiDifficulty;
   final ValueChanged<AiDifficulty> onAiDifficultyChanged;
-  final bool genderEqualSuccession;
-  final ValueChanged<bool> onGenderEqualSuccessionChanged;
   final bool suggestChildNames;
   final ValueChanged<bool> onSuggestChildNamesChanged;
 
@@ -169,13 +165,6 @@ class AdvancedOptionsCard extends StatelessWidget {
             validate: warStartYearError,
           ),
           const SizedBox(height: 8),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: genderEqualSuccession,
-            onChanged: onGenderEqualSuccessionChanged,
-            title: Text(tr('setup.genderEqualTitle')),
-            subtitle: Text(tr('setup.genderEqualSubtitle')),
-          ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             value: suggestChildNames,

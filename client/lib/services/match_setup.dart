@@ -23,7 +23,6 @@ class MatchSetup {
     this.ottomanYear = defaultOttomanYear,
     this.warStartYear = defaultWarStartYear,
     this.isPublic = false,
-    this.genderEqualSuccession = true,
     this.suggestChildNames = true,
     this.aiDifficulty = AiDifficulty.mittel,
     this.mapSize = MapSize.gross,
@@ -44,7 +43,6 @@ class MatchSetup {
   final int ottomanYear;
   final int warStartYear;
   final bool isPublic;
-  final bool genderEqualSuccession;
   final bool suggestChildNames;
   final AiDifficulty aiDifficulty;
   final MapSize mapSize;
@@ -67,7 +65,6 @@ class MatchSetup {
     'ottoman_year': ottomanYear,
     'war_start_year': warStartYear,
     'is_public': isPublic,
-    'gender_equal_succession': genderEqualSuccession,
     'suggest_child_names': suggestChildNames,
     'ai_difficulty': aiDifficulty.name,
     'map_size': mapSize.name,

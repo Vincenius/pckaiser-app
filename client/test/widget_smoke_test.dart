@@ -50,7 +50,8 @@ void main() {
     await tester.tap(find.text('Erweiterte Optionen'));
     await tester.pumpAndSettle();
     expect(find.text('Stärke der Computergegner'), findsOneWidget);
-    expect(find.text('Frauen können überall herrschen'), findsOneWidget);
+    // Succession follows the ruleset, it is no longer a setup option.
+    expect(find.text('Frauen können überall herrschen'), findsNothing);
   });
 
   testWidgets('classic rules can be picked, modern is the default', (
@@ -75,21 +76,6 @@ void main() {
     await tester.tap(find.text('Klassisch'));
     await tester.pumpAndSettle();
     expect(picker().value, Ruleset.classic);
-
-    // Classic starts with the original succession.
-    await tester.scrollUntilVisible(
-      find.text('Erweiterte Optionen'),
-      200,
-      scrollable: scrollable,
-    );
-    await tester.tap(find.text('Erweiterte Optionen'));
-    await tester.pumpAndSettle();
-    final women = find.widgetWithText(
-      SwitchListTile,
-      'Frauen können überall herrschen',
-    );
-    await tester.scrollUntilVisible(women, 200, scrollable: scrollable);
-    expect(tester.widget<SwitchListTile>(women).value, isFalse);
   });
 
   testWidgets('the online host setup is a full screen with match settings', (

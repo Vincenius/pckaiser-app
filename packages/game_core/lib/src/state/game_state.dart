@@ -22,7 +22,6 @@ class GameState {
     required this.reformationYear,
     required this.ottomanYear,
     this.warStartYear = 1010,
-    this.genderEqualSuccession = false,
     this.suggestChildNames = true,
     this.aiDifficulty = AiDifficulty.mittel,
     this.ruleset = Ruleset.modern,
@@ -74,9 +73,6 @@ class GameState {
         ottomanYear: json['ottomanYear'] as int,
         // Additive — old saves default to the original §11.1 war gate (1010).
         warStartYear: json['warStartYear'] as int? ?? 1010,
-        // Per-game option (additive — old saves default to the original
-        // male-priority + Islamic-succession-crisis behaviour).
-        genderEqualSuccession: json['genderEqualSuccession'] as bool? ?? false,
         // Additive — old saves keep the prefilled name suggestion.
         suggestChildNames: json['suggestChildNames'] as bool? ?? true,
         // Additive — old saves play the pre-difficulty AI (= mittel).
@@ -179,14 +175,13 @@ class GameState {
   /// [GameState.fromJson]).
   final int warStartYear;
 
-  /// Per-game option (deviation from the original, chosen at setup). When
-  /// true the succession is gender-neutral: the eldest child inherits
-  /// regardless of gender (no male priority, §15.4) AND the Islamic
-  /// succession crisis (§15.5) is disabled, so a female heir never costs a
-  /// player their realm. False = faithful original behaviour. Old saves
-  /// default to false (see [GameState.fromJson]); new games default it on
-  /// in the setup UI.
-  final bool genderEqualSuccession;
+  /// Gender-neutral succession, tied to the ruleset (was a per-game setup
+  /// option until 1.0.0): the eldest child inherits regardless of gender
+  /// (no male priority, §15.4) AND the Islamic succession crisis (§15.5) is
+  /// disabled, so a female heir never costs a player their realm. Classic
+  /// keeps the original male-priority behaviour. Still written to JSON so
+  /// older builds reading a new save see the same value.
+  bool get genderEqualSuccession => !isClassic;
 
   /// Per-game option (chosen at setup): whether the newborn-naming dialog
   /// is prefilled with a suggested name. Presentation only — the engine
@@ -342,7 +337,6 @@ class GameState {
         reformationYear: reformationYear,
         ottomanYear: ottomanYear,
         warStartYear: warStartYear,
-        genderEqualSuccession: genderEqualSuccession,
         suggestChildNames: suggestChildNames,
         aiDifficulty: aiDifficulty,
         ruleset: ruleset,

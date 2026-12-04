@@ -58,7 +58,6 @@ class GameSetup {
     required this.ottomanYear,
     required this.seed,
     this.warStartYear = defaultWarStartYear,
-    this.genderEqualSuccession = true,
     this.suggestChildNames = true,
     this.aiDifficulty = AiDifficulty.mittel,
     this.ruleset = Ruleset.modern,
@@ -105,12 +104,6 @@ class GameSetup {
 
   /// First year war declarations are allowed (§11.1; original 1010).
   final int warStartYear;
-
-  /// Deviation from the original (default on for new games): gender-neutral
-  /// succession — the eldest child inherits regardless of gender and the
-  /// Islamic succession crisis (§15.5) never eliminates a player. See
-  /// [GameState.genderEqualSuccession].
-  final bool genderEqualSuccession;
 
   /// Whether the newborn-naming dialog is prefilled with a suggested name
   /// (presentation only — the engine always carries a provisional name).
@@ -224,7 +217,6 @@ GameState newGame(GameSetup setup) {
     reformationYear: setup.reformationYear,
     ottomanYear: setup.ottomanYear,
     warStartYear: setup.warStartYear,
-    genderEqualSuccession: setup.genderEqualSuccession,
     suggestChildNames: setup.suggestChildNames,
     aiDifficulty: setup.aiDifficulty,
     ruleset: setup.ruleset,

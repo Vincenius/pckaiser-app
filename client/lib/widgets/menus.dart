@@ -12,15 +12,11 @@ import '../wiki_link.dart';
 import 'decisions.dart' show promptDecisionsFor, seatCandidates;
 import 'event_feed.dart';
 import 'family_tree.dart' show showFamilyTree;
+import 'toast_stack.dart';
 import 'turn_report.dart' show moraleBonus;
 
-void _toast(BuildContext context, String message) {
-  if (!context.mounted) return;
-  // Replace instead of queue, so repeated errors don't stack snackbars.
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
-}
+void _toast(BuildContext context, String message) =>
+    showGameToast(context, message);
 
 Future<void> _tryAction(
   BuildContext context,
@@ -48,18 +44,15 @@ bool _mergeAtWar(gc.GameState state, int slot, int source) {
 /// compact and every entry fits on screen without scrolling.
 Widget _menuList(BuildContext context, {required List<Widget> children}) {
   final base = Theme.of(context);
-  final subtitle = base.listTileTheme.subtitleTextStyle ??
-      base.textTheme.bodyMedium;
+  final subtitle =
+      base.listTileTheme.subtitleTextStyle ?? base.textTheme.bodyMedium;
   return Theme(
     data: base.copyWith(
       listTileTheme: base.listTileTheme.copyWith(
         subtitleTextStyle: subtitle?.copyWith(fontSize: 12.5),
       ),
     ),
-    child: ListView(
-      shrinkWrap: true,
-      children: children,
-    ),
+    child: ListView(shrinkWrap: true, children: children),
   );
 }
 
@@ -88,13 +81,13 @@ void showCommerceMenu(BuildContext context, GameController controller) {
         children: [
           if (!state.isClassic)
             ListTile(
-            title: Text(tr('menus.taxesTitle', {'rate': realm.taxRate})),
-            subtitle: Text(tr('menus.taxesSubtitle')),
-            onTap: () {
-              Navigator.pop(sheetContext);
-              _taxSheet(context, controller);
-            },
-          ),
+              title: Text(tr('menus.taxesTitle', {'rate': realm.taxRate})),
+              subtitle: Text(tr('menus.taxesSubtitle')),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _taxSheet(context, controller);
+              },
+            ),
           ListTile(
             title: Text(tr('sellGrain')),
             subtitle: Text(
@@ -307,7 +300,8 @@ String taxPreview(gc.GameState state, gc.Realm realm, int rate) {
     {'min': range.min, 'max': range.max},
   );
   // Low taxes would buy goodwill, but not during or right after a war.
-  final withheld = rate < gc.taxRateDefault &&
+  final withheld =
+      rate < gc.taxRateDefault &&
       (gc.taxRateDefault - rate) >= gc.taxPopularityStep &&
       gc.taxGoodwillWithheld(state, realm);
   final signed = popularity > 0
@@ -315,10 +309,9 @@ String taxPreview(gc.GameState state, gc.Realm realm, int rate) {
       : popularity < 0
       ? '\u2212${-popularity}'
       : '±0';
-  final mood = tr(
-    withheld ? 'menus.taxPopularityWar' : 'menus.taxPopularity',
-    {'n': signed},
-  );
+  final mood = tr(withheld ? 'menus.taxPopularityWar' : 'menus.taxPopularity', {
+    'n': signed,
+  });
   return '$income\n$mood';
 }
 
@@ -594,13 +587,16 @@ void showMilitaryMenu(BuildContext context, GameController controller) {
             subtitle: Text(
               atWar
                   ? tr('menus.notMidWar')
-                  : tr(state.isClassic
-                      ? 'menus.recruitSubtitleClassic'
-                      : 'menus.recruitSubtitle', {
-                      'cost': gc.recruitCostPerMan,
-                      'capacity': freeCapacity,
-                      'levy': levyLeft,
-                    }),
+                  : tr(
+                      state.isClassic
+                          ? 'menus.recruitSubtitleClassic'
+                          : 'menus.recruitSubtitle',
+                      {
+                        'cost': gc.recruitCostPerMan,
+                        'capacity': freeCapacity,
+                        'levy': levyLeft,
+                      },
+                    ),
             ),
             enabled:
                 !atWar &&
@@ -762,8 +758,7 @@ void _recruitSheet(
   final slot = controller.militarySlot;
   final realm = controller.militaryRealm;
   var troopClass = gc.TroopClass.infanterie;
-  String classDefault() =>
-      defaultTroopName(realm, troopClassName(troopClass));
+  String classDefault() => defaultTroopName(realm, troopClassName(troopClass));
   final nameController = TextEditingController(text: classDefault());
   showModalBottomSheet<void>(
     context: context,
@@ -773,10 +768,7 @@ void _recruitSheet(
         // 5 T per man plus the one-time class surcharge — the slider only
         // offers what the quarters, the treasury and this year's levy
         // limit can carry.
-        final levyLeft = gc.levyLeft(
-          realm,
-          ruleset: controller.state.ruleset,
-        );
+        final levyLeft = gc.levyLeft(realm, ruleset: controller.state.ruleset);
         final maxMen = [
           realm.troopCapacity - realm.armySize,
           levyLeft,
@@ -986,10 +978,7 @@ void showTroopActions(
         final capacity = realm.troopCapacity - realm.armySize;
         // Regulars are capped by quarters AND this year's levy limit;
         // Söldner (hired abroad) by the treasury alone.
-        final levyLeft = gc.levyLeft(
-          realm,
-          ruleset: controller.state.ruleset,
-        );
+        final levyLeft = gc.levyLeft(realm, ruleset: controller.state.ruleset);
         final maxReinforce = soeldner
             ? affordable
             : [capacity, affordable, levyLeft].reduce(math.min);
@@ -997,8 +986,7 @@ void showTroopActions(
         // keyed to the troop list) — mirror the engine gate so the options
         // grey out (the gate covers reinforcing as well).
         final atWar = controller.state.activeWar?.isParticipant(slot) ?? false;
-        final armingBlocked =
-            atWar && !gc.mayMobilize(controller.state, slot);
+        final armingBlocked = atWar && !gc.mayMobilize(controller.state, slot);
         final mergeTargets = [
           for (var i = 0; i < realm.troops.length; i++)
             if (i != index && gc.canMergeTroops(realm.troops[i], troop)) i,
@@ -1201,21 +1189,23 @@ void showTroopActions(
               ),
               if (!controller.state.isClassic)
                 ListTile(
-                leading: const Icon(Icons.send),
-                title: Text(tr('menus.transferTroop')),
-                // Janitscharen serve the house the Ottoman arrival
-                // installed and never follow a new master (§18.4) — the
-                // engine rejects them, so grey the entry out like every
-                // other mirrored gate instead of toasting after the tap.
-                subtitle: Text(troop.janissary
-                    ? gc.coreMessage('troopCannotTransfer')
-                    : tr('menus.transferTroopSubtitle')),
-                enabled: !atWar && !troop.janissary,
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  _transferTroopSheet(screenContext, controller, index);
-                },
-              ),
+                  leading: const Icon(Icons.send),
+                  title: Text(tr('menus.transferTroop')),
+                  // Janitscharen serve the house the Ottoman arrival
+                  // installed and never follow a new master (§18.4) — the
+                  // engine rejects them, so grey the entry out like every
+                  // other mirrored gate instead of toasting after the tap.
+                  subtitle: Text(
+                    troop.janissary
+                        ? gc.coreMessage('troopCannotTransfer')
+                        : tr('menus.transferTroopSubtitle'),
+                  ),
+                  enabled: !atWar && !troop.janissary,
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _transferTroopSheet(screenContext, controller, index);
+                  },
+                ),
               ListTile(
                 leading: const Icon(Icons.group_add),
                 title: Text(tr('menus.reinforceTroop')),
@@ -1275,10 +1265,8 @@ void showTroopActions(
                     !soeldner &&
                     !armingBlocked &&
                     troop.quality < gc.Troop.drillCap &&
-                    realm.treasury >= gc.drillCost(
-                            troop,
-                            ruleset: controller.state.ruleset,
-                          ),
+                    realm.treasury >=
+                        gc.drillCost(troop, ruleset: controller.state.ruleset),
                 // The sheet stays open: drilling is repeatable and the
                 // ListenableBuilder refreshes quality/cost in place.
                 onTap: () => _tryAction(
@@ -1290,23 +1278,23 @@ void showTroopActions(
               ),
               if (!controller.state.isClassic)
                 ListTile(
-                leading: const Icon(Icons.military_tech),
-                title: Text(tr('menus.retrainTroop')),
-                subtitle: Text(
-                  soeldner
-                      ? tr('menus.soeldnerNoRetrain')
-                      : armingBlocked
-                      ? tr('menus.notMidWar')
-                      : tr('menus.retrainSubtitle', {
-                          'cost': gc.recruitCostPerMan,
-                        }),
+                  leading: const Icon(Icons.military_tech),
+                  title: Text(tr('menus.retrainTroop')),
+                  subtitle: Text(
+                    soeldner
+                        ? tr('menus.soeldnerNoRetrain')
+                        : armingBlocked
+                        ? tr('menus.notMidWar')
+                        : tr('menus.retrainSubtitle', {
+                            'cost': gc.recruitCostPerMan,
+                          }),
+                  ),
+                  enabled: !soeldner && !armingBlocked,
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _trainSheet(context, controller, index);
+                  },
                 ),
-                enabled: !soeldner && !armingBlocked,
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  _trainSheet(context, controller, index);
-                },
-              ),
               for (final other in mergeTargets)
                 ListTile(
                   leading: const Icon(Icons.merge),
@@ -1707,10 +1695,7 @@ void showEspionageMenu(BuildContext context, GameController controller) {
                 title: tr('guards'),
                 max: math.min(
                   gc.guardCap - controller.currentRealm.guardLevel,
-                  math.max(
-                    0,
-                    controller.currentRealm.treasury ~/ gc.guardCost,
-                  ),
+                  math.max(0, controller.currentRealm.treasury ~/ gc.guardCost),
                 ),
                 allowNegative: controller.currentRealm.guardLevel,
                 detail: (delta) => delta > 0
@@ -1776,9 +1761,10 @@ void _spySheet(
       gc.IntelReport? report;
       if (failure == null) {
         final military = kind == gc.SpyKind.military;
-        for (final r in controller.visibleState
-            .realm(controller.currentSlot)
-            .intelReports) {
+        for (final r
+            in controller.visibleState
+                .realm(controller.currentSlot)
+                .intelReports) {
           if (r.targetSlot == target &&
               r.values.containsKey('unitCount') == military) {
             report = r;
@@ -1983,8 +1969,7 @@ void showMiscMenu(BuildContext context, GameController controller) {
           // (Classic pays it out automatically.)
           if (!state.isClassic &&
               ((state.kaiserId != null && realm.rulerId == state.kaiserId) ||
-                  (state.sultanId != null &&
-                      realm.rulerId == state.sultanId)))
+                  (state.sultanId != null && realm.rulerId == state.sultanId)))
             ListTile(
               leading: const Icon(Icons.account_balance_wallet),
               title: Text(tr('menus.plunderTreasury')),
@@ -2016,20 +2001,20 @@ void showMiscMenu(BuildContext context, GameController controller) {
           // Classic: only a lost seat may move.
           if (!state.isClassic || seatMoveFree)
             ListTile(
-            leading: const Icon(Icons.location_city),
-            title: Text(tr('menus.relocateSeat')),
-            subtitle: Text(
-              seatMoveFree
-                  ? tr('menus.relocateSeatLost')
-                  : tr('menus.relocateSeatSubtitle', {
-                      'cost': gc.relocateCapitalCost,
-                    }),
+              leading: const Icon(Icons.location_city),
+              title: Text(tr('menus.relocateSeat')),
+              subtitle: Text(
+                seatMoveFree
+                    ? tr('menus.relocateSeatLost')
+                    : tr('menus.relocateSeatSubtitle', {
+                        'cost': gc.relocateCapitalCost,
+                      }),
+              ),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                _showRelocateCapital(context, controller);
+              },
             ),
-            onTap: () {
-              Navigator.pop(sheetContext);
-              _showRelocateCapital(context, controller);
-            },
-          ),
           // §15.2 religion availability and prices straight from the
           // engine ([religionAvailable]/[religionChangeCost]) — hidden
           // entirely until a faith exists.
@@ -2119,9 +2104,7 @@ Future<void> _showRelocateCapital(
   final pick = await controller.pickSeatOnMap(
     hint: free
         ? tr('menus.relocateSeatMapHintLost')
-        : tr('menus.relocateSeatMapHint', {
-            'cost': gc.relocateCapitalCost,
-          }),
+        : tr('menus.relocateSeatMapHint', {'cost': gc.relocateCapitalCost}),
     candidates: candidates,
     cancellable: true,
   );
@@ -2572,10 +2555,12 @@ void showInfoMenu(BuildContext context, GameController controller) {
                       }),
                     ),
                     Text('${tr('popularity')}: ${realm.popularity}'),
-                    Text(tr('menus.moraleStat', {
-                      'attack': morale.attack,
-                      'defence': morale.defence,
-                    })),
+                    Text(
+                      tr('menus.moraleStat', {
+                        'attack': morale.attack,
+                        'defence': morale.defence,
+                      }),
+                    ),
                     Text(
                       _armyText(
                         realm,
@@ -2991,8 +2976,8 @@ class _AmountSlider extends StatefulWidget {
 }
 
 class _AmountSliderState extends State<_AmountSlider> {
-  late double _value = widget.initial ??
-      (widget.max > 0 ? (widget.max / 2).ceilToDouble() : 0);
+  late double _value =
+      widget.initial ?? (widget.max > 0 ? (widget.max / 2).ceilToDouble() : 0);
 
   @override
   Widget build(BuildContext context) {
@@ -3018,7 +3003,8 @@ class _AmountSliderState extends State<_AmountSlider> {
             value: _value.clamp(min, max),
             min: min,
             max: max <= min ? min + 1 : max,
-            divisions: widget.divisions ??
+            divisions:
+                widget.divisions ??
                 ((max - min) > 0 && (max - min) <= 1000
                     ? (max - min).round()
                     : null),

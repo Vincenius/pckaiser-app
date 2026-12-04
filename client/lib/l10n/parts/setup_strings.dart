@@ -61,11 +61,6 @@ const Map<String, String> setupDe = {
   'setup.tooLateReformation': 'Das ist zu spät (Reformation ≤ {year})',
   'setup.tooLateOttoman': 'Das ist zu spät (Osmanen ≤ {year})',
   'setup.tooLateWar': 'Das ist zu spät (Krieg ab ≤ {year})',
-  'setup.genderEqualTitle': 'Frauen können überall herrschen',
-  'setup.genderEqualSubtitle':
-      'Abweichend vom Original: das älteste Kind erbt '
-      'unabhängig vom Geschlecht und Frauen können auch '
-      'islamische Reiche erben, ohne auszuscheiden.',
   'setup.childNamesTitle': 'Namensvorschläge für Kinder',
   'setup.childNamesSubtitle':
       'Bei Geburten einen zufälligen Namen vorschlagen. Ausgeschaltet bleibt '
@@ -160,11 +155,6 @@ const Map<String, String> setupEn = {
   'setup.tooLateReformation': 'That is too late (Reformation ≤ {year})',
   'setup.tooLateOttoman': 'That is too late (Ottomans ≤ {year})',
   'setup.tooLateWar': 'That is too late (War from ≤ {year})',
-  'setup.genderEqualTitle': 'Women can rule everywhere',
-  'setup.genderEqualSubtitle':
-      'Deviation from the original: the eldest child inherits '
-      'regardless of gender, and women can inherit '
-      'Islamic realms without being eliminated.',
   'setup.childNamesTitle': 'Name suggestions for children',
   'setup.childNamesSubtitle':
       'Suggest a random name at each birth. When off, the name field stays '
