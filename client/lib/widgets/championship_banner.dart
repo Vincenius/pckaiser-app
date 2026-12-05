@@ -9,6 +9,7 @@ import '../services/championship_topic.dart';
 import '../services/online_service.dart';
 import '../services/push_service.dart';
 import '../services/settings_service.dart';
+import '../theme/pk_theme.dart';
 import 'room_card.dart' show roomSummary;
 
 /// Medal colors of the hall of fame (gold, silver, bronze).
@@ -126,89 +127,126 @@ class ChampionshipBannerState extends State<ChampionshipBanner> {
     final online = _online;
     if (info == null || online == null) return const SizedBox.shrink();
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final pk = context.pk;
+    final joined = info['joined'] as int? ?? 0;
+    final seats = info['seats'] as int? ?? 16;
+    final joinedByMe = info['joined_by_me'] == true;
+    final full = joined >= seats;
+    final start = tr('uxl.wmStart', {
+      'time': formatTimestamp(info['starts_at'] as String),
+    });
+    final state = joinedByMe
+        ? tr('championship.signedUp')
+        : full
+        ? tr('championship.full')
+        : tr('championship.seatsLeft', {'n': seats - joined});
+    // One compact row (design review 2026-12-04, M08): title, start and
+    // "Anmelden"; the description lives in the detail sheet.
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _showDetails(info),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+          child: Row(
+            children: [
+              Icon(Icons.emoji_events, color: pk.messing),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr('uxl.wmTitle', {'year': info['year']}),
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    Text('$start · $state', style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (joinedByMe)
+                TextButton(
+                  onPressed: () =>
+                      _openMatch(online, info['match_id'] as String),
+                  child: Text(tr('uxl.open')),
+                )
+              else if (!full)
+                OutlinedButton(
+                  onPressed: _join,
+                  child: Text(tr('championship.signUp')),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showDetails(Map<String, dynamic> info) async {
+    final online = _online;
+    if (online == null) return;
     final joined = info['joined'] as int? ?? 0;
     final seats = info['seats'] as int? ?? 16;
     final joinedByMe = info['joined_by_me'] == true;
     final full = joined >= seats;
     final settings =
         (info['settings'] as Map?)?.cast<String, dynamic>() ?? const {};
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8),
-      elevation: 0,
-      color: medalColors[0].withValues(alpha: 0.12),
-      shape: RoundedRectangleBorder(
-        side: BorderSide(color: medalColors[0], width: 1.5),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.emoji_events, color: medalColors[0]),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    tr('championship.titleYear', {'year': info['year']}),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) {
+        final theme = Theme.of(context);
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                tr('championship.titleYear', {'year': info['year']}),
+                style: theme.textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 8),
+              Text(tr('championship.pitch'), style: theme.textTheme.bodyLarge),
+              const SizedBox(height: 12),
+              Text(
+                tr('championship.startsAt', {
+                  'time': formatTimestamp(info['starts_at'] as String),
+                }),
+                style: theme.textTheme.titleSmall,
+              ),
+              Text(roomSummary(settings), style: theme.textTheme.bodySmall),
+              Text(
+                tr('online.seatsOf', {'n': joined, 'max': seats}),
+                style: theme.textTheme.bodySmall,
+              ),
+              const SizedBox(height: 16),
+              if (joinedByMe)
+                FilledButton.icon(
+                  onPressed: () => Navigator.pop(context, 'open'),
+                  icon: const Icon(Icons.check),
+                  label: Text(tr('championship.signedUp')),
+                )
+              else
+                FilledButton.icon(
+                  onPressed: full ? null : () => Navigator.pop(context, 'join'),
+                  icon: const Icon(Icons.how_to_reg),
+                  label: Text(
+                    full ? tr('championship.full') : tr('championship.signUp'),
                   ),
                 ),
-                Text(
-                  tr('online.seatsOf', {'n': joined, 'max': seats}),
-                  style: theme.textTheme.labelLarge,
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(tr('championship.pitch'), style: theme.textTheme.bodyMedium),
-            const SizedBox(height: 6),
-            Text(
-              tr('championship.startsAt', {
-                'time': formatTimestamp(info['starts_at'] as String),
-              }),
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            Text(roomSummary(settings), style: theme.textTheme.bodySmall),
-            const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerRight,
-              child: joinedByMe
-                  ? FilledButton.tonalIcon(
-                      onPressed: () =>
-                          _openMatch(online, info['match_id'] as String),
-                      icon: const Icon(Icons.check),
-                      label: Text(tr('championship.signedUp')),
-                    )
-                  : FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: medalColors[0],
-                        foregroundColor: Colors.black,
-                      ),
-                      onPressed: full ? null : _join,
-                      icon: const Icon(Icons.how_to_reg),
-                      label: Text(
-                        full ? tr('championship.full') : tr('championship.signUp'),
-                      ),
-                    ),
-            ),
-            if (!full && !joinedByMe)
-              Text(
-                tr('championship.seatsLeft', {'n': seats - joined}),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-          ],
-        ),
-      ),
+            ],
+          ),
+        );
+      },
     );
+    if (!mounted) return;
+    if (action == 'join') await _join();
+    if (action == 'open') {
+      await _openMatch(online, info['match_id'] as String);
+    }
   }
 }
 

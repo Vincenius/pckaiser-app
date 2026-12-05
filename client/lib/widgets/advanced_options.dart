@@ -86,6 +86,7 @@ class AdvancedOptionsCard extends StatelessWidget {
     required this.suggestChildNames,
     required this.onSuggestChildNamesChanged,
     this.extras = const [],
+    this.controller,
   });
 
   final TextEditingController reformation;
@@ -106,6 +107,16 @@ class AdvancedOptionsCard extends StatelessWidget {
   /// Extra option rows shown above the common ones (online: war round timer).
   final List<Widget> extras;
 
+  /// Lets the setup open the card when a year field holds an error.
+  final ExpansibleController? controller;
+
+  /// One line for the collapsed card: "Groß · 30 Reiche · Computer: Mittel".
+  String get summary => tr('uxl.advancedSummary', {
+    'size': MapSizePicker.labelFor(mapSize),
+    'n': realmCount,
+    'ai': AiDifficultyPicker.labelFor(aiDifficulty),
+  });
+
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -116,9 +127,12 @@ class AdvancedOptionsCard extends StatelessWidget {
         // (narrower than overriding dividerColor for all descendants).
         shape: const Border(),
         collapsedShape: const Border(),
+        controller: controller,
+        // Collapsed by default: beginners need not touch any of it, the
+        // summary says what they get (design review 2026-12-04, M09).
         leading: const Icon(Icons.tune),
         title: Text(tr('setup.advancedOptions')),
-        subtitle: Text(tr('setup.advancedOptionsSubtitle')),
+        subtitle: Text(summary),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         children: [
           ...extras,

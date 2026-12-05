@@ -108,6 +108,50 @@ class UnreadMessages extends ValueNotifier<int> {
   static void report(String matchId, String playerId, int unread) =>
       _shared[_key(matchId, playerId)]?.value = unread;
 
+  /// Like [report], with the whole inbox: also updates [preview].
+  static void reportInbox(
+    String matchId,
+    String playerId,
+    Map<String, dynamic> inbox,
+  ) {
+    final shared = _shared[_key(matchId, playerId)];
+    if (shared == null) return;
+    shared.value = inbox['unread'] as int? ?? 0;
+    shared.preview.value = previewOf(inbox);
+  }
+
+  /// "Anna: Abgemacht." — the newest message of [inbox] (any
+  /// conversation), or null without one.
+  static String? previewOf(Map<String, dynamic> inbox) {
+    String? best;
+    String? bestAt;
+    void consider(String? text, String? by, String? at) {
+      if (text == null) return;
+      if (best != null && (at == null || (bestAt ?? '').compareTo(at) >= 0)) {
+        return;
+      }
+      best = by == null ? text : '$by: $text';
+      bestAt = at;
+    }
+
+    final group = (inbox['group'] as Map?)?.cast<String, dynamic>();
+    if (group != null) {
+      consider(
+        group['last'] as String?,
+        group['last_name'] as String?,
+        group['last_at'] as String?,
+      );
+    }
+    for (final c in (inbox['contacts'] as List? ?? const []).cast<Map>()) {
+      consider(
+        c['last'] as String?,
+        c['name'] as String?,
+        c['last_at'] as String?,
+      );
+    }
+    return best;
+  }
+
   /// Asks the server again, e.g. right after a conversation was read.
   static Future<void> refreshFor(String matchId, String playerId) async =>
       _shared[_key(matchId, playerId)]?.refresh();
@@ -124,11 +168,16 @@ class UnreadMessages extends ValueNotifier<int> {
   /// before the reading.
   bool _again = false;
 
+  /// The newest message of the match ([previewOf]) — for the messages row
+  /// of the match overview.
+  final ValueNotifier<String?> preview = ValueNotifier(null);
+
   void release() {
     if (--_holders > 0) return;
     _timer?.cancel();
     _lifecycle?.dispose();
     _shared.remove(_key(matchId, playerId));
+    preview.dispose();
     dispose();
   }
 
@@ -144,7 +193,10 @@ class UnreadMessages extends ValueNotifier<int> {
       do {
         _again = false;
         final inbox = await _api.inbox(matchId, playerId);
-        if (_holders > 0) value = inbox['unread'] as int? ?? 0;
+        if (_holders > 0) {
+          value = inbox['unread'] as int? ?? 0;
+          preview.value = previewOf(inbox);
+        }
       } while (_again && _holders > 0);
     } on ApiError {
       // The next poll tries again; a missing count must not disturb the game.

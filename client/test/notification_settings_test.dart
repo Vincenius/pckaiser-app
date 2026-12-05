@@ -41,8 +41,11 @@ void main() {
     await settings.setPushEnabled(pushWarStartSoon, false);
     expect(settings.pushEnabled(pushWarStartSoon), isFalse);
     expect(settings.pushOptOut, {pushWarStartSoon});
-    expect(settings.pushEnabled(pushWarStartFixed), isTrue,
-        reason: 'switches are independent');
+    expect(
+      settings.pushEnabled(pushWarStartFixed),
+      isTrue,
+      reason: 'switches are independent',
+    );
 
     // Survives a restart, and switching back clears the opt-out.
     final reloaded = await SettingsService.init();
@@ -51,8 +54,9 @@ void main() {
     expect((await SettingsService.init()).pushOptOut, isEmpty);
   });
 
-  testWidgets('the options screen lists a switch per optional notification',
-      (tester) async {
+  testWidgets('the options screen lists a switch per optional notification', (
+    tester,
+  ) async {
     addTearDown(() => appLocale.value = 'de');
     // init() resolves the locale from the (device) default — pin it after.
     await SettingsService.init();
@@ -65,7 +69,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Benachrichtigungen'), findsOneWidget);
-    expect(find.byType(SwitchListTile), findsNWidgets(optionalPushKinds.length));
+    expect(
+      find.byType(SwitchListTile),
+      findsNWidgets(optionalPushKinds.length),
+    );
     for (final kind in optionalPushKinds) {
       expect(find.text(tr(pushKindTitleKey(kind))), findsOneWidget);
       expect(find.text(tr(pushKindSubtitleKey(kind))), findsOneWidget);
@@ -81,8 +88,7 @@ void main() {
     expect(SettingsService.instance!.pushEnabled(pushWarStartSoon), isFalse);
   });
 
-  test('the string table carries every notification label in both locales',
-      () {
+  test('the string table carries every notification label in both locales', () {
     addTearDown(() => appLocale.value = 'de');
     for (final locale in ['de', 'en']) {
       appLocale.value = locale;

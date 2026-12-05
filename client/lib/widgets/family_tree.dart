@@ -15,13 +15,17 @@ import 'package:game_core/game_core.dart' as gc;
 
 import '../l10n/labels.dart';
 import '../l10n/strings.dart';
+import '../theme/pk_theme.dart';
 
 // --- Layout metrics ---------------------------------------------------
 // Layout units are logical pixels at zoom 1.0; the InteractiveViewer
 // scales the whole canvas from there.
 
-const double _cardW = 124;
-const double _cardH = 60;
+/// Card width; the height is the tree's [FamilyTree.cardHeight] — at
+/// least [_cardMinH], more with large text, so the second line never
+/// clips (design review 2026-12-04, "PersonenKarte").
+const double _cardW = 152;
+const double _cardMinH = 72;
 
 /// Gap between the two cards of a married couple (holds the ⚭ link).
 const double _coupleGap = 16;
@@ -32,7 +36,6 @@ const double _rootGap = 56;
 
 /// Vertical gap between generations (the connector elbows live in it).
 const double _rowGap = 46;
-const double _rowPitch = _cardH + _rowGap;
 
 /// Padding around the whole canvas so cards never touch the viewport edge.
 const double _canvasPad = 32;
@@ -67,12 +70,21 @@ class FamilyNode {
 /// once the common ancestor has died), every node flattened for painting,
 /// and the canvas size in layout units.
 class FamilyTree {
-  FamilyTree(this.roots, this.nodes, this.size, this.generations);
+  FamilyTree(
+    this.roots,
+    this.nodes,
+    this.size,
+    this.generations, {
+    this.cardHeight = _cardMinH,
+  });
 
   final List<FamilyNode> roots;
   final List<FamilyNode> nodes;
   final Size size;
   final int generations;
+
+  /// Height every card of this layout gets (rows are spaced by it).
+  final double cardHeight;
 
   bool get isEmpty => nodes.isEmpty;
 
@@ -81,12 +93,18 @@ class FamilyTree {
       nodes.length + nodes.where((n) => n.spouse != null).length;
 }
 
-/// Builds and lays out the tree of dynasty [slot].
+/// Builds and lays out the tree of dynasty [slot]; [cardHeight] is the
+/// card height the rows are spaced for (grows with the text size).
 ///
 /// Membership comes from `Dynasty.memberIds` (living members only, commoner
 /// spouses included); foreign spouses are pulled in from `state.persons`
 /// because they are drawn beside their partner but belong to their own house.
-FamilyTree buildFamilyTree(gc.GameState state, int slot) {
+FamilyTree buildFamilyTree(
+  gc.GameState state,
+  int slot, {
+  double cardHeight = _cardMinH,
+}) {
+  final rowPitch = cardHeight + _rowGap;
   final members = <int, gc.Person>{
     for (final id in state.dynasty(slot).memberIds)
       if (state.persons[id] != null) id: state.persons[id]!,
@@ -162,20 +180,24 @@ FamilyTree buildFamilyTree(gc.GameState state, int slot) {
   }
   var cursor = _canvasPad;
   for (final root in roots) {
-    _place(root, cursor, 0);
+    _place(root, cursor, 0, rowPitch);
     cursor += root._subtreeW + _rootGap;
   }
-  final width = roots.isEmpty
-      ? 0.0
-      : cursor - _rootGap + _canvasPad;
+  final width = roots.isEmpty ? 0.0 : cursor - _rootGap + _canvasPad;
   final all = nodes.values.toList();
   final generations = all.isEmpty
       ? 0
-      : (all.map((n) => n.y).reduce(math.max) ~/ _rowPitch) + 1;
+      : (all.map((n) => n.y).reduce(math.max) ~/ rowPitch) + 1;
   final height = all.isEmpty
       ? 0.0
-      : all.map((n) => n.y).reduce(math.max) + _cardH + _canvasPad;
-  return FamilyTree(roots, all, Size(width, height), generations);
+      : all.map((n) => n.y).reduce(math.max) + cardHeight + _canvasPad;
+  return FamilyTree(
+    roots,
+    all,
+    Size(width, height),
+    generations,
+    cardHeight: cardHeight,
+  );
 }
 
 gc.Person _anchorOf(
@@ -234,9 +256,9 @@ void _measure(FamilyNode node) {
 }
 
 /// Pass 2: place the subtree in [left], parent centred over its children.
-void _place(FamilyNode node, double left, int depth) {
+void _place(FamilyNode node, double left, int depth, double rowPitch) {
   node.x = left + (node._subtreeW - node.width) / 2;
-  node.y = _canvasPad + depth * _rowPitch;
+  node.y = _canvasPad + depth * rowPitch;
   if (node.children.isEmpty) return;
   var total = 0.0;
   for (final child in node.children) {
@@ -245,7 +267,7 @@ void _place(FamilyNode node, double left, int depth) {
   total -= _siblingGap;
   var cursor = left + (node._subtreeW - total) / 2;
   for (final child in node.children) {
-    _place(child, cursor, depth + 1);
+    _place(child, cursor, depth + 1, rowPitch);
     cursor += child._subtreeW + _siblingGap;
   }
 }
@@ -287,10 +309,27 @@ class FamilyTreeView extends StatefulWidget {
 
 class _FamilyTreeViewState extends State<FamilyTreeView> {
   final TransformationController _controller = TransformationController();
-  late final FamilyTree _tree = buildFamilyTree(widget.state, widget.slot);
-  late final int? _heirId =
-      gc.presumptiveHeir(widget.state, widget.slot)?.id;
+  FamilyTree? _built;
+  late final int? _heirId = gc.presumptiveHeir(widget.state, widget.slot)?.id;
   Size? _viewport;
+
+  /// The tree, laid out for the card height the current text size needs.
+  FamilyTree get _tree => _built!;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final height = _cardHeightFor(MediaQuery.textScalerOf(context));
+    if (_built?.cardHeight != height) {
+      _built = buildFamilyTree(widget.state, widget.slot, cardHeight: height);
+      _viewport = null; // re-frame on the next layout
+    }
+  }
+
+  /// Card height for [scaler]: padding plus a name line and an
+  /// age/role line that may wrap once — never below [_cardMinH].
+  static double _cardHeightFor(TextScaler scaler) =>
+      math.max(_cardMinH, 20 + scaler.scale(20) + scaler.scale(17) * 2);
 
   @override
   void dispose() {
@@ -300,11 +339,12 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
 
   /// Frames the tree in [viewport].
   ///
-  /// The opening view never shrinks below [_readableScale] — a wide house
-  /// squeezed into a phone would be unreadable — and then anchors on the
-  /// ruler's box at the top, which is where the eye starts. [whole] (the
-  /// "fit" button) drops that floor and centres the entire tree instead.
-  /// Neither ever zooms IN past 1.0: a two-person house is not a billboard.
+  /// The opening view (and "Zu mir") never shrinks below [_readableScale]
+  /// — a wide house squeezed into a phone would be unreadable — and
+  /// centres the ruler's box in both directions, clamped to the canvas.
+  /// [whole] (the "fit" button) drops that floor and centres the entire
+  /// tree instead. Neither ever zooms IN past 1.0: a two-person house is
+  /// not a billboard.
   void _fit(Size viewport, {bool whole = false}) {
     if (_tree.isEmpty) return;
     final fit = math.min(
@@ -318,16 +358,17 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
     final treeH = _tree.size.height * scale;
 
     final anchor = whole ? null : _rulerNode;
-    double dx;
-    if (treeW <= viewport.width || anchor == null) {
-      dx = (viewport.width - treeW) / 2;
-    } else {
-      // Centre on the ruler, but never past either edge of the canvas.
-      dx = (viewport.width / 2 - anchor.centerX * scale)
-          .clamp(viewport.width - treeW, 0.0);
+    double centred(double view, double tree, double? at) {
+      if (tree <= view || at == null) return (view - tree) / 2;
+      return (view / 2 - at * scale).clamp(view - tree, 0.0);
     }
-    // A tree taller than the viewport starts at its oldest generation.
-    final dy = treeH <= viewport.height ? (viewport.height - treeH) / 2 : 0.0;
+
+    final dx = centred(viewport.width, treeW, anchor?.centerX);
+    final dy = centred(
+      viewport.height,
+      treeH,
+      anchor == null ? null : anchor.y + _tree.cardHeight / 2,
+    );
 
     _controller.value = Matrix4.identity()
       ..translateByDouble(dx, dy, 0, 1)
@@ -348,16 +389,15 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
 
   /// Floor for the OPENING view — below this the card text stops reading
   /// and a box drops under the 44 pt touch target (design 2026-12-04).
-  static const double _readableScale = 44 / _cardH;
+  static const double _readableScale = 44 / _cardMinH;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final pk = context.pk;
     return SafeArea(
       child: Column(
         children: [
-          _header(theme, scheme),
+          _header(context),
           Expanded(
             child: DecoratedBox(
               // A soft glow under the tree so the pan area reads as a
@@ -367,10 +407,10 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
                   radius: 0.9,
                   colors: [
                     Color.alphaBlend(
-                      scheme.primary.withValues(alpha: 0.10),
-                      scheme.surface,
+                      pk.messing.withValues(alpha: 0.08),
+                      pk.nachtholz,
                     ),
-                    scheme.surface,
+                    pk.nachtholz,
                   ],
                 ),
               ),
@@ -396,22 +436,24 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
                           child: SizedBox(
                             width: _tree.size.width,
                             height: _tree.size.height,
-                            child: _canvas(scheme),
+                            child: _canvas(context),
                           ),
                         );
                       },
                     ),
             ),
           ),
-          _legend(theme, scheme),
+          _legend(context),
         ],
       ),
     );
   }
 
-  Widget _header(ThemeData theme, ColorScheme scheme) {
+  Widget _header(BuildContext context) {
+    final pk = context.pk;
+    final theme = Theme.of(context);
     return Material(
-      color: scheme.surfaceContainerHigh,
+      color: pk.eiche,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
         child: Row(
@@ -421,12 +463,10 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    tr('menus.familyTreeOf', {
-                      'realm': realmName(widget.slot),
-                    }),
+                    tr('menus.familyTreeOf', {'realm': realmName(widget.slot)}),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium,
+                    style: pkTitle(22, color: pk.leinen),
                   ),
                   const SizedBox(height: 2),
                   Text(
@@ -439,12 +479,21 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
+                      color: pk.leinenMatt,
                     ),
                   ),
                 ],
               ),
             ),
+            if (!_tree.isEmpty)
+              IconButton(
+                tooltip: tr('uxm.toMe'),
+                icon: const Icon(Icons.my_location),
+                onPressed: () {
+                  final viewport = _viewport;
+                  if (viewport != null) _fit(viewport);
+                },
+              ),
             IconButton(
               tooltip: tr('menus.familyTreeFit'),
               icon: const Icon(Icons.fit_screen),
@@ -464,7 +513,8 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
     );
   }
 
-  Widget _canvas(ColorScheme scheme) {
+  Widget _canvas(BuildContext context) {
+    final pk = context.pk;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -472,18 +522,18 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
           child: CustomPaint(
             painter: _ConnectorPainter(
               _tree,
-              scheme.onSurfaceVariant.withValues(alpha: 0.5),
-              scheme.primary.withValues(alpha: 0.7),
+              pk.leinenSchwach.withValues(alpha: 0.6),
+              pk.messing.withValues(alpha: 0.7),
             ),
           ),
         ),
-        for (final node in _tree.nodes) ..._boxOf(node, scheme),
+        for (final node in _tree.nodes) ..._boxOf(node, pk),
       ],
     );
   }
 
   /// The one or two cards of [node], plus the ⚭ glyph between a couple.
-  List<Widget> _boxOf(FamilyNode node, ColorScheme scheme) {
+  List<Widget> _boxOf(FamilyNode node, PkColors pk) {
     final spouse = node.spouse;
     return [
       Positioned(
@@ -493,6 +543,7 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
           person: node.person,
           state: widget.state,
           houseSlot: widget.slot,
+          height: _tree.cardHeight,
           isRuler: _rulesSomewhere(node.person.id),
           isHeir: node.person.id == _heirId,
           isSpouse: false,
@@ -501,12 +552,12 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
       if (spouse != null) ...[
         Positioned(
           left: node.x + _cardW,
-          top: node.y + _cardH / 2 - 9,
+          top: node.y + _tree.cardHeight / 2 - 9,
           width: _coupleGap,
           child: Icon(
             Icons.favorite,
             size: 13,
-            color: scheme.primary.withValues(alpha: 0.8),
+            color: pk.messing.withValues(alpha: 0.8),
           ),
         ),
         Positioned(
@@ -516,6 +567,7 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
             person: spouse,
             state: widget.state,
             houseSlot: widget.slot,
+            height: _tree.cardHeight,
             isRuler: _rulesSomewhere(spouse.id),
             isHeir: spouse.id == _heirId,
             isSpouse: true,
@@ -528,10 +580,11 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
   bool _rulesSomewhere(int personId) =>
       widget.state.realms.any((r) => r.rulerId == personId);
 
-  Widget _legend(ThemeData theme, ColorScheme scheme) {
-    final style = theme.textTheme.labelSmall?.copyWith(
-      color: scheme.onSurfaceVariant,
-    );
+  Widget _legend(BuildContext context) {
+    final pk = context.pk;
+    final style = Theme.of(
+      context,
+    ).textTheme.labelSmall?.copyWith(color: pk.leinenMatt);
     Widget item(IconData icon, Color color, String label) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -541,7 +594,7 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
       ],
     );
     return Material(
-      color: scheme.surfaceContainerHigh,
+      color: pk.eiche,
       // Full width: a shrink-wrapped legend let the game's tab bar show
       // through beside it.
       child: Container(
@@ -556,15 +609,11 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
               children: [
                 item(
                   Icons.workspace_premium,
-                  _rulerGold,
+                  pk.messing,
                   tr('menus.legendRuler'),
                 ),
-                item(Icons.star, _heirColor(scheme), tr('menus.legendHeir')),
-                item(
-                  Icons.favorite,
-                  scheme.primary,
-                  tr('menus.legendSpouse'),
-                ),
+                item(Icons.star, pk.kobalt, tr('menus.legendHeir')),
+                item(Icons.favorite, pk.messing, tr('menus.legendSpouse')),
               ],
             ),
             const SizedBox(height: 6),
@@ -576,21 +625,19 @@ class _FamilyTreeViewState extends State<FamilyTreeView> {
   }
 }
 
-/// The crown gold — a fixed accent (not from the scheme) so the ruler reads
-/// as gilded against the brown-seeded dark palette.
-const Color _rulerGold = Color(0xFFE0B44C);
-
-Color _heirColor(ColorScheme scheme) => scheme.tertiary;
-
 // --- Cards ------------------------------------------------------------
 
-/// One person's card. Members of the displayed house get the solid look;
-/// people married into it are drawn lighter with their home realm.
+/// One person's card (design review "PersonenKarte"): 152 wide, at least
+/// [height] tall and growing with the text instead of clipping. Line 1 is
+/// the name, line 2 the age and ONE role — a marriage is the line between
+/// two cards, not text. Members of the displayed house get the solid
+/// look; people married into it are drawn lighter with their home realm.
 class _PersonCard extends StatelessWidget {
   const _PersonCard({
     required this.person,
     required this.state,
     required this.houseSlot,
+    required this.height,
     required this.isRuler,
     required this.isHeir,
     required this.isSpouse,
@@ -599,34 +646,31 @@ class _PersonCard extends StatelessWidget {
   final gc.Person person;
   final gc.GameState state;
   final int houseSlot;
+  final double height;
   final bool isRuler;
   final bool isHeir;
   final bool isSpouse;
 
   @override
   Widget build(BuildContext context) {
+    final pk = context.pk;
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final border = isRuler
-        ? _rulerGold
+        ? pk.messing
         : isHeir
-        ? _heirColor(scheme)
+        ? pk.kobalt
         : isSpouse
-        ? scheme.outlineVariant
-        : scheme.outline;
+        ? pk.fuge
+        : pk.leinenSchwach;
+    final role = _role();
     return Container(
       width: _cardW,
-      height: _cardH,
-      padding: const EdgeInsets.fromLTRB(9, 8, 9, 8),
+      constraints: BoxConstraints(minHeight: height),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
       decoration: BoxDecoration(
-        color: isSpouse
-            ? scheme.surfaceContainer
-            : scheme.surfaceContainerHighest,
+        color: isSpouse ? pk.eiche : pk.eicheHell,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(
-          color: border,
-          width: isRuler || isHeir ? 2 : 1,
-        ),
+        border: Border.all(color: border, width: isRuler || isHeir ? 2 : 1),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.25),
@@ -638,13 +682,14 @@ class _PersonCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Row(
             children: [
               Icon(
                 person.isMale ? Icons.male : Icons.female,
                 size: 14,
-                color: scheme.onSurfaceVariant,
+                color: pk.leinenMatt,
               ),
               const SizedBox(width: 3),
               Expanded(
@@ -654,54 +699,41 @@ class _PersonCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelLarge?.copyWith(
                     fontWeight: FontWeight.w600,
+                    color: pk.leinen,
                   ),
                 ),
               ),
               if (isRuler)
-                const Icon(
-                  Icons.workspace_premium,
-                  size: 14,
-                  color: _rulerGold,
-                )
+                Icon(Icons.workspace_premium, size: 14, color: pk.messing)
               else if (isHeir)
-                Icon(Icons.star, size: 13, color: _heirColor(scheme)),
+                Icon(Icons.star, size: 13, color: pk.kobalt),
             ],
           ),
           const SizedBox(height: 3),
-          // Age and role share one line so the card stays two rows tall at
-          // every text scale; the role yields first when space runs short.
-          Row(
-            children: [
-              Text(
-                tr('menus.ageYears', {'n': person.age}),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-              Flexible(
-                child: Text(
-                  ' · ${_roleLine()}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: isRuler
-                        ? _rulerGold
-                        : isHeir
-                        ? _heirColor(scheme)
-                        : scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
+          // Age and one role; wraps to a second line instead of clipping.
+          Text(
+            role == null
+                ? tr('menus.ageYears', {'n': person.age})
+                : '${tr('menus.ageYears', {'n': person.age})} · $role',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(
+              fontSize: 12,
+              color: isRuler
+                  ? pk.messing
+                  : isHeir
+                  ? pk.kobalt
+                  : pk.leinenMatt,
+            ),
           ),
         ],
       ),
     );
   }
 
-  /// Bottom line: the strongest fact about this person — their crown, their
-  /// place in the succession, or where they married in from.
-  String _roleLine() {
+  /// The one role worth naming — their crown, their place in the
+  /// succession, or where they married in from; null for a plain member.
+  String? _role() {
     if (isRuler) {
       final realm = state.realms.firstWhere((r) => r.rulerId == person.id);
       final title = titleName(realm.titleClass);
@@ -722,7 +754,7 @@ class _PersonCard extends StatelessWidget {
       return tr('menus.legendElector');
     }
     if (person.commoner) return tr('menus.commonerTag');
-    return person.spouseId == null ? tr('menus.single') : tr('menus.married');
+    return null;
   }
 }
 
@@ -755,7 +787,7 @@ class _ConnectorPainter extends CustomPainter {
     for (final node in tree.nodes) {
       // The marriage bar between the two cards of a couple.
       if (node.spouse != null) {
-        final y = node.y + _cardH / 2;
+        final y = node.y + tree.cardHeight / 2;
         canvas.drawLine(
           Offset(node.x + _cardW, y),
           Offset(node.x + _cardW + _coupleGap, y),
@@ -765,7 +797,7 @@ class _ConnectorPainter extends CustomPainter {
       if (node.children.isEmpty) continue;
 
       final stemX = node.centerX;
-      final top = node.y + _cardH;
+      final top = node.y + tree.cardHeight;
       final busY = top + _rowGap / 2;
       canvas.drawLine(Offset(stemX, top), Offset(stemX, busY - 1), line);
 

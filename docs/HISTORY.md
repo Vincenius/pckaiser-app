@@ -6,6 +6,72 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-05 — Codebase bug review (user request)
+
+Static review of game_core, backend and client (tests could not be run
+in that session). Bug fixes only, both rulesets; no rule, price or
+constant changed. Regression tests: `game_core/test/review_*_2026_12_05`,
+`backend/test/review_2026_12_05_test.dart`,
+`client/test/review_state_2026_12_05_test.dart`.
+
+- Engine: spectator view (`visibleStateForSpectator`) no longer redacts
+  public events, so a seat that lost its realm online sees `gameWon`;
+  earthquake razing resets `devastatedUntil`; coercion/convert decision
+  ids include the victor (two captors of one ruler collided); off-map
+  `relocateCapital` picks no longer throw; troop markers are rebuilt on
+  move (a stacked unit lost its marker).
+- Backend: a commit after an expired deadline no longer re-arms the full
+  turn timer (only the sweep does); push token / build string lengths
+  capped (400).
+- Client: serialized settings writes (concurrent writes corrupted
+  `settings.json`); no notify after controller dispose; hot-seat war
+  round report filtered for the acting side; end certificate uses the
+  full state; double-tap guards on opening games, war round end,
+  marriage card and turn start; stale-response guards in online screens.
+- Open, needs a decision: stale `stanceTargetX/Y` kept at war start
+  (wiki war.mdx says the target stays), small-realm claims ignore the
+  war score, capital fallback may pick a Hafen, AI parks troops on
+  Hafen tiles, `warStartYear` < 1010 allows wars in the protected
+  decade, predictable LCG RNG online, no rate limiting on the server.
+
+## 2026-12-04 — Design review: UI and flows (user request)
+
+A design review of all 322 screenshots (126 findings, 5 flows, mockups
+M01–M10) was checked against the code; the user approved a curated set.
+Pure UI, both rulesets; no rule, price or constant changed.
+
+- Map: one dock (4 menus + "Runde beenden"), warn line under the HUD with
+  all warnings and remedies, a critical "Bankrott nach diesem Zug"
+  (`bankruptAtTurnEnd`/`bankruptcyLimit` in game_core, a read-only query
+  extracted from `runEliminationChecks`), target-mode bar for map picks,
+  build mode for further fields, floating undo only when useful, toasts
+  one at a time, "nicht mehr fragen" on unused moves, no handoff screen
+  with a single local human, end screen as a parchment certificate.
+- Report: full-screen on phones, deadlines first, ledger table, decision
+  cards inside, folded logs; heir choice as radio + confirm; a proposal
+  to a person who died meanwhile is settled silently ("Hand von ?" bug).
+- Menus: groups, icons, final actions last in vermilion, every disabled
+  row with its reason, realm picker with arms everywhere, verb buttons.
+- War: attack preview + second tap instead of the "Angreifen?" modal,
+  shorter panel, goal chip, clock with unit, land claim with pre-set
+  selection and one finishing button, war start as an hourly grid with
+  the opponent's proposals, "Wer führt dein Heer?" with consequences.
+- Main menu, online overview and setup: "Weiterspielen" card, ⋮ menus
+  for final actions, status card, setup labels above segments, compact
+  extra players, inline save-name hint; tutorial folds into a task bar,
+  rings the target, and ends with "Eigenes Spiel mit Brandenburg".
+- Fixes: draw titled "Sieg!", online HUD showing the opponent's realm
+  after a peace (seat keyed to `yourSlot` while awaiting remote), missing
+  strength glyph, realm name breaking in the report header.
+- Screenshot tour (`client/test_screenshots/`) adapted to the new flows;
+  its run surfaced and fixed: HUD wrapping on longer realm names (now
+  measured, one row when it fits), double drag handle on menu sheets,
+  reveal dialog notifying during build, outcome sentence in blackletter,
+  stale toast after undo, bare message button, mid-word break in lobby
+  value tiles, truncated war goal, loose settlement buttons.
+- Rejected: per-match push settings (backend), merged local/online game
+  list, swipe-to-delete, an invented consequence line for proposals.
+
 ## 2026-12-04 — Code audit fixes
 
 Four parallel reviews (rules, actions/AI/state, backend, client); every

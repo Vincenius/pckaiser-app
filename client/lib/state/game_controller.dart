@@ -251,6 +251,71 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether undo is greyed out for a reason (a random or irreversible
+  /// action this turn) rather than simply having nothing to take back: the
+  /// screen hides the button only in the latter case.
+  bool get undoBlocked => _undoBlocked;
+
+  /// "In dieser Partie nicht mehr fragen" on the unused-moves question:
+  /// kept for as long as this game stays open.
+  bool skipUnusedMovesQuestion = false;
+
+  /// True while [endTurn] lets the other realms move (busy overlay text).
+  bool get advancing => _advancing;
+  bool _advancing = false;
+
+  // --- Build mode (design review flow 2) ------------------------------
+
+  /// The field building (Kornfeld/Weide) just placed from the tile sheet:
+  /// the map offers "place more" for it until another action follows.
+  int? get buildOffer => _buildOffer;
+  int? _buildOffer;
+
+  /// While set, every map tap places this building on the tapped tile;
+  /// the action bar becomes "Kornfeld setzen · n Züge · Fertig".
+  int? get buildMode => _buildMode;
+  int? _buildMode;
+
+  static const _fieldBuildings = {Building.kornfeld, Building.weide};
+
+  void startBuildMode() {
+    final b = _buildOffer;
+    if (b == null) return;
+    _buildOffer = null;
+    _buildMode = b;
+    notifyListeners();
+  }
+
+  void endBuildMode() {
+    if (_buildMode == null && _buildOffer == null) return;
+    _buildMode = null;
+    _buildOffer = null;
+    notifyListeners();
+  }
+
+  /// Places the build mode's building on (x, y). Throws the engine's
+  /// [ActionException] with the reason when the tile does not take it.
+  /// The mode ends by itself when the moves run out.
+  Future<void> buildHere(int x, int y) async {
+    final b = _buildMode;
+    if (b == null) return;
+    await applyUndoable(Build(slot: currentSlot, x: x, y: y, building: b));
+    if (_buildMode != null && currentRealm.movementPoints < 1) {
+      _buildMode = null;
+      notifyListeners();
+    }
+  }
+
+  void _trackBuildOffer(PlayerAction action) {
+    if (_buildMode != null) return;
+    _buildOffer =
+        action is Build &&
+            _fieldBuildings.contains(action.building) &&
+            currentRealm.movementPoints > 0
+        ? action.building
+        : null;
+  }
+
   /// Hint banner text while a map tile pick is active (e.g. "station the
   /// new troop"); null = no pick pending.
   String? tilePickHint;
@@ -349,6 +414,15 @@ class GameController extends ChangeNotifier {
     if (state.activeWar != null) {
       final acting = warActingSlot(state);
       if (acting != null) return acting;
+    }
+    // Online, while another player's input is awaited (e.g. the opponent's
+    // paused turn resumes right after a peace), the seat stays with this
+    // device: keyed to the engine's active player, the HUD flashed the
+    // opponent's filtered realm (0 T, popularity 0, an uprising warning)
+    // until the screen handed back to the lobby (design review 15/24).
+    final session = _session;
+    if (session is LiveGameSession && session.awaitingRemote) {
+      return session.yourSlot;
     }
     return state.currentPlayer;
   }
@@ -666,6 +740,7 @@ class GameController extends ChangeNotifier {
     notifyListeners();
     try {
       final result = await _session.apply(action);
+      _trackBuildOffer(action);
       final feedback = _feedback(action, result, treasuryBefore);
       if (_session.canUndo) {
         _undoStack.add(snapshot);
@@ -688,6 +763,7 @@ class GameController extends ChangeNotifier {
     notifyListeners();
     try {
       final result = await _session.apply(action);
+      _buildOffer = null;
       _clearUndo(blocked: true);
       _feedback(action, result, treasuryBefore);
       // Random outcomes are saved at once: otherwise leaving the game and
@@ -724,6 +800,9 @@ class GameController extends ChangeNotifier {
   Future<void> endTurn() async {
     if (_busy || readOnly) return;
     _busy = true;
+    _advancing = true;
+    _buildMode = null;
+    _buildOffer = null;
     _endTilePick();
     _clearUndo(blocked: false);
     markRecapSeen(currentSlot);
@@ -751,6 +830,7 @@ class GameController extends ChangeNotifier {
       _queueFallenSeats(watch);
     } finally {
       _busy = false;
+      _advancing = false;
       notifyListeners();
       _reportSaveFailure();
     }
@@ -876,8 +956,20 @@ class GameController extends ChangeNotifier {
   /// Both sides of the latest war; it is gone from the state once it ended.
   Set<int> _warSides = const {};
 
+  bool _disposed = false;
+
+  /// The screen disposes the controller when it closes — online also while
+  /// a submission is still out (back button during "Zug beenden"). The
+  /// action's `finally` then notifies a disposed notifier, which throws.
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   @override
   void notifyListeners() {
+    if (_disposed) return;
     final war = state.activeWar;
     if (war != null) _warSides = {war.attackerSlot, war.defenderSlot};
     super.notifyListeners();

@@ -32,8 +32,10 @@ class _FakeApi implements ApiClient {
   }) async => view;
 
   @override
-  Future<Map<String, dynamic>> inbox(String matchId, String playerId) async =>
-      {'unread': 0, 'contacts': const []};
+  Future<Map<String, dynamic>> inbox(String matchId, String playerId) async => {
+    'unread': 0,
+    'contacts': const [],
+  };
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -123,12 +125,18 @@ void main() {
     final state = game([1, 3, 5])..currentPlayer = 1;
     state.realm(5).popularity = 25;
     await show(tester, viewOf(state, [1, 3, 5]));
-    expect(find.byIcon(Icons.play_circle), findsOneWidget);
+    // The awaited row says so on its right; the status card on top.
+    expect(find.text(tr('uxl.rowPlaying')), findsOneWidget);
+    expect(
+      find.text(tr('uxl.isPlaying', {'name': 'Spieler 1'})),
+      findsOneWidget,
+    );
     expect(
       find.textContaining(tr('online.turnsAhead', {'n': 2})),
       findsOneWidget,
     );
-    expect(find.textContaining('5 h 30 min'), findsOneWidget);
+    // Non-breaking spaces: the duration never wraps inside.
+    expect(find.textContaining('5\u00A0h\u00A030\u00A0min'), findsOneWidget);
     expect(
       find.text(tr('game.uprisingRisk', {'limit': gc.uprisingPopularity})),
       findsOneWidget,
@@ -153,12 +161,12 @@ void main() {
   testWidgets('a long list starts short and expands', (tester) async {
     final slots = [1, 2, 3, 4, 5, 6, 7, 8];
     await show(tester, viewOf(game(slots)..currentPlayer = 1, slots));
-    expect(find.textContaining('Spieler 1 '), findsOneWidget);
-    expect(find.textContaining('Spieler 5 '), findsOneWidget);
-    expect(find.textContaining('Spieler 3 '), findsNothing);
+    expect(find.textContaining('Spieler 1 — '), findsOneWidget);
+    expect(find.textContaining('Spieler 5 — '), findsOneWidget);
+    expect(find.textContaining('Spieler 3 — '), findsNothing);
     await tester.tap(find.text(tr('online.allPlayers', {'n': 8})));
     await tester.pump();
-    expect(find.textContaining('Spieler 3 '), findsOneWidget);
+    expect(find.textContaining('Spieler 3 — '), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -204,11 +212,9 @@ void main() {
     );
     api.beforeAnswer = () async {
       api.view = viewOf(state.copy()..year = 1009, [1, 5]);
-      await session.apply(gc.SetTroopStance(
-        slot: 5,
-        unitIndex: 0,
-        stance: gc.TroopStance.attack,
-      ));
+      await session.apply(
+        gc.SetTroopStance(slot: 5, unitIndex: 0, stance: gc.TroopStance.attack),
+      );
     };
     expect(await session.refresh(), isNull);
     expect(session.state.year, 1009);

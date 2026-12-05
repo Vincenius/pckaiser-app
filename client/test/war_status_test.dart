@@ -27,39 +27,48 @@ void main() {
     ]) {
       expect(line, allOf(contains(a), contains(b), isNot(contains('{'))));
     }
-    expect(warStatusLine(war('rounds'), awaitedName: 'Anna'),
-        allOf(contains('4'), contains('Anna')));
+    expect(
+      warStatusLine(war('rounds'), awaitedName: 'Anna'),
+      allOf(contains('4'), contains('Anna')),
+    );
     final settlement = warStatusLine(war('settlement', {'winnerSlot': 2}))!;
-    expect(settlement.indexOf(b), lessThan(settlement.indexOf(a)),
-        reason: 'the winner comes first');
+    expect(
+      settlement.indexOf(b),
+      lessThan(settlement.indexOf(a)),
+      reason: 'the winner comes first',
+    );
   });
 
   testWidgets('the card shows players and battles, not losses', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      home: WarStatusCard(
-        war: war('rounds', {'battles': 5, 'attackerMenLost': 120}),
-        playerOf: (slot) => slot == 1 ? 'Anna' : null,
+    await tester.pumpWidget(
+      MaterialApp(
+        home: WarStatusCard(
+          war: war('rounds', {'battles': 5, 'attackerMenLost': 120}),
+          playerOf: (slot) => slot == 1 ? 'Anna' : null,
+        ),
       ),
-    ));
+    );
     expect(find.textContaining('Anna'), findsOneWidget);
     expect(find.textContaining('120'), findsNothing);
     expect(find.textContaining('5'), findsOneWidget);
   });
 
   test('war news: foreign wars with a human only', () {
-    final state = newGame(GameSetup(
-      humans: [
-        HumanPlayerSetup(
-          founderName: 'Anna',
-          gender: 1,
-          countrySlot: 1,
-          dorfName: 'A',
-        ),
-      ],
-      reformationYear: 1020,
-      ottomanYear: 1040,
-      seed: 7,
-    ));
+    final state = newGame(
+      GameSetup(
+        humans: [
+          HumanPlayerSetup(
+            founderName: 'Anna',
+            gender: 1,
+            countrySlot: 1,
+            dorfName: 'A',
+          ),
+        ],
+        reformationYear: 1020,
+        ottomanYear: 1040,
+        seed: 7,
+      ),
+    );
     for (final d in state.dynasties) {
       d.status = DynastyStatus.ai;
     }

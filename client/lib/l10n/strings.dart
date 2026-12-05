@@ -9,6 +9,11 @@ import 'parts/misc_strings.dart';
 import 'parts/online_strings.dart';
 import 'parts/setup_strings.dart';
 import 'parts/tutorial_strings.dart';
+import 'parts/ux_lobby_strings.dart';
+import 'parts/ux_menus_strings.dart';
+import 'parts/ux_report_strings.dart';
+import 'parts/ux_strings.dart';
+import 'parts/ux_war_strings.dart';
 import 'parts/war_strings.dart';
 import 'parts/whatsnew_strings.dart';
 
@@ -34,6 +39,11 @@ final Map<String, Map<String, String>> _table = {
     ...miscEn,
     ...tutorialEn,
     ...whatsnewEn,
+    ...uxEn,
+    ...uxReportEn,
+    ...uxMenusEn,
+    ...uxWarEn,
+    ...uxLobbyEn,
   },
   'de': {
     ..._coreDe,
@@ -47,6 +57,11 @@ final Map<String, Map<String, String>> _table = {
     ...miscDe,
     ...tutorialDe,
     ...whatsnewDe,
+    ...uxDe,
+    ...uxReportDe,
+    ...uxMenusDe,
+    ...uxWarDe,
+    ...uxLobbyDe,
   },
 };
 

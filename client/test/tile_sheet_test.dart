@@ -171,8 +171,9 @@ void main() {
     };
     expect(taken, isNot(contains(suggestion)));
 
-    FilledButton ok() =>
-        tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'OK'));
+    FilledButton ok() => tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Dorf gründen'),
+    );
     expect(ok().onPressed, isNotNull);
     await tester.enterText(find.byType(TextField), '   ');
     await tester.pump();
@@ -196,7 +197,13 @@ void main() {
     }, reason: 'tile marked while open');
     expect(tileOf(tester, 'Kornfeld').enabled, isTrue);
     expect(tileOf(tester, 'Weide').enabled, isFalse);
-    expect(find.textContaining('Fehlen ${weide - kornfeld} T'), findsOneWidget);
+    expect(
+      find.textContaining('Es fehlen ${weide - kornfeld} T'),
+      findsOneWidget,
+    );
+    // Every build names its price and its Zug.
+    expect(find.text('$kornfeld T'), findsOneWidget);
+    expect(find.text('1 Zug'), findsWidgets);
     expect(tileOf(tester, 'Palast').enabled, isFalse);
     // Affordable options show no explanation, only blockers get a line.
     expect(find.textContaining('Nahrung'), findsNothing);

@@ -16,6 +16,10 @@ class LocalGameSession implements GameSession {
     this.persist = true,
   });
 
+  /// Where this game saves; also lets the game screen open a new game's
+  /// setup from the end screen.
+  SaveService get saves => _saves;
+
   /// Creates a new game in [slotName], runs the first upkeep and persists
   /// the initial save (unless [persist] is off).
   static Future<LocalGameSession> create({

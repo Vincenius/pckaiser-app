@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart' show MapSize;
 
 import '../l10n/strings.dart';
+import '../theme/pk_theme.dart';
 
 /// Shared "Kartengröße" picker (size segments + realm-count slider) for the
 /// local and online setup screens — ONE place for the size labels and the
@@ -33,29 +34,22 @@ class MapSizePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final pk = context.pk;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(child: Text(tr('setup.mapSizeLabel'))),
-            Flexible(
-              flex: 2,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: SegmentedButton<MapSize>(
-                  segments: [
-                    // Large-to-small so the default (Groß) sits first.
-                    for (final size in MapSize.values.reversed)
-                      ButtonSegment(value: size, label: Text(labelFor(size))),
-                  ],
-                  selected: {mapSize},
-                  onSelectionChanged: (s) => onMapSizeChanged(s.first),
-                ),
-              ),
-            ),
+        // Label above the full-width segments (design review 02/07).
+        Text(tr('setup.mapSizeLabel'), style: theme.textTheme.titleSmall),
+        const SizedBox(height: 8),
+        SegmentedButton<MapSize>(
+          showSelectedIcon: false,
+          segments: [
+            // Large-to-small so the default (Groß) sits first.
+            for (final size in MapSize.values.reversed)
+              ButtonSegment(value: size, label: Text(labelFor(size))),
           ],
+          selected: {mapSize},
+          onSelectionChanged: (s) => onMapSizeChanged(s.first),
         ),
         Padding(
           padding: const EdgeInsets.only(top: 4),
@@ -67,22 +61,52 @@ class MapSizePicker extends StatelessWidget {
             style: theme.textTheme.bodySmall,
           ),
         ),
-        const SizedBox(height: 8),
-        Text(tr('setup.realmCountLabel', {'count': realmCount})),
+        const SizedBox(height: 16),
+        // Value in the label row, bounds under the slider; they follow the
+        // map size (Klein: 6–16).
+        Row(
+          children: [
+            Expanded(
+              child: Text(tr('uxl.realms'), style: theme.textTheme.titleSmall),
+            ),
+            Semantics(
+              excludeSemantics: true,
+              label: tr('setup.realmCountLabel', {'count': realmCount}),
+              child: Text(
+                '$realmCount',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: pk.messing,
+                  fontFeatures: pkTabular,
+                ),
+              ),
+            ),
+          ],
+        ),
         Slider(
           value: realmCount.toDouble(),
           min: mapSize.minRealmCount.toDouble(),
           max: mapSize.maxRealmCount.toDouble(),
           divisions: mapSize.maxRealmCount - mapSize.minRealmCount,
           label: '$realmCount',
+          semanticFormatterCallback: (v) =>
+              tr('setup.realmCountLabel', {'count': v.round()}),
           onChanged: (v) => onRealmCountChanged(v.round()),
         ),
-        Text(
-          tr('setup.realmCountHint', {
-            'min': mapSize.minRealmCount,
-            'max': mapSize.maxRealmCount,
-          }),
-          style: theme.textTheme.bodySmall,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
+            children: [
+              Text(
+                '${mapSize.minRealmCount}',
+                style: theme.textTheme.bodySmall,
+              ),
+              const Spacer(),
+              Text(
+                '${mapSize.maxRealmCount}',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+          ),
         ),
       ],
     );

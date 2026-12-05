@@ -62,6 +62,55 @@ void main() {
     expect(warningFor(state, 1), isNull, reason: 'a healthy realm is quiet');
   });
 
+  test('every warning is listed, the most severe first', () {
+    final state = _game()..year = 1020; // past the protection window
+    final realm = state.realm(1)
+      ..popularity = 15
+      ..population = 5000
+      ..treasury = -50;
+    final all = warningsFor(state, 1);
+    expect(all.length, 3, reason: 'uprising, hunger and debt');
+    expect(all.first.level, WarnLevel.critical);
+    expect(all.skip(1).every((w) => w.level != WarnLevel.critical), isTrue);
+    realm.popularity = 60;
+    expect(warningsFor(state, 1).first.text, startsWith('Hunger'));
+  });
+
+  test('the last turn before the foreclosure is critical', () {
+    final state = _game()..year = 1020;
+    final realm = state.realm(1)
+      ..popularity = 60
+      ..population = 10;
+    final limit = gc.bankruptcyLimit(realm);
+    realm.treasury = -limit - 1;
+    realm.debtTurns = 0;
+    expect(gc.bankruptAtTurnEnd(state, 1), isFalse);
+    expect(
+      warningFor(state, 1)?.text,
+      tr('ux.warnDebtCountdown', {
+        't': realm.treasury,
+        'n': gc.bankruptcyGraceTurns,
+      }),
+    );
+    realm.debtTurns = gc.bankruptcyGraceTurns - 1;
+    expect(gc.bankruptAtTurnEnd(state, 1), isTrue);
+    expect(warningFor(state, 1)?.level, WarnLevel.critical);
+    expect(
+      warningFor(state, 1)?.text,
+      tr('ux.warnBankruptNow', {'t': realm.treasury}),
+    );
+
+    final classic = _game(ruleset: gc.Ruleset.classic)..year = 1020;
+    classic.realm(1)
+      ..population = 10
+      ..treasury = -limit - 1;
+    expect(
+      gc.bankruptAtTurnEnd(classic, 1),
+      isTrue,
+      reason: 'classic forecloses at once',
+    );
+  });
+
   testWidgets('the line fits a narrow phone with large text', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 200);
@@ -75,6 +124,9 @@ void main() {
               warning: (
                 icon: Icons.local_fire_department_outlined,
                 wiki: WikiTopics.popularity,
+                level: WarnLevel.critical,
+                remedy: null,
+                fix: WarnFix.none,
                 text: tr('game.warnUprising', {'pop': 15, 'limit': 20}),
               ),
             ),

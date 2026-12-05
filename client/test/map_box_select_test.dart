@@ -15,18 +15,25 @@ import 'package:pckaiser/services/save_service.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  gc.GameState state() => gc.newGame(gc.GameSetup(
-        humans: [
-          gc.HumanPlayerSetup(
-              founderName: 'Anna', gender: 1, countrySlot: 1, dorfName: 'A'),
-        ],
-        reformationYear: 1020,
-        ottomanYear: 1040,
-        seed: 7,
-      ));
+  gc.GameState state() => gc.newGame(
+    gc.GameSetup(
+      humans: [
+        gc.HumanPlayerSetup(
+          founderName: 'Anna',
+          gender: 1,
+          countrySlot: 1,
+          dorfName: 'A',
+        ),
+      ],
+      reformationYear: 1020,
+      ottomanYear: 1040,
+      seed: 7,
+    ),
+  );
 
-  testWidgets('long-press anchors, drag resizes, release fires the end hook',
-      (tester) async {
+  testWidgets('long-press anchors, drag resizes, release fires the end hook', (
+    tester,
+  ) async {
     final game = MapGame(initial: state());
     var longPresses = 0;
     var drags = 0;
@@ -47,7 +54,8 @@ void main() {
     // with fake-clock pumps until the game reports loaded.
     for (var i = 0; i < 400 && !game.isLoaded; i++) {
       await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 5)));
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
       await tester.pump(const Duration(milliseconds: 10));
     }
     expect(game.isLoaded, isTrue, reason: 'MapGame must finish loading');
@@ -80,8 +88,9 @@ void main() {
     expect(ends, 1, reason: 'release after a box drag fires the end hook');
   });
 
-  testWidgets('GameScreen: box select opens the batch-build sheet on release',
-      (tester) async {
+  testWidgets('GameScreen: box select opens the batch-build sheet on release', (
+    tester,
+  ) async {
     late LocalGameSession session;
     late Directory tmp;
     await tester.runAsync(() async {
@@ -91,7 +100,11 @@ void main() {
         setup: gc.GameSetup(
           humans: [
             gc.HumanPlayerSetup(
-                founderName: 'Anna', gender: 1, countrySlot: 1, dorfName: 'A'),
+              founderName: 'Anna',
+              gender: 1,
+              countrySlot: 1,
+              dorfName: 'A',
+            ),
           ],
           reformationYear: 1020,
           ottomanYear: 1040,
@@ -103,14 +116,16 @@ void main() {
     addTearDown(() => tmp.delete(recursive: true));
 
     await tester.pumpWidget(
-        MaterialApp(home: GameScreen.online(session: session)));
+      MaterialApp(home: GameScreen.online(session: session)),
+    );
 
     // Session future + MapGame asset loading: alternate real-async turns
     // with fake-clock pumps until the map is up.
     MapGame? game;
     for (var i = 0; i < 600 && (game == null || !game.isLoaded); i++) {
       await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 5)));
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
       await tester.pump(const Duration(milliseconds: 10));
       final widgets = find.byType(GameWidget<MapGame>).evaluate();
       if (widgets.isNotEmpty) {
@@ -122,7 +137,10 @@ void main() {
 
     // Hot-seat handoff blocker → begin the turn, then dismiss whatever
     // recap/decision popups the turn start raises.
-    await tester.tap(find.text('Zug beginnen'));
+    // A single human skips the handoff screen (design review 05/02).
+    if (find.text('Zug beginnen').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Zug beginnen'));
+    }
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 100));
       final ok = find
@@ -149,7 +167,8 @@ void main() {
     for (var y = 0; y < map.height; y++) {
       for (var x = 0; x < map.width; x++) {
         final owner = map.ownerAt(x, y);
-        final selectable = map.buildingAt(x, y) == gc.Building.none &&
+        final selectable =
+            map.buildingAt(x, y) == gc.Building.none &&
             gc.Terrain.isLand(map.terrainAt(x, y)) &&
             (owner == 1 ||
                 (owner == gc.World.niemand && map.bordersSlot(x, y, 1)));
@@ -169,8 +188,11 @@ void main() {
     final viewport = game.camera.localToGlobal(world);
     final widgetRect = tester.getRect(find.byType(GameWidget<MapGame>));
     final pos = widgetRect.topLeft + Offset(viewport.x, viewport.y);
-    expect(widgetRect.contains(pos), isTrue,
-        reason: 'the tile must be on screen (camera centered on the realm)');
+    expect(
+      widgetRect.contains(pos),
+      isTrue,
+      reason: 'the tile must be on screen (camera centered on the realm)',
+    );
 
     // Anywhere-anchor: a long-press on the (built) capital tile anchors a
     // box that selects nothing — releasing simply drops the selection
@@ -181,33 +203,50 @@ void main() {
     );
     final capViewport = game.camera.localToGlobal(capWorld);
     final empty = await tester.startGesture(
-        widgetRect.topLeft + Offset(capViewport.x, capViewport.y));
+      widgetRect.topLeft + Offset(capViewport.x, capViewport.y),
+    );
     await tester.pump(const Duration(milliseconds: 400));
-    expect(game.boxAnchor, isNotNull,
-        reason: 'anchoring works from any tile, not only selectable ones');
+    expect(
+      game.boxAnchor,
+      isNotNull,
+      reason: 'anchoring works from any tile, not only selectable ones',
+    );
     await empty.up();
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('Felder ausgewählt'), findsNothing,
-        reason: 'no sheet for a box that reaches no buildable tile');
-    expect(game.boxAnchor, isNull,
-        reason: 'the empty box is dropped on release');
+    expect(
+      find.textContaining('Felder ausgewählt'),
+      findsNothing,
+      reason: 'no sheet for a box that reaches no buildable tile',
+    );
+    expect(
+      game.boxAnchor,
+      isNull,
+      reason: 'the empty box is dropped on release',
+    );
 
     // Long-press → drag → release: the batch-build sheet must open.
     final gesture = await tester.startGesture(pos);
     await tester.pump(const Duration(milliseconds: 400));
-    expect(game.boxAnchor, isNotNull,
-        reason: 'long-press on an own empty tile anchors the box');
+    expect(
+      game.boxAnchor,
+      isNotNull,
+      reason: 'long-press on an own empty tile anchors the box',
+    );
     await gesture.moveBy(const Offset(64, 0));
     await tester.pump();
     await gesture.up();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.textContaining('Felder ausgewählt'), findsOneWidget,
-        reason: 'releasing the box opens the batch-build sheet');
+    expect(
+      find.textContaining('Felder ausgewählt'),
+      findsOneWidget,
+      reason: 'releasing the box opens the batch-build sheet',
+    );
   });
 
-  testWidgets('release without dragging also fires the end hook',
-      (tester) async {
+  testWidgets('release without dragging also fires the end hook', (
+    tester,
+  ) async {
     final game = MapGame(initial: state());
     var ends = 0;
     game.onLongPressTile = (x, y) {
@@ -221,12 +260,16 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
 
-    final gesture =
-        await tester.startGesture(tester.getCenter(find.byType(GameWidget<MapGame>)));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(GameWidget<MapGame>)),
+    );
     await tester.pump(const Duration(milliseconds: 400));
     await gesture.up();
     await tester.pump();
-    expect(ends, 1,
-        reason: 'lift right after the anchoring long-press opens the sheet');
+    expect(
+      ends,
+      1,
+      reason: 'lift right after the anchoring long-press opens the sheet',
+    );
   });
 }

@@ -13,6 +13,7 @@ import 'package:pckaiser/services/online_service.dart';
 import 'package:pckaiser/state/game_controller.dart';
 import 'package:pckaiser/widgets/empire_card.dart';
 import 'package:pckaiser/widgets/menus.dart';
+import 'package:pckaiser/widgets/realm_picker.dart';
 import 'package:pckaiser/widgets/realm_shield.dart';
 
 /// Menu and lobby fixes from the 2026-12-04 online test: send money (U4),
@@ -29,8 +30,10 @@ class _FakeApi implements ApiClient {
       view;
 
   @override
-  Future<Map<String, dynamic>> inbox(String matchId, String playerId) async =>
-      {'unread': 0, 'contacts': const []};
+  Future<Map<String, dynamic>> inbox(String matchId, String playerId) async => {
+    'unread': 0,
+    'contacts': const [],
+  };
 
   @override
   Future<Map<String, dynamic>> submitAction({
@@ -144,23 +147,19 @@ void main() {
       final (api, _) = await openMenu(tester, state, showCommerceMenu);
       await tester.tap(find.text(tr('menus.sendMoney')));
       await tester.pumpAndSettle();
-      // Bernd's realm: color dot, ruler, person mark and his name.
+      // The one realm picker: Bernd's realm with arms, ruler and his name.
+      expect(find.byType(RealmPickerList), findsOneWidget);
       final bernd = find.ancestor(
         of: find.text(realmName(5)),
         matching: find.byType(ListTile),
       );
-      expect(
-        find.descendant(of: bernd, matching: find.byIcon(Icons.person)),
-        findsOneWidget,
-      );
-      expect(
-        find.descendant(of: bernd, matching: find.text('Bernd')),
-        findsOneWidget,
-      );
+      final ruler = state.person(state.realm(5).rulerId)!.name;
       expect(
         find.descendant(
           of: bernd,
-          matching: find.text(state.person(state.realm(5).rulerId)!.name),
+          matching: find.text(
+            '$ruler · ${tr('uxm.playerName', {'name': 'Bernd'})}',
+          ),
         ),
         findsOneWidget,
       );
@@ -168,8 +167,8 @@ void main() {
         find.descendant(of: bernd, matching: find.byType(RealmShield)),
       );
       expect(shield.arms, RealmArms.of(5, state: state));
-      // Computer realms carry no person mark: exactly one in the list.
-      expect(find.byIcon(Icons.person), findsOneWidget);
+      // Computer realms name no player: exactly one in the list.
+      expect(find.textContaining('Spieler: '), findsOneWidget);
 
       await tester.tap(find.text(realmName(5)));
       await tester.pumpAndSettle();
@@ -192,10 +191,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(ok);
       await tester.pumpAndSettle();
-      // Amount and recipient (with the player's name), final online.
+      // Title = action + recipient; the summary names amount and player;
+      // final online.
       expect(find.byType(AlertDialog), findsOneWidget);
       expect(
-        find.textContaining(' T an ${realmName(5)} (Bernd) schicken?'),
+        find.text(tr('uxm.sendMoneyTitle', {'realm': realmName(5)})),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(' T → ${realmName(5)} (Bernd)'),
         findsOneWidget,
       );
       expect(find.text(tr('menus.sendMoneyFinal')), findsOneWidget);
@@ -214,7 +218,7 @@ void main() {
       await tester.tap(
         find.descendant(
           of: find.byType(AlertDialog),
-          matching: find.text(tr('menus.sendMoney')),
+          matching: find.byType(FilledButton),
         ),
       );
       await tester.pumpAndSettle();
@@ -228,19 +232,35 @@ void main() {
 
   group('U5 recruit costs', () {
     for (final ruleset in gc.Ruleset.values) {
-      testWidgets('the menu names the class surcharges (${ruleset.name})', (
-        tester,
-      ) async {
+      // Redesign 2026-12-04: the menu row says "ab 5 T pro Mann", the
+      // recruit sheet's class picker names each class's price.
+      testWidgets('the recruit sheet names the class surcharges '
+          '(${ruleset.name})', (tester) async {
         await openMenu(tester, game(ruleset: ruleset), showMilitaryMenu);
-        final cav =
-            '${troopClassName(gc.TroopClass.kavallerie)} '
-            '+${gc.classSurcharge(gc.TroopClass.kavallerie)} T';
-        final art =
-            '${troopClassName(gc.TroopClass.artillerie)} '
-            '+${gc.classSurcharge(gc.TroopClass.artillerie)} T';
-        expect(find.textContaining(cav), findsOneWidget);
-        expect(find.textContaining(art), findsOneWidget);
-        expect(find.textContaining('Kavallerie +500 T'), findsOneWidget);
+        expect(
+          find.text(tr('uxm.recruitFrom', {'cost': gc.recruitCostPerMan})),
+          findsOneWidget,
+        );
+        await tester.tap(find.text(tr('recruit')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(tr('menus.capital')));
+        await tester.pumpAndSettle();
+        for (final cls in [
+          gc.TroopClass.kavallerie,
+          gc.TroopClass.artillerie,
+        ]) {
+          expect(find.text(troopClassName(cls)), findsOneWidget);
+          expect(
+            find.text(
+              tr('uxm.perManPlus', {
+                'cost': gc.recruitCostPerMan,
+                'extra': gc.classSurcharge(cls),
+              }),
+            ),
+            findsOneWidget,
+          );
+        }
+        expect(find.text('5 T/Mann +500 T'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
       });
     }
@@ -276,9 +296,7 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('the waiting room shows taken and total seats', (
-      tester,
-    ) async {
+    testWidgets('the waiting room shows taken and total seats', (tester) async {
       await showWaiting(tester, seatCap: 6);
       expect(
         find.text(tr('online.waitingSeats', {'n': 2, 'max': 6})),
@@ -292,23 +310,16 @@ void main() {
       tester,
     ) async {
       await showWaiting(tester);
-      expect(
-        find.text(tr('online.waitingJoined', {'n': 2})),
-        findsOneWidget,
-      );
+      expect(find.text(tr('online.waitingJoined', {'n': 2})), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('the war-start field names its allowed range', (
-      tester,
-    ) async {
+    testWidgets('the war-start field names its allowed range', (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1440, 2400);
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        const MaterialApp(
-          home: OnlineSetupScreen(mode: OnlineSetupMode.host),
-        ),
+        const MaterialApp(home: OnlineSetupScreen(mode: OnlineSetupMode.host)),
       );
       await tester.tap(find.text(tr('setup.advancedOptions')));
       await tester.pumpAndSettle();

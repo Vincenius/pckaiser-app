@@ -15,7 +15,7 @@ void main() {
 
   Future<void> openInfo(WidgetTester tester) async {
     await closeSheet(tester);
-    await tapText(tester, tr('info'), last: true);
+    await openMyRealm(tester);
   }
 
   btour('info', sec, (tester) async {
@@ -26,9 +26,9 @@ void main() {
     await openInfo(tester);
     await shot(
       tester,
-      'Info-Menü (Mein Reich)',
+      'Mein Reich (Info)',
       note:
-          'Kennzahlen des Reiches, dazu Ereignisse, Siedlungen, Dynastien, Chronik und App-Version.',
+          'Antippen der HUD-Werte: Kennzahlen des Reiches, darunter Ereignisse, Siedlungen, Dynastien und Chronik.',
     );
 
     // Event feed + filters.

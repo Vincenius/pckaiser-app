@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app_version.dart';
 import '../l10n/strings.dart';
+import '../widgets/lobby_game_row.dart' show LobbyLogo;
 import '../wiki_link.dart';
 
 /// Source repository of this app.
@@ -37,15 +38,8 @@ class AboutScreen extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    CircleAvatar(
-                      radius: 32,
-                      backgroundColor: theme.colorScheme.primaryContainer,
-                      child: Icon(
-                        Icons.castle,
-                        size: 36,
-                        color: theme.colorScheme.onPrimaryContainer,
-                      ),
-                    ),
+                    // The main menu's logo, not a green Material circle.
+                    const LobbyLogo(size: 64),
                     const SizedBox(height: 12),
                     Text(
                       tr('appTitle'),

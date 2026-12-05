@@ -10,6 +10,7 @@ import 'package:pckaiser/services/save_service.dart';
 import 'package:pckaiser/state/game_controller.dart';
 import 'package:pckaiser/widgets/decisions.dart';
 import 'package:pckaiser/widgets/event_feed.dart';
+import 'package:pckaiser/widgets/turn_report.dart';
 import 'package:pckaiser/wiki_link.dart';
 
 /// Turn-start report and recap after the UX tests of 2026-12-04: one dialog
@@ -96,12 +97,8 @@ void main() {
         'population': 300,
       }, year: s.year - 1),
     );
-    s.events.add(
-      ev(s, 1, 'shipsReturned', {'invested': 80, 'returned': 49}),
-    );
-    s.events.add(
-      ev(s, 1, 'titlePromoted', {'titleClass': realm.titleClass}),
-    );
+    s.events.add(ev(s, 1, 'shipsReturned', {'invested': 80, 'returned': 49}));
+    s.events.add(ev(s, 1, 'titlePromoted', {'titleClass': realm.titleClass}));
     s.events.add(
       ev(s, 1, 'turnUpkeep', {
         'tax': 112,
@@ -120,22 +117,22 @@ void main() {
     tester,
   ) async {
     await start(tester, upkeeps);
-    expect(find.text('Steuern: +112 T (+12 zum Vorjahr)'), findsOneWidget);
-    expect(
-      find.text('${tr('treasury')}: 620 T (+120 zum Vorjahr)'),
-      findsOneWidget,
-    );
+    // Design 2026-12-04: the ledger is a table — item, amount, change.
+    expect(find.text('Steuern'), findsOneWidget);
+    expect(find.text('+112 T'), findsOneWidget);
+    expect(find.text('+12'), findsOneWidget);
+    expect(find.text(tr('treasury')), findsOneWidget);
+    expect(find.text('620 T'), findsOneWidget);
+    expect(find.text('+120'), findsOneWidget);
     // New settlements count: +100 on last year, not just the +10 growth.
-    expect(
-      find.text('Bevölkerung: 400 Einwohner (+100 zum Vorjahr)'),
-      findsOneWidget,
-    );
-    expect(find.text('Sold: −7 T'), findsOneWidget);
+    expect(find.text('Bevölkerung'), findsOneWidget);
+    expect(find.text('+100'), findsOneWidget);
+    expect(find.text('Sold'), findsOneWidget);
+    expect(find.text('−7 T'), findsOneWidget);
     expect(find.textContaining('Tribut'), findsNothing);
-    expect(
-      find.text('Handelsschiffe zurück: 49 T bei 80 T Einsatz (−31 T)'),
-      findsOneWidget,
-    );
+    expect(find.text('Handelsschiffe'), findsOneWidget);
+    expect(find.text('49 T zurück bei 80 T Einsatz'), findsOneWidget);
+    expect(find.text('−31 T'), findsOneWidget);
     expect(find.textContaining('Neuer Titel: '), findsOneWidget);
     // Enough food is no news: only a shortage gets a line.
     expect(find.textContaining('Nahrung'), findsNothing);
@@ -147,7 +144,7 @@ void main() {
     expect(pages, ['turn']);
     // The ship return and promotion are rows of the report, not repeated
     // as recap lines.
-    expect(find.text(tr('ev.recapOwn')), findsNothing);
+    expect(find.textContaining(tr('ev.recapOwn')), findsNothing);
   });
 
   testWidgets('one dialog: own news first, foreign family news bundled, '
@@ -165,27 +162,31 @@ void main() {
         ev(s, 2, 'crowned', {'name': 'Günther', 'office': 'kaiser'}),
       ]);
     });
-    expect(find.byType(AlertDialog), findsOneWidget);
-    expect(find.text(tr('ev.recapOwn')), findsOneWidget);
-    expect(find.text(tr('ev.recapWorld')), findsOneWidget);
+    expect(find.byType(TurnReportView), findsOneWidget);
+    // Both logs are collapsed under a counted head (design 2026-12-04).
+    final ownTile = find.text(tr('uxr.ownNews', {'n': 1}));
+    final worldTile = find.text(tr('uxr.worldNews', {'n': 5}));
+    expect(ownTile, findsOneWidget);
+    expect(worldTile, findsOneWidget);
+    expect(find.textContaining('gründet Neudorf'), findsNothing);
+    await tester.tap(ownTile);
+    await tester.tap(worldTile);
+    await tester.pumpAndSettle();
     final own = tester.getTopLeft(find.textContaining('gründet Neudorf'));
-    final world = tester.getTopLeft(find.text(tr('ev.recapWorld')));
+    final world = tester.getTopLeft(worldTile);
     expect(own.dy, lessThan(world.dy));
     expect(
       find.textContaining('Günther (${realmName(2)}) wird Kurfürst'),
       findsOneWidget,
     );
-    expect(
-      find.text('Andere Häuser: 1 Hochzeit, 2 Geburten'),
-      findsOneWidget,
-    );
+    expect(find.text('Andere Häuser: 1 Hochzeit, 2 Geburten'), findsOneWidget);
     expect(find.textContaining('baut'), findsNothing);
     // Design 2026-12-04: the drama heads the report instead of popping up
     // after it.
     final crowned = tester.getTopLeft(find.text('Ein neuer Kaiser\u00A0!'));
     expect(crowned.dy, lessThan(own.dy));
 
-    await tester.tap(find.text(tr('game.continueButton')));
+    await tester.tap(find.text(tr('uxr.toTurn')));
     await tester.pumpAndSettle();
     expect(find.text('Ein neuer Kaiser\u00A0!'), findsNothing);
   });

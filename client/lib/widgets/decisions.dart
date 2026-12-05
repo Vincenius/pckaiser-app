@@ -4,10 +4,13 @@ import 'package:game_core/game_core.dart' as gc;
 import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../state/game_controller.dart';
+import 'decision_cards.dart';
 import 'event_feed.dart';
 import 'toast_stack.dart' show showGameToast;
 import 'turn_report.dart';
+import 'war_command_dialog.dart';
 import 'war_report.dart';
+import 'war_start_picker.dart';
 
 /// After the handoff: one dialog with the §21.1 turn-start status report
 /// ("Sie sind am Zug!" — income, popularity, buildable fields) and the
@@ -87,13 +90,7 @@ Future<void> showRecapAndDecisions(
       if (isDrama(e, slot)) e,
   ];
   memory.markEvents(controller.state, slot, recap);
-  await showTurnReport(
-    context,
-    controller,
-    slot,
-    recap: recap,
-    drama: drama,
-  );
+  await showTurnReport(context, controller, slot, recap: recap, drama: drama);
   if (!context.mounted) return;
   await promptDecisionsFor(context, controller, slot);
 }
@@ -176,13 +173,28 @@ Future<void> promptDecisionsFor(
               !skip.contains(d.id) &&
               !(d.type == 'relocateCapital' &&
                   gc.seatChoiceBlocked(controller.state, d.decidingSlot)) &&
-              (d.decidingSlot == slot ||
-                  _sameHumanPlayer(controller.state, d.decidingSlot, slot)),
+              answersDecision(controller.state, d, slot),
         )
         .toList();
     if (decisions.isEmpty) return;
+    final next = decisions.first;
     try {
-      await _promptDecision(context, controller, decisions.first, skip);
+      // A proposal or newborn whose person is gone asks nothing (review
+      // 13/06 showed "hält um die Hand von ? an").
+      if (isStaleDecision(controller.state, next)) {
+        await controller.resolveDecision(
+          next.id,
+          next.decidingSlot,
+          staleChoice(next),
+        );
+        // The controller drops an answer while busy: ask it in the dialog
+        // rather than loop.
+        if (!controller.state.pendingDecisions.any((d) => d.id == next.id)) {
+          continue;
+        }
+      }
+      if (!context.mounted) return;
+      await _promptDecision(context, controller, next, skip);
     } on gc.ActionException catch (e) {
       // Online the answer can be rejected or get lost: it stays open.
       if (context.mounted) {
@@ -233,15 +245,6 @@ Future<bool> promptSeatChoice(
     if (pick != null) 'y': pick.$2,
   });
   return true;
-}
-
-bool _sameHumanPlayer(gc.GameState state, int a, int b) {
-  final da = state.dynasty(a);
-  final db = state.dynasty(b);
-  return da.status == gc.DynastyStatus.human &&
-      db.status == gc.DynastyStatus.human &&
-      da.humanPlayer != null &&
-      da.humanPlayer == db.humanPlayer;
 }
 
 /// Gender glyph for a dynasty member: ♂ / ♀, falling back to a neutral
@@ -298,6 +301,7 @@ Future<void> _promptDecision(
       await _info(
         context,
         tr('dec.troopTransferTitle'),
+        tr('uxr.troopPlace'),
         tr('dec.troopTransferBody', {
           'source': realmName(p['sourceSlot'] as int),
           'name': troop.name,
@@ -325,14 +329,15 @@ Future<void> _promptDecision(
       });
 
     case 'marriageConsent':
-      final accept = await _yesNo(
-        context,
-        tr('dec.marriageProposalTitle'),
-        marriageConsentText(state, decision),
+    case 'childName':
+      // The turn report asks these as cards; one raised later (or left
+      // open there) gets the same card in a dialog.
+      final choice = await askDecisionCard(context, state, decision);
+      await controller.resolveDecision(
+        decision.id,
+        decision.decidingSlot,
+        choice,
       );
-      await controller.resolveDecision(decision.id, decision.decidingSlot, {
-        'accept': accept,
-      });
 
     case 'heirChoice':
       final candidates = (p['candidateIds'] as List)
@@ -350,27 +355,14 @@ Future<void> _promptDecision(
       final heir = await showDialog<int>(
         context: context,
         barrierDismissible: false,
-        builder: (context) => PopScope(
-          canPop: false,
-          child: SimpleDialog(
-            // Doubles as the death notice: this dialog is the first thing the
-            // player sees after the loss, possibly while seated at another of
-            // their slots.
-            title: Text(tr('dec.heirChoiceTitle', {'name': p['deceasedName']})),
-            children: [
-              for (final id in candidates)
-                SimpleDialogOption(
-                  onPressed: () => Navigator.pop(context, id),
-                  child: _genderedOption(
-                    state.persons[id],
-                    tr('dec.personWithAge', {
-                      'name': state.persons[id]!.name,
-                      'age': state.persons[id]!.age,
-                    }),
-                  ),
-                ),
-            ],
-          ),
+        // Doubles as the death notice: this dialog is the first thing the
+        // player sees after the loss, possibly while seated at another of
+        // their slots.
+        builder: (context) => HeirChoiceDialog(
+          state: state,
+          deceasedName: '${p['deceasedName']}',
+          candidates: candidates,
+          initial: p['provisionalHeirId'] as int?,
         ),
       );
       await controller.resolveDecision(decision.id, decision.decidingSlot, {
@@ -397,23 +389,20 @@ Future<void> _promptDecision(
       // Answering can start the war at once, and mobilizing ends there: let
       // the player arm first.
       final canMobilize = gc.mayMobilize(state, decision.decidingSlot);
-      final live = await _yesNoLater(
+      // "Wer führt dein Heer?" (design 2026-12-04): one option per answer,
+      // each with its consequence, instead of yes / no / later.
+      final command = await askWarCommand(
         context,
-        attackerRole
-            ? tr('dec.warDeclaredTitle')
-            : tr('dec.warDeclarationTitle'),
-        tr('dec.warPlanBody', {
-              'declaration': attackerRole
-                  ? tr('dec.warPlanYouDeclared', {'realm': opponent})
-                  : tr('dec.warPlanEnemyDeclared', {'realm': opponent}),
-            }) +
-            (canMobilize ? tr('dec.warPlanMobilize') : ''),
-        later: canMobilize ? tr('dec.warPlanLater') : null,
+        declaration: attackerRole
+            ? tr('dec.warPlanYouDeclared', {'realm': opponent})
+            : tr('dec.warPlanEnemyDeclared', {'realm': opponent}),
+        canMobilize: canMobilize,
       );
-      if (live == null) {
+      if (command == WarCommand.later) {
         postponed.add(decision.id);
         return;
       }
+      final live = command == WarCommand.me;
       // Online duel scheduling: a live commander proposes start times.
       // Local hot-seat skips this — both players sit at the device, the
       // war starts as soon as both have chosen.
@@ -429,6 +418,10 @@ Future<void> _promptDecision(
           opponentSlots: war.planSlots[enemySlot] ?? const [],
           opponentAnswered: war.planAnsweredSlots.contains(enemySlot),
           opponentDelegated: war.autoSlots.contains(enemySlot),
+          fallbackMs: controller.turnDeadline?.millisecondsSinceEpoch,
+          intro: attackerRole
+              ? null
+              : tr('uxw.startIntroDefender', {'realm': opponent}),
         );
       }
       await controller.resolveDecision(decision.id, decision.decidingSlot, {
@@ -451,26 +444,13 @@ Future<void> _promptDecision(
         return;
       }
       final attacker = realmName(p['attackerSlot'] as int? ?? 0);
-      final defend = await _yesNo(
+      final command = await askWarCommand(
         context,
-        tr('dec.warDeclarationTitle'),
-        tr('dec.warDefenseBody', {'realm': attacker}),
+        declaration: tr('dec.warDefenseBody', {'realm': attacker}),
+        defense: true,
       );
       await controller.resolveDecision(decision.id, decision.decidingSlot, {
-        'defend': defend,
-      });
-
-    case 'childName':
-      final child = state.persons[p['childId'] as int];
-      final isBoy = child == null || child.isMale;
-      final name = await _askText(
-        context,
-        isBoy ? tr('dec.childBornBoy') : tr('dec.childBornGirl'),
-        // Per-game setup option: an empty field instead of the suggestion.
-        state.suggestChildNames ? p['suggestedName'] as String? ?? '' : '',
-      );
-      await controller.resolveDecision(decision.id, decision.decidingSlot, {
-        'name': name,
+        'defend': command == WarCommand.me,
       });
 
     case 'electorVote':
@@ -544,16 +524,24 @@ Future<void> _promptDecision(
         'stripSeat' => tr('dec.coerceStripSeat', params),
         _ => tr('dec.coerceOther', params),
       };
-      final apply = await _yesNo(context, tr('dec.coercionTitle'), question);
+      final apply = await _choose(
+        context,
+        tr('dec.coercionTitle'),
+        question,
+        no: tr('uxr.coerceWaive'),
+        yes: tr('uxr.coerceApply'),
+      );
       await controller.resolveDecision(decision.id, decision.decidingSlot, {
         'apply': apply,
       });
 
     case 'convertOrDie':
-      final accept = await _yesNo(
+      final accept = await _choose(
         context,
         tr('dec.convertOrDieTitle'),
         tr('dec.convertOrDieBody'),
+        no: tr('uxr.refuseConvert'),
+        yes: tr('uxr.convert'),
       );
       await controller.resolveDecision(decision.id, decision.decidingSlot, {
         'accept': accept,
@@ -640,173 +628,78 @@ Future<List<int>?> askWarStartSlots(
   bool opponentAnswered = false,
   bool opponentDelegated = false,
   bool cancellable = false,
-}) async {
-  final now = DateTime.now().toUtc();
-  final currentHour = DateTime.utc(now.year, now.month, now.day, now.hour);
-  final nowMs = currentHour.millisecondsSinceEpoch;
-  final count = turnTimeoutHours == null ? 24 : turnTimeoutHours.clamp(1, 24);
-  final offered = [
-    for (var i = 0; i < count; i++)
-      currentHour.add(Duration(hours: i)).millisecondsSinceEpoch,
-  ];
-  final enemy = opponentDelegated ? <int>{} : opponentSlots.toSet();
-  // A previously offered hour that has since rolled out of the window can
-  // no longer be re-ticked — keep only what is still offerable.
-  final picked = initial.where(offered.contains).toSet();
-  final result = await showDialog<List<int>>(
-    context: context,
-    barrierDismissible: cancellable,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
-        title: Text(tr('dec.warStartTitle')),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(tr('dec.warStartHint')),
-              ),
-              // What the opponent offered, stated up front: "they have not
-              // chosen yet" vs. "these hours suit them" — the ticks below
-              // carry the same information per row.
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  !opponentAnswered
-                      ? tr('dec.warStartEnemyPending')
-                      : opponentDelegated
-                      ? tr('dec.warStartEnemyDelegated')
-                      : enemy.isEmpty
-                      ? tr('dec.warStartEnemyNoTimes')
-                      : tr('dec.warStartEnemyTimes'),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-              for (final ms in offered)
-                CheckboxListTile(
-                  dense: true,
-                  value: picked.contains(ms),
-                  title: Text(
-                    ms == nowMs
-                        ? tr('dec.warStartNow')
-                        : formatWarStartTime(ms),
-                  ),
-                  // The opponent's accepted hours are flagged per row, so a
-                  // matching pick is one glance away.
-                  secondary: enemy.contains(ms)
-                      ? Tooltip(
-                          message: tr('dec.warStartEnemyFits'),
-                          // A check mark — `dec.warStartEnemyTimes` above
-                          // tells the player to look for exactly that.
-                          child: const Icon(Icons.check, size: 20),
-                        )
-                      : null,
-                  onChanged: (v) => setState(
-                    () => v == true ? picked.add(ms) : picked.remove(ms),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        actions: [
-          if (cancellable)
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(tr('dec.cancel')),
-            ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, picked.toList()..sort()),
-            child: Text(
-              picked.isEmpty ? tr('dec.warStartNoProposal') : tr('dec.confirm'),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-  return result;
-}
+  int? fallbackMs,
+  String? intro,
+}) =>
+    // The hour grid with the result on top (design 2026-12-04, M10) —
+    // the same component the attacker's campaign sheet uses.
+    showWarStartSheet(
+      context,
+      offered: warStartHours(turnTimeoutHours),
+      // A previously offered hour that has since rolled out of the window
+      // can no longer be re-ticked — the sheet keeps only offerable ones.
+      initial: initial,
+      opponent: opponentDelegated ? const [] : opponentSlots,
+      opponentAnswered: opponentAnswered,
+      opponentDelegated: opponentDelegated,
+      fallbackMs: fallbackMs,
+      intro: intro,
+      cancellable: cancellable,
+    );
 
-Future<bool> _yesNo(BuildContext context, String title, String message) async =>
-    await _yesNoLater(context, title, message) ?? false;
-
-/// Yes/no with an optional [later] button, which returns null.
-Future<bool?> _yesNoLater(
+/// A required two-way choice with a verb on each button (design
+/// 2026-12-04: no "Ja/Nein"). True = [yes].
+Future<bool> _choose(
   BuildContext context,
   String title,
   String message, {
-  String? later,
-}) => showDialog<bool>(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) => PopScope(
-      canPop: false,
-      child: AlertDialog(
-        title: Text(title),
-        content: SingleChildScrollView(child: Text(message)),
-        actions: [
-          if (later != null)
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(later),
-            ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(tr('dec.no')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(tr('dec.yes')),
-          ),
-        ],
-      ),
-    ),
-  );
-
-/// A single-button information dialog (acknowledge only).
-Future<void> _info(BuildContext context, String title, String message) =>
-    showDialog<void>(
+  required String no,
+  required String yes,
+}) async =>
+    await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(tr('dec.ok')),
-          ),
-        ],
+      barrierDismissible: false,
+      builder: (context) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          title: Text(title),
+          content: SingleChildScrollView(child: Text(message)),
+          actionsOverflowDirection: VerticalDirection.up,
+          actionsOverflowButtonSpacing: 4,
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(no, textAlign: TextAlign.center),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(yes, textAlign: TextAlign.center),
+            ),
+          ],
+        ),
       ),
-    );
+    ) ??
+    false;
 
-Future<String> _askText(
+/// A notice with one verb button that leads on (acknowledge only).
+Future<void> _info(
   BuildContext context,
   String title,
-  String initial,
-) async {
-  final controller = TextEditingController(text: initial);
-  final result = await showDialog<String>(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) => AlertDialog(
-      title: Text(title),
-      content: TextField(
-        controller: controller,
-        autofocus: true,
-        maxLength: gc.maxNameLength,
+  String action,
+  String message,
+) => showDialog<void>(
+  context: context,
+  builder: (context) => AlertDialog(
+    title: Text(title),
+    content: Text(message),
+    actions: [
+      FilledButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(action, textAlign: TextAlign.center),
       ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.pop(context, controller.text.trim()),
-          child: const Text('OK'),
-        ),
-      ],
-    ),
-  );
-  return result ?? initial;
-}
+    ],
+  ),
+);
 
 /// The electors worth bribing: finalists vote for themselves (§17.3), so a
 /// gift to yourself or to your rival only burns money.
@@ -904,10 +797,7 @@ class _BribeDialogState extends State<_BribeDialog> {
               ),
             ),
             if (widget.electorIds.isEmpty)
-              Text(
-                tr('dec.bribeNoTargets'),
-                style: theme.textTheme.bodyMedium,
-              ),
+              Text(tr('dec.bribeNoTargets'), style: theme.textTheme.bodyMedium),
             for (final id in widget.electorIds)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
@@ -930,7 +820,7 @@ class _BribeDialogState extends State<_BribeDialog> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '${_amounts[id]} T',
+                          tr('game.talerAmount', {'n': _amounts[id]}),
                           style: theme.textTheme.titleSmall,
                         ),
                       ],

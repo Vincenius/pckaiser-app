@@ -110,7 +110,9 @@ void main() {
 
   testWidgets('a single refusal keeps the plain line', (tester) async {
     final state = gc.newGame(setup());
-    await showReport(tester, state, [event('peaceDeclined', 2, {'to': 1})]);
+    await showReport(tester, state, [
+      event('peaceDeclined', 2, {'to': 1}),
+    ]);
     expect(find.text('Frieden abgelehnt'), findsOneWidget);
   });
 
@@ -167,10 +169,14 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('${realmName(2)} plündert, findet aber nichts.'),
-        findsOneWidget);
-    expect(find.text('„B" rückt vor: $fieldPlace → ${town.name}.'),
-        findsOneWidget);
+    expect(
+      find.text('${realmName(2)} plündert, findet aber nichts.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('„B" rückt vor: $fieldPlace → ${town.name}.'),
+      findsOneWidget,
+    );
   });
 
   group('the war panel says the peace wish is per round', () {
@@ -216,18 +222,24 @@ void main() {
 
     testWidgets('a normal wish counts for this round only', (tester) async {
       final controller = await roundsController(tester);
-      controller.state.realm(1).troops.add(
-        gc.Troop(
-          name: 'Heerhaufen',
-          men: 500,
-          troopClass: gc.TroopClass.infanterie,
-          quality: gc.TroopQuality.regular,
-          garrisonCounted: false,
-          x: 3,
-          y: 3,
-        ),
-      );
+      controller.state
+          .realm(1)
+          .troops
+          .add(
+            gc.Troop(
+              name: 'Heerhaufen',
+              men: 500,
+              troopClass: gc.TroopClass.infanterie,
+              quality: gc.TroopQuality.regular,
+              garrisonCounted: false,
+              x: 3,
+              y: 3,
+            ),
+          );
       await pumpPanel(tester, controller);
+      // A hint chip (design 2026-12-04); its full text one tap away.
+      await tester.tap(find.text(tr('uxw.hintPeaceRound')));
+      await tester.pumpAndSettle();
       expect(find.text(tr('war.peaceWishSentBanner')), findsOneWidget);
       expect(tr('war.peaceWishSentBanner'), contains('nur für diese Runde'));
       expect(tr('war.peaceTooltip'), contains('nur für diese Runde'));
@@ -239,6 +251,8 @@ void main() {
       controller.state.realm(1).troops.clear();
       controller.state.activeWar!.trooplessPeace[1] = true;
       await pumpPanel(tester, controller);
+      await tester.tap(find.text(tr('uxw.hintPeaceStanding')));
+      await tester.pumpAndSettle();
       expect(find.text(tr('war.peaceWishStandingBanner')), findsOneWidget);
       expect(find.text(tr('war.peaceWishSentBanner')), findsNothing);
     });

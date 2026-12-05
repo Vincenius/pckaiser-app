@@ -1357,13 +1357,14 @@ List<GameEvent> _resolveDecision(
       if (x != null && y != null && seatChoiceBlocked(state, realm.slot)) {
         throw ActionException(coreMessage('notDuringWar'));
       }
-      final building = (x != null && y != null && state.map.inBounds(x, y))
-          ? state.map.buildingAt(x, y)
-          : Building.none;
+      // An off-map pick is invalid like any other: keep the provisional
+      // seat. `ownerAt` must not see it — it indexes the tile array
+      // unchecked (a RangeError, i.e. a server 500).
       if (x != null &&
           y != null &&
+          state.map.inBounds(x, y) &&
           state.map.ownerAt(x, y) == decision.decidingSlot &&
-          Building.isSeat(building) &&
+          Building.isSeat(state.map.buildingAt(x, y)) &&
           (x != realm.capitalX || y != realm.capitalY)) {
         realm.capitalX = x;
         realm.capitalY = y;

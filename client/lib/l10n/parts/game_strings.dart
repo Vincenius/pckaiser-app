@@ -13,7 +13,8 @@ const Map<String, String> gameDe = {
   'game.selectTroopFirst': 'Wähle zuerst eine deiner Truppen\u00A0!',
   'game.dangerouslyLow': 'gefährlich niedrig',
   'game.popularityDangerLow': 'Beliebtheit gefährlich niedrig!',
-  'game.uprisingRisk': 'Beendest du einen Zug unter {limit}, verlierst du dein Reich\u00A0!',
+  'game.uprisingRisk':
+      'Beendest du einen Zug unter {limit}, verlierst du dein Reich\u00A0!',
   'game.leaveGameQuestion': 'Spiel verlassen?',
   'game.leaveGameOnlineBody':
       'Die Partie läuft auf dem Server weiter. Du kannst jederzeit '
@@ -25,7 +26,8 @@ const Map<String, String> gameDe = {
   'game.annoRealm': 'Anno {year} — {realm}',
   'game.anno': 'Anno {year}',
   'game.nearTown': 'bei {town}',
-  'game.warnUprising': 'Beliebtheit {pop} · unter {limit} verlierst du am Zugende das Reich',
+  'game.warnUprising':
+      'Beliebtheit {pop} · unter {limit} verlierst du am Zugende das Reich',
   'game.warnHunger': 'Hunger · {n} {n|Kornfeld|Kornfelder} zu wenig',
   'game.warnHungerArmy': 'Hunger · zu viele Soldaten',
   'game.warnDebt': 'Kasse im Minus · {t} T',
@@ -64,17 +66,14 @@ const Map<String, String> gameDe = {
   'game.defeatRealmOverrun': 'Dein Reich wurde im Krieg vollständig überrannt.',
   'game.defeatDynastyExtinct': 'Deine Dynastie ist ausgestorben.',
   'game.drawBody': 'Alle Dynastien sind erloschen. Das Land bleibt herrenlos.',
-  'game.victoryBody':
-      '{realm} ist der alleinige Herrscher des ganzen Landes!',
+  'game.victoryBody': '{realm} ist der alleinige Herrscher des ganzen Landes!',
   'game.backToMainMenu': 'Zurück zum Hauptmenü',
   // --- tile_sheet.dart ---
   'game.buyShip': 'Schiff kaufen',
   'game.noMovesLeft': 'Du hast keine Züge mehr\u00A0!',
   'game.notEnoughTaler': 'Du hast nicht genügend Taler\u00A0!',
-  'game.claimTile':
-      'Feld beanspruchen',
-  'game.claimTileCost':
-      '1 Zug',
+  'game.claimTile': 'Feld beanspruchen',
+  'game.claimTileCost': '1 Zug',
   'game.buyShipHint':
       'Das Schiff geht hier im Hafen vor Anker. Tippe es danach an, um es zu '
       'steuern',
@@ -169,7 +168,8 @@ const Map<String, String> gameDe = {
       'Zu viele Leute sind Soldaten, sie fehlen bei der Ernte\u00A0!',
   'game.foodTaxLoss': 'Hunger: {tax} T weniger Steuern',
   'game.foodPopularityLoss': 'Hunger: Beliebtheit {pop}',
-  'game.famineLine': 'Hungersnot: {loss} {loss|Soldat desertiert|Soldaten desertieren}\u00A0!',
+  'game.famineLine':
+      'Hungersnot: {loss} {loss|Soldat desertiert|Soldaten desertieren}\u00A0!',
   'game.movesLeftQuestion': 'Runde beenden?',
   'game.movesLeftOne':
       'Du hast noch {moves} Zug zum Bauen übrig. Nicht genutzte '
@@ -247,7 +247,8 @@ const Map<String, String> gameEn = {
   'game.annoRealm': 'Anno {year} — {realm}',
   'game.anno': 'Anno {year}',
   'game.nearTown': 'near {town}',
-  'game.warnUprising': 'Popularity {pop} · below {limit} you lose the realm at the end of the turn',
+  'game.warnUprising':
+      'Popularity {pop} · below {limit} you lose the realm at the end of the turn',
   'game.warnHunger': 'Hunger · {n} grain {n|field|fields} short',
   'game.warnHungerArmy': 'Hunger · too many soldiers',
   'game.warnDebt': 'Treasury in debt · {t} T',
@@ -291,10 +292,8 @@ const Map<String, String> gameEn = {
   'game.buyShip': 'Buy ship',
   'game.noMovesLeft': 'You have no moves left!',
   'game.notEnoughTaler': 'You do not have enough Taler!',
-  'game.claimTile':
-      'Claim this tile',
-  'game.claimTileCost':
-      '1 move',
+  'game.claimTile': 'Claim this tile',
+  'game.claimTileCost': '1 move',
   'game.buyShipHint':
       'The ship drops anchor here in the harbor. Tap it afterwards to steer '
       'it',
@@ -343,10 +342,8 @@ const Map<String, String> gameEn = {
   'game.askTownName': 'What shall your village be called?',
   'game.ok': 'OK',
   // --- turn_report.dart ---
-  'game.popularityTierRevolt':
-      'Your land stands on the brink of revolution!!!',
-  'game.popularityTierUprisings':
-      'There are minor uprisings in your land!!!',
+  'game.popularityTierRevolt': 'Your land stands on the brink of revolution!!!',
+  'game.popularityTierUprisings': 'There are minor uprisings in your land!!!',
   'game.popularityTierUnpopular': 'You are not exactly well liked.',
   'game.popularityTierAverage': 'Average',
   'game.popularityTierDecent': 'Not exactly low',

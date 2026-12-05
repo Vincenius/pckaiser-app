@@ -196,11 +196,26 @@ class SettingsService {
     await _persist();
   }
 
+  /// The write in progress (completes normally even when it failed), so
+  /// the next one waits for it.
+  Future<void> _writing = Future<void>.value();
+
   /// Atomic write of the whole settings JSON (tmp + rename, same pattern
   /// as SaveService) — shared by every setter.
-  Future<void> _persist() async {
-    final tmp = File('${_file.path}.tmp');
-    await tmp.writeAsString(jsonEncode(_data), flush: true);
-    await tmp.rename(_file.path);
+  ///
+  /// Writes run one after another: setters are often fired without await
+  /// (the turn report remembers its year and its drama back to back), and
+  /// two writes sharing the one temp file interleaved — the second rename
+  /// found no temp file (an unhandled error), and a shorter write landing
+  /// on a longer one left broken JSON, so the next launch dropped every
+  /// setting. Each write encodes the data current when it runs.
+  Future<void> _persist() {
+    final write = _writing.then((_) async {
+      final tmp = File('${_file.path}.tmp');
+      await tmp.writeAsString(jsonEncode(_data), flush: true);
+      await tmp.rename(_file.path);
+    });
+    _writing = write.catchError((Object _) {});
+    return write;
   }
 }

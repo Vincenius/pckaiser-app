@@ -40,11 +40,8 @@ void main() {
     final replay = WarReplay()
       ..add(groupWarSteps([step(1, 7, 0), step(2, 8, 5)]), fast: false);
     final done = <int>[];
-    void run(double dt) => replay.update(
-      dt,
-      onStep: (_) {},
-      onMarch: (m) => done.add(m.unitId),
-    );
+    void run(double dt) =>
+        replay.update(dt, onStep: (_) {}, onMarch: (m) => done.add(m.unitId));
     run(WarReplay.humanStep / 2);
     expect(replay.position!.$1, closeTo(0.5, 0.001));
     run(WarReplay.humanStep);
@@ -61,11 +58,7 @@ void main() {
         groupWarSteps([for (var i = 0; i < 300; i++) step(i, i % 9, i)]),
         fast: true,
       );
-    replay.update(
-      WarReplay.fastCap + 0.01,
-      onStep: (_) {},
-      onMarch: (_) {},
-    );
+    replay.update(WarReplay.fastCap + 0.01, onStep: (_) {}, onMarch: (_) {});
     expect(replay.playing, isFalse);
   });
 }

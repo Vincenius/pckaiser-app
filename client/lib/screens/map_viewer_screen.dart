@@ -140,6 +140,10 @@ class _MapViewerScreenState extends State<MapViewerScreen> {
     // Picking an army from the panel's list centers the map on it here
     // too — lining up troops happens mostly from this read-only viewer.
     _controller.focusTile = _game.focusOnTile;
+    // The own seat, not the realm the camera opened on: a turn-order row
+    // opens the map focused on a FOREIGN realm, which then wore the brass
+    // "own" plaque rim (and drove the men badges and the claim overlay).
+    _game.viewerSlot = () => _controller.viewerSlot;
     _game.onTileTap = _onTileTap;
     if (widget.chooseSeat) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _chooseSeat());

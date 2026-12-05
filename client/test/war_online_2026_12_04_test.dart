@@ -14,6 +14,7 @@ import 'package:pckaiser/services/local_game_session.dart';
 import 'package:pckaiser/services/save_service.dart';
 import 'package:pckaiser/state/game_controller.dart';
 import 'package:pckaiser/widgets/decisions.dart';
+import 'package:pckaiser/widgets/turn_report.dart';
 import 'package:pckaiser/widgets/war_panel.dart';
 import 'package:pckaiser/widgets/war_report.dart';
 import 'package:pckaiser/widgets/war_status.dart';
@@ -353,8 +354,11 @@ void main() {
       final title = tr('game.anno', {'year': year});
       await tester.tap(find.text('Start'));
       await tester.pumpAndSettle();
-      expect(inDialog(find.textContaining(title)), findsOneWidget);
-      await tester.tap(inDialog(find.byType(FilledButton)).last);
+      // The report is a parchment page since 2026-12-04, no AlertDialog.
+      Finder inReport(Finder matching) =>
+          find.descendant(of: find.byType(TurnReportView), matching: matching);
+      expect(inReport(find.textContaining(title)), findsOneWidget);
+      await tester.tap(inReport(find.byType(FilledButton)).last);
       await tester.pumpAndSettle();
       expect(controller.turnReports.shown(1, year), isTrue);
 
@@ -451,6 +455,11 @@ void main() {
           ..actingSlot = 2
           ..peaceWishedLastRound.add(1);
       });
+      // A compact hint chip (design 2026-12-04); the full text behind it.
+      await tester.tap(
+        find.text(tr('uxw.hintEnemyWishedPeace', {'realm': realmName(1)})),
+      );
+      await tester.pumpAndSettle();
       expect(
         find.text(tr('war.enemyWishedPeaceLastRound', {'realm': realmName(1)})),
         findsOneWidget,
@@ -474,7 +483,8 @@ void main() {
           ),
         ),
       );
-      expect(find.text('10:01'), findsOneWidget);
+      // The clock names its unit (design 2026-12-04, review 15/14).
+      expect(find.text('10:01 min'), findsOneWidget);
       // Seen from the own side: "gegen X" or "X greift an".
       final war = master.activeWar!;
       final me = controller.liveWarSlot!;
@@ -487,21 +497,24 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.text(tr('war.roundCounter', {'round': master.activeWar!.round + 1})),
+        find.text(
+          tr('war.roundCounter', {'round': master.activeWar!.round + 1}),
+        ),
         findsOneWidget,
       );
       await tester.pump(const Duration(seconds: 1));
     });
 
-    testWidgets('U6: the troops sheet explains ⚔ and the class letters', (
+    testWidgets('U6: the troops sheet explains the symbols and letters', (
       tester,
     ) async {
       await panel(tester, (s) => s.activeWar!.actingSlot = 2);
       await tester.tap(find.text(tr('war.troopsAction')));
       await tester.pumpAndSettle();
-      expect(find.text(warLegend()), findsOneWidget);
-      expect(warLegend(), contains('⚔'));
-      expect(warLegend(), contains('IK'));
+      expect(find.byType(WarLegend), findsOneWidget);
+      // The strength symbol is an icon, never a glyph the font may lack.
+      expect(find.byIcon(warStrengthIcon), findsWidgets);
+      expect(find.textContaining('IK'), findsOneWidget);
     });
   });
 

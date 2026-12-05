@@ -118,7 +118,9 @@ void main() {
     expect(controller.dramaMemory.isShown(1, pos), isTrue);
   });
 
-  testWidgets('U1: the answer to the own proposal is in the report', (tester) async {
+  testWidgets('U1: the answer to the own proposal is in the report', (
+    tester,
+  ) async {
     final local = await session(tester);
     local.state.events.add(
       ev(local.state, 1, 'wedding', {
@@ -133,9 +135,7 @@ void main() {
 
   // Design 2026-12-04: a proposal is answered inside the report, and
   // the drama no longer follows as a popup after it.
-  testWidgets('a marriage proposal is answered in the report', (
-    tester,
-  ) async {
+  testWidgets('a marriage proposal is answered in the report', (tester) async {
     final local = await session(tester);
     final state = local.state;
     state.pendingDecisions.add(
@@ -151,7 +151,10 @@ void main() {
     );
     final controller = GameController(local);
     await turnStart(tester, controller);
-    expect(find.text(tr('dec.marriageProposalTitle')), findsOneWidget);
+    expect(
+      find.text(tr('uxr.marriageTitle', {'realm': realmName(3)})),
+      findsOneWidget,
+    );
     await tester.tap(find.text(tr('dec.decline')));
     // The answer goes through the session (real I/O for the save).
     for (var i = 0; i < 10; i++) {
@@ -160,11 +163,16 @@ void main() {
       );
       await tester.pump();
     }
-    expect(find.text(tr('menus.rejected')), findsOneWidget);
-    expect(controller.state.pendingDecisions.where((d) => d.id == 'm1'),
-        isEmpty);
+    expect(
+      find.text(tr('uxr.marriageDeclined', {'realm': realmName(3)})),
+      findsOneWidget,
+    );
+    expect(
+      controller.state.pendingDecisions.where((d) => d.id == 'm1'),
+      isEmpty,
+    );
     // Closing the report asks nothing more.
-    await tester.tap(find.text(tr('game.continueButton')));
+    await tester.tap(find.text(tr('uxr.toTurn')));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
   });

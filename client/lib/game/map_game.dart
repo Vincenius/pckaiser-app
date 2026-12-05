@@ -27,8 +27,10 @@ import 'package:flutter/painting.dart'
 import 'package:game_core/game_core.dart' as gc;
 
 import '../l10n/labels.dart';
+import '../theme/pk_theme.dart' show PkColors;
 import 'realm_arms.dart';
 import 'realm_palette.dart';
+import 'war_annex.dart';
 import 'war_replay.dart';
 
 /// World-space size of one map tile (the source sprites are 32×32 px).
@@ -62,6 +64,11 @@ class MapGame extends FlameGame with ScaleDetector {
 
   /// Tile of the currently selected war unit (pulsing ring); null = none.
   (int, int)? selectedTile;
+
+  /// The enemy army the selected unit would attack (design 2026-12-04,
+  /// M04): drawn with a vermilion dashed frame until the second tap
+  /// attacks or the preview is dropped. Read every frame.
+  (int, int)? Function()? attackTargetTile;
 
   /// Box select (field cultivation / post-war annexation): a LONG-PRESS on
   /// an eligible tile anchors the box ([onLongPressTile] decides and sets
@@ -222,10 +229,7 @@ class MapGame extends FlameGame with ScaleDetector {
   /// Screen angle from the center of the view to tile [x],[y].
   double directionTo(int x, int y) {
     final at = camera.viewfinder.position;
-    return math.atan2(
-      (y + 0.5) * tileSize - at.y,
-      (x + 0.5) * tileSize - at.x,
-    );
+    return math.atan2((y + 0.5) * tileSize - at.y, (x + 0.5) * tileSize - at.x);
   }
 
   /// Troop owner per tile as shown right now: units whose march is still
@@ -348,14 +352,31 @@ class MapGame extends FlameGame with ScaleDetector {
 
   static const double _maxZoom = 6.0;
 
-  /// Closest pinch-out: 0.35, or further when needed to fit the whole map
-  /// ("ganze Karte" must not snap back on the next pinch).
-  double get _minZoom => math.min(0.35, _wholeMapZoom);
+  /// Closest pinch-out: the zoom at which the map still covers the whole
+  /// view (design review 2026-12-04): fitting the whole map left large
+  /// black bands above and below it on a phone held upright.
+  double get _minZoom => math.min(_maxZoom, _coverZoom);
 
-  double get _wholeMapZoom => math.min(
+  double get _coverZoom => math.max(
     size.x / (_state.map.width * tileSize),
     size.y / (_state.map.height * tileSize),
   );
+
+  /// Behind the map (visible only while the view is resized): the app's
+  /// darkest wood instead of black.
+  @override
+  Color backgroundColor() => PkColors.standard.nachtholz;
+
+  @override
+  void onGameResize(Vector2 size) {
+    super.onGameResize(size);
+    // A larger view (rotation, split screen) raises the cover zoom.
+    if (size.x <= 0 || size.y <= 0) return;
+    if (camera.viewfinder.zoom < _minZoom) {
+      camera.viewfinder.zoom = _minZoom;
+    }
+    _clampCamera();
+  }
 
   /// Current camera zoom — the screen remembers it per seat across turns.
   double get zoom => camera.viewfinder.zoom;
@@ -370,8 +391,7 @@ class MapGame extends FlameGame with ScaleDetector {
   /// 2026-12-04). Unset, the focused realm stands in.
   int Function()? viewerSlot;
 
-  int get _ownSlot =>
-      viewerSlot?.call() ?? focusedSlot ?? _state.currentPlayer;
+  int get _ownSlot => viewerSlot?.call() ?? focusedSlot ?? _state.currentPlayer;
 
   /// Centers the camera on [slot]'s royal seat — called at the start of
   /// every player turn. [zoom] restores the seat's remembered scale; null
@@ -537,11 +557,12 @@ class MapGame extends FlameGame with ScaleDetector {
   /// Head count of the viewer's own army on [cell]: a dark tab at the
   /// badge's top right (design 2026-12-04, user decision).
   void _drawMenBadge(Canvas canvas, Rect cell, int men) {
+    final pk = PkColors.standard;
     final painter = TextPainter(
       text: TextSpan(
         text: '$men',
-        style: const TextStyle(
-          color: Color(0xFFF1E6D2),
+        style: TextStyle(
+          color: pk.leinen,
           fontFamily: 'SourceSans3',
           fontSize: tileSize * 0.28,
           fontWeight: FontWeight.w700,
@@ -554,13 +575,13 @@ class MapGame extends FlameGame with ScaleDetector {
     final h = painter.height + tileSize * 0.04;
     final tab = Rect.fromLTWH(cell.right - w + 2, cell.top - 2, w, h);
     final rrect = RRect.fromRectAndRadius(tab, const Radius.circular(3));
-    canvas.drawRRect(rrect, Paint()..color = const Color(0xE617110C));
+    canvas.drawRRect(rrect, Paint()..color = pk.nachtholz.withAlpha(0xE6));
     canvas.drawRRect(
       rrect,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = const Color(0xFFB8893A),
+        ..color = pk.messingDunkel,
     );
     painter.paint(
       canvas,
@@ -680,8 +701,10 @@ class MapGame extends FlameGame with ScaleDetector {
           cell.center,
           tileSize * 0.42,
           Paint()
-            ..color = RealmPalette.colorFor(realm.slot, state: _state)
-                .withValues(alpha: 0.8),
+            ..color = RealmPalette.colorFor(
+              realm.slot,
+              state: _state,
+            ).withValues(alpha: 0.8),
         );
         canvas.drawCircle(
           cell.center,
@@ -779,11 +802,12 @@ class MapGame extends FlameGame with ScaleDetector {
     double unit, {
     required bool own,
   }) {
+    final pk = PkColors.standard;
     final painter = TextPainter(
       text: TextSpan(
         text: realmName(slot),
         style: TextStyle(
-          color: const Color(0xFFF1E6D2),
+          color: pk.leinen,
           fontFamily: 'GrenzeGotisch',
           fontSize: 15 * unit,
           fontWeight: FontWeight.w600,
@@ -804,13 +828,13 @@ class MapGame extends FlameGame with ScaleDetector {
       height,
     );
     final rrect = RRect.fromRectAndRadius(plate, Radius.circular(3 * unit));
-    canvas.drawRRect(rrect, Paint()..color = const Color(0xE617110C));
+    canvas.drawRRect(rrect, Paint()..color = pk.nachtholz.withAlpha(0xE6));
     canvas.drawRRect(
       rrect,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = unit
-        ..color = own ? const Color(0xFFB8893A) : const Color(0xFF4D3A29),
+        ..color = own ? pk.messingDunkel : pk.fuge,
     );
     paintArms(
       canvas,
@@ -840,6 +864,34 @@ class MapGame extends FlameGame with ScaleDetector {
       dest,
       paint,
     );
+  }
+
+  // --- Land claim overlay -------------------------------------------
+
+  AnnexView? _annexCache;
+  Object? _annexKey;
+
+  /// The winner's claim view for the current selection, or null when this
+  /// screen does not show a claim (no settlement, or not the winner's).
+  /// In annex mode [dragSelection] IS the claim selection.
+  AnnexView? _annexView() {
+    final war = _state.activeWar;
+    if (war == null ||
+        war.phase != gc.WarPhase.settlement ||
+        war.winnerSlot == null ||
+        war.winnerSlot != _ownSlot) {
+      return null;
+    }
+    final key = (
+      _state,
+      dragSelection.length,
+      Object.hashAllUnordered(dragSelection),
+    );
+    if (key != _annexKey || _annexCache == null) {
+      _annexKey = key;
+      _annexCache = AnnexView.of(_state, dragSelection);
+    }
+    return _annexCache;
   }
 
   // --- Gestures -------------------------------------------------------
@@ -941,9 +993,12 @@ class _MapLayer extends PositionComponent with TapCallbacks {
     final picture = game._picture;
     if (picture != null) canvas.drawPicture(picture);
     _renderWarReplay(canvas);
-    _renderDragSelection(canvas);
+    final annex = game._annexView();
+    _renderDragSelection(canvas, fill: annex == null);
+    if (annex != null) _renderAnnex(canvas, annex);
     _renderOutlineSelection(canvas);
     _renderSelection(canvas);
+    _renderAttackTarget(canvas);
     game._paintRealmLabels(canvas);
   }
 
@@ -961,10 +1016,7 @@ class _MapLayer extends PositionComponent with TapCallbacks {
         i == 0 ? line.moveTo(c.dx, c.dy) : line.lineTo(c.dx, c.dy);
       }
       // Dark outline below: the realm color may match the terrain.
-      for (final (width, c) in [
-        (7.0, const Color(0xAA000000)),
-        (4.0, color),
-      ]) {
+      for (final (width, c) in [(7.0, const Color(0xAA000000)), (4.0, color)]) {
         canvas.drawPath(
           line,
           Paint()
@@ -1026,9 +1078,9 @@ class _MapLayer extends PositionComponent with TapCallbacks {
   /// (the eligible ones inside the box) plus a dashed frame around the
   /// whole dragged box. Drawn per-frame (not baked into the picture) so
   /// the selection tracks the finger live.
-  void _renderDragSelection(Canvas canvas) {
+  void _renderDragSelection(Canvas canvas, {bool fill = true}) {
     final base = Color(game.dragSelectColor);
-    if (game.dragSelection.isNotEmpty) {
+    if (fill && game.dragSelection.isNotEmpty) {
       final width = game._state.map.width;
       final fill = Paint()..color = base.withValues(alpha: 0.33);
       for (final idx in game.dragSelection) {
@@ -1066,6 +1118,79 @@ class _MapLayer extends PositionComponent with TapCallbacks {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
         ..color = const Color(0xFFFFFFFF),
+    );
+  }
+
+  /// The winner's land claim (design 2026-12-04, M06) in three states:
+  /// chosen tiles the claim really takes in brass (fill + frame), chosen
+  /// ones it cannot take with a brass frame only, and tiles a tap may still
+  /// add with a dashed moss frame. Everything else stays unmarked — a tap
+  /// there explains why.
+  void _renderAnnex(Canvas canvas, AnnexView view) {
+    final width = game._state.map.width;
+    final pk = PkColors.standard;
+    Rect cell(int idx) => Rect.fromLTWH(
+      (idx % width) * tileSize,
+      (idx ~/ width) * tileSize,
+      tileSize,
+      tileSize,
+    );
+    final dark = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.5
+      ..color = const Color(0x99000000);
+    final moss = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..color = pk.moos;
+    for (final idx in view.selectable) {
+      final rect = cell(idx).deflate(3);
+      _drawDashedRect(canvas, rect, dark);
+      _drawDashedRect(canvas, rect, moss);
+    }
+    final fill = Paint()..color = pk.messing.withValues(alpha: 0.42);
+    final frame = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..color = pk.messing;
+    for (final idx in game.dragSelection) {
+      final rect = cell(idx);
+      if (view.planned.contains(idx)) canvas.drawRect(rect, fill);
+      canvas.drawRect(rect.deflate(1.5), frame);
+    }
+  }
+
+  /// Vermilion dashed frame on the previewed attack target.
+  void _renderAttackTarget(Canvas canvas) {
+    final target = game.attackTargetTile?.call();
+    if (target == null) return;
+    final (x, y) = target;
+    final pulse = 0.5 + 0.5 * math.sin(_time * 5);
+    final rect = Rect.fromLTWH(
+      x * tileSize,
+      y * tileSize,
+      tileSize,
+      tileSize,
+    ).inflate(1 + pulse * 2);
+    canvas.drawRect(
+      rect,
+      Paint()..color = PkColors.standard.zinnober.withValues(alpha: 0.22),
+    );
+    _drawDashedRect(
+      canvas,
+      rect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5
+        ..color = const Color(0xB3000000),
+    );
+    _drawDashedRect(
+      canvas,
+      rect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3
+        ..color = PkColors.standard.zinnober,
     );
   }
 

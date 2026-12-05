@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
 import '../services/api_client.dart';
+import '../theme/pk_theme.dart';
 
 /// One shared presentation for a failed server call (user request
 /// 2026-08-08): the classified message from [ApiError] plus, for a pure
@@ -29,26 +30,33 @@ class ConnectionErrorTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final pk = context.pk;
     final offline = error.isOffline;
     final icon = offline ? Icons.cloud_off : Icons.error_outline;
     if (compact) {
       return ListTile(
         dense: true,
-        leading: Icon(icon, color: theme.colorScheme.error),
+        leading: Icon(icon, color: pk.zinnober),
         title: Text(error.message, style: theme.textTheme.bodySmall),
       );
     }
+    // Error surface on wood (design review 2026-12-04, 01/06 · 14/07): the
+    // old light red with brass text reached only ~3 : 1.
     return Card(
       margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-      color: theme.colorScheme.errorContainer,
+      color: pk.zinnoberGrund,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: pk.zinnober.withValues(alpha: 0.4)),
+      ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(icon, color: theme.colorScheme.onErrorContainer),
+                Icon(icon, color: pk.zinnober),
                 const SizedBox(width: 8),
                 Expanded(
                   // A rejection's heading stays neutral ("Meldung vom
@@ -60,7 +68,7 @@ class ConnectionErrorTile extends StatelessWidget {
                         ? tr('online.offlineBanner')
                         : tr('online.errServerTitle'),
                     style: theme.textTheme.titleSmall?.copyWith(
-                      color: theme.colorScheme.onErrorContainer,
+                      color: pk.leinen,
                     ),
                   ),
                 ),
@@ -69,17 +77,18 @@ class ConnectionErrorTile extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               error.message,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onErrorContainer,
-              ),
+              style: theme.textTheme.bodyMedium?.copyWith(color: pk.leinen),
             ),
             if (onRetry != null)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: () => onRetry!(),
-                  icon: const Icon(Icons.refresh),
-                  label: Text(tr('online.retry')),
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: OutlinedButton.icon(
+                    onPressed: () => onRetry!(),
+                    icon: const Icon(Icons.refresh),
+                    label: Text(tr('online.retry')),
+                  ),
                 ),
               ),
           ],

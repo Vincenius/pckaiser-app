@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart' show World, cityNames;
 
 import '../game/realm_palette.dart';
-import '../l10n/labels.dart';
+import '../game/realm_arms.dart';
 import '../l10n/strings.dart';
+import '../theme/pk_theme.dart';
+import 'realm_picker.dart';
+import 'realm_shield.dart';
 
 /// One player's empire choices — founder name, gender, Land (including
 /// "Zufällig") and first Dorf. Shared by the local setup's player cards and
@@ -33,6 +36,8 @@ class EmpireCard extends StatelessWidget {
     this.header,
     this.nameFocusNode,
     this.emptyNameError,
+    this.takenReason,
+    this.dorfFocusNode,
   });
 
   final TextEditingController name;
@@ -78,6 +83,13 @@ class EmpireCard extends StatelessWidget {
   /// Shown under the name field while it is empty; null = no error (yet).
   final String? emptyNameError;
 
+  /// Why a realm in [takenSlots] cannot be chosen ("Gewählt von Anna");
+  /// null = the generic "already taken".
+  final String Function(int slot)? takenReason;
+
+  /// Focus of the Dorf field, so the setup can jump to an empty one.
+  final FocusNode? dorfFocusNode;
+
   /// True while [dorf] holds a value this card itself may overwrite: empty
   /// or one of the historical village names (i.e. a previous auto-fill).
   bool get _dorfIsAutoFill {
@@ -92,15 +104,49 @@ class EmpireCard extends StatelessWidget {
     onCountryChanged(slot);
   }
 
+  /// Opens the realm sheet (arms, "Zufällig" first; taken realms stay
+  /// listed but locked with their reason) — replaces the dropdown that
+  /// overflowed with "(belegt)" (design review 2026-12-04, 04/13).
+  Future<void> _pickRealm(BuildContext context) async {
+    final picked = await showRealmPicker(
+      context,
+      title: tr('game.landLabel'),
+      randomLabel: tr('game.random'),
+      selected: countrySlot ?? 0,
+      choices: [
+        for (var slot = 1; slot <= maxSlot; slot++)
+          RealmChoice(
+            slot,
+            lockedReason: takenSlots.contains(slot)
+                ? (takenReason?.call(slot) ?? tr('uxl.realmTaken'))
+                : null,
+          ),
+      ],
+    );
+    if (picked == null) return;
+    _countryChanged(picked == 0 ? null : picked);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            ?header,
+            if (header != null) ...[
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 40),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: header,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
             ValueListenableBuilder<TextEditingValue>(
               valueListenable: name,
               builder: (context, value, _) => TextField(
@@ -110,105 +156,64 @@ class EmpireCard extends StatelessWidget {
                 decoration: InputDecoration(
                   labelText: nameLabel,
                   errorText: value.text.trim().isEmpty ? emptyNameError : null,
+                  errorMaxLines: 2,
                   counterText: '',
                 ),
               ),
             ),
             const SizedBox(height: 8),
+            SegmentedButton<int>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: 0, label: Text(tr('game.male'))),
+                ButtonSegment(value: 1, label: Text(tr('game.female'))),
+              ],
+              selected: {gender},
+              onSelectionChanged: (s) => onGenderChanged(s.first),
+            ),
+            const SizedBox(height: 12),
+            // "Land" at full width with the arms preview in the chosen
+            // color; "Erstes Dorf" below (04/14: side by side overflowed).
             Row(
               children: [
+                SetupArmsPreview(slot: countrySlot, color: color),
+                const SizedBox(width: 12),
                 Expanded(
-                  child: SegmentedButton<int>(
-                    segments: [
-                      ButtonSegment(value: 0, label: Text(tr('game.male'))),
-                      ButtonSegment(value: 1, label: Text(tr('game.female'))),
-                    ],
-                    selected: {gender},
-                    onSelectionChanged: (s) => onGenderChanged(s.first),
+                  child: RealmField(
+                    label: tr('game.landLabel'),
+                    slot: countrySlot,
+                    placeholder: tr('game.random'),
+                    onTap: () => _pickRealm(context),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: DropdownButtonFormField<int?>(
-                    // The FormField owns its selection state; the key
-                    // rebuilds it whenever the parent-managed value or the
-                    // slot range changes (map-size shrink resets picks
-                    // beyond the new realm count — without the key the
-                    // stale internal value would not even be in `items`).
-                    key: ValueKey('land-$countrySlot-$maxSlot'),
-                    initialValue: countrySlot,
-                    decoration: InputDecoration(
-                      labelText: tr('game.landLabel'),
-                    ),
-                    items: [
-                      DropdownMenuItem(
-                        value: null,
-                        child: Text(tr('game.random')),
-                      ),
-                      for (var slot = 1; slot <= maxSlot; slot++)
-                        if (takenSlots.contains(slot))
-                          // Already claimed by another player — greyed and
-                          // unselectable (the server still validates on join).
-                          DropdownMenuItem(
-                            value: slot,
-                            enabled: false,
-                            child: Text(
-                              tr('game.landTaken', {'name': realmName(slot)}),
-                              style: TextStyle(
-                                color: Theme.of(context).disabledColor,
-                              ),
-                            ),
-                          )
-                        else
-                          DropdownMenuItem(
-                            value: slot,
-                            child: Text(realmName(slot)),
-                          ),
-                    ],
-                    onChanged: _countryChanged,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    controller: dorf,
-                    maxLength: nameMaxLength,
-                    decoration: InputDecoration(
-                      labelText: tr('game.firstVillage'),
-                      helperText: countrySlot == null ? randomDorfHint : null,
-                      counterText: '',
-                    ),
-                  ),
-                ),
-              ],
+            TextField(
+              controller: dorf,
+              focusNode: dorfFocusNode,
+              maxLength: nameMaxLength,
+              decoration: InputDecoration(
+                labelText: tr('game.firstVillage'),
+                helperText: countrySlot == null ? randomDorfHint : null,
+                helperMaxLines: 2,
+                counterText: '',
+              ),
             ),
             const SizedBox(height: 12),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                tr('game.colorLabel'),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
+            Text(tr('game.colorLabel'), style: theme.textTheme.bodySmall),
             const SizedBox(height: 6),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Wrap(
-                // No gaps: each swatch already brings a 48 px tap area.
-                children: [
-                  _colorSwatch(context, null, tr('game.colorAuto')),
-                  for (var i = 0; i < RealmPalette.setupChoices.length; i++)
-                    _colorSwatch(
-                      context,
-                      RealmPalette.setupChoices[i].toARGB32(),
-                      tr('game.color.${RealmPalette.setupChoiceNames[i]}'),
-                    ),
-                ],
-              ),
+            Wrap(
+              // 40 dp dots in 48 dp tap areas: 8 dp between the dots.
+              children: [
+                _colorSwatch(context, null, tr('game.colorAuto')),
+                for (var i = 0; i < RealmPalette.setupChoices.length; i++)
+                  _colorSwatch(
+                    context,
+                    RealmPalette.setupChoices[i].toARGB32(),
+                    tr('game.color.${RealmPalette.setupChoiceNames[i]}'),
+                  ),
+              ],
             ),
             // Warn, don't block: two near-identical realms are hard to
             // tell apart on the map, but the pick stays the player's.
@@ -220,14 +225,14 @@ class EmpireCard extends StatelessWidget {
                     Icon(
                       Icons.warning_amber,
                       size: 16,
-                      color: Theme.of(context).colorScheme.error,
+                      color: context.pk.zinnober,
                     ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         tr('setup.colorSimilar'),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.error,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: context.pk.zinnober,
                         ),
                       ),
                     ),
@@ -257,10 +262,12 @@ class EmpireCard extends StatelessWidget {
     final taken = argb != null && !selected && takenColors.contains(argb);
     final similar = argb != null && !taken && _similarToTaken(argb);
     final swatch = Container(
-      width: 32,
-      height: 32,
+      width: 40,
+      height: 40,
       decoration: BoxDecoration(
-        color: argb == null ? theme.colorScheme.surfaceContainerHigh : Color(argb),
+        color: argb == null
+            ? theme.colorScheme.surfaceContainerHigh
+            : Color(argb),
         shape: BoxShape.circle,
         border: Border.all(
           color: selected ? theme.colorScheme.onSurface : theme.dividerColor,
@@ -268,17 +275,22 @@ class EmpireCard extends StatelessWidget {
         ),
       ),
       child: selected
-          ? Icon(Icons.check,
+          ? Icon(
+              Icons.check,
               size: 18,
-              color: argb == null ? theme.colorScheme.onSurface : Colors.white)
+              color: argb == null ? theme.colorScheme.onSurface : Colors.white,
+            )
           : similar
           ? const Icon(Icons.warning_amber, size: 16, color: Colors.white)
           : argb == null
-              ? Icon(Icons.shuffle,
-                  size: 16, color: theme.colorScheme.onSurfaceVariant)
-              : null,
+          ? Icon(
+              Icons.shuffle,
+              size: 16,
+              color: theme.colorScheme.onSurfaceVariant,
+            )
+          : null,
     );
-    // The dot stays 32 px, the tap area is the recommended 48 px.
+    // A 40 dp dot in the recommended 48 dp tap area.
     final target = SizedBox.square(dimension: 48, child: Center(child: swatch));
     return Tooltip(
       message: similar
@@ -302,6 +314,51 @@ class EmpireCard extends StatelessWidget {
                 child: target,
               ),
       ),
+    );
+  }
+}
+
+/// The realm's arms in the chosen map color (design review 2026-12-04,
+/// 02/01–04: realms appear as arms in the game); a die while the realm is
+/// drawn at random.
+class SetupArmsPreview extends StatelessWidget {
+  const SetupArmsPreview({
+    super.key,
+    required this.slot,
+    this.color,
+    this.width = 40,
+  });
+
+  /// Realm slot, or null = "Zufällig".
+  final int? slot;
+
+  /// Chosen map color (ARGB), or null = the realm's own.
+  final int? color;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = slot;
+    if (s == null) {
+      final pk = context.pk;
+      return Container(
+        width: width,
+        height: width * 1.2,
+        decoration: BoxDecoration(
+          color: color == null ? pk.nachtholz : Color(color!),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: pk.fuge),
+        ),
+        child: Icon(
+          Icons.casino_outlined,
+          color: color == null ? pk.leinenMatt : pk.leinen,
+        ),
+      );
+    }
+    final arms = RealmArms.of(s);
+    return RealmShield(
+      arms: color == null ? arms : RealmArms(Color(color!), arms.pattern),
+      width: width,
     );
   }
 }

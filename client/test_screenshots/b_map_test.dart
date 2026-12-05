@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart' as gc;
 import 'package:pckaiser/l10n/labels.dart';
 import 'package:pckaiser/l10n/strings.dart';
+import 'package:pckaiser/widgets/warn_line.dart';
 
 import 'b_helpers.dart';
 import 'shot.dart';
@@ -27,7 +28,7 @@ void main() {
       tester,
       'Karte mit HUD',
       note:
-          'Oben: Menü, Wappen, Reich und Jahr, Schatz, Züge, Beliebtheit. Unten: Rückgängig, Runde beenden und die fünf Menüs.',
+          'Oben: Menü, Wappen, Reich und Jahr, Schatz, Züge, Beliebtheit. Unten: die vier Menüs (Handel, Militär, Spionage, Dynastie) und Runde beenden.',
     );
 
     // Zoomed out.
@@ -79,16 +80,6 @@ void main() {
       note: 'Die Werte im HUD führen direkt in die Reichsübersicht.',
     );
     await closeSheet(tester);
-
-    // Undo with nothing to undo → toast.
-    await tester.tap(find.byIcon(Icons.undo));
-    await settle(tester, rounds: 3);
-    await shot(
-      tester,
-      'Rückgängig ohne Aktion – Hinweis',
-      note: 'Der graue Rückgängig-Knopf erklärt per Hinweis, warum nichts rückgängig zu machen ist.',
-    );
-    await settle(tester, rounds: 30);
 
     // End turn with moves left.
     await tapText(tester, tr('endTurn'));
@@ -285,7 +276,7 @@ void main() {
       await shot(
         tester,
         'Bauen › Kornfeld gebaut',
-        note: 'Nach dem Bau: ein Zug weniger, Schatz verringert, Rückgängig aktiv.',
+        note: 'Nach dem Bau: ein Zug weniger, Schatz verringert. Unten Rückgängig und „Weitere: Kornfeld“ zum Weiterbauen.',
       );
       await tapTile(tester, empty.$1, empty.$2);
       await tapText(tester, tr('demolish'));
@@ -295,6 +286,19 @@ void main() {
         note: 'Abreißen fragt nach.',
       );
       await tapText(tester, tr('cancel'));
+      await closeSheet(tester);
+      final undo = find.byIcon(Icons.undo);
+      if (undo.evaluate().isNotEmpty) {
+        await settle(tester, rounds: 30); // build toast fades
+        await tester.tap(undo.first);
+        await settle(tester, rounds: 4);
+        await shot(
+          tester,
+          'Rückgängig – Bau zurückgenommen',
+          note: 'Der Rückgängig-Knopf erscheint nur, solange es etwas zurückzunehmen gibt: Feld, Zug und Taler sind wieder da.',
+        );
+        await settle(tester, rounds: 30);
+      }
     }
     await closeSheet(tester);
 
@@ -334,13 +338,25 @@ void main() {
           'Beliebtheit unter 20: rotes Herz im HUD und Warnzeile – endet der Zug so, ist das Reich verloren.',
     );
 
+    final line = find.byType(WarnLine);
+    if (line.evaluate().isNotEmpty) {
+      await tester.tap(line.first, warnIfMissed: false);
+      await settle(tester, rounds: 4);
+      await shot(
+        tester,
+        'Warnung › Warnungen-Blatt',
+        note: 'Antippen der Warnzeile: alle Warnungen mit Abhilfe und Link zum Handel.',
+      );
+      await closeSheet(tester);
+    }
+
     final hunger = base.copy();
     hunger.realm(me).population = hunger.realm(me).population * 6;
     await fresh(tester, hunger);
     await shot(
       tester,
       'Warnung › Hunger',
-      note: 'Zu wenige Felder für die Bevölkerung: Warnzeile über der Menüleiste.',
+      note: 'Zu wenige Felder für die Bevölkerung: Warnzeile unter dem HUD.',
     );
 
     final debt = base.copy();
@@ -349,7 +365,7 @@ void main() {
     await shot(
       tester,
       'Warnung › Schulden',
-      note: 'Negative Schatzkammer: Warnzeile mit dem Fehlbetrag.',
+      note: 'Negative Schatzkammer: Schatz im HUD rot, Warnzeile mit dem Fehlbetrag.',
     );
   });
 }

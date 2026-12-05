@@ -31,8 +31,10 @@ class _FakeApi implements ApiClient {
       view;
 
   @override
-  Future<Map<String, dynamic>> inbox(String matchId, String playerId) async =>
-      {'unread': 0, 'contacts': const []};
+  Future<Map<String, dynamic>> inbox(String matchId, String playerId) async => {
+    'unread': 0,
+    'contacts': const [],
+  };
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -68,8 +70,7 @@ class _OnlineTurn implements GameSession {
   @override
   bool get awaitingRemote => false;
   @override
-  Future<gc.ActionResult> apply(gc.PlayerAction action) =>
-      _inner.apply(action);
+  Future<gc.ActionResult> apply(gc.PlayerAction action) => _inner.apply(action);
   @override
   void restore(gc.GameState snapshot) => _inner.restore(snapshot);
   @override
@@ -229,28 +230,30 @@ void main() {
       'state': null,
     });
     expect(find.text(tr('online.settingsTitle')), findsOneWidget);
+    // A two-column value list (label · value), not running text.
+    String? valueOf(String label) {
+      final row = find.ancestor(
+        of: find.text(label),
+        matching: find.byType(Row),
+      );
+      for (final t in tester.widgetList<Text>(
+        find.descendant(of: row.first, matching: find.byType(Text)),
+      )) {
+        if (t.data != label) return t.data;
+      }
+      return null;
+    }
+
+    expect(valueOf(tr('uxl.host')), 'Bernd');
+    expect(valueOf(tr('setup.mapSizeLabel')), tr('setup.mapSizeMedium'));
     // No realm count sent: the map size's default.
-    expect(
-      find.text(
-        '${tr('setup.mapSizeMedium')} · '
-        '${tr('online.realmCount', {'n': 20})} · '
-        '${tr('online.hoursPerTurn', {'hours': 24})} · '
-        '${tr('online.warMinutes', {'n': 10})}',
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.text(
-        tr('online.settingsRules', {
-          'war': 1012,
-          'reformation': 1025,
-          'ottoman': 1045,
-          'ai': tr('setup.aiHard'),
-        }),
-      ),
-      findsOneWidget,
-    );
-    expect(find.text(tr('online.hostLine', {'name': 'Bernd'})), findsOneWidget);
+    expect(valueOf(tr('uxl.realms')), '20');
+    expect(valueOf(tr('online.turnTimeLimit')), '24\u00A0h');
+    expect(valueOf(tr('online.warTurnTime')), '10\u00A0min');
+    expect(valueOf(tr('setup.warStartYearLabel')), '1012');
+    expect(valueOf(tr('setup.reformationYearLabel')), '1025');
+    expect(valueOf(tr('setup.ottomanInvasionLabel')), '1045');
+    expect(valueOf(tr('setup.aiStrengthLabel')), tr('setup.aiHard'));
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -294,11 +297,7 @@ void main() {
       api: _FakeApi(const {}),
       matchId: 'WARJMP',
       playerId: 'p5',
-      view: {
-        'your_slot': 5,
-        'your_turn': false,
-        'state': state.toJson(),
-      },
+      view: {'your_slot': 5, 'your_turn': false, 'state': state.toJson()},
     );
     await tester.pumpWidget(
       MaterialApp(

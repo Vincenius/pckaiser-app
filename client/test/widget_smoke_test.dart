@@ -2,13 +2,14 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_core/game_core.dart'
-    show Ruleset, cityNames, countryNames;
+import 'package:game_core/game_core.dart' show Ruleset, cityNames, countryNames;
 import 'package:pckaiser/main.dart';
 import 'package:pckaiser/screens/online_setup_screen.dart';
 import 'package:pckaiser/screens/setup_screen.dart';
 import 'package:pckaiser/services/save_service.dart';
 import 'package:pckaiser/widgets/empire_card.dart';
+import 'package:pckaiser/widgets/lobby_game_row.dart';
+import 'package:pckaiser/widgets/realm_picker.dart';
 import 'package:pckaiser/widgets/room_card.dart';
 import 'package:pckaiser/widgets/ruleset_picker.dart';
 
@@ -19,10 +20,10 @@ void main() {
     expect(find.text('PCKaiser'), findsOneWidget);
     // German is the v1 default locale.
     expect(find.text('Neues Spiel'), findsOneWidget);
-    // The language toggle is gone (German-only for now) and the header
-    // shows the round app icon instead of the generic castle glyph.
+    // The language toggle is gone and the header shows the sword logo on
+    // oak with a brass ring (design review 2026-12-04), not a castle glyph.
     expect(find.text('DE'), findsNothing);
-    expect(find.byType(ClipOval), findsOneWidget);
+    expect(find.byType(LobbyLogo), findsOneWidget);
     expect(find.byIcon(Icons.castle), findsNothing);
   });
 
@@ -35,7 +36,12 @@ void main() {
       MaterialApp(home: SetupScreen(saves: SaveService(dir))),
     );
     expect(find.text('Spieler'), findsOneWidget);
-    expect(find.text('Spieler hinzufügen'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Spieler hinzufügen (Hot-Seat)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Spieler hinzufügen (Hot-Seat)'), findsOneWidget);
     expect(find.text('Spiel starten'), findsOneWidget);
     // Advanced options are collapsed by default and expand on tap. The
     // card sits below the fold since the color picker row (2026-07-27).
@@ -106,7 +112,7 @@ void main() {
     expect(find.text('Zugzeit im Krieg'), findsOneWidget);
   });
 
-  testWidgets('the Land dropdown never discards a typed Dorf name', (
+  testWidgets('the Land picker never discards a typed Dorf name', (
     tester,
   ) async {
     final name = TextEditingController(text: 'Anna');
@@ -135,19 +141,27 @@ void main() {
       ),
     );
 
-    // Opens the Land dropdown and picks [item] — the menu list is lazy and
-    // scrolled to the current selection, so scroll up if needed.
+    // Opens the realm sheet and picks [item] ("Zufällig" is the first
+    // row; a realm is found through the sheet's search field).
     Future<void> pick(String item) async {
-      await tester.tap(find.byIcon(Icons.arrow_drop_down));
+      await tester.tap(find.byType(RealmField));
       await tester.pumpAndSettle();
-      if (find.text(item).evaluate().isEmpty) {
-        await tester.scrollUntilVisible(
-          find.text(item),
-          -60,
-          scrollable: find.byType(Scrollable).last,
+      if (item != 'Zufällig') {
+        await tester.enterText(
+          find.descendant(
+            of: find.byType(RealmPickerList),
+            matching: find.byType(TextField),
+          ),
+          item,
         );
+        await tester.pumpAndSettle();
       }
-      await tester.tap(find.text(item).last);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(RealmPickerList),
+          matching: find.widgetWithText(ListTile, item),
+        ),
+      );
       await tester.pumpAndSettle();
     }
 
@@ -166,56 +180,63 @@ void main() {
   });
 
   testWidgets(
-      'shrinking the map resets a country pick beyond the new realm count', (
-    tester,
-  ) async {
-    final dir = Directory.systemTemp.createTempSync('saves');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    await tester.pumpWidget(
-      MaterialApp(home: SetupScreen(saves: SaveService(dir))),
-    );
+    'shrinking the map resets a country pick beyond the new realm count',
+    (tester) async {
+      final dir = Directory.systemTemp.createTempSync('saves');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      await tester.pumpWidget(
+        MaterialApp(home: SetupScreen(saves: SaveService(dir))),
+      );
 
-    // Pick slot 13, the first beyond Klein's 12 realms (countryNames is
-    // slot-indexed with the [0] "Niemand" sentinel, cityNames 0-based).
-    await tester.tap(find.byIcon(Icons.arrow_drop_down).first);
-    await tester.pumpAndSettle();
-    // The menu list is lazy: drag until the item is built, then make sure
-    // it is fully on screen before tapping.
-    await tester.scrollUntilVisible(
-      find.text(countryNames[13]),
-      60,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text(countryNames[13]).last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(countryNames[13]).last);
-    await tester.pumpAndSettle();
-    expect(find.text(countryNames[13]), findsOneWidget);
-    expect(find.text(cityNames[12]), findsOneWidget); // Dorf auto-fill
+      // Pick slot 13, the first beyond Klein's 12 realms (countryNames is
+      // slot-indexed with the [0] "Niemand" sentinel, cityNames 0-based).
+      await tester.tap(find.byType(RealmField).first);
+      await tester.pumpAndSettle();
+      // Found through the sheet's search field.
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(RealmPickerList),
+          matching: find.byType(TextField),
+        ),
+        countryNames[13],
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(RealmPickerList),
+          matching: find.widgetWithText(ListTile, countryNames[13]),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(countryNames[13]), findsOneWidget);
+      expect(find.text(cityNames[12]), findsOneWidget); // Dorf auto-fill
 
-    // Open the advanced options and switch to the small map.
-    await tester.scrollUntilVisible(
-      find.text('Erweiterte Optionen'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.ensureVisible(find.text('Erweiterte Optionen'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Erweiterte Optionen'));
-    await tester.pumpAndSettle();
-    expect(find.text('Kartengröße'), findsOneWidget);
-    await tester.ensureVisible(find.text('Klein'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Klein'));
-    await tester.pumpAndSettle();
-    expect(find.text('Reiche: 12'), findsOneWidget);
+      // Open the advanced options and switch to the small map.
+      await tester.scrollUntilVisible(
+        find.text('Erweiterte Optionen'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Erweiterte Optionen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Erweiterte Optionen'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kartengröße'), findsOneWidget);
+      await tester.ensureVisible(find.text('Klein'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Klein'));
+      await tester.pumpAndSettle();
+      // The value sits in the label row, the bounds under the slider.
+      expect(find.text('12'), findsWidgets);
+      expect(find.text('6'), findsOneWidget);
+      expect(find.text('16'), findsOneWidget);
 
-    // The out-of-range pick fell back to "Zufällig", the auto-filled
-    // Dorf was cleared with it.
-    expect(find.text(countryNames[13]), findsNothing);
-    expect(find.text(cityNames[12]), findsNothing);
-  });
+      // The out-of-range pick fell back to "Zufällig", the auto-filled
+      // Dorf was cleared with it.
+      expect(find.text(countryNames[13]), findsNothing);
+      expect(find.text(cityNames[12]), findsNothing);
+    },
+  );
 
   testWidgets('a matchmaking room card names the room and its start rule', (
     tester,
@@ -252,7 +273,7 @@ void main() {
       findsOneWidget,
     );
     // Enough players joined ⇒ the room shows its countdown, not the target.
-    expect(find.textContaining('Startet in 2 h'), findsOneWidget);
+    expect(find.textContaining('Startet in 2\u00A0h'), findsOneWidget);
     await tester.tap(find.text('Beitreten'));
     expect(joined, isTrue);
   });

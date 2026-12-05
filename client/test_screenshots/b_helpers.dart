@@ -248,12 +248,21 @@ Future<void> dismissDialogs(WidgetTester tester, {int max = 20}) async {
   }
 }
 
+/// Opens "Mein Reich" (the Info sheet) by tapping the HUD values.
+Future<void> openMyRealm(WidgetTester tester) async {
+  final hud = find.byWidgetPredicate(
+    (w) => w is Semantics && w.properties.hint == tr('game.hudOpenRealm'),
+  );
+  await tester.tap(hud.first, warnIfMissed: false);
+  await settle(tester, rounds: 4);
+}
+
 /// Pumps the game and begins the turn, dismissing the turn-start popups.
 Future<void> startGame(WidgetTester tester, gc.GameState s) async {
   await tester.pumpWidget(const SizedBox());
   await settle(tester, rounds: 1);
   await pumpGame(tester, s, startTurn: false);
-  await tapText(tester, tr('yourTurn'));
+  await tapIfShown(tester, tr('yourTurn'));
   await dismissDialogs(tester);
   await settle(tester, rounds: 4);
 }

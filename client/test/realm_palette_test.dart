@@ -79,10 +79,7 @@ void main() {
     // UX test 2026-12: an auto blue next to a picked blue looked alike while
     // CIE76 rated them ΔE 47.
     expect(
-      RealmPalette.distance(
-        const Color(0xFF1D1DED),
-        const Color(0xFF1E88E5),
-      ),
+      RealmPalette.distance(const Color(0xFF1D1DED), const Color(0xFF1E88E5)),
       lessThan(20),
     );
   });

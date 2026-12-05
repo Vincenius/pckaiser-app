@@ -25,8 +25,10 @@ class _FakeApi implements ApiClient {
   }
 
   @override
-  Future<Map<String, dynamic>> inbox(String matchId, String playerId) async =>
-      {'unread': 0, 'contacts': const []};
+  Future<Map<String, dynamic>> inbox(String matchId, String playerId) async => {
+    'unread': 0,
+    'contacts': const [],
+  };
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -100,34 +102,36 @@ void main() {
     controller.state.activeWar = null;
   }
 
-  test('hot-seat: the war loser chooses before the paused turn goes on',
-      () async {
-    final session = await lostSeatSession();
-    final controller = GameController(session);
-    controller.confirmHandoff();
-    var asked = 0;
-    fight(controller, 1, 5);
-    controller.askSeatChoice = (slot) async {
-      asked++;
-      expect(slot, 5);
-      expect(controller.currentSlot, 5);
-      expect(controller.handoffPending, isTrue);
-      expect(controller.handoffToSlot, 5);
+  test(
+    'hot-seat: the war loser chooses before the paused turn goes on',
+    () async {
+      final session = await lostSeatSession();
+      final controller = GameController(session);
       controller.confirmHandoff();
-      final done = promptSeatChoice(controller, slot);
-      await controller.resolveTilePick(other.$1, other.$2);
-      expect(await done, isTrue);
-    };
-    await controller.resumeAfterWar();
+      var asked = 0;
+      fight(controller, 1, 5);
+      controller.askSeatChoice = (slot) async {
+        asked++;
+        expect(slot, 5);
+        expect(controller.currentSlot, 5);
+        expect(controller.handoffPending, isTrue);
+        expect(controller.handoffToSlot, 5);
+        controller.confirmHandoff();
+        final done = promptSeatChoice(controller, slot);
+        await controller.resolveTilePick(other.$1, other.$2);
+        expect(await done, isTrue);
+      };
+      await controller.resumeAfterWar();
 
-    expect(asked, 1);
-    expect(seatOf(controller.state), other);
-    expect(gc.hasOpenSeatChoice(controller.state, 5), isFalse);
-    expect(controller.currentSlot, 1);
-    expect(controller.handoffPending, isTrue, reason: 'device goes back');
-    expect(controller.handoffToSlot, 1);
-    expect(controller.busy, isFalse);
-  });
+      expect(asked, 1);
+      expect(seatOf(controller.state), other);
+      expect(gc.hasOpenSeatChoice(controller.state, 5), isFalse);
+      expect(controller.currentSlot, 1);
+      expect(controller.handoffPending, isTrue, reason: 'device goes back');
+      expect(controller.handoffToSlot, 1);
+      expect(controller.busy, isFalse);
+    },
+  );
 
   test('an AI turn paused by the war resumes after the choice', () async {
     final session = await lostSeatSession(twoHumans: false);
@@ -164,8 +168,9 @@ void main() {
     expect(gc.hasOpenSeatChoice(controller.state, 5), isTrue);
   });
 
-  testWidgets('the viewer lets the seat be chosen off-turn, or later',
-      (tester) async {
+  testWidgets('the viewer lets the seat be chosen off-turn, or later', (
+    tester,
+  ) async {
     final session = (await tester.runAsync(lostSeatSession))!;
     final before = seatOf(session.state);
     final nav = GlobalKey<NavigatorState>();
@@ -174,11 +179,8 @@ void main() {
     );
     void open() => nav.currentState!.push(
       MaterialPageRoute<void>(
-        builder: (_) => MapViewerScreen(
-          session: session,
-          viewerSlot: 5,
-          chooseSeat: true,
-        ),
+        builder: (_) =>
+            MapViewerScreen(session: session, viewerSlot: 5, chooseSeat: true),
       ),
     );
     open();
@@ -204,8 +206,9 @@ void main() {
     expect(seatOf(session.state), other);
   });
 
-  testWidgets('the waiting view offers the choice and keeps refreshing',
-      (tester) async {
+  testWidgets('the waiting view offers the choice and keeps refreshing', (
+    tester,
+  ) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1440, 900);
     addTearDown(tester.view.reset);

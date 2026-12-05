@@ -24,12 +24,9 @@ const Map<String, String> setupDe = {
       '"{name}". Neues Spiel darüber speichern ?',
   'setup.overwrite': 'Überschreiben',
   // Advanced options card (local + online setup)
-  'setup.rulesetLabel':
-      'Regelwerk',
-  'setup.rulesetModern':
-      'Modern',
-  'setup.rulesetClassic':
-      'Klassisch',
+  'setup.rulesetLabel': 'Regelwerk',
+  'setup.rulesetModern': 'Modern',
+  'setup.rulesetClassic': 'Klassisch',
   'setup.rulesetModernDesc':
       'Die überarbeiteten Regeln. Auch Online-Spiele laufen damit.',
   'setup.rulesetClassicDesc':
@@ -58,7 +55,8 @@ const Map<String, String> setupDe = {
   'setup.warStartYearHint': '{min}–{max}, Original: {year}',
   'setup.colorSimilar': 'Ähnelt einer schon vergebenen Farbe.',
   'setup.colorSimilarLabel': '{color}, ähnelt einer vergebenen Farbe',
-  'setup.tooEarlyReformation': 'Das ist zu früh\u00A0!!! (Reformation ≥ {year})',
+  'setup.tooEarlyReformation':
+      'Das ist zu früh\u00A0!!! (Reformation ≥ {year})',
   'setup.tooEarlyOttoman': 'Das ist zu früh\u00A0!!! (Osmanen ≥ {year})',
   'setup.tooEarlyWar': 'Das ist zu früh\u00A0!!! (Krieg ab ≥ {year})',
   'setup.tooLateReformation': 'Das ist zu spät (Reformation ≤ {year})',
@@ -121,14 +119,10 @@ const Map<String, String> setupEn = {
       'Save the new game over it?',
   'setup.overwrite': 'Overwrite',
   // Advanced options card (local + online setup)
-  'setup.rulesetLabel':
-      'Rules',
-  'setup.rulesetModern':
-      'Modern',
-  'setup.rulesetClassic':
-      'Classic',
-  'setup.rulesetModernDesc':
-      'The revised rules. Online games use them too.',
+  'setup.rulesetLabel': 'Rules',
+  'setup.rulesetModern': 'Modern',
+  'setup.rulesetClassic': 'Classic',
+  'setup.rulesetModernDesc': 'The revised rules. Online games use them too.',
   'setup.rulesetClassicDesc':
       'Rules and calculations as in the original. Lose the royal seat and the whole realm is gone, and the first ten years are not protected.',
   'setup.advancedOptions': 'Advanced options',

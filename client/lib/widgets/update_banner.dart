@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/strings.dart';
+import '../theme/pk_theme.dart';
 
 /// Play Store listing for the Android build. Opened from [UpdateRequiredBanner]
 /// so a seat blocked by a newer match build can update in one tap. The id
@@ -27,43 +28,82 @@ class UpdateRequiredBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final onError = theme.colorScheme.onErrorContainer;
+    final pk = context.pk;
+    // Error surface on wood (design review 2026-12-04): linen text,
+    // vermilion icon, brass action — never brass on light red.
     return Card(
-      color: theme.colorScheme.errorContainer,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            leading: Icon(Icons.system_update, color: onError),
-            title: Text(
-              tr('setup.updateRequiredTitle'),
-              style: TextStyle(color: onError),
-            ),
-            subtitle: Text(
-              tr('setup.updateRequiredBody', {
-                'version': serverVersion ?? '?',
-              }),
-              style: TextStyle(color: onError),
-            ),
-          ),
-          // Android only for now — no iOS release to link to yet.
-          if (defaultTargetPlatform == TargetPlatform.android)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FilledButton.icon(
-                  onPressed: () => launchUrl(
-                    Uri.parse(playStoreUrl),
-                    mode: LaunchMode.externalApplication,
+      color: pk.zinnoberGrund,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: pk.zinnober.withValues(alpha: 0.4)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.system_update, color: pk.zinnober),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    tr('setup.updateRequiredTitle'),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: pk.leinen,
+                    ),
                   ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              tr('setup.updateRequiredBody', {'version': serverVersion ?? '?'}),
+              style: theme.textTheme.bodyMedium?.copyWith(color: pk.leinen),
+            ),
+            // Android only for now — no iOS release to link to yet.
+            if (defaultTargetPlatform == TargetPlatform.android)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: OutlinedButton.icon(
+                  onPressed: openPlayStore,
                   icon: const Icon(Icons.shop),
                   label: Text(tr('setup.updatePlayStore')),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
+
+/// Opens the Play Store listing (Android).
+Future<void> openPlayStore() =>
+    launchUrl(Uri.parse(playStoreUrl), mode: LaunchMode.externalApplication);
+
+/// A save (or match) from a newer app version was tapped: explain that
+/// this build cannot open it and, on Android, offer the store update.
+Future<void> showUpdateHintDialog(BuildContext context) => showDialog<void>(
+  context: context,
+  builder: (context) => AlertDialog(
+    icon: Icon(Icons.system_update, color: context.pk.messing),
+    title: Text(tr('setup.updateRequiredTitle')),
+    content: Text(tr('saveNeedsUpdate')),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(tr('uxl.close')),
+      ),
+      if (defaultTargetPlatform == TargetPlatform.android)
+        FilledButton(
+          onPressed: () {
+            Navigator.pop(context);
+            openPlayStore();
+          },
+          child: Text(tr('setup.updatePlayStore')),
+        ),
+    ],
+  ),
+);

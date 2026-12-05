@@ -2,14 +2,18 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-/// In-game notices stacked bottom-left above the menu bar. Replaces the
-/// full-width SnackBar, which covered the bottom menu while it was shown
-/// (user report 2026-12-04).
+import '../theme/pk_theme.dart';
+
+/// In-game notices bottom-left above the dock. Replaces the full-width
+/// SnackBar, which covered the bottom menu while it was shown (user report
+/// 2026-12-04). One notice at a time (design review "Toast"): further
+/// notices wait in a short queue instead of piling up over the map.
 class ToastStack extends StatefulWidget {
   const ToastStack({super.key});
 
-  static const maxVisible = 4;
-  static const duration = Duration(seconds: 4);
+  /// Notices waiting behind the visible one; older ones are dropped.
+  static const maxQueued = 3;
+  static const duration = Duration(seconds: 3);
 
   @override
   State<ToastStack> createState() => ToastStackState();
@@ -20,7 +24,8 @@ class ToastStackState extends State<ToastStack> {
   /// descendants of the game screen, so they can't look it up via context.
   static ToastStackState? _active;
 
-  final List<_Toast> _toasts = [];
+  _Toast? _visible;
+  final List<String> _queue = [];
   int _nextId = 0;
 
   @override
@@ -32,91 +37,87 @@ class ToastStackState extends State<ToastStack> {
   @override
   void dispose() {
     if (identical(_active, this)) _active = null;
-    for (final t in _toasts) {
-      t.timer.cancel();
-    }
+    _visible?.timer.cancel();
     super.dispose();
   }
 
   void show(String message) {
     setState(() {
       // Repeated taps on the same rejected action restart its timer instead
-      // of piling up identical notices.
-      _toasts.removeWhere((t) {
-        if (t.message != message) return false;
-        t.timer.cancel();
-        return true;
-      });
-      final id = _nextId++;
-      _toasts.add(
-        _Toast(id, message, Timer(ToastStack.duration, () => _dismiss(id))),
-      );
-      while (_toasts.length > ToastStack.maxVisible) {
-        _toasts.removeAt(0).timer.cancel();
+      // of queueing identical notices.
+      final visible = _visible;
+      if (visible != null && visible.message == message) {
+        visible.timer.cancel();
+        _visible = _make(message);
+        return;
+      }
+      if (_queue.contains(message)) return;
+      if (visible == null) {
+        _visible = _make(message);
+        return;
+      }
+      _queue.add(message);
+      while (_queue.length > ToastStack.maxQueued) {
+        _queue.removeAt(0);
       }
     });
   }
 
+  _Toast _make(String message) {
+    final id = _nextId++;
+    return _Toast(id, message, Timer(ToastStack.duration, () => _dismiss(id)));
+  }
+
   void _clear() {
-    if (_toasts.isEmpty) return;
+    if (_visible == null && _queue.isEmpty) return;
     setState(() {
-      for (final t in _toasts) {
-        t.timer.cancel();
-      }
-      _toasts.clear();
+      _visible?.timer.cancel();
+      _visible = null;
+      _queue.clear();
     });
   }
 
   void _dismiss(int id) {
-    if (!mounted) return;
+    if (!mounted || _visible?.id != id) return;
     setState(() {
-      _toasts.removeWhere((t) {
-        if (t.id != id) return false;
-        t.timer.cancel();
-        return true;
-      });
+      _visible!.timer.cancel();
+      _visible = _queue.isEmpty ? null : _make(_queue.removeAt(0));
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final pk = context.pk;
     final theme = Theme.of(context);
+    final t = _visible;
+    if (t == null) return const SizedBox.shrink();
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 360),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final t in _toasts)
-            Padding(
-              key: ValueKey(t.id),
-              padding: const EdgeInsets.only(top: 6),
-              child: Semantics(
-                liveRegion: true,
-                child: Material(
-                  color: theme.colorScheme.inverseSurface,
-                  elevation: 3,
-                  borderRadius: BorderRadius.circular(4),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(4),
-                    onTap: () => _dismiss(t.id),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 10,
-                      ),
-                      child: Text(
-                        t.message,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onInverseSurface,
-                        ),
-                      ),
-                    ),
-                  ),
+      child: Padding(
+        key: ValueKey(t.id),
+        padding: const EdgeInsets.only(top: 6),
+        child: Semantics(
+          liveRegion: true,
+          child: Material(
+            color: pk.pergament,
+            elevation: 3,
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => _dismiss(t.id),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
+                ),
+                child: Text(
+                  t.message,
+                  style: theme.textTheme.bodyMedium?.copyWith(color: pk.tinte),
                 ),
               ),
             ),
-        ],
+          ),
+        ),
       ),
     );
   }

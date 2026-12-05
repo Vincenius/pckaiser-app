@@ -6,6 +6,7 @@ import '../l10n/labels.dart' show realmName;
 import '../l10n/strings.dart';
 import '../services/api_client.dart';
 import '../services/settings_service.dart';
+import '../theme/pk_theme.dart';
 import '../widgets/connection_error.dart';
 import '../widgets/message_button.dart' show UnreadBadge, UnreadMessages;
 
@@ -69,11 +70,7 @@ class _MessagesScreenState extends State<MessagesScreen> {
         if (order != 0) return order;
         return (a['name'] as String).compareTo(b['name'] as String);
       });
-      UnreadMessages.report(
-        widget.matchId,
-        widget.playerId,
-        inbox['unread'] as int? ?? 0,
-      );
+      UnreadMessages.reportInbox(widget.matchId, widget.playerId, inbox);
       if (!mounted) return;
       setState(() {
         _contacts = contacts;
@@ -297,34 +294,24 @@ class _ConversationScreenState extends State<ConversationScreen> {
       ..showSnackBar(SnackBar(content: Text(text)));
   }
 
-  Future<bool> _acceptRules() async {
-    final settings = SettingsService.instance;
-    if (settings?.chatRulesAccepted ?? false) return true;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('messages.rulesTitle')),
-        content: Text(tr('messages.rulesBody')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(tr('cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(tr('messages.rulesAccept')),
-          ),
-        ],
-      ),
-    );
-    if (ok == true) await settings?.acceptChatRules();
-    return ok == true;
+  /// The chat rules were confirmed on this device. Until then they stand
+  /// as a hint inside the chat — read BEFORE typing, never a dialog that
+  /// blocks the first send (design review 2026-12-04, 14/23).
+  late bool _rulesAccepted =
+      SettingsService.instance?.chatRulesAccepted ?? false;
+
+  Future<void> _acceptRules() async {
+    if (_rulesAccepted) return;
+    setState(() => _rulesAccepted = true);
+    await SettingsService.instance?.acceptChatRules();
   }
 
   Future<void> _send() async {
     final text = _text.text.trim();
     if (text.isEmpty || _sending) return;
-    if (!await _acceptRules() || !mounted) return;
+    // Sending under the visible rules hint counts as agreeing to them.
+    await _acceptRules();
+    if (!mounted) return;
     setState(() => _sending = true);
     _changes++;
     try {
@@ -472,24 +459,25 @@ class _ConversationScreenState extends State<ConversationScreen> {
                   ? (_error == null
                         ? const Center(child: CircularProgressIndicator())
                         : const SizedBox.shrink())
-                  : messages.isEmpty
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          widget.group
-                              ? tr('messages.groupEmpty')
-                              : tr('messages.empty', {'name': widget.name}),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    )
-                  : ListView.builder(
+                  : ListView(
+                      // Newest at the bottom, next to the input; the rules
+                      // hint sits right above the input until confirmed.
                       reverse: true,
                       padding: const EdgeInsets.all(12),
-                      itemCount: messages.length,
-                      itemBuilder: (_, i) =>
-                          _bubble(theme, messages[messages.length - 1 - i]),
+                      children: [
+                        if (!_rulesAccepted) _rulesHint(theme),
+                        if (messages.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Text(
+                              widget.group
+                                  ? tr('messages.groupEmpty')
+                                  : tr('messages.empty', {'name': widget.name}),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        for (final m in messages.reversed) _bubble(theme, m),
+                      ],
                     ),
             ),
             if (_blocked)
@@ -507,6 +495,57 @@ class _ConversationScreenState extends State<ConversationScreen> {
               )
             else
               _input(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _rulesHint(ThemeData theme) {
+    final pk = context.pk;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      color: pk.kobaltGrund,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: pk.kobalt.withValues(alpha: 0.35)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.info_outline, color: pk.kobalt),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    tr('messages.rulesTitle'),
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: pk.leinen,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              tr('messages.rulesBody'),
+              style: theme.textTheme.bodyMedium?.copyWith(color: pk.leinen),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              tr('uxl.rulesBySending'),
+              style: theme.textTheme.bodySmall?.copyWith(color: pk.leinenMatt),
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(
+                onPressed: _acceptRules,
+                child: Text(tr('uxl.rulesGotIt')),
+              ),
+            ),
           ],
         ),
       ),

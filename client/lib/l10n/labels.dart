@@ -51,8 +51,9 @@ const List<String> _troopClassNamesDe = [
 const List<String> _troopClassNamesEn = ['Infantry', 'Cavalry', 'Artillery'];
 
 String troopClassName(int troopClass) {
-  final names =
-      appLocale.value == 'de' ? _troopClassNamesDe : _troopClassNamesEn;
+  final names = appLocale.value == 'de'
+      ? _troopClassNamesDe
+      : _troopClassNamesEn;
   return names[troopClass.clamp(0, names.length - 1)];
 }
 
@@ -128,7 +129,9 @@ const List<String> _countryNamesEn = [
 /// `gc.countryNames` directly anywhere the name is shown to the player.
 String realmName(int slot) {
   if (slot < 0 || slot >= gc.countryNames.length) return '?';
-  return appLocale.value == 'de' ? gc.countryNames[slot] : _countryNamesEn[slot];
+  return appLocale.value == 'de'
+      ? gc.countryNames[slot]
+      : _countryNamesEn[slot];
 }
 
 /// Label for world-scope events (event feed rows without a realm slot).

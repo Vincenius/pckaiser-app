@@ -21,11 +21,13 @@ class RulesetPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Label above the full-width segments, like every setup picker.
         Text(tr('setup.rulesetLabel'), style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         SizedBox(
           width: double.infinity,
           child: SegmentedButton<Ruleset>(
+            showSelectedIcon: false,
             segments: [
               // The default first.
               ButtonSegment(

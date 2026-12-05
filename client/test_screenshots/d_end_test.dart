@@ -190,7 +190,7 @@ void main() {
     state.events.addAll([...events, ...died]);
     await openGame(tester, state);
     await shot(tester, 'Jahresbericht › Übergabe');
-    await tapText(tester, tr('yourTurn'));
+    await tapIfShown(tester, tr('yourTurn'));
     await shotPopups(tester, 'Jahresbericht');
     await shot(
       tester,
@@ -211,7 +211,7 @@ void main() {
     );
     await endTurn(tester);
     await shot(tester, 'Aufstand › Gerät an Bernd');
-    await tapText(tester, tr('yourTurn'));
+    await tapIfShown(tester, tr('yourTurn'));
     await shotPopups(tester, 'Aufstand › Bernds Bericht');
     await shot(
       tester,

@@ -7,12 +7,27 @@ import '../l10n/strings.dart';
 import '../l10n/tile_labels.dart';
 import '../state/game_controller.dart';
 import '../wiki_link.dart';
+import 'confirm_dialog.dart';
+import 'menu_sheet.dart';
 import 'menus.dart' show showTroopActions;
+import 'toast_stack.dart' show showGameToast;
+
+/// Icon of a build option in the tile sheet.
+IconData _buildingIcon(int building) => switch (building) {
+  gc.Building.kornfeld => Icons.grass,
+  gc.Building.weide => Icons.pets,
+  gc.Building.dorf => Icons.cottage_outlined,
+  gc.Building.burg => Icons.castle_outlined,
+  gc.Building.palast => Icons.account_balance_outlined,
+  gc.Building.hafen => Icons.anchor,
+  _ => Icons.construction,
+};
 
 /// Tap-tile action sheet (PROJECT_REQUIREMENTS "Tap tile → action sheet"):
-/// available builds with inline costs; confirmation before irreversible
-/// actions (demolish). Tapping an unowned tile next to own territory shows
-/// the build menu directly — the claim happens implicitly with the build.
+/// the head names the tile, its owner and coordinate; below the available
+/// builds with price and Zug cost, then what else the tile offers.
+/// Tapping an unowned tile next to own territory shows the build menu
+/// directly — the claim happens implicitly with the build.
 Future<void> showTileActionSheet(
   BuildContext context,
   GameController controller,
@@ -28,16 +43,8 @@ Future<void> showTileActionSheet(
   final building = map.buildingAt(x, y);
   final terrain = map.terrainAt(x, y);
 
+  final builds = <Widget>[];
   final actions = <Widget>[];
-
-  void toastError(gc.ActionException e) {
-    if (context.mounted) {
-      // Replace instead of queue, so repeated errors don't stack snackbars.
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e.message)));
-    }
-  }
 
   Future<void> run(gc.PlayerAction action, {bool undoable = true}) async {
     try {
@@ -45,52 +52,15 @@ Future<void> showTileActionSheet(
           ? await controller.applyUndoable(action)
           : await controller.applyIrreversible(action);
     } on gc.ActionException catch (e) {
-      toastError(e);
+      if (context.mounted) showGameToast(context, e.message);
     }
-  }
-
-  void act(
-    String label,
-    String cost,
-    gc.PlayerAction action, {
-    bool confirm = false,
-  }) {
-    actions.add(
-      ListTile(
-        title: Text(label),
-        trailing: Text(cost),
-        onTap: () async {
-          Navigator.pop(context);
-          if (confirm) {
-            final sure = await showDialog<bool>(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: Text('$label?'),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: Text(tr('cancel')),
-                  ),
-                  FilledButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    child: Text(tr('game.ok')),
-                  ),
-                ],
-              ),
-            );
-            if (sure != true) return;
-          }
-          await run(action);
-        },
-      ),
-    );
   }
 
   final isLand = gc.Terrain.isLand(terrain);
   // The build menu: on own empty tiles directly, on unowned adjacent land
   // with an implicit claim (game_core claims as part of the build). Every
   // build costs exactly 1 movement point. What the treasury or the Züge
-  // cannot pay for stays listed, greyed out with the reason, so the player
+  // cannot pay for stays listed, locked with the reason, so the player
   // still sees what the tile could take.
   // A war side only fights while another realm's turn is paused.
   final paused = controller.warPauseActive;
@@ -119,21 +89,25 @@ Future<void> showTileActionSheet(
   String? blocker(int cost) => !hasMoves
       ? tr('game.noMovesShort')
       : money < cost
-      ? tr('game.missingTaler', {'amount': cost - money})
+      ? tr('uxm.missing', {'amount': cost - money})
       : null;
 
   void buildOption(int b, Future<void> Function() onBuild) {
     final reason = blocker(costOf(b));
-    actions.add(
-      ListTile(
-        enabled: reason == null,
-        title: Text(buildingName(b)),
-        subtitle: reason == null ? null : Text(reason),
-        trailing: Text('${costOf(b)} T'),
-        onTap: () async {
-          Navigator.pop(context);
-          await onBuild();
-        },
+    builds.add(
+      Builder(
+        builder: (sheetContext) => MenuRow(
+          icon: _buildingIcon(b),
+          title: buildingName(b),
+          subtitle: tr('uxm.oneMove'),
+          value: tr('uxm.taler', {'n': costOf(b)}),
+          disabledReason: reason,
+          chevron: false,
+          onTap: () async {
+            Navigator.pop(sheetContext);
+            await onBuild();
+          },
+        ),
       ),
     );
   }
@@ -144,22 +118,21 @@ Future<void> showTileActionSheet(
   // Classic: claiming land is a step (and a Zug) of its own.
   final classic = state.isClassic;
   if (classic && expandable) {
-    if (hasMoves) {
-      act(
-        tr('game.claimTile'),
-        tr('game.claimTileCost'),
-        gc.ClaimTile(slot: slot, x: x, y: y),
-      );
-    } else {
-      actions.add(
-        ListTile(
-          enabled: false,
-          title: Text(tr('game.claimTile')),
-          subtitle: Text(tr('game.noMovesShort')),
-          trailing: Text(tr('game.claimTileCost')),
+    builds.add(
+      Builder(
+        builder: (sheetContext) => MenuRow(
+          icon: Icons.flag_outlined,
+          title: tr('game.claimTile'),
+          subtitle: tr('game.claimTileCost'),
+          disabledReason: hasMoves ? null : tr('game.noMovesShort'),
+          chevron: false,
+          onTap: () async {
+            Navigator.pop(sheetContext);
+            await run(gc.ClaimTile(slot: slot, x: x, y: y));
+          },
         ),
-      );
-    }
+      ),
+    );
   }
   if (buildable || (expandable && !classic)) {
     for (final field in [gc.Building.kornfeld, gc.Building.weide]) {
@@ -194,22 +167,23 @@ Future<void> showTileActionSheet(
   // tile), colonize a free coastal tile into a Dorf.
   if (!paused && owner == slot && building == gc.Building.hafen) {
     actions.add(
-      ListTile(
-        leading: const Icon(Icons.sailing),
-        title: Text(tr('game.buyShip')),
-        trailing: Text('${gc.Building.shipCost} T'),
-        subtitle: Text(
-          !hasMoves
-              ? tr('game.noMovesLeft')
+      Builder(
+        builder: (sheetContext) => MenuRow(
+          icon: Icons.sailing,
+          title: tr('game.buyShip'),
+          subtitle: tr('game.buyShipHint'),
+          value: tr('uxm.taler', {'n': gc.Building.shipCost}),
+          disabledReason: !hasMoves
+              ? tr('game.noMovesShort')
               : money < gc.Building.shipCost
-              ? tr('game.notEnoughTaler')
-              : tr('game.buyShipHint'),
+              ? tr('uxm.missing', {'amount': gc.Building.shipCost - money})
+              : null,
+          chevron: false,
+          onTap: () async {
+            Navigator.pop(sheetContext);
+            await run(gc.BuyShip(slot: slot, x: x, y: y));
+          },
         ),
-        enabled: hasMoves && money >= gc.Building.shipCost,
-        onTap: () async {
-          Navigator.pop(context);
-          await run(gc.BuyShip(slot: slot, x: x, y: y));
-        },
       ),
     );
   }
@@ -221,21 +195,23 @@ Future<void> showTileActionSheet(
     if (ship.x != x || ship.y != y) continue;
     final shipIndex = i;
     actions.add(
-      ListTile(
-        leading: const Icon(Icons.sailing),
-        title: Text(tr('game.steerShip')),
-        subtitle: Text(
-          tr(classic ? 'game.steerShipHintClassic' : 'game.steerShipHint'),
+      Builder(
+        builder: (sheetContext) => MenuRow(
+          icon: Icons.sailing,
+          title: tr('game.steerShip'),
+          subtitle: tr(
+            classic ? 'game.steerShipHintClassic' : 'game.steerShipHint',
+          ),
+          disabledReason: hasMoves ? null : tr('game.noMovesShort'),
+          onTap: () {
+            Navigator.pop(sheetContext);
+            controller.startTilePick(
+              hint: tr('game.steerShipPickHint'),
+              onPick: (px, py) =>
+                  _steerShip(context, controller, slot, shipIndex, px, py),
+            );
+          },
         ),
-        enabled: hasMoves,
-        onTap: () {
-          Navigator.pop(context);
-          controller.startTilePick(
-            hint: tr('game.steerShipPickHint'),
-            onPick: (px, py) =>
-                _steerShip(context, controller, slot, shipIndex, px, py),
-          );
-        },
       ),
     );
   }
@@ -250,34 +226,32 @@ Future<void> showTileActionSheet(
     );
     if (shipIndex >= 0) {
       actions.add(
-        ListTile(
-          leading: const Icon(Icons.flag),
-          title: Text(tr(classic ? 'game.colonizeClassic' : 'game.colonize')),
-          subtitle: Text(
-            !hasMoves
-                ? tr('game.noMovesLeft')
-                : tr(
-                    classic ? 'game.colonizeHintClassic' : 'game.colonizeHint',
-                  ),
+        Builder(
+          builder: (sheetContext) => MenuRow(
+            icon: Icons.flag,
+            title: tr(classic ? 'game.colonizeClassic' : 'game.colonize'),
+            subtitle: tr(
+              classic ? 'game.colonizeHintClassic' : 'game.colonizeHint',
+            ),
+            disabledReason: hasMoves ? null : tr('game.noMovesShort'),
+            onTap: () async {
+              Navigator.pop(sheetContext);
+              final name = await _askColonyName(context, state, slot);
+              if (name == null) return;
+              // Founding rolls the starting population — randomized
+              // actions clear the undo stack (PROJECT_REQUIREMENTS).
+              await run(
+                gc.ColonizeShip(
+                  slot: slot,
+                  shipIndex: shipIndex,
+                  x: x,
+                  y: y,
+                  townName: name,
+                ),
+                undoable: false,
+              );
+            },
           ),
-          enabled: hasMoves,
-          onTap: () async {
-            Navigator.pop(context);
-            final name = await _askColonyName(context, state, slot);
-            if (name == null) return;
-            // Founding rolls the starting population — randomized
-            // actions clear the undo stack (PROJECT_REQUIREMENTS).
-            await run(
-              gc.ColonizeShip(
-                slot: slot,
-                shipIndex: shipIndex,
-                x: x,
-                y: y,
-                townName: name,
-              ),
-              undoable: false,
-            );
-          },
         ),
       );
     }
@@ -292,11 +266,28 @@ Future<void> showTileActionSheet(
       (state.isClassic ||
           x != state.realm(slot).capitalX ||
           y != state.realm(slot).capitalY)) {
-    act(
-      tr('demolish'),
-      '${gc.demolishCost} T',
-      gc.Demolish(slot: slot, x: x, y: y),
-      confirm: true,
+    actions.add(
+      Builder(
+        builder: (sheetContext) => MenuRow(
+          icon: Icons.construction,
+          title: tr('demolish'),
+          value: tr('uxm.taler', {'n': gc.demolishCost}),
+          chevron: false,
+          onTap: () async {
+            Navigator.pop(sheetContext);
+            final sure = await confirmAction(
+              context,
+              title: tr('uxm.demolishTitle', {
+                'building': buildingName(building),
+              }),
+              body: tr('uxm.demolishBody', {'cost': gc.demolishCost}),
+              confirmLabel: tr('uxm.demolish'),
+            );
+            if (!sure) return;
+            await run(gc.Demolish(slot: slot, x: x, y: y));
+          },
+        ),
+      ),
     );
   }
 
@@ -306,16 +297,19 @@ Future<void> showTileActionSheet(
       final troop = realm.troops[i];
       if (troop.x != x || troop.y != y) continue;
       actions.add(
-        ListTile(
-          leading: const Icon(Icons.groups_2),
-          title: Text(
-            tr('game.troopTileTitle', {'name': troop.name, 'men': troop.men}),
+        Builder(
+          builder: (sheetContext) => MenuRow(
+            icon: Icons.groups_2,
+            title: tr('game.troopTileTitle', {
+              'name': troop.name,
+              'men': troop.men,
+            }),
+            subtitle: tr('game.troopTileSubtitle'),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              showTroopActions(context, controller, i);
+            },
           ),
-          subtitle: Text(tr('game.troopTileSubtitle')),
-          onTap: () {
-            Navigator.pop(context);
-            showTroopActions(context, controller, i);
-          },
         ),
       );
     }
@@ -338,18 +332,16 @@ Future<void> showTileActionSheet(
       final men = report.values['unit${i}Men'];
       final cls = report.values['unit${i}Class'] ?? 0;
       actions.add(
-        ListTile(
-          leading: const Icon(Icons.visibility),
-          title: Text(
-            tr('game.spiedArmyTitle', {'realm': realmName(report.targetSlot)}),
-          ),
-          subtitle: Text(
-            tr('game.spiedArmySubtitle', {
-              'men': men ?? '?',
-              'troopClass': troopClassName(cls),
-              'year': report.year,
-            }),
-          ),
+        MenuRow(
+          icon: Icons.visibility,
+          title: tr('game.spiedArmyTitle', {
+            'realm': realmName(report.targetSlot),
+          }),
+          subtitle: tr('game.spiedArmySubtitle', {
+            'men': men ?? '?',
+            'troopClass': troopClassName(cls),
+            'year': report.year,
+          }),
         ),
       );
     }
@@ -367,17 +359,23 @@ Future<void> showTileActionSheet(
                 gc.hafenSiteAnchored(state, slot, n.$1, n.$2),
           );
 
-  final ownerLine = realmName(owner);
+  final ownerLine = owner == gc.World.niemand
+      ? tr('uxm.noOwner')
+      : realmName(owner);
   final town = owner != gc.World.niemand
       ? state.realm(owner).towns.where((t) => t.x == x && t.y == y).toList()
       : const <gc.Town>[];
 
   final tileTitle = tileTitleOf(state, x, y);
-  // Own settlements show their size.
-  var tileSubtitle = ownerLine;
+  // Owner and coordinate instead of the treasury and Züge the HUD shows;
+  // own settlements add their size.
+  var tileSubtitle = tr('uxm.tileHead', {
+    'owner': ownerLine,
+    'coords': tileCoords(x, y),
+  });
   if (town.isNotEmpty && owner == slot) {
     tileSubtitle +=
-        ' — ${tr('game.townPopulation', {'pop': town.first.population})}';
+        ' · ${tr('game.townPopulation', {'pop': town.first.population})}';
   }
 
   // The concrete reason when the tile offers nothing at all.
@@ -397,46 +395,32 @@ Future<void> showTileActionSheet(
   final mark = {map.index(x, y)};
   final previousHighlight = mapGame?.highlightTiles;
   mapGame?.highlightTiles = mark;
-  await showModalBottomSheet<void>(
-    context: context,
-    builder: (context) => SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        children: [
-          ListTile(
-            title: Text(
-              '$tileTitle'
-              // A war-plundered field lies fallow until it recovers
-              // (engine rule 2026-07-19).
-              '${state.map.isDevastatedAt(x, y, state.year) ? tr('game.devastatedUntil', {'year': state.map.devastatedUntil[state.map.index(x, y)]}) : ''}',
-            ),
-            subtitle: Text(tileSubtitle),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  tr('game.tileHeaderTrailing', {
-                    'treasury': realm.treasury,
-                    'moves': realm.movementPoints,
-                  }),
-                  textAlign: TextAlign.right,
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-                WikiButton.topic(WikiTopics.buildCost),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          if (actions.isEmpty) ListTile(title: Text(fallbackReason())),
-          ...actions,
-          if (coastHint)
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.anchor),
-              title: Text(tr('game.hafenCoastHint')),
-            ),
+  await showMenuSheet<void>(
+    context,
+    builder: (sheetContext) => MenuSheet(
+      title:
+          '$tileTitle'
+          // A war-plundered field lies fallow until it recovers
+          // (engine rule 2026-07-19).
+          '${state.map.isDevastatedAt(x, y, state.year) ? tr('game.devastatedUntil', {'year': state.map.devastatedUntil[state.map.index(x, y)]}) : ''}',
+      titleIsName: false,
+      subtitle: tileSubtitle,
+      actions: [WikiButton.topic(WikiTopics.buildCost)],
+      children: [
+        // Not tappable, no ripple: nothing to do here.
+        if (builds.isEmpty && actions.isEmpty)
+          MenuEmptyState(icon: Icons.block, text: fallbackReason()),
+        if (builds.isNotEmpty) ...[
+          MenuGroupHeader(tr('uxm.groupBuild')),
+          ...builds,
         ],
-      ),
+        if (actions.isNotEmpty) ...[
+          if (builds.isNotEmpty) MenuGroupHeader(tr('uxm.groupHere')),
+          ...actions,
+        ],
+        if (coastHint)
+          MenuEmptyState(icon: Icons.anchor, text: tr('game.hafenCoastHint')),
+      ],
     ),
   );
   if (mapGame != null && identical(mapGame.highlightTiles, mark)) {
@@ -446,7 +430,7 @@ Future<void> showTileActionSheet(
 
 /// Batch-cultivation sheet for a map box selection (long-press + drag):
 /// the same bottom sheet as the single-tile tap, offering Kornfeld/Weide
-/// with the engine-planned build count and total price
+/// with the engine-planned build count, its Züge and total price
 /// (`planFieldCultivation` — the plan is exactly what dispatching builds).
 /// Returns true when a batch was dispatched (the caller then leaves the
 /// selection mode); dismissing keeps the selection alive for resizing.
@@ -465,66 +449,45 @@ Future<bool> showFieldBatchSheet(
   var built = false;
 
   if (!context.mounted) return false;
-  await showModalBottomSheet<void>(
-    context: context,
-    builder: (sheetContext) => SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        children: [
-          ListTile(
-            title: Text(
-              tr('game.fieldSheetTitle', {'count': selectedFields.length}),
-            ),
-            trailing: Text(
-              tr('game.tileHeaderTrailing', {
-                'treasury': realm.treasury,
-                'moves': realm.movementPoints,
-              }),
-              textAlign: TextAlign.right,
-              style: Theme.of(sheetContext).textTheme.labelMedium,
-            ),
+  await showMenuSheet<void>(
+    context,
+    builder: (sheetContext) => MenuSheet(
+      title: tr('game.fieldSheetTitle', {'count': selectedFields.length}),
+      titleIsName: false,
+      children: [
+        // Same fallback wording as the single-tile sheet.
+        if (plans.values.every((p) => p.isEmpty))
+          MenuEmptyState(
+            icon: Icons.block,
+            text: realm.movementPoints < 1
+                ? tr('game.noMovesLeft')
+                : realm.treasury < 100
+                ? tr('game.notEnoughTaler')
+                : tr('game.noActionHere'),
           ),
-          const Divider(height: 1),
-          // Same fallback wording as the single-tile sheet.
-          if (plans.values.every((p) => p.isEmpty))
-            ListTile(
-              title: Text(
-                realm.movementPoints < 1
-                    ? tr('game.noMovesLeft')
-                    : realm.treasury < 100
-                    ? tr('game.notEnoughTaler')
-                    : tr('game.noActionHere'),
-              ),
+        for (final MapEntry(key: building, value: plan) in plans.entries)
+          if (plan.isNotEmpty)
+            MenuRow(
+              icon: _buildingIcon(building),
+              title: '${buildingName(building)} ×${plan.length}',
+              subtitle: tr('uxm.moves', {'n': plan.length}),
+              value: tr('uxm.taler', {
+                'n': plan.length * gc.Building.cost[building]!,
+              }),
+              chevron: false,
+              onTap: () async {
+                Navigator.pop(sheetContext);
+                built = true;
+                try {
+                  await controller.applyUndoable(
+                    gc.BuildFields(slot: slot, building: building, tiles: plan),
+                  );
+                } on gc.ActionException catch (e) {
+                  if (context.mounted) showGameToast(context, e.message);
+                }
+              },
             ),
-          for (final MapEntry(key: building, value: plan) in plans.entries)
-            if (plan.isNotEmpty)
-              ListTile(
-                title: Text('${buildingName(building)} ×${plan.length}'),
-                trailing: Text(
-                  '${plan.length * gc.Building.cost[building]!} T',
-                ),
-                onTap: () async {
-                  Navigator.pop(sheetContext);
-                  built = true;
-                  try {
-                    await controller.applyUndoable(
-                      gc.BuildFields(
-                        slot: slot,
-                        building: building,
-                        tiles: plan,
-                      ),
-                    );
-                  } on gc.ActionException catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context)
-                        ..hideCurrentSnackBar()
-                        ..showSnackBar(SnackBar(content: Text(e.message)));
-                    }
-                  }
-                },
-              ),
-        ],
-      ),
+      ],
     ),
   );
   return built;
@@ -544,12 +507,7 @@ Future<bool> _steerShip(
   int y,
 ) async {
   void toast(String message) {
-    if (context.mounted) {
-      // Replace instead of queue, so repeated errors don't stack snackbars.
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(message)));
-    }
+    if (context.mounted) showGameToast(context, message);
   }
 
   final map = controller.visibleState.map;
@@ -680,7 +638,7 @@ Future<String?> _askTownName(BuildContext context, String suggestion) {
             onPressed: value.text.trim().isEmpty
                 ? null
                 : () => Navigator.pop(context, value.text.trim()),
-            child: Text(tr('game.ok')),
+            child: Text(tr('uxm.foundVillage')),
           ),
         ),
       ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart' show formatTimestamp, tr;
+import '../theme/pk_theme.dart';
 
 /// The server-hosted matchmaking rooms ("offizielle Partien"): permanently
 /// open matches anyone can drop into without a room code. The server sends
@@ -57,7 +58,12 @@ String roomSummary(Map<String, dynamic> settings) {
 
 /// "3 h 20 min" until [iso] — null once the instant has passed (the sweep
 /// starts the room within the minute, so the UI says "jeden Moment").
-String? formatCountdown(String? iso) {
+/// Joined by non-breaking spaces: "noch 17 h 41 min" never wraps inside
+/// the duration (design review 2026-12-04, 14/05).
+String? formatCountdown(String? iso) =>
+    _countdown(iso)?.replaceAll(' ', '\u00A0');
+
+String? _countdown(String? iso) {
   final target = iso == null ? null : DateTime.tryParse(iso);
   if (target == null) return null;
   final left = target.difference(DateTime.now().toUtc());
@@ -109,12 +115,13 @@ class RoomCard extends StatelessWidget {
     final template = settings['template'] as String?;
     final joined = match['joined'] as int? ?? 0;
     final seats = match['seats'] as int? ?? 0;
+    final pk = context.pk;
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       elevation: 0,
-      color: scheme.primaryContainer.withValues(alpha: 0.35),
+      color: pk.eicheHell,
       shape: RoundedRectangleBorder(
-        side: BorderSide(color: scheme.primary, width: 1.5),
+        side: BorderSide(color: pk.messingDunkel, width: 1.5),
         borderRadius: BorderRadius.circular(12),
       ),
       child: InkWell(
@@ -168,7 +175,8 @@ class RoomCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  FilledButton(
+                  // Outlined: the lobby's one filled button is "Neue Partie".
+                  OutlinedButton(
                     onPressed: onJoin,
                     child: Text(tr('online.join')),
                   ),

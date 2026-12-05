@@ -32,6 +32,8 @@ class PkColors extends ThemeExtension<PkColors> {
     required this.moosAufPergament,
     required this.kobalt,
     required this.kobaltAufPergament,
+    required this.zinnoberGrund,
+    required this.kobaltGrund,
   });
 
   // Wood
@@ -58,6 +60,10 @@ class PkColors extends ThemeExtension<PkColors> {
   final Color moosAufPergament;
   final Color kobalt; // info, espionage on wood
   final Color kobaltAufPergament;
+  // State surfaces on wood (design review 2026-12-04): light red or blue
+  // fills failed WCAG AA (brass on red ~3 : 1, linen on blue 1.65 : 1).
+  final Color zinnoberGrund; // error, warning, attack (linen 12.5 : 1)
+  final Color kobaltGrund; // info, selection, opponent's proposal (11.8 : 1)
 
   static const PkColors standard = PkColors(
     nachtholz: Color(0xFF17110C),
@@ -81,6 +87,8 @@ class PkColors extends ThemeExtension<PkColors> {
     moosAufPergament: Color(0xFF2F5A20),
     kobalt: Color(0xFF93B9E6),
     kobaltAufPergament: Color(0xFF2F5A8A),
+    zinnoberGrund: Color(0xFF3B1C14),
+    kobaltGrund: Color(0xFF1E2A38),
   );
 
   @override
@@ -474,6 +482,23 @@ ThemeData pkParchmentTheme(ThemeData base) {
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(foregroundColor: c.tinteMatt),
+    ),
+    // Without these the tiles inherit linen (wood) text: unreadable here.
+    expansionTileTheme: ExpansionTileThemeData(
+      iconColor: c.tinte,
+      collapsedIconColor: c.tinteMatt,
+      textColor: c.tinte,
+      collapsedTextColor: c.tinte,
+    ),
+    listTileTheme: base.listTileTheme.copyWith(
+      iconColor: c.tinteMatt,
+      textColor: c.tinte,
+      titleTextStyle: base.listTileTheme.titleTextStyle?.copyWith(
+        color: c.tinte,
+      ),
+      subtitleTextStyle: base.listTileTheme.subtitleTextStyle?.copyWith(
+        color: c.tinteMatt,
+      ),
     ),
   );
 }

@@ -6,6 +6,7 @@ import 'package:pckaiser/l10n/strings.dart';
 import 'package:pckaiser/screens/home_screen.dart';
 import 'package:pckaiser/screens/map_viewer_screen.dart';
 import 'package:pckaiser/services/local_game_session.dart';
+import 'package:pckaiser/widgets/lobby_game_row.dart';
 
 import 'a_fakes.dart';
 import 'shot.dart';
@@ -180,6 +181,22 @@ Future<void> openLobby(WidgetTester tester) async {
 
 Finder get _scroll => find.byType(Scrollable).last;
 
+/// Opens the ⋮ menu of the lobby row titled [title].
+Future<void> tapRowMenu(WidgetTester tester, String title) async {
+  final row = find.ancestor(
+    of: find.text(title),
+    matching: find.byType(LobbyGameRow),
+  );
+  final menu = find.descendant(
+    of: row.first,
+    matching: find.byTooltip(tr('uxl.moreActions')),
+  );
+  await tester.ensureVisible(menu);
+  await settle(tester);
+  await tester.tap(menu);
+  await settle(tester);
+}
+
 void main() {
   tour('not configured', s04, (tester) async {
     await setUpDevice(tester, online: false);
@@ -232,16 +249,17 @@ void main() {
     );
     await tester.drag(_scroll, const Offset(0, 3000));
     await settle(tester);
-    await tester.tap(find.byTooltip(tr('online.leaveGame')).first);
-    await settle(tester);
+    // Leave / delete sit in each row's ⋮ menu (first row: your turn).
+    await tapRowMenu(tester, tr('uxl.yourTurn'));
+    await tapText(tester, tr('online.leaveGame'), last: true);
     await shot(
       tester,
       'Online › Partie verlassen?',
       note: 'Beim Verlassen einer laufenden Partie übernimmt der Computer das Reich',
     );
     await tapText(tester, tr('cancel'));
-    await tester.tap(find.byTooltip(tr('online.deleteGame')).first);
-    await settle(tester);
+    await tapRowMenu(tester, tr('online.waitingJoined', {'n': 3}));
+    await tapText(tester, tr('online.deleteGame'), last: true);
     await shot(
       tester,
       'Online › Wartende Partie löschen?',
@@ -325,7 +343,7 @@ void main() {
     await shot(
       tester,
       'Online › Mit Code beitreten › Land wählen',
-      note: 'Von anderen Spielern belegte Länder sind ausgegraut',
+      note: 'Auswahlblatt mit Wappen und Suche; belegte Länder bleiben gelistet, gesperrt mit Grund',
     );
   });
 
@@ -340,12 +358,12 @@ void main() {
     );
     await tester.drag(_scroll, const Offset(0, -200));
     await settle(tester);
-    await tester.tap(find.widgetWithText(FilledButton, tr('online.join')).last);
+    await tester.tap(find.widgetWithText(OutlinedButton, tr('online.join')).last);
     await settle(tester, rounds: 6);
     await shot(
       tester,
       'Online › Öffentlichem Spiel beitreten',
-      note: 'Nur das eigene Reich wählen. Der rot-weiße Streifen im Land-Feld ist eine Debug-Markierung für einen Layout-Überlauf (390 dp)',
+      note: 'Nur das eigene Reich wählen: Name, Geschlecht, Land, Dorf und Farbe',
     );
   });
 
@@ -364,8 +382,10 @@ void main() {
       'Online › Warteraum (Gastgeber)',
       note: 'Einstellungen, Raumcode zum Teilen, Mitspieler; Gastgeber startet die Partie',
     );
-    await tester.tap(find.byTooltip(tr('online.deleteGame')).last);
+    // Deleting sits in the app bar's ⋮ menu.
+    await tester.tap(find.byTooltip(tr('uxl.moreActions')).last);
     await settle(tester);
+    await tapText(tester, tr('online.deleteGame'), last: true);
     await shot(
       tester,
       'Online › Warteraum › Partie löschen?',
@@ -481,7 +501,7 @@ void main() {
       'state': gc.visibleStateFor(state, 5).toJson(),
     };
     await openLobby(tester);
-    await openMatch(tester, tr('onlineYourTurn'));
+    await openMatch(tester, tr('uxl.yourTurn'));
     await shot(
       tester,
       'Online › Update erforderlich',

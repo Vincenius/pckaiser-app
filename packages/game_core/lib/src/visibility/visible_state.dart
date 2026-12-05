@@ -114,9 +114,13 @@ GameState _filterFor(GameState state, Set<int> ownSlots) {
   // event and silently empty the online recap. The placeholder (slot 0,
   // owner-visibility) is invisible to every realm slot and carries no
   // payload; all event consumers filter on `visibleTo` anyway.
+  // Public events stay for every viewer — including a spectator, whose
+  // empty slot set would otherwise redact even the game end (`gameWon`)
+  // and leave the seat waiting forever (2026-12-05).
   for (var i = 0; i < filtered.events.length; i++) {
     final event = filtered.events[i];
-    if (!ownSlots.any(event.visibleTo)) {
+    if (event.visibility != EventVisibility.public &&
+        !ownSlots.any(event.visibleTo)) {
       filtered.events[i] = GameEvent(
         year: event.year,
         slot: 0,

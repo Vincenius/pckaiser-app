@@ -3,15 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../l10n/strings.dart' show formatTimestamp, tr;
+import '../l10n/strings.dart' show tr;
 import '../services/api_client.dart';
 import '../services/match_setup.dart';
 import '../services/online_service.dart';
 import '../widgets/championship_banner.dart';
 import '../widgets/connection_error.dart';
-import '../widgets/decisions.dart' show formatWarStartTime;
-import '../widgets/war_status.dart';
-import '../widgets/message_button.dart' show UnreadBadge;
+import '../widgets/lobby_game_row.dart';
 import '../widgets/room_card.dart';
 import 'online_match_screen.dart';
 import 'online_setup_screen.dart';
@@ -78,7 +76,9 @@ class _OnlineScreenState extends State<OnlineScreen> {
 
   Future<void> _reload({bool silent = false}) async {
     final service = _service;
-    if (service == null || !service.isConfigured) return;
+    // Callers reload after a request or a pushed route; the lobby may have
+    // been closed meanwhile (setState below would run on a dead state).
+    if (!mounted || service == null || !service.isConfigured) return;
     // No overlap: on a slow network the 20s poll could otherwise race a
     // running reload and a stale response would win the setState.
     if (_reloading) return;
@@ -140,31 +140,39 @@ class _OnlineScreenState extends State<OnlineScreen> {
       context: context,
       builder: (context) => AlertDialog(
         // Players only ever pick their name — the server address is a
-        // dev concern, shown solely when no build-time URL is set.
-        title: Text(
-          kEnvServerUrl.isEmpty
-              ? tr('online.setupTitle')
-              : tr('online.choosePlayerName'),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // With a build-time server URL (--dart-define) the address is
-            // fixed — only the name is asked.
-            if (kEnvServerUrl.isEmpty)
+        // dev concern: hidden with a build-time URL, otherwise tucked away
+        // under "Erweitert" (design review 2026-12-04, 04/02).
+        title: Text(tr('online.choosePlayerName')),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               TextField(
-                controller: urlController,
-                decoration: InputDecoration(
-                  labelText: tr('online.serverAddress'),
-                  hintText: 'https://kaiser.example.com',
-                ),
+                controller: nameController,
+                maxLength: 20,
+                decoration: InputDecoration(labelText: tr('online.yourName')),
               ),
-            TextField(
-              controller: nameController,
-              maxLength: 20,
-              decoration: InputDecoration(labelText: tr('online.yourName')),
-            ),
-          ],
+              if (kEnvServerUrl.isEmpty)
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: EdgeInsets.zero,
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  // Nothing to connect to yet: open from the start.
+                  initiallyExpanded: service.serverUrl == null,
+                  title: Text(tr('uxl.advanced')),
+                  children: [
+                    TextField(
+                      controller: urlController,
+                      decoration: InputDecoration(
+                        labelText: tr('online.serverAddress'),
+                        hintText: 'https://kaiser.example.com',
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -201,7 +209,10 @@ class _OnlineScreenState extends State<OnlineScreen> {
 
   /// Opens the full-screen setup (same design as the local new-game
   /// screen) and pops back with the player's choices — no dialog.
-  Future<OnlineSetupResult?> _askSetup(OnlineSetupMode mode, {String? matchId}) {
+  Future<OnlineSetupResult?> _askSetup(
+    OnlineSetupMode mode, {
+    String? matchId,
+  }) {
     return Navigator.of(context).push<OnlineSetupResult>(
       MaterialPageRoute(
         builder: (_) => OnlineSetupScreen(
@@ -237,7 +248,8 @@ class _OnlineScreenState extends State<OnlineScreen> {
 
   Future<void> _open(String matchId) async {
     final service = _service;
-    if (service == null) return;
+    // A double tap on a row: the first tap's route is already on top.
+    if (service == null || ModalRoute.of(context)?.isCurrent == false) return;
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => OnlineMatchScreen(service: service, matchId: matchId),
@@ -275,42 +287,19 @@ class _OnlineScreenState extends State<OnlineScreen> {
     }
   }
 
-  /// Leave/delete with a status-appropriate confirmation: a waiting
-  /// match dies with its creator, a running seat falls to the AI.
+  /// Leave/delete with a status-appropriate, destructive confirmation: a
+  /// waiting match dies with its creator, a running seat falls to the AI.
   Future<void> _leaveMatch(
     String matchId, {
     required String status,
     required bool isCreator,
   }) async {
-    final (title, message) = switch (status) {
-      'waiting' when isCreator => (
-        tr('online.deleteGameQ'),
-        tr('online.deleteWaitingBody'),
-      ),
-      'waiting' => (tr('online.leaveGameQ'), tr('online.leaveWaitingBody')),
-      'active' => (tr('online.leaveGameQ'), tr('online.leaveActiveBody')),
-      _ => (tr('online.removeGameQ'), tr('online.removeFinishedBody')),
-    };
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(tr('cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              tr(status == 'waiting' && isCreator ? 'delete' : 'online.leave'),
-            ),
-          ),
-        ],
-      ),
+    final sure = await confirmLeaveMatch(
+      context,
+      status: status,
+      isCreator: isCreator,
     );
-    if (sure != true) return;
+    if (!sure) return;
     final service = _service;
     if (service == null) return;
     try {
@@ -368,7 +357,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
                     label: Text(tr('online.newMatch')),
                   ),
                   const SizedBox(height: 8),
-                  FilledButton.tonalIcon(
+                  OutlinedButton.icon(
                     onPressed: _joinMatch,
                     icon: const Icon(Icons.login),
                     label: Text(tr('online.joinByCode')),
@@ -428,91 +417,14 @@ class _OnlineScreenState extends State<OnlineScreen> {
               padding: const EdgeInsets.all(24),
               child: Text(tr('online.noMatchesYet')),
             ),
-          for (final m in _matches.cast<Map>())
-            ListTile(
-              leading: UnreadBadge(
-                count: m['unread_messages'] as int? ?? 0,
-                child: Icon(switch (m['status'] as String) {
-                // A matchmaking room keeps its own icon while it waits, so
-                // it is recognizable in the player's list too.
-                'waiting' when m['template'] != null => roomIcon(
-                  m['template'] as String?,
-                ),
-                'waiting' => Icons.hourglass_top,
-                'active' =>
-                  m['your_turn'] == true ? Icons.play_circle : Icons.schedule,
-                _ => Icons.emoji_events,
-              })),
-              title: Text(switch (m['status'] as String) {
-                // A template key only a NEWER server knows has no local
-                // name — fall back like RoomCard instead of showing "null".
-                'waiting' when m['template'] != null =>
-                  '${roomTitle(m['template'] as String?) ?? tr('online.openGame')} · '
-                      '${tr('online.seatsOf', {'n': m['joined'], 'max': m['seats']})}',
-                'waiting' => tr('online.waitingJoined', {'n': m['joined']}),
-                'active' =>
-                  m['your_turn'] == true
-                      ? tr('onlineYourTurn')
-                      : m['war'] != null
-                      ? warStatusLine(
-                              m['war'] as Map,
-                              awaitedName: m['awaited_name'] as String?,
-                            ) ??
-                            tr('onlineInProgress')
-                      // A server without 'war' in its list.
-                      : m['awaited_name'] != null
-                      ? '${m['awaited_name']} ${tr('onlineIsPlaying')}'
-                      // Nobody is awaited: with a running war preparation
-                      // that is the duel waiting for its start — say WHEN
-                      // instead of a misleading "Warten auf Mitspieler".
-                      : m['war_scheduled_at'] != null
-                      ? '${tr('onlineWarScheduledPrefix')}'
-                            '${formatWarStartTime(DateTime.parse(m['war_scheduled_at'] as String).millisecondsSinceEpoch)}'
-                      : m['war_preparing'] == true
-                      ? tr('onlineWarPending')
-                      : tr('onlineInProgress'),
-                _ => tr('online.finished'),
-              }),
-              subtitle: Text(
-                m['status'] == 'waiting' && m['template'] != null
-                    // Waiting matchmaking room: when it starts matters more
-                    // than the (rarely shared) room code.
-                    ? '${tr('onlineRoom', {'id': m['id']})} — '
-                          '${roomStartLine(joined: m['joined'] as int? ?? 0, seats: m['seats'] as int? ?? 0, autoStartAt: m['auto_start_at'] as String?)}'
-                    : '${tr('onlineRoom', {'id': m['id']})}'
-                          '${m['turn_deadline'] != null ? ' — ${m['war_preparing'] == true ? tr('online.warStartLabel') : tr('online.deadlineLabel')} ${formatTimestamp(m['turn_deadline'] as String)}' : ''}',
-              ),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    tooltip: tr('online.copyRoomCode'),
-                    icon: const Icon(Icons.copy, size: 18),
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: m['id'] as String));
-                      _toast(tr('online.roomCodeCopied'));
-                    },
-                  ),
-                  IconButton(
-                    tooltip: m['status'] == 'waiting' && m['is_creator'] == true
-                        ? tr('online.deleteGame')
-                        : tr('online.leaveGame'),
-                    icon: Icon(
-                      m['status'] == 'waiting' && m['is_creator'] == true
-                          ? Icons.delete_outline
-                          : Icons.logout,
-                      size: 18,
-                    ),
-                    onPressed: () => _leaveMatch(
-                      m['id'] as String,
-                      status: m['status'] as String,
-                      isCreator: m['is_creator'] == true,
-                    ),
-                  ),
-                ],
-              ),
-              onTap: () => _open(m['id'] as String),
+          // Title = status, subtitle = room + deadline, war as a chip;
+          // the whole row opens, copy/leave sit in the ⋮ menu (04/04).
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Column(
+              children: [for (final m in _matches.cast<Map>()) _matchRow(m)],
             ),
+          ),
           // Server-hosted rooms: no code, no host, automatic start — set
           // apart from the player-hosted games below (widgets/room_card.dart).
           if (_rooms.isNotEmpty) ...[
@@ -547,6 +459,44 @@ class _OnlineScreenState extends State<OnlineScreen> {
     );
   }
 
+  Widget _matchRow(Map m) {
+    final status = m['status'] as String;
+    final deletes = status == 'waiting' && m['is_creator'] == true;
+    return LobbyGameRow(
+      icon: status == 'waiting' && m['template'] != null
+          // A matchmaking room keeps its own icon while it waits, so it is
+          // recognizable in the player's list too.
+          ? roomIcon(m['template'] as String?)
+          : onlineMatchIcon(m),
+      highlight: m['your_turn'] == true,
+      title: onlineMatchTitle(m),
+      subtitle: onlineMatchSubtitle(m),
+      chip: warChipLabel(m['war'] as Map?),
+      badgeCount: m['unread_messages'] as int? ?? 0,
+      onTap: () => _open(m['id'] as String),
+      actions: [
+        LobbyRowAction(
+          label: tr('online.copyRoomCode'),
+          icon: Icons.copy,
+          onSelected: () {
+            Clipboard.setData(ClipboardData(text: m['id'] as String));
+            _toast(tr('online.roomCodeCopied'));
+          },
+        ),
+        LobbyRowAction(
+          label: deletes ? tr('online.deleteGame') : tr('online.leaveGame'),
+          icon: deletes ? Icons.delete_outline : Icons.logout,
+          destructive: true,
+          onSelected: () => _leaveMatch(
+            m['id'] as String,
+            status: status,
+            isCreator: m['is_creator'] == true,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _publicMatchTile(ThemeData theme, Map m) {
     final settings = (m['settings'] as Map?)?.cast<String, dynamic>() ?? {};
     final hours = settings['turn_timeout_hours'] as int?;
@@ -567,7 +517,7 @@ class _OnlineScreenState extends State<OnlineScreen> {
         '${tr('onlineRoom', {'id': m['id']})} · '
         '${tr('online.joinedCount', {'n': m['joined']})} · $timer',
       ),
-      trailing: FilledButton(
+      trailing: OutlinedButton(
         onPressed: () => _joinPublic(m['id'] as String),
         child: Text(tr('online.join')),
       ),
@@ -575,4 +525,3 @@ class _OnlineScreenState extends State<OnlineScreen> {
     );
   }
 }
-

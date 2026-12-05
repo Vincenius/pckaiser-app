@@ -6,11 +6,11 @@ import '../l10n/strings.dart';
 import '../state/game_controller.dart';
 import '../theme/pk_theme.dart';
 import '../wiki_link.dart';
-import 'decisions.dart'
-    show announceWarStart, formatWarStartTime, promptDecisionsFor;
+import 'decisions.dart' show announceWarStart, promptDecisionsFor;
 import 'menus.dart' show declareWarTargets, inLawCouple;
 import 'realm_shield.dart';
 import 'toast_stack.dart' show showGameToast;
+import 'war_start_picker.dart';
 
 /// Who leads the own side of a war against a human realm.
 enum _Command { me, computer, later }
@@ -49,23 +49,21 @@ class _CampaignSheet extends StatefulWidget {
 class _CampaignSheetState extends State<_CampaignSheet> {
   int? _target;
   _Command _command = _Command.me;
-  final Set<int> _startSlots = {};
+  Set<int> _startSlots = {};
   bool _showFar = false;
 
   GameController get _controller => widget.controller;
 
   /// The hours offered as start times: from the current one on, as many
-  /// as the turn timeout spans (at most a day), as in the old dialog.
-  List<int> get _offeredHours {
-    final now = DateTime.now().toUtc();
-    final hour = DateTime.utc(now.year, now.month, now.day, now.hour);
-    final hours = _controller.turnTimeoutHours;
-    final count = hours == null ? 24 : hours.clamp(1, 24);
-    return [
-      for (var i = 0; i < count; i++)
-        hour.add(Duration(hours: i)).millisecondsSinceEpoch,
-    ];
-  }
+  /// as the turn timeout spans (at most a day). Fixed when the sheet opens,
+  /// so the grid does not shift under the finger at the full hour.
+  late final List<int> _offeredHours = warStartHours(
+    _controller.turnTimeoutHours,
+  );
+
+  /// Start times only matter for a live commander of an online war.
+  bool get _picksTimes =>
+      _targetHuman && _command == _Command.me && _controller.isOnline;
 
   bool get _targetHuman =>
       _target != null &&
@@ -76,9 +74,10 @@ class _CampaignSheetState extends State<_CampaignSheet> {
     if (target == null) return;
     final slot = _controller.currentSlot;
     final command = _command;
-    final slots = _startSlots.toList()..sort();
+    final slots = _picksTimes ? (_startSlots.toList()..sort()) : <int>[];
     final screen = widget.screenContext;
     Navigator.pop(context);
+    if (slots.isNotEmpty) warnIfNoReminder(screen);
     try {
       await _controller.applyIrreversible(
         gc.DeclareWar(slot: slot, targetSlot: target),
@@ -246,29 +245,25 @@ class _CampaignSheetState extends State<_CampaignSheet> {
                           setState(() => _command = s.first),
                     ),
                   ),
-                  if (_command == _Command.me && _controller.isOnline) ...[
+                  if (_picksTimes) ...[
                     section(tr('war.planStart')),
+                    // The same hour grid the defender answers with (design
+                    // 2026-12-04, M10) — without proposals to mark yet.
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final (i, ms) in _offeredHours.indexed)
-                            FilterChip(
-                              label: Text(
-                                i == 0
-                                    ? tr('dec.warStartNow')
-                                    : formatWarStartTime(ms),
-                              ),
-                              selected: _startSlots.contains(ms),
-                              onSelected: (on) => setState(
-                                () => on
-                                    ? _startSlots.add(ms)
-                                    : _startSlots.remove(ms),
-                              ),
-                            ),
-                        ],
+                      child: WarStartPicker(
+                        offered: _offeredHours,
+                        selected: _startSlots,
+                        onChanged: (next) => setState(() => _startSlots = next),
+                        fallbackMs: switch (_controller.turnTimeoutHours) {
+                          // The preparation deadline is armed with the
+                          // declaration: one turn timer from now.
+                          final h? =>
+                            DateTime.now()
+                                .add(Duration(hours: h))
+                                .millisecondsSinceEpoch,
+                          null => null,
+                        },
                       ),
                     ),
                   ],
@@ -298,7 +293,12 @@ class _CampaignSheetState extends State<_CampaignSheet> {
                     foregroundColor: Colors.white,
                   ),
                   onPressed: _target == null ? null : _declare,
-                  child: Text(tr('declareWar')),
+                  child: Text(
+                    _picksTimes && _startSlots.isNotEmpty
+                        ? tr('uxw.declareWithTimes', {'n': _startSlots.length})
+                        : tr('declareWar'),
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ],
             ),

@@ -77,25 +77,6 @@ class _OptionsScreenState extends State<OptionsScreen> {
     await syncChampionshipTopic();
   }
 
-  Widget _languageTile(
-    ThemeData theme, {
-    required String value,
-    required String title,
-    String? subtitle,
-    required String selectedChoice,
-  }) {
-    final selected = selectedChoice == value;
-    return ListTile(
-      title: Text(title),
-      subtitle: subtitle == null ? null : Text(subtitle),
-      trailing: selected
-          ? Icon(Icons.check, color: theme.colorScheme.primary)
-          : null,
-      selected: selected,
-      onTap: () => _setLanguage(value),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -113,24 +94,30 @@ class _OptionsScreenState extends State<OptionsScreen> {
               ),
             ),
           ),
-          _languageTile(
-            theme,
-            value: 'system',
-            title: tr('languageSystem'),
-            subtitle: tr('languageSystemHint'),
-            selectedChoice: choice,
-          ),
-          _languageTile(
-            theme,
-            value: 'de',
-            title: tr('languageGerman'),
-            selectedChoice: choice,
-          ),
-          _languageTile(
-            theme,
-            value: 'en',
-            title: tr('languageEnglish'),
-            selectedChoice: choice,
+          // Radio states for all three, so "Gerätesprache" reads as a
+          // choice too (design review 2026-12-04, 01/08).
+          RadioGroup<String>(
+            groupValue: choice,
+            onChanged: (value) {
+              if (value != null) _setLanguage(value);
+            },
+            child: Column(
+              children: [
+                RadioListTile<String>(
+                  value: 'system',
+                  title: Text(tr('languageSystem')),
+                  subtitle: Text(tr('languageSystemHint')),
+                ),
+                RadioListTile<String>(
+                  value: 'de',
+                  title: Text(tr('languageGerman')),
+                ),
+                RadioListTile<String>(
+                  value: 'en',
+                  title: Text(tr('languageEnglish')),
+                ),
+              ],
+            ),
           ),
           const Divider(height: 24),
           Padding(

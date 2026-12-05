@@ -178,7 +178,7 @@ gc.GameState grownGame(
 /// waiting for each to be gone before the next tap (no tap falls through
 /// to the map).
 Future<void> beginTurn(WidgetTester tester) async {
-  await tapText(tester, tr('yourTurn'));
+  await tapIfShown(tester, tr('yourTurn'));
   await closePopups(tester);
 }
 
@@ -186,11 +186,15 @@ bool popupOpen() =>
     find.byType(Dialog).evaluate().isNotEmpty ||
     find.byType(AlertDialog).evaluate().isNotEmpty;
 
-/// Closes dialogs by tapping their last button, one at a time.
+/// Closes dialogs by tapping their last button, one at a time. The turn
+/// report answers its open decisions first (primary button of the first
+/// card) — its footer only scrolls while one is open; the war command
+/// card ("Wer führt dein Heer?") is answered with "Ich führe selbst".
 Future<void> closePopups(WidgetTester tester, {int max = 20}) async {
   for (var i = 0; i < max; i++) {
     await settle(tester, rounds: 6);
     if (!popupOpen()) return;
+    if (await answerPopup(tester)) continue;
     final dialog = find.byType(Dialog).evaluate().isNotEmpty
         ? find.byType(Dialog).last
         : find.byType(AlertDialog).last;
@@ -204,6 +208,32 @@ Future<void> closePopups(WidgetTester tester, {int max = 20}) async {
     await tester.tap(buttons.last, warnIfMissed: false);
     await settle(tester, rounds: 6);
   }
+}
+
+/// Answers a popup that has no plain "close" button: an open decision in
+/// the turn report (its first primary button) or the war command card.
+/// Returns whether it tapped something.
+Future<bool> answerPopup(WidgetTester tester) async {
+  Finder? target;
+  final command = find.byKey(const ValueKey('war-command-me'));
+  if (command.evaluate().isNotEmpty) {
+    target = command;
+  } else if (find
+      .byKey(const ValueKey('report-footer-open'))
+      .evaluate()
+      .isNotEmpty) {
+    final yes = find.descendant(
+      of: find.byType(Dialog).last,
+      matching: find.byType(FilledButton),
+    );
+    if (yes.evaluate().isNotEmpty) target = yes.first;
+  }
+  if (target == null) return false;
+  await tester.ensureVisible(target);
+  await tester.pump();
+  await tester.tap(target, warnIfMissed: false);
+  await settle(tester, rounds: 6);
+  return true;
 }
 
 MapGame mapGame(WidgetTester tester) =>

@@ -45,6 +45,7 @@ Progress tracker. Spec: `ORIGINAL_GAME.md` (§-refs). Dated decisions/fixes:
 - [x] README run/test/build/deploy docs (standing rule: keep current)
 - [x] Update-safe versioning (schema migrations + rules gates + latest-rules adoption; see versioning.dart)
 - [x] "What's new" release-notes modal, once per app version (last-seen version in `settings.json`; 2026-08-13)
+- [x] Design review of the UI and flows: dock, warn line, target mode, build mode, report, menus, war, lobby, setup, tutorial, end screen (2026-12-04, user request; see docs/HISTORY.md)
 
 ## Phase 8 — Online Mode (V2)
 - [x] Dart shelf backend (`backend/`): players/matches routes, state documents, turn endpoint (ARCHITECTURE.md) — JSON file store behind `GameStore` (PostgreSQL later)

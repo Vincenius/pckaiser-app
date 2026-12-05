@@ -45,7 +45,6 @@ void main() {
     await settle(tester, rounds: 10);
     await closePopups(tester);
     await shot(tester, 'Krieg › Runde 1 › Kriegsleiste und Befehle');
-    final c = warController(tester);
     final cap = (state.realm(enemy).capitalX, state.realm(enemy).capitalY);
     await look(tester, border.$1, border.$2 - 1, zoom: 1.3);
     // Units at the border: index of Grenzwacht.
@@ -88,22 +87,19 @@ void main() {
     // Attack the seat.
     await selectAt(tester, front.$1, front.$2);
     await tapTile(tester, cap.$1, cap.$2);
-    await shot(tester, 'Krieg › Angriff bestätigen',
-        note: 'Vorschau: was über den Gegner bekannt ist');
-    final dialogButtons = find.descendant(
-      of: find.byType(AlertDialog).last,
-      matching: find.byType(FilledButton),
-    );
-    await tester.tap(dialogButtons.last);
-    await settle(tester, rounds: 30);
+    await shot(tester, 'Krieg › Angriffsvorschau',
+        note: 'Erster Tipp zeigt, was über den Gegner bekannt ist; '
+            'ein zweiter Tipp auf dasselbe Feld greift an');
+    await attack(tester, cap);
     await shot(tester, 'Krieg › Schlachtbericht');
     await closePopups(tester);
     await shot(tester, 'Krieg › Königssitz besetzt',
         note: 'Wer den Sitz eine volle Runde hält, gewinnt');
 
     await tapText(tester, tr('war.peaceAction'));
-    await shot(tester, 'Krieg › Frieden angeboten');
-    await tapText(tester, tr('war.withdrawPeace'));
+    await shot(tester, 'Krieg › Frieden angeboten',
+        note: 'Die Aktion zeigt „Angeboten“; erneut tippen zieht das Angebot zurück');
+    await tapText(tester, tr('uxw.peaceOffered'));
 
     await tapText(tester, tr('war.endRound'), rounds: 30);
     await shot(tester, 'Krieg › Rundenbericht');
@@ -115,11 +111,7 @@ void main() {
     // Round 2: storm the seat again.
     await selectAt(tester, front.$1, front.$2);
     await tapTile(tester, cap.$1, cap.$2);
-    await tester.tap(find.descendant(
-      of: find.byType(AlertDialog).last,
-      matching: find.byType(FilledButton),
-    ).last);
-    await settle(tester, rounds: 30);
+    await attack(tester, cap);
     await shot(tester, 'Krieg › Schlacht um den Königssitz');
     await closePopups(tester);
     await shot(tester, 'Krieg › Königssitz erobert',
@@ -137,7 +129,7 @@ void main() {
     await shotPopups(tester, 'Zug beenden');
     await settle(tester, rounds: 10);
     await shot(tester, 'Nach dem Krieg › Gerät an Bernd');
-    await tapText(tester, tr('yourTurn'), rounds: 8);
+    await tapIfShown(tester, tr('yourTurn'), rounds: 8);
     await shotPopups(tester, 'Nach dem Krieg › Jahresbericht Bernd');
   });
 
@@ -159,8 +151,12 @@ void main() {
     await beginTurn(tester);
     await look(tester, border.$1, border.$2 - 1, zoom: 1.0);
     await shot(tester, 'Siegerfrieden › Land einfordern',
-        note: 'Nach dem Sieg nach Punkten: Felder des Verlierers bis zur Forderung wählen');
-    final cs = warController(tester).state;
+        note: 'Nach dem Sieg nach Punkten: die Felder bis zur Forderung '
+            'sind schon vorgewählt, die Auswahl bleibt änderbar');
+    final c = warController(tester);
+    c.clearSettlementSelection();
+    await settle(tester, rounds: 2);
+    final cs = c.state;
     final picks = <(int, int)>[];
     for (final dy in [-1, -2]) {
       for (final dx in [0, -1, 1, -2, 2]) {
@@ -175,15 +171,10 @@ void main() {
       await tapTile(tester, t.$1, t.$2, rounds: 3);
     }
     await shot(tester, 'Siegerfrieden › Felder ausgewählt',
-        note: 'Antippen oder Ziehen markiert Felder; der Knopf zeigt den Wert');
-    final annex = find.byIcon(Icons.select_all);
-    if (annex.evaluate().isNotEmpty) {
-      await tester.tap(annex);
-      await settle(tester, rounds: 10);
-      await shotPopups(tester, 'Siegerfrieden › Annexion');
-      await shot(tester, 'Siegerfrieden › Felder annektiert');
-    }
-    await tapText(tester, tr('war.doneRemainderTaler'), rounds: 10);
+        note: 'Eigene Auswahl: Antippen oder Ziehen markiert Felder; der '
+            'Balken zeigt ihren Wert, ein Rest wird in Talern bezahlt');
+    await tester.tap(find.byKey(const ValueKey('war-claim-finish')));
+    await settle(tester, rounds: 10);
     await shotPopups(tester, 'Siegerfrieden › Friedensvertrag');
     await shot(tester, 'Siegerfrieden › Karte nach dem Frieden');
   });
@@ -215,7 +206,7 @@ void main() {
     state.events.addAll(events);
     await openGame(tester, state);
     await shot(tester, 'Verteidigung › Übergabe an den Angegriffenen');
-    await tapText(tester, tr('yourTurn'), rounds: 8);
+    await tapIfShown(tester, tr('yourTurn'), rounds: 8);
     await shotPopups(tester, 'Verteidigung › Krieg!');
     await look(tester, mine.$1, mine.$2 - 1, zoom: 1.2);
     await shot(tester, 'Verteidigung › Kriegsleiste',
@@ -245,13 +236,14 @@ void main() {
     await tapText(tester, tr('declareWar'));
     await tapText(tester, realmName(9));
     await shot(tester, 'Hot-Seat-Krieg › Feldzug gegen Mitspieler',
-        note: 'Gegen einen Menschen: wer führt, und wann es losgeht');
+        note: 'Gegen einen Menschen: wer führt (ich, Computer oder später); '
+            'Startzeiten nur online');
     await tester.tap(find.byKey(const ValueKey('declare-war')));
     await settle(tester, rounds: 10);
     await shotPopups(tester, 'Hot-Seat-Krieg › Erklärung');
     await shot(tester, 'Hot-Seat-Krieg › Gerät an den Verteidiger',
         note: 'Bernd (Flandern) muss nun seinen Kriegsplan wählen');
-    await tapText(tester, tr('yourTurn'), rounds: 8);
+    await tapIfShown(tester, tr('yourTurn'), rounds: 8);
     await shot(tester, 'Hot-Seat-Krieg › Kriegserklärung an Bernd',
         note: 'Selbst führen, dem Computer überlassen oder erst mobilmachen');
     debugPrint('buttons: ${dialogButtonTexts()}');
@@ -264,27 +256,26 @@ void main() {
     await shot(tester, 'Hot-Seat-Krieg › Vorbereitung › Truppe aufstellen',
         note: 'Halten oder angreifen, pro Truppe');
     await tapText(tester, tr('war.choose'), rounds: 8);
-    await shot(tester, 'Hot-Seat-Krieg › Kriegsplan wählen');
-    await tapText(tester, 'Ja', last: true, rounds: 10);
+    await shot(tester, 'Hot-Seat-Krieg › Kriegsplan wählen',
+        note: 'Wer führt das Heer: jede Antwort nennt ihre Folge');
+    await tester.tap(find.byKey(const ValueKey('war-command-me')));
+    await settle(tester, rounds: 10);
     await shotPopups(tester, 'Hot-Seat-Krieg › Kriegsbeginn');
     await settle(tester, rounds: 6);
     await shot(tester, 'Hot-Seat-Krieg › Gerät an den Angreifer',
         note: 'Beide haben gewählt: die erste Kriegsrunde beginnt');
     if (find.text(tr('yourTurn')).evaluate().isNotEmpty) {
-      await tapText(tester, tr('yourTurn'), rounds: 8);
+      await tapIfShown(tester, tr('yourTurn'), rounds: 8);
       await shotPopups(tester, 'Hot-Seat-Krieg › Rundenbeginn');
     }
     await look(tester, border.$1, border.$2, zoom: 1.2);
     await shot(tester, 'Hot-Seat-Krieg › Runde 1 › Anna zieht');
     await selectAt(tester, border.$1, border.$2);
     await tapTile(tester, their.$1, their.$2);
-    await shot(tester, 'Hot-Seat-Krieg › Angriff auf Mitspieler');
-    if (popupOpen()) {
-      await tester.tap(find.descendant(
-        of: find.byType(AlertDialog).last,
-        matching: find.byType(FilledButton),
-      ).last);
-      await settle(tester, rounds: 30);
+    await shot(tester, 'Hot-Seat-Krieg › Angriff auf Mitspieler',
+        note: 'Angriffsvorschau; ein zweiter Tipp greift an');
+    if (find.byKey(const ValueKey('war-attack')).evaluate().isNotEmpty) {
+      await attack(tester, their);
       await shotPopups(tester, 'Hot-Seat-Krieg › Schlacht');
     }
     await tapText(tester, tr('war.endRound'), rounds: 10);
@@ -292,7 +283,7 @@ void main() {
     await shot(tester, 'Hot-Seat-Krieg › Gerät an Bernd (Kriegsrunde)',
         note: 'Im Hot-Seat-Krieg wechselt das Gerät nach jeder Runde');
     if (find.text(tr('yourTurn')).evaluate().isNotEmpty) {
-      await tapText(tester, tr('yourTurn'), rounds: 8);
+      await tapIfShown(tester, tr('yourTurn'), rounds: 8);
       await shotPopups(tester, 'Hot-Seat-Krieg › Bernd');
       await look(tester, their.$1, their.$2, zoom: 1.2);
       await shot(tester, 'Hot-Seat-Krieg › Runde 1 › Bernd antwortet');
@@ -300,6 +291,18 @@ void main() {
       await shot(tester, 'Hot-Seat-Krieg › Bernd bietet Frieden an');
     }
   });
+}
+
+/// Attacks [target] after the preview: the preview's attack button (same
+/// as a second tap on the target), then waits for the battle.
+Future<void> attack(WidgetTester tester, (int, int) target) async {
+  final button = find.byKey(const ValueKey('war-attack'));
+  if (button.evaluate().isNotEmpty) {
+    await tester.tap(button);
+  } else {
+    await tapTile(tester, target.$1, target.$2, rounds: 2);
+  }
+  await settle(tester, rounds: 30);
 }
 
 List<String> dialogButtonTexts() => [

@@ -54,7 +54,7 @@ Future<void> decisionShot(
   await tester.pumpWidget(const SizedBox());
   await settle(tester, rounds: 1);
   await pumpGame(tester, s, startTurn: false);
-  await tapText(tester, tr('yourTurn'));
+  await tapIfShown(tester, tr('yourTurn'));
   await settle(tester, rounds: 4);
   await pressLast(tester); // turn report → Weiter
   await settle(tester, rounds: 4);
@@ -100,7 +100,7 @@ void main() {
       ev(s, 'peasantRevolt', me, {'men': 12, 'people': 40, 'taler': 150}),
     ]);
     await pumpGame(tester, s, startTurn: false);
-    await tapText(tester, tr('yourTurn'));
+    await tapIfShown(tester, tr('yourTurn'));
     await settle(tester, rounds: 6);
     await shot(
       tester,

@@ -11,19 +11,11 @@ const Map<String, String> miscDe = {
       '{proposer} hält um die Hand von {target} an. Einverstanden?',
   'dec.heirChoiceTitle': '{name} ist gestorben\u00A0! Wähle den Erben:',
   'dec.personWithAge': '{name} ({age})',
-  'dec.warDeclaredTitle': 'Krieg erklärt\u00A0!',
-  'dec.warDeclarationTitle': 'Kriegserklärung\u00A0!',
   'dec.warPlanYouDeclared': 'Du hast {realm} den Krieg erklärt.',
   'dec.warPlanEnemyDeclared': '{realm} hat dir den Krieg erklärt\u00A0!',
-  'dec.warPlanMobilize':
-      '\n\nBis zum Kriegsbeginn kannst du außerdem Truppen ausheben.',
   'dec.warPlanLater': 'Erst mobilmachen',
-  'dec.warPlanBody':
-      '{declaration} Willst du deine Truppen selbst befehligen?\n\nBei '
-      '„Nein" führt der Computer sie nach ihrer Haltung.',
-  'dec.warDefenseBody':
-      '{realm} hat dir den Krieg erklärt\u00A0! Willst du deine Truppen '
-      'selbst befehligen?\n\nBei „Nein" führt der Computer den ganzen Krieg.',
+  // The declaration above "Wer führt dein Heer?" (design 2026-12-04).
+  'dec.warDefenseBody': '{realm} hat dir den Krieg erklärt\u00A0!',
   'dec.childBornBoy': 'Ein Junge ist geboren\u00A0! Wie soll er heißen?',
   'dec.childBornGirl': 'Ein Mädchen ist geboren\u00A0! Wie soll sie heißen?',
   'dec.electionVoteTitle': 'Kaiserwahl — deine Stimme',
@@ -59,26 +51,19 @@ const Map<String, String> miscDe = {
   // "Heute 18:00 Uhr" — {time} is the pre-formatted HH:MM.
   'dec.warStartTime': '{day} {time} Uhr',
   'dec.warStartTitle': 'Wann soll der Krieg beginnen?',
-  'dec.warStartHint':
-      'Wähle passende Zeiten. Der Krieg beginnt zum frühesten gemeinsamen '
-      'Termin, sonst nach der Vorbereitungsfrist.',
-  'dec.warStartNow': 'Sofort (diese Stunde)',
   // Was der Gegner angeboten hat (2026-08-09): ohne diesen Hinweis mussten
   // zwei Spieler blind raten, welche Stunde sie noch hinzunehmen sollen.
   'dec.warStartEnemyPending': 'Dein Gegner hat noch nicht gewählt.',
-  'dec.warStartEnemyTimes': 'Die mit ✓ markierten Zeiten passen deinem Gegner.',
   'dec.warStartEnemyNoTimes':
       'Dein Gegner hat keine Zeit vorgeschlagen. Es gilt die '
       'Vorbereitungsfrist.',
   'dec.warStartEnemyDelegated':
       'Dein Gegner lässt den Computer führen. Deine früheste Zeit wird der '
       'Kriegsbeginn. Ohne Auswahl gilt die Vorbereitungsfrist.',
-  'dec.warStartEnemyFits': 'Diese Zeit passt deinem Gegner',
   // An agreed start that already lies in the past — the server starts the
   // duel on its next sweep (within a minute), so it is not "20:00 Uhr"
   // but "any moment now".
   'dec.warStartImminent': 'jeden Moment',
-  'dec.warStartNoProposal': 'Ohne Terminvorschlag',
   'dec.warStartConfirmed': 'Kriegstermin steht: {time}.',
   // Angehängt an die Terminbestätigung (2026-08-24, Nutzerwunsch): wer
   // die erste Kriegsrunde eröffnet, steht schon vor dem Beginn fest.
@@ -114,19 +99,10 @@ const Map<String, String> miscEn = {
       '{proposer} asks for the hand of {target}. Do you accept?',
   'dec.heirChoiceTitle': '{name} has died! Choose the heir:',
   'dec.personWithAge': '{name} ({age})',
-  'dec.warDeclaredTitle': 'War declared!',
-  'dec.warDeclarationTitle': 'Declaration of war!',
   'dec.warPlanYouDeclared': 'You have declared war on {realm}.',
   'dec.warPlanEnemyDeclared': '{realm} has declared war on you!',
-  'dec.warPlanMobilize':
-      '\n\nUntil the war begins you can also raise troops.',
   'dec.warPlanLater': 'Mobilize first',
-  'dec.warPlanBody':
-      '{declaration} Do you want to command your troops yourself?\n\nIf you '
-      'choose "No", the computer leads them by their stance.',
-  'dec.warDefenseBody':
-      '{realm} has declared war on you! Do you want to command your troops '
-      'yourself?\n\nIf you choose "No", the computer fights the whole war.',
+  'dec.warDefenseBody': '{realm} has declared war on you!',
   'dec.childBornBoy': 'A boy is born! What shall he be called?',
   'dec.childBornGirl': 'A girl is born! What shall she be called?',
   'dec.electionVoteTitle': 'Kaiser election — your vote',
@@ -160,20 +136,13 @@ const Map<String, String> miscEn = {
   'dec.weekdaySun': 'Sun',
   'dec.warStartTime': '{day} {time}',
   'dec.warStartTitle': 'When should the war begin?',
-  'dec.warStartHint':
-      'Pick the times that suit you. The war begins at the earliest shared '
-      'time, otherwise when the preparation deadline expires.',
-  'dec.warStartNow': 'Immediately (this hour)',
   'dec.warStartEnemyPending': 'Your opponent has not chosen yet.',
-  'dec.warStartEnemyTimes': 'The times marked ✓ suit your opponent.',
   'dec.warStartEnemyNoTimes':
       'Your opponent proposed no time. The preparation deadline applies.',
   'dec.warStartEnemyDelegated':
       'Your opponent lets the computer command. Your earliest time becomes '
       'the start of the war. With no selection, the deadline applies.',
-  'dec.warStartEnemyFits': 'This time suits your opponent',
   'dec.warStartImminent': 'any moment now',
-  'dec.warStartNoProposal': 'No time proposal',
   'dec.warStartConfirmed': 'War start fixed: {time}.',
   'dec.warStartYouFirst': ' You move first.',
   'dec.warStartEnemyFirst': ' {realm} moves first.',

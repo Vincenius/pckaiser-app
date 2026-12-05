@@ -62,7 +62,10 @@ void main() {
 
     // Hot-seat handoff blocker → begin the turn, then dismiss the turn-start
     // popups (recap, decisions).
-    await tester.tap(find.text('Zug beginnen'));
+    // A single human skips the handoff screen (design review 05/02).
+    if (find.text('Zug beginnen').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Zug beginnen'));
+    }
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 100));
       final ok = find

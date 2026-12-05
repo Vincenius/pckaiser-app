@@ -8,6 +8,7 @@ import 'package:pckaiser/services/local_game_session.dart';
 import 'package:pckaiser/services/save_service.dart';
 import 'package:pckaiser/state/game_controller.dart';
 import 'package:pckaiser/widgets/decisions.dart';
+import 'package:pckaiser/widgets/turn_report.dart';
 
 /// A combatant entering the game for their war must not get the turn-start
 /// report (user report 2026-12-03): it is not their turn.
@@ -78,7 +79,7 @@ void main() {
     winnerSlot: phase == gc.WarPhase.settlement ? 2 : null,
   );
 
-  final turnReport = find.textContaining('${tr('treasury')}:');
+  final turnReport = find.byType(TurnReportView);
 
   testWidgets('preparation: the war plan prompt comes first', (tester) async {
     final controller = await enter(
@@ -87,7 +88,8 @@ void main() {
       owesPlan: true,
     );
     expect(turnReport, findsNothing);
-    expect(find.text(tr('dec.warDeclarationTitle')), findsOneWidget);
+    // "Wer führt dein Heer?" with one option per answer (design 2026-12-04).
+    expect(find.text(tr('uxw.commandTitle')), findsOneWidget);
 
     await tester.tap(find.text(tr('dec.warPlanLater')));
     await tester.pumpAndSettle();

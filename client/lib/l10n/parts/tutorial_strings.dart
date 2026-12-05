@@ -18,7 +18,9 @@ const Map<String, String> tutorialDe = {
       'öffnet „Mein Reich“, ein Tipp auf den Reichsnamen bringt dich zu '
       'deinem Königssitz.\n\n'
       'Jeder Bau kostet einen Zug. Je beliebter du bist, desto mehr Züge '
-      'bekommst du pro Runde. Der Pfeil unten links nimmt Aktionen zurück.',
+      'bekommst du pro Runde. Nach einer Aktion erscheint unten links ein '
+      'Pfeil, der sie zurücknimmt. Ein Tipp auf die Warnzeile unter der '
+      'Leiste zeigt, was gegen eine Krise hilft.',
   'tut.buildTitle': 'Bauen & Erweitern',
   'tut.buildBody':
       'Du baust auf freien Feldern neben deinem Gebiet. Kornfeld (100 T) und '
@@ -29,6 +31,9 @@ const Map<String, String> tutorialDe = {
   'tut.buildTask':
       'Tippe ein freies Feld neben deinem Gebiet an und baue '
       'ein Kornfeld oder eine Weide.',
+  'tut.buildMoreHint':
+      'Danach setzt du mit „Weitere“ unten links mehr davon: ein Tipp pro '
+      'Feld, bis du „Fertig“ tippst.',
   'tut.tradeBody':
       'Überschüssiges Korn und Vieh verkaufst du auf dem Markt. Die Preise '
       'schwanken von Jahr zu Jahr. Mit einem Hafen kannst du außerdem '
@@ -66,11 +71,11 @@ const Map<String, String> tutorialDe = {
       'ein Jahr vergeht und das Spiel rechnet Ernte und Steuern ab. '
       'Ungenutzte Züge verfallen. Danach speichert das Spiel.',
   'tut.readyTitle': 'Bereit zur Herrschaft',
-  // {info} = tr('info'), {finish} = tr('tut.finish').
+  // {finish} = tr('tut.finish').
   'tut.readyBody':
-      'Ereignisse, Siedlungen, Dynastien und die Kaiserchronik findest du '
-      'unter „{info}". Über das rote Symbol unten links verlässt du das '
-      'Spiel.\n\n'
+      'Ereignisse, Siedlungen, Dynastien und die Kaiserchronik öffnest du '
+      'mit einem Tipp auf deine Werte oben. Über das Menü ☰ oben links '
+      'verlässt du das Spiel.\n\n'
       'Diese Übungspartie speichert das Spiel nicht. „{finish}" bringt dich '
       'zum Hauptmenü.',
   // Overlay chrome.
@@ -86,6 +91,9 @@ const Map<String, String> tutorialDe = {
       'Du kehrst zum Hauptmenü zurück. Die '
       'Übungspartie wird nicht gespeichert.',
   'tut.quitConfirm': 'Beenden',
+  'tut.tryIt': 'Ausprobieren',
+  'tut.explain': 'Erklärung',
+  'tut.ownGame': 'Eigenes Spiel mit {realm} starten',
 };
 
 const Map<String, String> tutorialEn = {
@@ -101,7 +109,9 @@ const Map<String, String> tutorialEn = {
       '(T), moves left (hammer) and popularity (heart). Tap the numbers to '
       'open "My realm", or the realm name to jump to your royal seat.\n\n'
       'Each build costs one move. The more popular you are, the more moves '
-      'you get per round. The arrow at the bottom left takes actions back.',
+      'you get per round. After an action an arrow appears at the bottom '
+      'left that takes it back. Tap the warning line below the bar to see '
+      'what helps against a crisis.',
   'tut.buildTitle': 'Build & expand',
   'tut.buildBody':
       'You build on free tiles next to your territory. Grain fields (100 T) '
@@ -112,6 +122,9 @@ const Map<String, String> tutorialEn = {
   'tut.buildTask':
       'Tap a free tile next to your territory and build a grain field or a '
       'pasture.',
+  'tut.buildMoreHint':
+      'Afterwards "More" at the bottom left places more of them: one tap '
+      'per tile until you tap "Done".',
   'tut.tradeBody':
       'Sell surplus grain and cattle at the market. Prices fluctuate from '
       'year to year. With a harbor you can also send trade ships. Their '
@@ -141,8 +154,9 @@ const Map<String, String> tutorialEn = {
       'moves expire. Then the game saves.',
   'tut.readyTitle': 'Ready to rule',
   'tut.readyBody':
-      'Events, settlements, dynasties and the Kaiser chronicle are under '
-      '"{info}". The red icon at the bottom left leaves the game.\n\n'
+      'Tap your values at the top for events, settlements, dynasties and '
+      'the Kaiser chronicle. The menu ☰ at the top left leaves the '
+      'game.\n\n'
       'The game does not save this practice round. "{finish}" takes you to '
       'the main menu.',
   // Overlay chrome.
@@ -158,4 +172,7 @@ const Map<String, String> tutorialEn = {
       'You will return to the main menu. The practice game is not '
       'saved.',
   'tut.quitConfirm': 'Quit',
+  'tut.tryIt': 'Try it',
+  'tut.explain': 'Explanation',
+  'tut.ownGame': 'Start your own game with {realm}',
 };

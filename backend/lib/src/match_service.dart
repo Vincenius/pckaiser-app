@@ -160,6 +160,21 @@ class MatchService {
 
   static final _playerIdPattern = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
 
+  /// Upper bounds for the free-form profile strings. Every player shares
+  /// one players document that is parsed on each player lookup, so an
+  /// unbounded push token or build string (anyone may register) would let
+  /// a few requests bloat it until every request crawls. Real FCM tokens
+  /// are a few hundred characters, builds look like `1.0.0`.
+  static const int maxFcmTokenLength = 4096;
+  static const int maxAppVersionLength = 32;
+
+  void _checkProfileLengths({String? fcmToken, String? appVersion}) {
+    if ((fcmToken?.length ?? 0) > maxFcmTokenLength ||
+        (appVersion?.length ?? 0) > maxAppVersionLength) {
+      throw ApiException(400, 'api.badRequest');
+    }
+  }
+
   Future<PlayerRecord> registerPlayer({
     String? id,
     required String displayName,
@@ -175,6 +190,7 @@ class MatchService {
     if (id != null && !_playerIdPattern.hasMatch(id)) {
       throw ApiException(400, 'api.badRequest');
     }
+    _checkProfileLengths(fcmToken: fcmToken);
     // All players share one document; serialize writes so concurrent
     // registrations / token refreshes don't clobber each other.
     return _locked(_playersKey, () async {
@@ -210,6 +226,7 @@ class MatchService {
     String? appVersion,
     String? locale,
   }) {
+    _checkProfileLengths(fcmToken: fcmToken, appVersion: appVersion);
     return _locked(_playersKey, () async {
       final player = await _requirePlayer(id);
       if (appVersion != null && appVersion.isNotEmpty) {
@@ -1902,7 +1919,7 @@ class MatchService {
       }
     }
     await _commit(match, state,
-        notify: true, turnTimedOut: idleSeat != null);
+        notify: true, turnTimedOut: idleSeat != null, rearmExpired: true);
     if (await _autoKickIdle(match, idleSeat)) return;
     await _saveMatch(match);
   }
@@ -2190,12 +2207,19 @@ class MatchService {
 
   /// Writes the new state into the record, refreshes status/winner and
   /// the deadline, and sends the pushes for the new situation.
+  ///
+  /// [rearmExpired]: only the timeout sweep passes true. A commit that
+  /// continues the same turn keeps its deadline; an EXPIRED one is re-armed
+  /// only by the sweep (so a sweep that left the round unchanged cannot fire
+  /// in a loop). Any other commit keeps it expired, and the next sweep ends
+  /// the turn.
   Future<void> _commit(
     MatchRecord match,
     GameState state, {
     required bool notify,
     int? actorSlot,
     bool turnTimedOut = false,
+    bool rearmExpired = false,
   }) async {
     final previous = match.stateJson == null ? null : _load(match);
     final previousAwaited =
@@ -2336,19 +2360,26 @@ class MatchService {
       } else {
         timeout = turnTimeout;
       }
+      final kept = match.turnDeadline;
       if ((_sameWarClockTurn(previous, state) ||
               _samePlayerTurn(previous, state)) &&
-          (match.turnDeadline?.isAfter(_clock()) ?? false)) {
+          kept != null &&
+          (!rearmExpired || kept.isAfter(_clock()))) {
         // `[FIX 2026-12-04]` The war clock is a deadline for the side's
         // whole round, armed when the round or the acting side changes —
         // not an idle timer. Re-arming it on every move inside the round
         // cut the double opening clock short at the side's first action
         // (it then counts as having acted) and let a live player stretch
-        // a round indefinitely. An already expired deadline is re-armed,
-        // so a sweep that left the round unchanged cannot fire in a loop.
+        // a round indefinitely. An already expired deadline is re-armed by
+        // the sweep only ([rearmExpired]), so a sweep that left the round
+        // unchanged cannot fire in a loop.
         // `[DESIGNED 2026-12-04, user request]` The same holds for a
         // normal turn: its timer runs from the turn's start, so building
         // or answering decisions no longer buys another full turn.
+        // `[FIX 2026-12-05]` That includes a commit landing after the
+        // deadline but before the minute sweep ran (an action of the
+        // awaited player, another seat's out-of-turn answer, a leave):
+        // re-arming there handed the awaited player a fresh full timer.
       } else {
         match.turnDeadline = timeout == null || (awaited == null && !prep)
             ? null

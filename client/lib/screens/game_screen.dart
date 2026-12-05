@@ -18,12 +18,17 @@ import '../services/save_service.dart';
 import '../state/game_controller.dart';
 import '../state/map_zoom_memory.dart';
 import '../theme/pk_theme.dart';
+import 'setup_screen.dart';
 import '../tutorial/tutorial_overlay.dart';
 import '../tutorial/tutorial_steps.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/decisions.dart';
+import '../widgets/event_feed.dart' show showEventFeed;
+import '../widgets/game_end_view.dart';
 import '../widgets/menus.dart';
 import '../widgets/message_button.dart';
 import '../widgets/realm_shield.dart';
+import '../widgets/target_mode_bar.dart';
 import '../widgets/tile_sheet.dart';
 import '../widgets/toast_stack.dart';
 import '../widgets/war_attack_confirm.dart';
@@ -98,6 +103,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
   /// The running online match, for the messages; null in local games.
   OnlineGameSession? _online;
+
+  /// The running local game (end screen: "Neues Spiel"); null online.
+  LocalGameSession? _local;
   bool _messagesOpen = false;
 
   LiveGameSession? _live;
@@ -135,6 +143,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       (session) {
         if (!mounted) return;
         if (session is OnlineGameSession) _online = session;
+        if (session is LocalGameSession) _local = session;
         final controller = GameController(session);
         // The tutorial is single-player: skip the hot-seat handoff blocker
         // and its recap popup so the first step card appears immediately.
@@ -143,8 +152,10 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         // takes the device over, so the start screen would only cost a tap.
         // It stays for a turn that comes back while the map is open
         // (`beginOnlineTurn`), where it marks the change of turn.
+        // Locally with a single human there is nobody to pass the device
+        // to either (design review 05/02): straight to the report.
         final startNow =
-            session.isOnline &&
+            (session.isOnline || controller.humanCount <= 1) &&
             controller.handoffPending &&
             !controller.gameOver;
         if (startNow) controller.confirmHandoff();
@@ -207,6 +218,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           // full-screen busy spinner on top (`[FIX 2026-08-13]`).
           _maybeHandBack(controller);
           _syncLivePoll(controller);
+          _maybeAutoStartTurn(controller);
           if (mounted) setState(() {});
         });
         _syncLivePoll(controller);
@@ -505,6 +517,50 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     _handoffWasPending = pending;
   }
 
+  bool _autoStartScheduled = false;
+
+  /// Local game with a single human: the handoff blocker would only cost a
+  /// tap ("Zug beginnen" with nobody to hand the device to), so the turn
+  /// opens by itself once the other realms have moved.
+  void _maybeAutoStartTurn(GameController controller) {
+    if (_autoStartScheduled ||
+        controller.isOnline ||
+        widget.tutorial ||
+        controller.humanCount > 1 ||
+        !controller.handoffPending ||
+        controller.gameOver ||
+        controller.busy) {
+      return;
+    }
+    _autoStartScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      _autoStartScheduled = false;
+      if (!mounted ||
+          !controller.handoffPending ||
+          controller.gameOver ||
+          controller.busy) {
+        return;
+      }
+      await _startTurn(controller);
+    });
+  }
+
+  /// "Zug beginnen": lifts the blocker, focuses the map on the seat (at
+  /// the zoom it left the map at) and opens the turn's report.
+  Future<void> _startTurn(GameController controller) async {
+    // A second tap before the blocker is gone opened the turn's report and
+    // decisions twice.
+    if (!controller.handoffPending) return;
+    final slot = controller.handoffToSlot;
+    controller.confirmHandoff();
+    final game = _game;
+    if (game != null) {
+      _rememberZoom();
+      game.focusOnRealm(slot, zoom: _zoomMemory?.read(slot));
+    }
+    await _openTurn(controller, slot);
+  }
+
   void _maybeHandBack(GameController controller) {
     if (controller.isOnline &&
         controller.awaitingRemote &&
@@ -566,6 +622,18 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     // mode and swallow the pick's tap.
     if (await controller.resolveTilePick(x, y)) return;
     if (controller.watchingWar) return;
+    // Build mode: every tap places the chosen field (one tap per field
+    // instead of tile sheet + entry); a tile that cannot take it says why.
+    if (controller.buildMode != null) {
+      try {
+        await controller.buildHere(x, y);
+      } on gc.ActionException catch (e) {
+        _toast(e.message);
+      }
+      return;
+    }
+    // Any other tap ends the "place more" offer of the last field.
+    if (controller.buildOffer != null) controller.endBuildMode();
     _game?.finishReplay();
     // Field-cultivation mode: any tap leaves the selection mode — the box
     // is sized by dragging, confirmed via the sheet that opens on release.
@@ -606,6 +674,20 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     if (target == null || target == slot) return;
     final selection = controller.transferSelection.toList(growable: false);
     if (selection.isEmpty) return;
+    // Giving land away cannot be taken back once the turn ends: a final
+    // confirmation with what goes where (design review 07/08–11).
+    final sure = await confirmAction(
+      context,
+      title: tr('menus.transferTiles'),
+      body: tr('ux.transferTilesBody'),
+      summary: tr('ux.transferTilesSummary', {
+        'n': selection.length,
+        'realm': realmName(target),
+      }),
+      confirmLabel: tr('ux.transferTilesCount', {'n': selection.length}),
+      destructive: true,
+    );
+    if (!sure || !mounted) return;
     final map = controller.state.map;
     for (final idx in selection) {
       final x = idx % map.width;
@@ -640,28 +722,29 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   /// mis-tap (user report). Returns true when the turn may end.
   Future<bool> _confirmUnusedMoves(GameController controller) async {
     final left = controller.currentRealm.movementPoints;
-    if (left < 1) return true;
+    if (left < 1 || controller.skipUnusedMovesQuestion) return true;
+    var dontAsk = false;
     final go = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('game.movesLeftQuestion')),
-        content: Text(
-          tr(left == 1 ? 'game.movesLeftOne' : 'game.movesLeftMany', {
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => ConfirmDialog(
+          title: tr('game.movesLeftQuestion'),
+          body: tr(left == 1 ? 'game.movesLeftOne' : 'game.movesLeftMany', {
             'moves': left,
           }),
+          cancelLabel: tr('game.movesLeftBuild'),
+          confirmLabel: tr('endTurn'),
+          extra: CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: dontAsk,
+            onChanged: (v) => setLocal(() => dontAsk = v ?? false),
+            title: Text(tr('ux.dontAskAgain')),
+          ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(tr('game.movesLeftBuild')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(tr('endTurn')),
-          ),
-        ],
       ),
     );
+    if (go == true && dontAsk) controller.skipUnusedMovesQuestion = true;
     return go == true;
   }
 
@@ -973,9 +1056,12 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   }
 
   /// War-mode taps: tap an own army to select it (tap again to deselect),
-  /// then tap any tile to march toward it — tapping an enemy army attacks
-  /// it; holding the enemy Königssitz until the round ends wins the war.
-  /// Battle results are shown as popups.
+  /// then tap any tile to march toward it. An enemy army is attacked in two
+  /// taps (design 2026-12-04, M04): the first marks it on the map and
+  /// previews the attack in the war panel, the second tap on the same tile
+  /// (or the panel's "Angreifen") attacks; a tap elsewhere drops the
+  /// preview. Holding the enemy Königssitz until the round ends wins the
+  /// war. Battle results are shown as popups.
   Future<void> _onWarTileTap(GameController controller, int x, int y) async {
     final war = controller.state.activeWar!;
     final slot = controller.warHumanSlot;
@@ -983,21 +1069,20 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
 
     if (war.phase == gc.WarPhase.settlement) {
       if (war.winnerSlot != slot) return;
-      // Tap toggles a single enemy tile in/out of the annex selection (a
-      // drag paints); the war panel's "Annektieren" button commits it.
-      final idx = controller.state.map.index(x, y);
-      if (controller.settlementSelection.contains(idx)) {
-        controller.toggleSettlementTile(idx);
-      } else if (_annexSelectable(controller, x, y)) {
-        controller.addSettlementTile(idx);
-      }
+      // Tap toggles a tile in/out of the claim; a tile that cannot join
+      // says why (design 2026-12-04, M06).
+      final reason = warSettlementTap(controller, x, y);
+      if (reason != null) _toast(reason);
       return;
     }
 
+    final preview = WarAttackPreview.of(controller);
+    _game?.attackTargetTile ??= () => preview.tile;
     final realm = controller.state.realm(slot);
     final tappedUnit = realm.troops.indexWhere((t) => t.x == x && t.y == y);
     final selected = controller.selectedWarUnit;
     if (tappedUnit >= 0) {
+      preview.clear();
       // Another own army tapped while one is selected: joining it is a
       // march like any other, so offer it next to switching the selection.
       if (selected != null &&
@@ -1009,11 +1094,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       controller.selectWarUnit(tappedUnit == selected ? null : tappedUnit);
       return;
     }
+    final enemyHere = enemyArmyAt(controller.visibleState, slot, x, y);
     if (selected == null || selected >= realm.troops.length) {
-      final enemyHere = controller.state
-          .realm(war.opponentOf(slot))
-          .troops
-          .any((t) => t.x == x && t.y == y);
       _toast(
         enemyHere
             ? tr('game.selectTroopFirstEnemy')
@@ -1021,7 +1103,29 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       );
       return;
     }
-    if (!await confirmWarAttack(context, controller, slot, selected, x, y)) {
+    final shown = preview.value;
+    if (shown != null) {
+      // Second tap on the previewed army attacks; anywhere else only drops
+      // the preview, so a stray tap never sends the unit off.
+      if ((shown.x, shown.y) == (x, y)) {
+        await preview.attack();
+      } else {
+        preview.clear();
+      }
+      return;
+    }
+    if (enemyHere) {
+      HapticFeedback.selectionClick();
+      preview.show(
+        WarAttackTarget(
+          slot: slot,
+          unitIndex: selected,
+          unitId: realm.troops[selected].id,
+          x: x,
+          y: y,
+          attack: () => _marchToward(controller, slot, selected, x, y),
+        ),
+      );
       return;
     }
     await _marchToward(controller, slot, selected, x, y);
@@ -1119,21 +1223,39 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                       // One bar across the top (design 2026-12-04): the HUD
                       // (realm, year and vitals in a Wrap, so narrow phones
                       // or large text push the values onto a second line),
-                      // or during a war the war bar with the same menu.
-                      // Hidden while the tile-pick banner owns the top edge.
-                      if (!controller.tilePickActive &&
-                          !controller.handoffPending)
+                      // during a war the war bar with the same menu, and
+                      // while a tile pick is active the target-mode bar
+                      // (design review M07). The warn line hangs below.
+                      if (!controller.handoffPending && !controller.gameOver)
                         Positioned(
                           top: 0,
                           left: 0,
                           right: 0,
-                          child: controller.state.activeWar == null
-                              ? _hud(controller)
-                              : WarBar(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (controller.tilePickActive)
+                                TargetModeBar(
+                                  instruction: _pickInstruction(controller),
+                                  onCancel: !controller.tilePickCancellable
+                                      ? null
+                                      : controller.transferTargetSlot != null
+                                      ? controller.cancelTransferSelection
+                                      : controller.cancelTilePick,
+                                )
+                              else if (controller.state.activeWar == null)
+                                _hud(controller)
+                              else
+                                WarBar(
                                   controller: controller,
                                   offline: _liveOffline,
                                   leading: _hudMenu(controller),
                                 ),
+                              if (controller.state.activeWar == null &&
+                                  !controller.tilePickActive)
+                                _warnLine(controller),
+                            ],
+                          ),
                         ),
                       if (!controller.handoffPending && !controller.gameOver)
                         Align(
@@ -1159,39 +1281,47 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                                   ),
                           ),
                         ),
-                      if (controller.tilePickActive &&
-                          !controller.handoffPending)
-                        Align(
-                          alignment: Alignment.topCenter,
-                          child: _tilePickBanner(controller),
-                        ),
-                      // Tutorial card above the status row; kept in the tree
-                      // (just hidden) during handoffs so the step survives.
-                      // Keyed: the war panel / tile-pick banner are inserted as
-                      // siblings above, and without a key that recreates this
-                      // element and resets the tutorial progress.
-                      if (widget.tutorial)
-                        Align(
-                          key: const ValueKey('tutorial-overlay'),
-                          alignment: Alignment.bottomCenter,
-                          child: Visibility(
-                            visible:
-                                !controller.handoffPending &&
-                                !controller.gameOver,
-                            maintainState: true,
-                            child: TutorialOverlay(
-                              controller: controller,
-                              // Both finishing and quitting leave the practice
-                              // game and return to the main menu (the session
-                              // is ephemeral and never saved).
-                              onFinish: () => Navigator.of(context).pop(),
-                              onQuit: () => Navigator.of(context).pop(),
+                      // Bottom: notices and the floating undo / messages /
+                      // "place more" buttons (design review M01; a full-
+                      // width SnackBar covered the menu, user report
+                      // 2026-12-04), and under them the tutorial card, so
+                      // the card never hides the undo button. The card is
+                      // kept in the tree (just hidden) during handoffs so
+                      // the step survives; keyed, so siblings appearing
+                      // above never recreate it and reset the progress.
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                              child: Align(
+                                alignment: Alignment.bottomLeft,
+                                child: _floatingControls(controller),
+                              ),
                             ),
-                          ),
+                            if (widget.tutorial)
+                              Visibility(
+                                key: const ValueKey('tutorial-overlay'),
+                                visible:
+                                    !controller.handoffPending &&
+                                    !controller.gameOver,
+                                maintainState: true,
+                                child: TutorialOverlay(
+                                  controller: controller,
+                                  // Finishing and quitting leave the practice
+                                  // game (ephemeral, never saved).
+                                  onFinish: () => Navigator.of(context).pop(),
+                                  onQuit: () => Navigator.of(context).pop(),
+                                  onStartOwnGame: _startOwnGameAfterTutorial,
+                                ),
+                              ),
+                          ],
                         ),
-                      // Bottom-left, above the menu bar: a full-width
-                      // SnackBar covered the menu (user report 2026-12-04).
-                      const Positioned(left: 8, bottom: 8, child: ToastStack()),
+                      ),
                     ],
                   ),
                 ),
@@ -1201,34 +1331,56 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                 if (controller.state.activeWar != null &&
                     !controller.handoffPending)
                   WarPanel(controller: controller, offline: _liveOffline),
-                // One warning at most, right above the dock; the war panel
-                // carries its own banners during a war.
-                if (controller.state.activeWar == null &&
-                    !controller.handoffPending &&
-                    !controller.tilePickActive &&
-                    !controller.gameOver)
-                  if (warningFor(controller.state, controller.currentSlot)
-                      case final warning?)
-                    ColoredBox(
-                      color: context.pk.nachtholz,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: WarnLine(warning: warning),
-                      ),
-                    ),
-                _statusRow(controller),
-                // The category bar is hidden during a war: the war panel
-                // replaces it as THE bottom menu (the info menu stays
-                // reachable via the vitals card's explanation popup).
-                if (controller.state.activeWar == null) _actionBar(controller),
+                // The dock (design review M01): one bar with the menus and
+                // "Runde beenden"; during a multi-tile pick its confirm
+                // bar, in build mode the build bar. Hidden (not greyed)
+                // while a single-tile pick runs.
+                if (!controller.handoffPending &&
+                    !controller.gameOver &&
+                    controller.state.activeWar == null)
+                  if (controller.tilePickActive)
+                    if (controller.transferTargetSlot != null)
+                      TargetConfirmBar(
+                        label: controller.transferSelection.isEmpty
+                            ? tr('ux.pickTilesFirst')
+                            : tr('ux.transferTilesCount', {
+                                'n': controller.transferSelection.length,
+                              }),
+                        onConfirm: controller.transferSelection.isEmpty
+                            ? null
+                            : () => _confirmTransferTiles(controller),
+                        onCancel: controller.cancelTransferSelection,
+                      )
+                    else
+                      const SizedBox.shrink()
+                  else if (controller.buildMode case final building?)
+                    _buildModeBar(controller, building)
+                  else
+                    _actionBar(controller),
               ],
             ),
           ),
           if (controller.busy)
-            const Positioned.fill(
+            Positioned.fill(
               child: ColoredBox(
                 color: Colors.black54,
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircularProgressIndicator(),
+                      // Ending the turn lets every other realm move, which
+                      // takes a moment: say so instead of a bare spinner.
+                      if (controller.advancing) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          tr('ux.othersMoving'),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
             ),
           if (controller.handoffPending && !controller.gameOver)
@@ -1242,73 +1394,154 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Floating instruction card while a map tile pick is active. The
-  /// "Felder übertragen" multi-select additionally offers its two confirm
-  /// buttons (Abbrechen / Felder übertragen) on their own line.
-  Widget _tilePickBanner(GameController controller) {
-    final theme = Theme.of(context);
-    final transferring = controller.transferTargetSlot != null;
+  /// The target-mode bar's text: the pick's hint, with the running count
+  /// for the "Felder übertragen" multi-select.
+  String _pickInstruction(GameController controller) {
     final hint = controller.tilePickHint ?? '';
     final selected = controller.transferSelection.length;
-    final hintRow = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Icon(Icons.touch_app, size: 20),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            transferring && selected > 0
-                ? tr('menus.transferTileHintCount', {
-                    'hint': hint,
-                    'n': selected,
-                  })
-                : hint,
-            style: theme.textTheme.bodyMedium,
+    return controller.transferTargetSlot != null && selected > 0
+        ? tr('menus.transferTileHintCount', {'hint': hint, 'n': selected})
+        : hint;
+  }
+
+  /// The warn line under the HUD: the most severe warning, "+n" for the
+  /// rest, the whole line opens the sheet with every warning.
+  Widget _warnLine(GameController controller) {
+    if (controller.readOnly) return const SizedBox.shrink();
+    final warnings = warningsFor(controller.state, controller.currentSlot);
+    if (warnings.isEmpty) return const SizedBox.shrink();
+    return WarnLine(
+      warning: warnings.first,
+      more: warnings.skip(1).toList(),
+      onFix: (fix) {
+        if (fix == WarnFix.commerce) showCommerceMenu(context, controller);
+      },
+    );
+  }
+
+  /// Notices plus the floating buttons above the dock: messages (online),
+  /// undo — only while there is something to take back, or greyed with
+  /// its reason after an irreversible action — and the offer to place
+  /// more of the field just built (build mode).
+  Widget _floatingControls(GameController controller) {
+    final pk = context.pk;
+    final hidden = controller.handoffPending || controller.gameOver;
+    // During a war the war panel's action row carries its own undo.
+    final showUndo =
+        controller.supportsUndo &&
+        !controller.readOnly &&
+        controller.state.activeWar == null &&
+        (controller.canUndo || controller.undoBlocked);
+    final offer = controller.buildOffer;
+    // Wood plate so the buttons read as buttons on any map background.
+    Widget plate(Widget child) => Material(
+      color: pk.eiche,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: pk.fuge),
+      ),
+      child: child,
+    );
+    final buttons = <Widget>[
+      if (_online case final online?)
+        plate(
+          MessageButton(
+            api: online.api,
+            matchId: online.matchId,
+            playerId: online.playerId,
+            onOpenChanged: (open) => _messagesOpen = open,
           ),
         ),
+      if (showUndo)
+        plate(
+          IconButton(
+            onPressed: controller.canUndo
+                // The notice of the action taken back would be stale.
+                ? () {
+                    clearGameToasts();
+                    controller.undo();
+                  }
+                : () => _toast(controller.undoUnavailableReason),
+            icon: const Icon(Icons.undo),
+            color: controller.canUndo ? pk.leinen : pk.leinenSchwach,
+            tooltip: controller.canUndo
+                ? tr('undo')
+                : controller.undoUnavailableReason,
+          ),
+        ),
+      if (offer != null && !controller.tilePickActive)
+        FilledButton.tonalIcon(
+          style: FilledButton.styleFrom(
+            backgroundColor: pk.eiche,
+            foregroundColor: pk.messing,
+            side: BorderSide(color: pk.messingDunkel),
+          ),
+          onPressed: controller.startBuildMode,
+          icon: const Icon(Icons.add_location_alt_outlined),
+          label: Text(
+            tr('ux.buildMore', {'building': buildingName(offer)}),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+    ];
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const ToastStack(),
+        if (!hidden && buttons.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: buttons),
+        ],
       ],
     );
-    return Card(
-      margin: const EdgeInsets.all(12),
-      color: theme.colorScheme.surfaceContainerHigh,
+  }
+
+  /// Build mode's bar in place of the dock: which field, the moves left,
+  /// "Fertig".
+  Widget _buildModeBar(GameController controller, int building) {
+    final pk = context.pk;
+    return Material(
+      color: pk.eiche,
+      shape: Border(top: BorderSide(color: pk.messing, width: 1.5)),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: transferring
-            ? Column(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Row(
+          children: [
+            Icon(Icons.add_location_alt_outlined, color: pk.messing),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  hintRow,
-                  const SizedBox(height: 4),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextButton(
-                        onPressed: controller.cancelTransferSelection,
-                        child: Text(tr('cancel')),
-                      ),
-                      const SizedBox(width: 4),
-                      FilledButton(
-                        onPressed: selected == 0
-                            ? null
-                            : () => _confirmTransferTiles(controller),
-                        child: Text(tr('menus.transferTiles')),
-                      ),
-                    ],
+                  Text(
+                    tr('ux.buildModeTitle', {
+                      'building': buildingName(building),
+                    }),
+                    style: Theme.of(context).textTheme.titleSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    tr('ux.buildModeHint', {
+                      'n': controller.currentRealm.movementPoints,
+                    }),
+                    style: Theme.of(context).textTheme.bodySmall,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
-              )
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  hintRow,
-                  if (controller.tilePickCancellable)
-                    TextButton(
-                      onPressed: controller.cancelTilePick,
-                      child: Text(tr('cancel')),
-                    ),
-                ],
               ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: controller.endBuildMode,
+              child: Text(tr('ux.done')),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1373,11 +1606,16 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      realmName(controller.currentSlot),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: pkTitle(19, color: pk.leinen),
+                    // Long names ("Brandenburg") shrink a little so the
+                    // values stay on the same row.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        realmName(controller.currentSlot),
+                        maxLines: 1,
+                        style: pkTitle(19, color: pk.leinen),
+                      ),
                     ),
                     Text(
                       tr('game.anno', {'year': controller.state.year}),
@@ -1392,6 +1630,66 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       ),
     );
 
+    final values = InkWell(
+      borderRadius: BorderRadius.circular(6),
+      onTap: () => showInfoMenu(context, controller),
+      child: Semantics(
+        button: true,
+        hint: tr('game.hudOpenRealm'),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            value(
+              // Circled "T" for Taler, as on the coins.
+              Container(
+                width: 17,
+                height: 17,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: pk.leinenMatt, width: 1.5),
+                ),
+                child: Text(
+                  'T',
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    height: 1,
+                    fontWeight: FontWeight.w700,
+                    color: pk.leinenMatt,
+                  ),
+                ),
+              ),
+              tr('game.talerAmount', {'n': realm.treasury}),
+              '${tr('treasury')}: ${realm.treasury} Taler',
+              // Debt is a critical value like low popularity.
+              color: realm.treasury < 0 ? pk.zinnober : null,
+            ),
+            value(
+              const Icon(Icons.construction),
+              '${realm.movementPoints}',
+              '${tr('moves')}: ${realm.movementPoints}',
+            ),
+            Tooltip(
+              message: lowPopularity
+                  ? tr('game.popularityDangerLow')
+                  : tr('popularity'),
+              child: value(
+                Icon(
+                  lowPopularity
+                      ? Icons.heart_broken_outlined
+                      : Icons.favorite_border,
+                ),
+                '${realm.popularity}',
+                '${tr('popularity')}: ${realm.popularity}'
+                    '${lowPopularity ? ' — ${tr('game.dangerouslyLow')}' : ''}',
+                color: lowPopularity ? pk.zinnober : null,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
     return Padding(
       padding: const EdgeInsets.all(8),
       child: Material(
@@ -1401,85 +1699,83 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
           side: BorderSide(color: pk.fuge),
         ),
         child: LayoutBuilder(
-          builder: (context, box) => Wrap(
-            crossAxisAlignment: WrapCrossAlignment.center,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: box.maxWidth),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _hudMenu(controller),
-                    Flexible(child: identity),
-                  ],
-                ),
-              ),
-              InkWell(
-                borderRadius: BorderRadius.circular(6),
-                onTap: () => showInfoMenu(context, controller),
-                child: Semantics(
-                  button: true,
-                  hint: tr('game.hudOpenRealm'),
+          builder: (context, box) {
+            // One row when the values and the name (at 80 % at least)
+            // fit; otherwise, on narrow screens or with large text, the
+            // values wrap under the name.
+            if (_hudFitsOneRow(context, controller, box.maxWidth)) {
+              return Row(
+                children: [
+                  _hudMenu(controller),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: identity,
+                    ),
+                  ),
+                  values,
+                ],
+              );
+            }
+            return Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: box.maxWidth),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      value(
-                        // Circled "T" for Taler, as on the coins.
-                        Container(
-                          width: 17,
-                          height: 17,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: pk.leinenMatt,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: Text(
-                            'T',
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              height: 1,
-                              fontWeight: FontWeight.w700,
-                              color: pk.leinenMatt,
-                            ),
-                          ),
-                        ),
-                        tr('game.talerAmount', {'n': realm.treasury}),
-                        '${tr('treasury')}: ${realm.treasury} Taler',
-                      ),
-                      value(
-                        const Icon(Icons.construction),
-                        '${realm.movementPoints}',
-                        '${tr('moves')}: ${realm.movementPoints}',
-                      ),
-                      Tooltip(
-                        message: lowPopularity
-                            ? tr('game.popularityDangerLow')
-                            : tr('popularity'),
-                        child: value(
-                          Icon(
-                            lowPopularity
-                                ? Icons.heart_broken_outlined
-                                : Icons.favorite_border,
-                          ),
-                          '${realm.popularity}',
-                          '${tr('popularity')}: ${realm.popularity}'
-                              '${lowPopularity ? ' — ${tr('game.dangerouslyLow')}' : ''}',
-                          color: lowPopularity ? pk.zinnober : null,
-                        ),
-                      ),
+                      _hudMenu(controller),
+                      Flexible(child: identity),
                     ],
                   ),
                 ),
-              ),
-            ],
-          ),
+                values,
+              ],
+            );
+          },
         ),
       ),
     );
+  }
+
+  /// Measures the HUD's parts for [_hud]: menu button, shield, the realm
+  /// name (allowed to shrink to 80 %) or the year, and the three values
+  /// with their icon, gap, padding and divider.
+  bool _hudFitsOneRow(
+    BuildContext context,
+    GameController controller,
+    double maxWidth,
+  ) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final base = DefaultTextStyle.of(context).style;
+    double width(String text, TextStyle style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: base.merge(style)),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final w = painter.width;
+      painter.dispose();
+      return w;
+    }
+
+    final realm = controller.currentRealm;
+    const valueStyle = TextStyle(fontSize: 17, fontWeight: FontWeight.w700);
+    final values = [
+      tr('game.talerAmount', {'n': realm.treasury}),
+      '${realm.movementPoints}',
+      '${realm.popularity}',
+    ].fold(0.0, (sum, t) => sum + width(t, valueStyle) + 17 + 5 + 16 + 1);
+    final name = width(realmName(controller.currentSlot), pkTitle(19)) * 0.8;
+    final year = width(
+      tr('game.anno', {'year': controller.state.year}),
+      const TextStyle(fontSize: 13),
+    );
+    final identity = 2 + 20 + 7 + math.max(name, year) + 10;
+    return 48 + identity + values <= maxWidth;
   }
 
   /// The HUD's menu button: back to the royal seat, "Mein Reich" (the only
@@ -1547,128 +1843,75 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// The dock's first row: messages (online), undo, how many moves are
-  /// left, and the brass end-turn button. Leaving the game sits in the HUD
-  /// menu since 2026-12-04.
-  Widget _statusRow(GameController controller) {
-    final pk = context.pk;
-    final atWar = controller.state.activeWar != null;
-    return Material(
-      color: pk.eiche,
-      shape: Border(top: BorderSide(color: pk.fuge)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-        child: Row(
-          children: [
-            if (_online case final online?)
-              MessageButton(
-                api: online.api,
-                matchId: online.matchId,
-                playerId: online.playerId,
-                onOpenChanged: (open) => _messagesOpen = open,
-              ),
-            if (controller.supportsUndo)
-              Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: IconButton.outlined(
-                  // Greyed but still tappable when nothing can be undone:
-                  // the tap says why instead of doing nothing.
-                  onPressed: controller.canUndo
-                      ? controller.undo
-                      : () => _toast(controller.undoUnavailableReason),
-                  icon: const Icon(Icons.undo),
-                  color: controller.canUndo ? pk.leinen : pk.leinenSchwach,
-                  style: IconButton.styleFrom(
-                    side: BorderSide(color: pk.fuge),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  tooltip: controller.canUndo
-                      ? tr('undo')
-                      : controller.undoUnavailableReason,
-                ),
-              ),
-            Expanded(
-              child: atWar
-                  ? const SizedBox.shrink()
-                  : _fitOrHide(
-                      tr('game.movesLeft', {
-                        'n': controller.currentRealm.movementPoints,
-                      }),
-                      TextStyle(fontSize: 15, color: pk.leinenMatt),
-                    ),
-            ),
-            // Hidden during a war: the war panel's own "end round" button
-            // drives the war, and two equally named buttons confused testers.
-            if (!atWar)
-              FilledButton.icon(
-                onPressed: !controller.tilePickActive
-                    ? () => _endTurn(controller)
-                    : null,
-                icon: const Icon(Icons.skip_next),
-                label: Text(tr('endTurn')),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// [text] on one line, or nothing when it does not fit: on narrow
-  /// phones with large text the dock's status would otherwise break
-  /// mid-word, and the HUD shows the same number anyway.
-  Widget _fitOrHide(String text, TextStyle style) => LayoutBuilder(
-    builder: (context, box) {
-      // Measure with what Text will render: the inherited style + ours.
-      final painter = TextPainter(
-        text: TextSpan(
-          text: text,
-          style: DefaultTextStyle.of(context).style.merge(style),
-        ),
-        textScaler: MediaQuery.textScalerOf(context),
-        textDirection: Directionality.of(context),
-        maxLines: 1,
-      )..layout();
-      return painter.width <= box.maxWidth
-          ? Text(text, style: style, maxLines: 1)
-          : const SizedBox.shrink();
-    },
-  );
-
-  /// Persistent labeled category bar — replaces the old hamburger hub, so
-  /// every menu is one tap away. Locked during a war pause: the menus act
-  /// for the seated player's own turn, which is not running while another
-  /// realm's turn stands paused on the war.
+  /// The dock (design review M01): the four menus and "Runde beenden" in
+  /// one bar. The moves stay in the HUD only; "Mein Reich"/Info opens from
+  /// the HUD values and its menu. With very large text the tab labels
+  /// move into tooltips. Locked during a war pause.
   Widget _actionBar(GameController controller) {
     final pk = context.pk;
     final locked = controller.warPauseActive || controller.tilePickActive;
+    final compact = MediaQuery.textScalerOf(context).scale(10) > 15;
+    // Tutorial coach mark: a brass ring around the control the active
+    // step talks about (design review 03/06).
+    Widget ringed(TutorialTarget target, Widget child) => !widget.tutorial
+        ? child
+        : ValueListenableBuilder<TutorialTarget?>(
+            valueListenable: tutorialTarget,
+            builder: (context, active, child) => DecoratedBox(
+              position: DecorationPosition.foreground,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                border: active == target
+                    ? Border.all(color: pk.messing, width: 2)
+                    : null,
+              ),
+              child: child,
+            ),
+            child: child,
+          );
     Widget item(
       IconData icon,
       String label,
       void Function(BuildContext, GameController) open,
+      TutorialTarget target,
     ) => Expanded(
-      child: InkWell(
-        onTap: locked ? null : () => open(context, controller),
-        child: Opacity(
-          opacity: locked ? 0.4 : 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 22, color: pk.leinenMatt),
-                  const SizedBox(height: 3),
-                  Text(
-                    label,
-                    style: TextStyle(fontSize: 12.5, color: pk.leinenMatt),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+      child: ringed(
+        target,
+        Tooltip(
+          message: compact ? label : '',
+          child: Semantics(
+            button: true,
+            label: label,
+            excludeSemantics: true,
+            child: InkWell(
+              onTap: locked ? null : () => open(context, controller),
+              child: Opacity(
+                opacity: locked ? 0.4 : 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 60),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(icon, size: 24, color: pk.leinenMatt),
+                        if (!compact) ...[
+                          const SizedBox(height: 3),
+                          Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: pk.leinenMatt,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -1681,11 +1924,54 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       shape: Border(top: BorderSide(color: pk.fuge)),
       child: Row(
         children: [
-          item(Icons.storefront_outlined, tr('commerce'), showCommerceMenu),
-          item(Icons.shield_outlined, tr('military'), showMilitaryMenu),
-          item(Icons.visibility_outlined, tr('espionage'), showEspionageMenu),
-          item(Icons.account_tree_outlined, tr('misc'), showMiscMenu),
-          item(Icons.article_outlined, tr('info'), showInfoMenu),
+          item(
+            Icons.storefront_outlined,
+            tr('commerce'),
+            showCommerceMenu,
+            TutorialTarget.commerce,
+          ),
+          item(
+            Icons.shield_outlined,
+            tr('military'),
+            showMilitaryMenu,
+            TutorialTarget.military,
+          ),
+          item(
+            Icons.visibility_outlined,
+            tr('espionage'),
+            showEspionageMenu,
+            TutorialTarget.espionage,
+          ),
+          item(
+            Icons.account_tree_outlined,
+            tr('misc'),
+            showMiscMenu,
+            TutorialTarget.dynasty,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 8, 8),
+            child: ringed(
+              TutorialTarget.endTurn,
+              FilledButton(
+                key: const ValueKey('end-turn'),
+                onPressed: locked || controller.readOnly
+                    ? null
+                    : () => _endTurn(controller),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 52),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 120),
+                  child: Text(
+                    tr('endTurn'),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -1710,7 +1996,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       builder: (context) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.gavel, color: Colors.red),
+            Icon(Icons.gavel, color: context.pk.zinnober),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -1772,17 +2058,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
             ),
             const SizedBox(height: 20),
             FilledButton(
-              onPressed: () async {
-                controller.confirmHandoff();
-                // Focus the map on the player whose turn begins, at the
-                // zoom that player left it at (remembered per seat).
-                final game = _game;
-                if (game != null) {
-                  _rememberZoom();
-                  game.focusOnRealm(slot, zoom: _zoomMemory?.read(slot));
-                }
-                await _openTurn(controller, slot);
-              },
+              onPressed: () => _startTurn(controller),
               child: Padding(
                 padding: const EdgeInsets.all(8),
                 child: Text(tr('yourTurn')),
@@ -1820,9 +2096,25 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     return cause == null ? tail : '$cause\n\n$tail';
   }
 
+  /// Tutorial end: a new game's setup, prefilled with the tutorial's
+  /// realm and founder (design review flow 1), replacing the practice game.
+  void _startOwnGameAfterTutorial() {
+    final local = _local;
+    if (local == null) return;
+    final founder = tutorialSetup().humans.first;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => SetupScreen(
+          saves: local.saves,
+          initialRealm: founder.countrySlot,
+          initialName: founder.founderName,
+        ),
+      ),
+    );
+  }
+
   Widget _victory(GameController controller) {
     final event = controller.gameEndEvent!;
-    final slot = event.slot;
     final draw = event.type == 'gameDraw';
     // A realm transfer ends the game in the same action that eliminates the
     // former human seat. The resulting gameWon event is public so the
@@ -1836,49 +2128,40 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         (event.type == 'gameWon' &&
             transferredSource is int &&
             transferredSource == controller.currentSlot);
-    return ColoredBox(
-      color: Colors.black87,
-      child: Center(
-        // Scrolls when a long defeat reason plus large text scale exceeds
-        // the screen height; padded so the text never touches the edges.
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                defeat
-                    ? Icons.cancel
-                    : draw
-                    ? Icons.history_edu
-                    : Icons.emoji_events,
-                size: 72,
-                color: defeat ? Colors.red : Colors.amber,
-              ),
-              const SizedBox(height: 12),
-              Text(
-                tr(defeat ? 'gameLost' : 'gameOver'),
-                style: Theme.of(context).textTheme.headlineMedium,
-                textAlign: TextAlign.center,
-              ),
-              Text(
-                defeat
-                    ? _defeatReasonText(event.payload['reason'] as String?)
-                    : draw
-                    ? tr('game.drawBody')
-                    : tr('game.victoryBody', {'realm': realmName(slot)}),
-                style: Theme.of(context).textTheme.titleMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-                child: Text(tr('game.backToMainMenu')),
-              ),
-            ],
-          ),
+    final kind = defeat
+        ? GameEndKind.defeat
+        : draw
+        ? GameEndKind.draw
+        : GameEndKind.victory;
+    final slot = draw ? controller.viewerSlot : event.slot;
+    final local = _local;
+    return GameEndView(
+      kind: kind,
+      // Unentschieden had the title "Sieg!" (design review 13/19).
+      body: switch (kind) {
+        GameEndKind.defeat => _defeatReasonText(
+          event.payload['reason'] as String?,
         ),
-      ),
+        GameEndKind.draw => tr('game.drawBody'),
+        GameEndKind.victory => tr('game.victoryBody', {
+          'realm': realmName(slot),
+        }),
+      },
+      // Not the seat-filtered view: in hot-seat the winner is often not the
+      // seat at the turn, and the filter zeroed its population and treasury
+      // on the certificate. The game is over, nothing is secret any more;
+      // online `state` is the server's per-seat view anyway.
+      state: controller.state,
+      slot: slot,
+      onMainMenu: () => Navigator.of(context).maybePop(),
+      onChronicle: () => showEventFeed(context, controller),
+      onNewGame: local != null && !widget.tutorial
+          ? () => Navigator.of(context).pushReplacement(
+              MaterialPageRoute<void>(
+                builder: (_) => SetupScreen(saves: local.saves),
+              ),
+            )
+          : null,
     );
   }
 }

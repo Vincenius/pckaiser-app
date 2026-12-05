@@ -3,16 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart' as gc;
 
-import '../l10n/labels.dart'
-    show realmName, troopClassInitial, troopClassName;
+import '../l10n/labels.dart' show realmName, troopClassInitial, troopClassName;
 import '../l10n/strings.dart' show tr;
 import '../l10n/tile_labels.dart' show tileLocation;
+import '../game/war_annex.dart';
 import '../state/game_controller.dart';
 import '../theme/pk_theme.dart';
 import '../wiki_link.dart';
 import 'decisions.dart'
     show askWarStartSlots, formatWarStartTime, promptDecisionsFor;
 import 'menus.dart' show showMilitaryMenu;
+import 'toast_stack.dart' show showGameToast;
+import 'war_attack_confirm.dart';
 import 'war_report.dart';
 
 /// In-war controls (§11.2): unit selection (tap a unit on the map or via
@@ -37,9 +39,10 @@ class WarPanel extends StatefulWidget {
 }
 
 class _WarPanelState extends State<WarPanel> {
-  bool _collapsed = false;
   bool _prepCollapsed = false;
-  bool _settlementCollapsed = false;
+
+  /// The claim selection was pre-filled for the current settlement.
+  bool _settlementPrefilled = false;
 
   /// Chip of each own troop in the preparation list, to scroll to it.
   final Map<int, GlobalKey> _prepChipKeys = {};
@@ -398,11 +401,13 @@ class _WarPanelState extends State<WarPanel> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(tr('war.prepTitle')),
-        content: SingleChildScrollView(child: Text(
-              '${tr('war.prepHelpBody')}'
-              '${controller.isOnline ? tr('war.prepHelpOnline') : ''}'
-              '${controller.state.isClassic ? '' : tr('war.prepHelpMobilize')}',
-            )),
+        content: SingleChildScrollView(
+          child: Text(
+            '${tr('war.prepHelpBody')}'
+            '${controller.isOnline ? tr('war.prepHelpOnline') : ''}'
+            '${controller.state.isClassic ? '' : tr('war.prepHelpMobilize')}',
+          ),
+        ),
         actions: [
           FilledButton(
             onPressed: () => Navigator.pop(context),
@@ -527,6 +532,11 @@ class _WarPanelState extends State<WarPanel> {
                           ),
                           opponentDelegated: war.autoSlots.contains(enemySlot),
                           cancellable: true,
+                          // Without an appointment the armed deadline is
+                          // the fallback start.
+                          fallbackMs: war.scheduledStartMs == null
+                              ? controller.turnDeadline?.millisecondsSinceEpoch
+                              : null,
                         );
                         // Cancelled — the stored offer stays unchanged.
                         if (picked == null) return;
@@ -617,8 +627,9 @@ class _WarPanelState extends State<WarPanel> {
     if (war.phase == gc.WarPhase.settlement) {
       return _settlement(context, war, slot);
     }
+    _settlementPrefilled = false;
 
-    final theme = Theme.of(context);
+    final pk = context.pk;
     final state = controller.state;
     final realm = state.realm(slot);
     final enemySlot = war.opponentOf(slot);
@@ -659,162 +670,135 @@ class _WarPanelState extends State<WarPanel> {
         war.heldCapitalSlot == enemySlot &&
         gc.holdsEnemyCapital(state, war, slot);
 
-    final header = Padding(
-      padding: const EdgeInsets.only(left: 12, right: 4),
-      child: Row(
-        children: [
-          const Icon(Icons.gavel, size: 16),
-          const SizedBox(width: 6),
-          Expanded(
-            // Opponent, round and war clock sit in the war bar at the top
-            // (design 2026-12-04); this header only carries the orders.
-            child: Text(
-              tr('war.panelOrders'),
-              style: theme.textTheme.titleSmall,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            iconSize: 20,
-            tooltip: _collapsed
-                ? tr('war.openMenuTooltip')
-                : tr('war.collapse'),
-            icon: Icon(_collapsed ? Icons.expand_more : Icons.expand_less),
-            onPressed: () => setState(() => _collapsed = !_collapsed),
-          ),
-        ],
-      ),
-    );
-
-    // Color-coded status banners instead of prose paragraphs: what decides
-    // the war right now (capital held/lost, peace diplomacy) — with the
-    // standing objective as the fallback, so the player always knows what
-    // to play for.
-    final banners = <Widget>[];
-    if (occupier == slot) {
-      banners.add(
-        _banner(
-          theme,
-          Icons.emoji_events,
-          sealsNextRoundEnd
-              ? tr('war.capitalHeldSealBanner')
-              : tr('war.capitalHeldBanner'),
-          background: PkColors.standard.eicheHell,
-          foreground: PkColors.standard.moos,
-        ),
-      );
-    } else if (occupier == enemySlot) {
-      banners.add(
-        _banner(
-          theme,
+    // What decides the war right now, most urgent first (design
+    // 2026-12-04, M04): one compact chip with a counter instead of stacked
+    // banners; a tap lists them in full. The standing objective moved to
+    // the goal chip under the war bar.
+    final hints = <_WarHint>[
+      if (occupier == enemySlot)
+        _WarHint(
           Icons.warning_amber,
+          tr('uxw.hintCapitalLost'),
           losingTheCapitalRace
               ? tr('war.capitalRaceLostBanner')
               : tr('war.capitalLostBanner'),
-          background: theme.colorScheme.error,
-          foreground: theme.colorScheme.onError,
+          pk.zinnober,
+          urgent: true,
         ),
-      );
-    }
-    if (enemyReady) {
-      banners.add(
-        _banner(
-          theme,
+      if (occupier == slot)
+        _WarHint(
+          Icons.emoji_events,
+          tr('uxw.hintCapitalHeld'),
+          sealsNextRoundEnd
+              ? tr('war.capitalHeldSealBanner')
+              : tr('war.capitalHeldBanner'),
+          pk.moos,
+        ),
+      if (enemyReady)
+        _WarHint(
           Icons.handshake,
+          tr('uxw.hintEnemyWantsPeace'),
           tr(
-            controller.state.isClassic
+            state.isClassic
                 ? 'war.enemyWantsPeaceBannerClassic'
                 : 'war.enemyWantsPeaceBanner',
           ),
-          background: PkColors.standard.eicheHell,
-          foreground: PkColors.standard.moos,
-        ),
-      );
-    } else if (war.peaceWishedLastRound.contains(enemySlot)) {
-      // The wish resets with the round, before the side that opens the next
-      // one could see it (online test 2026-12-04).
-      banners.add(
-        _banner(
-          theme,
+          pk.moos,
+        )
+      else if (war.peaceWishedLastRound.contains(enemySlot))
+        // The wish resets with the round, before the side that opens the
+        // next one could see it (online test 2026-12-04).
+        _WarHint(
           Icons.handshake_outlined,
+          tr('uxw.hintEnemyWishedPeace', {'realm': realmName(enemySlot)}),
           tr('war.enemyWishedPeaceLastRound', {'realm': realmName(enemySlot)}),
-          background: theme.colorScheme.surface,
-          foreground: theme.colorScheme.onSurfaceVariant,
+          pk.leinenMatt,
         ),
-      );
-    }
-    if (!enemyReady && war.wantsPeace(slot)) {
       // The wish resets every round — testers only guessed that — except a
       // troopless side's, which stands for the rest of the war.
-      banners.add(
-        _banner(
-          theme,
-          Icons.handshake_outlined,
-          tr(
-            war.trooplessPeace[slot] == true
-                ? 'war.peaceWishStandingBanner'
-                : 'war.peaceWishSentBanner',
-          ),
-          background: theme.colorScheme.surface,
-          foreground: theme.colorScheme.onSurfaceVariant,
-        ),
-      );
-    }
-    // Without troops the remaining rounds are skipped after this one: say
-    // so while peace can still be offered.
-    if (realm.troops.isEmpty && !war.trooplessPeace.containsKey(slot)) {
-      banners.add(
-        _banner(
-          theme,
+      if (!enemyReady && war.wantsPeace(slot))
+        war.trooplessPeace[slot] == true
+            ? _WarHint(
+                Icons.handshake_outlined,
+                tr('uxw.hintPeaceStanding'),
+                tr('war.peaceWishStandingBanner'),
+                pk.leinenMatt,
+              )
+            : _WarHint(
+                Icons.handshake_outlined,
+                tr('uxw.hintPeaceRound'),
+                tr('war.peaceWishSentBanner'),
+                pk.leinenMatt,
+              ),
+      // Without troops the remaining rounds are skipped after this one:
+      // say so while peace can still be offered.
+      if (realm.troops.isEmpty && !war.trooplessPeace.containsKey(slot))
+        _WarHint(
           Icons.info_outline,
+          tr('uxw.hintTroopless'),
           tr('war.trooplessBanner'),
-          background: PkColors.standard.eicheHell,
-          foreground: PkColors.standard.messing,
+          pk.messing,
         ),
-      );
-    }
-    if (banners.isEmpty) {
-      banners.add(
-        _banner(
-          theme,
-          Icons.flag_outlined,
-          tr(
-            state.isClassic
-                ? 'war.objectiveBannerClassic'
-                : 'war.objectiveBanner',
-          ),
-          background: theme.colorScheme.surface,
-          foreground: theme.colorScheme.onSurfaceVariant,
-        ),
-      );
-    }
+    ];
 
     // Docked full-width above the status row — it REPLACES the hidden
-    // category bar during a war, so it wears that bar's neutral surface
-    // color instead of the old alarm red.
+    // category bar during a war. ~85 dp without a selected troop; the
+    // troop card only appears while one is selected (M04).
+    final preview = WarAttackPreview.of(controller);
     return Material(
-      color: theme.colorScheme.surfaceContainerHighest,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          header,
-          if (!_collapsed) ...[
-            ...banners,
-            _selectionRow(context, slot, selectedTroop, selected, moves),
-            // The autopilot stance only matters online, where an idle
-            // war round is fought by each unit's stance. Offline the
-            // player moves every unit by hand, so the toggle is hidden.
-            if (controller.isOnline &&
-                selectedTroop != null &&
-                selected != null)
-              _stanceToggle(context, slot, selected, selectedTroop),
-            _actions(context, war, slot, selectedTroop),
-          ],
-        ],
+      color: pk.eiche,
+      shape: Border(top: BorderSide(color: pk.fuge)),
+      child: ListenableBuilder(
+        listenable: preview,
+        builder: (context, _) {
+          final shown = preview.value;
+          final target =
+              shown != null && WarAttackPreview.stillValid(controller, shown)
+              ? shown
+              : null;
+          // Large text can make the card taller than the screen allows:
+          // it scrolls, the action row always stays in reach.
+          return _capped(
+            context,
+            scrolling: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (hints.isNotEmpty) _hintRow(context, hints),
+                _troopCard(
+                  context,
+                  slot,
+                  selectedTroop,
+                  selected,
+                  moves,
+                  target,
+                ),
+              ],
+            ),
+            fixed: _actions(context, war, slot, selectedTroop),
+          );
+        },
       ),
     );
   }
+
+  /// At most half the screen: [scrolling] scrolls when it does not fit,
+  /// [fixed] (the buttons) stays below it.
+  Widget _capped(
+    BuildContext context, {
+    required Widget scrolling,
+    required Widget fixed,
+  }) => ConstrainedBox(
+    constraints: BoxConstraints(
+      maxHeight: MediaQuery.sizeOf(context).height * 0.5,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: SingleChildScrollView(child: scrolling)),
+        fixed,
+      ],
+    ),
+  );
 
   /// The opponent moves: who, how long they have left, nothing to press.
   Widget _watching(BuildContext context, gc.ActiveWar war) {
@@ -941,64 +925,282 @@ class _WarPanelState extends State<WarPanel> {
     );
   }
 
-  /// The one always-visible unit line: the currently selected troop (name +
-  /// remaining war moves + a clear button), or a hint to pick one. The full
-  /// army roster and strength live behind the „Truppen" action
-  /// ([_showWarDetails]) so the panel stays slim.
-  Widget _selectionRow(
+  /// The most urgent war hint as one chip, with a counter for the others;
+  /// a tap lists them all in full.
+  Widget _hintRow(BuildContext context, List<_WarHint> hints) {
+    final pk = context.pk;
+    final first = hints.first;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Material(
+          color: first.urgent ? pk.zinnoberGrund : pk.eicheHell,
+          shape: StadiumBorder(
+            side: BorderSide(color: first.urgent ? pk.zinnober : pk.fuge),
+          ),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: () => _showHints(context, hints),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 40),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 4,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(first.icon, size: 18, color: first.color),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        first.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: pk.leinen,
+                        ),
+                      ),
+                    ),
+                    if (hints.length > 1) ...[
+                      const SizedBox(width: 8),
+                      Semantics(
+                        label: tr('uxw.hintsCount', {'n': hints.length}),
+                        excludeSemantics: true,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: pk.messing,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            '+${hints.length - 1}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: pkTabular,
+                              color: pk.aufMessing,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(width: 4),
+                    Icon(Icons.expand_more, size: 18, color: pk.leinenMatt),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showHints(BuildContext context, List<_WarHint> hints) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final pk = sheetContext.pk;
+        final theme = Theme.of(sheetContext);
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(tr('uxw.hintsTitle'), style: theme.textTheme.titleMedium),
+                const SizedBox(height: 8),
+                for (final hint in hints)
+                  _banner(
+                    theme,
+                    hint.icon,
+                    hint.text,
+                    background: hint.urgent ? pk.zinnoberGrund : pk.eicheHell,
+                    foreground: hint.urgent ? pk.leinen : hint.color,
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// The selected troop (design 2026-12-04, M04): name, men, combat
+  /// strength and moves written out; online its autopilot stance. While an
+  /// enemy army is marked as the target, the card turns into the attack
+  /// preview. Without a selection only a one-line hint remains.
+  Widget _troopCard(
     BuildContext context,
     int slot,
     gc.Troop? troop,
     int? index,
     List<int> moves,
+    WarAttackTarget? target,
   ) {
-    final theme = Theme.of(context);
+    final pk = context.pk;
     if (troop == null || index == null) {
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
         child: Text(
           tr('war.selectUnitHint'),
-          style: theme.textTheme.bodySmall,
+          style: TextStyle(fontSize: 13, color: pk.leinenMatt),
           textAlign: TextAlign.center,
         ),
       );
     }
     final movesLeft = index < moves.length ? moves[index] : 0;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    final attacking = target != null;
+    final stats = Text.rich(
+      TextSpan(
+        style: TextStyle(fontSize: 13, color: pk.leinenMatt),
         children: [
-          Icon(
-            troop.stance == gc.TroopStance.attack
-                ? Icons.gps_fixed
-                : Icons.shield_outlined,
-            size: 14,
-            color: theme.colorScheme.outline,
-          ),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              tr('war.selectedUnitMoves', {
-                'name': troop.name,
-                'moves': movesLeft,
-              }),
-              style: theme.textTheme.bodySmall!.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            iconSize: 16,
-            tooltip: tr('war.clearSelection'),
-            icon: const Icon(Icons.close),
-            onPressed: () => controller.selectWarUnit(null),
-          ),
+          TextSpan(text: tr('uxw.troopMen', {'men': troop.men})),
+          const TextSpan(text: ' · '),
+          ...warStrengthSpans(gc.troopStrength(troop).round(), pk),
+          const TextSpan(text: ' · '),
+          TextSpan(text: tr('uxw.troopMoves', {'n': movesLeft})),
         ],
       ),
     );
+    return Container(
+      margin: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+      padding: const EdgeInsets.fromLTRB(12, 0, 0, 8),
+      decoration: BoxDecoration(
+        color: attacking ? pk.zinnoberGrund : pk.eicheHell,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: attacking ? pk.zinnober : pk.fuge),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                warClassIcon(troop.troopClass),
+                size: 18,
+                color: pk.leinen,
+                semanticLabel: troopClassName(troop.troopClass),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  troop.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: pk.leinen,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: tr('war.clearSelection'),
+                icon: Icon(Icons.close, size: 20, color: pk.leinenMatt),
+                onPressed: () => controller.selectWarUnit(null),
+              ),
+            ],
+          ),
+          Padding(padding: const EdgeInsets.only(right: 12), child: stats),
+          if (attacking)
+            ..._attackPreview(context, slot, target)
+          // The autopilot stance only matters online, where an idle war
+          // round is fought by each unit's stance. Offline the player
+          // moves every unit by hand, so the toggle is hidden.
+          else if (controller.isOnline)
+            _stanceToggle(context, slot, index, troop),
+        ],
+      ),
+    );
+  }
+
+  /// The attack preview inside the troop card: what is known of the
+  /// target, and the attack itself — also reachable by tapping the marked
+  /// tile again.
+  List<Widget> _attackPreview(
+    BuildContext context,
+    int slot,
+    WarAttackTarget target,
+  ) {
+    final pk = context.pk;
+    final preview = WarAttackPreview.of(controller);
+    final lines = attackPreviewLines(
+      controller.visibleState,
+      slot,
+      target.x,
+      target.y,
+    );
+    return [
+      const SizedBox(height: 8),
+      Padding(
+        padding: const EdgeInsets.only(right: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(Icons.gps_fixed, size: 16, color: pk.zinnober),
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                lines.first,
+                style: TextStyle(fontWeight: FontWeight.w700, color: pk.leinen),
+              ),
+            ),
+          ],
+        ),
+      ),
+      for (final line in lines.skip(1))
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 2, 12, 0),
+          child: Text(
+            line,
+            style: TextStyle(fontSize: 13, color: pk.leinenMatt),
+          ),
+        ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(22, 4, 12, 0),
+        child: Text(
+          tr('uxw.attackTapAgain'),
+          style: TextStyle(fontSize: 12, color: pk.leinenMatt),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(0, 4, 8, 0),
+        child: OverflowBar(
+          alignment: MainAxisAlignment.end,
+          spacing: 8,
+          overflowAlignment: OverflowBarAlignment.end,
+          children: [
+            TextButton(onPressed: preview.clear, child: Text(tr('cancel'))),
+            FilledButton.icon(
+              key: const ValueKey('war-attack'),
+              style: FilledButton.styleFrom(
+                backgroundColor: pk.zinnoberFlaeche,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: controller.busy ? null : preview.attack,
+              icon: const Icon(Icons.gps_fixed, size: 18),
+              label: Text(tr('war.attackConfirm')),
+            ),
+          ],
+        ),
+      ),
+    ];
   }
 
   /// Bottom sheet behind the „Truppen" action: the enemy army summary and
@@ -1063,12 +1265,7 @@ class _WarPanelState extends State<WarPanel> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  warLegend(),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
+                const WarLegend(),
               ],
             ),
           ),
@@ -1360,7 +1557,11 @@ class _WarPanelState extends State<WarPanel> {
             if (onEnemyLand)
               Padding(
                 padding: const EdgeInsets.only(right: 2),
-                child: Icon(Icons.flag, size: 14, color: PkColors.standard.moos),
+                child: Icon(
+                  Icons.flag,
+                  size: 14,
+                  color: PkColors.standard.moos,
+                ),
               ),
             Padding(
               padding: const EdgeInsets.only(right: 3),
@@ -1370,17 +1571,36 @@ class _WarPanelState extends State<WarPanel> {
                 color: theme.colorScheme.outline,
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.only(right: 3),
+              child: Icon(
+                warClassIcon(troop.troopClass),
+                size: 14,
+                semanticLabel: troopClassName(troop.troopClass),
+              ),
+            ),
             // Flexible: a long unit name must ellipsize inside the chip —
             // the Wrap caps every chip at the panel's width, and an
             // unconstrained label overflows it instead of shortening.
             Flexible(
               child: Text(
-                tr('war.unitChipLabel', {
-                  'name': troop.name,
-                  'men': troop.men,
-                  'strength': gc.troopStrength(troop).round(),
-                }),
+                tr('war.unitChipLabel', {'name': troop.name, 'men': troop.men}),
                 overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            // The strength symbol as an icon, never a glyph (review 15/08).
+            Semantics(
+              label: tr('uxw.troopStrength', {
+                'n': gc.troopStrength(troop).round(),
+              }),
+              excludeSemantics: true,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(width: 4),
+                  const Icon(warStrengthIcon, size: 13),
+                  Text('${gc.troopStrength(troop).round()}'),
+                ],
               ),
             ),
           ],
@@ -1389,12 +1609,16 @@ class _WarPanelState extends State<WarPanel> {
     );
   }
 
+  /// One action row (design 2026-12-04, M04): undo, troops, plunder and
+  /// peace as tiles, "Runde beenden" as the wide primary button. A
+  /// blocked tile stays tappable and says why.
   Widget _actions(
     BuildContext context,
     gc.ActiveWar war,
     int slot,
     gc.Troop? selectedTroop,
   ) {
+    final pk = context.pk;
     final state = controller.state;
     // Plunder is TILE-scoped in the engine (`warPlunderBlocker`): the
     // strongest not-yet-spent army on the tile carries it and must meet the
@@ -1405,469 +1629,437 @@ class _WarPanelState extends State<WarPanel> {
         ? null
         : gc.warPlunderBlocker(state, slot, selectedTroop.x, selectedTroop.y);
     final canPlunder = selectedTroop != null && plunderBlock == null;
-    final plunderHint = selectedTroop == null
+    final plunderReason = selectedTroop == null
         ? tr('war.plunderNeedUnit')
         : plunderBlock == null
-        ? tr('war.plunderHint')
+        ? null
         : gc.coreMessage(plunderBlock);
-
-    final theme = Theme.of(context);
-    // Four equal-width icon+label tiles in the style of the category bar
-    // right below — the docked panel reads as one bottom-menu block.
-    // "Runde beenden" is the filled primary tile.
+    final offered = war.wantsPeace(slot);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
+      padding: const EdgeInsets.fromLTRB(4, 6, 8, 8),
       child: Row(
         children: [
+          // Undo lives in the war's own action row; war actions clear it,
+          // so it mostly explains why nothing can be taken back.
+          if (controller.supportsUndo)
+            IconButton(
+              onPressed: controller.canUndo
+                  ? controller.undo
+                  : () => showGameToast(
+                      context,
+                      controller.undoUnavailableReason,
+                    ),
+              icon: const Icon(Icons.undo),
+              color: controller.canUndo ? pk.leinen : pk.leinenSchwach,
+              tooltip: controller.canUndo
+                  ? tr('undo')
+                  : controller.undoUnavailableReason,
+            ),
           _actionItem(
-            theme,
+            context,
             icon: Icons.groups,
             label: tr('war.troopsAction'),
             tooltip: tr('war.troopsTooltip'),
             onTap: () => _showWarDetails(context, war, slot),
           ),
           _actionItem(
-            theme,
+            context,
             icon: Icons.local_fire_department,
             label: tr('war.plunderAction'),
-            tooltip: plunderHint,
+            tooltip: plunderReason ?? tr('war.plunderHint'),
+            enabled: canPlunder,
             onTap: canPlunder
-                ? () async {
-                    final List<gc.GameEvent> events;
-                    try {
-                      events = (await controller.applyWarAction(
-                        gc.WarPlunder(
-                          slot: slot,
-                          x: selectedTroop.x,
-                          y: selectedTroop.y,
-                        ),
-                      )).events;
-                    } on gc.ActionException catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context)
-                          ..hideCurrentSnackBar()
-                          ..showSnackBar(SnackBar(content: Text(e.message)));
-                      }
-                      return;
-                    }
-                    if (!context.mounted) return;
-                    await showWarReport(
-                      context,
-                      events,
-                      viewerSlot: slot,
-                      state: controller.visibleState,
-                      title: tr('war.plunderReportTitle'),
-                    );
-                  }
-                : null,
+                ? () => _plunder(context, slot, selectedTroop)
+                : () => showGameToast(context, plunderReason!),
           ),
           _actionItem(
-            theme,
-            icon: war.wantsPeace(slot)
-                ? Icons.handshake
-                : Icons.handshake_outlined,
-            label: war.wantsPeace(slot)
-                ? tr('war.withdrawPeace')
-                : tr('war.peaceAction'),
-            tooltip: war.wantsPeace(slot)
+            context,
+            icon: offered ? Icons.check_circle : Icons.handshake_outlined,
+            label: offered ? tr('uxw.peaceOffered') : tr('war.peaceAction'),
+            selected: offered,
+            tooltip: offered
                 ? tr('war.withdrawPeaceTooltip')
                 : tr(
                     state.isClassic
                         ? 'war.peaceTooltipClassic'
                         : 'war.peaceTooltip',
                   ),
-            onTap: () async {
-              try {
-                await controller.applyWarAction(
-                  gc.WarPeaceWish(
-                    slot: slot,
-                    wantsPeace: !war.wantsPeace(slot),
-                  ),
-                );
-              } on gc.ActionException catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(SnackBar(content: Text(e.message)));
-                }
-              }
-            },
+            onTap: () => _togglePeace(context, war, slot),
           ),
-          _actionItem(
-            theme,
-            icon: Icons.skip_next,
-            label: tr('war.endRound'),
-            emphasized: true,
-            onTap: () async {
-              final List<gc.GameEvent> events;
-              try {
-                events = await controller.endWarRound();
-                await controller.awaitWarReplay?.call();
-              } on gc.ActionException catch (e) {
-                // Online the server can reject the round end (turn already
-                // advanced, or the build is out of date) — show the message
-                // instead of crashing, like the plunder/peace buttons.
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(SnackBar(content: Text(e.message)));
-                }
-                return;
-              }
-              if (context.mounted) {
-                await showWarReport(
-                  context,
-                  events,
-                  viewerSlot: slot,
-                  state: controller.visibleState,
-                  title: tr('war.roundReportTitle'),
-                );
-              }
-              // A round end can resolve a ruler capture: the coercion
-              // choices (Abdanken, Kurfürstensitz, …) must come right now,
-              // not at the next turn's start.
-              if (context.mounted) {
-                await promptDecisionsFor(context, controller, slot);
-              }
-            },
+          const SizedBox(width: 4),
+          Expanded(
+            flex: 6,
+            child: FilledButton.icon(
+              key: const ValueKey('war-end-round'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 52),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+              ),
+              onPressed: controller.busy
+                  ? null
+                  : () => _endRound(context, slot),
+              icon: const Icon(Icons.skip_next),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(tr('war.endRound'), maxLines: 1),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  /// One bottom-bar-style action tile (icon over label, quarter width).
-  /// Disabled tiles dim like the locked category-bar items; [emphasized]
-  /// fills the tile with the primary color for the round-end action —
-  /// matching the regular "Zug beenden" button instead of alarm red.
+  Future<void> _plunder(BuildContext context, int slot, gc.Troop troop) async {
+    final List<gc.GameEvent> events;
+    try {
+      events = (await controller.applyWarAction(
+        gc.WarPlunder(slot: slot, x: troop.x, y: troop.y),
+      )).events;
+    } on gc.ActionException catch (e) {
+      if (context.mounted) showGameToast(context, e.message);
+      return;
+    }
+    if (!context.mounted) return;
+    await showWarReport(
+      context,
+      events,
+      viewerSlot: slot,
+      state: controller.visibleState,
+      title: tr('war.plunderReportTitle'),
+    );
+  }
+
+  /// "Frieden" offers peace for this round and then reads "Angeboten";
+  /// tapping again withdraws the offer.
+  Future<void> _togglePeace(
+    BuildContext context,
+    gc.ActiveWar war,
+    int slot,
+  ) async {
+    final offer = !war.wantsPeace(slot);
+    try {
+      await controller.applyWarAction(
+        gc.WarPeaceWish(slot: slot, wantsPeace: offer),
+      );
+    } on gc.ActionException catch (e) {
+      if (context.mounted) showGameToast(context, e.message);
+      return;
+    }
+  }
+
+  Future<void> _endRound(BuildContext context, int slot) async {
+    // A second tap while the first round end still runs: the controller
+    // drops it (empty events), but the rest of this flow would still run
+    // and open the decision prompts a second time beside the first.
+    if (controller.busy) return;
+    final List<gc.GameEvent> events;
+    try {
+      events = await controller.endWarRound();
+      await controller.awaitWarReplay?.call();
+    } on gc.ActionException catch (e) {
+      // Online the server can reject the round end (turn already
+      // advanced, or the build is out of date) — show the message
+      // instead of crashing, like the plunder/peace buttons.
+      if (context.mounted) showGameToast(context, e.message);
+      return;
+    }
+    if (context.mounted) {
+      // Filter for the side that ended the round, not the seat: in a
+      // hot-seat human-vs-human war the round end has already handed the
+      // seat to the defender, and `visibleState` would show the attacker
+      // the defender's view.
+      await showWarReport(
+        context,
+        events,
+        viewerSlot: slot,
+        state: gc.visibleStateFor(controller.state, slot),
+        title: tr('war.roundReportTitle'),
+      );
+    }
+    // A round end can resolve a ruler capture: the coercion
+    // choices (Abdanken, Kurfürstensitz, …) must come right now,
+    // not at the next turn's start.
+    if (context.mounted) {
+      await promptDecisionsFor(context, controller, slot);
+    }
+  }
+
+  /// One action tile (icon over label). A blocked tile dims but stays
+  /// tappable so it can say why; [selected] marks a standing offer.
   Widget _actionItem(
-    ThemeData theme, {
+    BuildContext context, {
     required IconData icon,
     required String label,
+    required VoidCallback onTap,
     String? tooltip,
-    VoidCallback? onTap,
-    bool emphasized = false,
+    bool enabled = true,
+    bool selected = false,
   }) {
-    final fg = emphasized
-        ? theme.colorScheme.onPrimary
-        : theme.colorScheme.onSurface;
+    final pk = context.pk;
+    final fg = selected ? pk.moos : pk.leinen;
     Widget tile = InkWell(
       borderRadius: BorderRadius.circular(8),
       onTap: onTap,
       child: Opacity(
-        opacity: onTap == null ? 0.4 : 1,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 20, color: fg),
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: theme.textTheme.labelSmall?.copyWith(color: fg),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ],
+        opacity: enabled ? 1 : 0.4,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 20, color: fg),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  style: TextStyle(fontSize: 12, color: fg),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
-    if (emphasized) {
-      tile = Material(
-        color: theme.colorScheme.primary,
-        borderRadius: BorderRadius.circular(8),
-        child: tile,
-      );
-    }
+    tile = Semantics(
+      button: true,
+      enabled: enabled,
+      selected: selected,
+      child: tile,
+    );
     if (tooltip != null) tile = Tooltip(message: tooltip, child: tile);
     return Expanded(
+      flex: 2,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 1),
         child: tile,
       ),
     );
   }
 
-  /// Claim settlement controls, docked at the bottom like the round
-  /// panel. Collapsible to a slim header so the map keeps its height —
-  /// the remaining claim stays visible either way.
+  /// The winner's land claim (design 2026-12-04, M06), docked at the
+  /// bottom on wood: claim progress in Taler on a cobalt card, the rest as
+  /// a sentence, and exactly one primary button that names the number and
+  /// finishes. The selection starts with what "Automatisch wählen" picks
+  /// and stays editable on the map.
   Widget _settlement(BuildContext context, gc.ActiveWar war, int slot) {
-    final theme = Theme.of(context);
+    final pk = context.pk;
     final state = controller.state;
-    final isWinner = war.winnerSlot == slot;
-    // The auto-annex button is ALWAYS available to the winner (user
-    // request 2026-07-19 — hand-tapping every tile of a big late-game
-    // claim was a chore). Its label says what it will do: the whole land
-    // when the claim covers everything, otherwise a border wave worth of
-    // tiles ("Auto-Annexion", engine `annexAffordableTiles`).
-    var loserValue = 0;
-    if (isWinner) {
-      final map = state.map;
-      final loserSlot = war.opponentOf(slot);
-      for (var i = 0; i < map.terrain.length; i++) {
-        if (map.owner[i] == loserSlot) {
-          loserValue += gc.settlementTileValue(state, map.building[i]);
-        }
-      }
-    }
-    final coversAll =
-        isWinner && loserValue > 0 && loserValue <= war.remainingClaim;
-
-    // Drag-select annexation: the valid, affordable, border-ordered subset
-    // of the tiles the winner has drag-selected (see game_screen) — exactly
-    // what the "Annektieren" button will take. The rest stay with the loser.
-    final selection = controller.settlementSelection;
-    final plan = isWinner
-        ? gc.planSettlementAnnexSelection(state, selection)
-        : const <({int x, int y})>[];
-    var planValue = 0;
-    for (final t in plan) {
-      planValue += gc.settlementTileValue(
-        state,
-        state.map.buildingAt(t.x, t.y),
+    final loserSlot = war.opponentOf(war.winnerSlot ?? slot);
+    if (war.winnerSlot != slot) {
+      return Material(
+        color: pk.eiche,
+        shape: Border(top: BorderSide(color: pk.fuge)),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Text(
+            tr('war.watchingSettlement', {
+              'name': realmName(war.winnerSlot ?? war.opponentOf(slot)),
+            }),
+            style: TextStyle(color: pk.leinen),
+          ),
+        ),
       );
     }
-
-    final header = Row(
-      children: [
-        Icon(
-          isWinner ? Icons.emoji_events : Icons.flag,
-          size: 18,
-          color: isWinner ? PkColors.standard.messing : null,
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            isWinner
-                ? tr('war.victoryClaim', {'claim': war.remainingClaim})
-                : tr('war.defeatClaim', {'claim': war.remainingClaim}),
-            style: theme.textTheme.titleSmall,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        IconButton(
-          visualDensity: VisualDensity.compact,
-          tooltip: _settlementCollapsed
-              ? tr('war.showExplanation')
-              : tr('war.collapse'),
-          icon: Icon(
-            _settlementCollapsed ? Icons.expand_more : Icons.expand_less,
-          ),
-          onPressed: () =>
-              setState(() => _settlementCollapsed = !_settlementCollapsed),
-        ),
-        if (isWinner && _settlementCollapsed)
-          TextButton(
-            onPressed: () => _finishSettlement(context, slot),
-            child: Text(tr('war.done')),
-          ),
-      ],
-    );
-
+    // Pre-fill once per settlement: the selection the auto-annex would
+    // take, so the common case is one tap (flow 3, step 17).
+    if (!_settlementPrefilled) {
+      _settlementPrefilled = true;
+      if (controller.settlementSelection.isEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted ||
+              controller.state.activeWar?.phase != gc.WarPhase.settlement ||
+              controller.settlementSelection.isNotEmpty) {
+            return;
+          }
+          controller.setSettlementSelection(
+            AnnexView.autoSelection(controller.state),
+          );
+        });
+      }
+    }
+    final view = AnnexView.of(state, controller.settlementSelection);
+    final count = view.plan.length;
+    final claim = view.claim;
+    final muted = TextStyle(fontSize: 13, color: pk.leinenMatt);
     return Material(
-      color: theme.colorScheme.tertiaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 8, 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            header,
-            if (!_settlementCollapsed) ...[
-              Text(
-                isWinner
-                    ? tr('war.settlementWinnerHelp')
-                    : tr('war.settlementLoserHelp'),
-                style: theme.textTheme.bodySmall,
-                textAlign: TextAlign.center,
-              ),
-              if (isWinner) ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Text(
-                    selection.isEmpty
-                        ? tr('war.annexDragHint')
-                        : tr('war.annexSelectionStatus', {
-                            'selected': selection.length,
-                            'plan': plan.length,
-                          }),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontStyle: FontStyle.italic,
+      color: pk.eiche,
+      shape: Border(top: BorderSide(color: pk.fuge)),
+      child: _capped(
+        context,
+        scrolling: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.emoji_events, size: 20, color: pk.messing),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      tr('uxw.settleTitle', {'realm': realmName(loserSlot)}),
+                      style: pkTitle(19, color: pk.leinen),
                     ),
+                  ),
+                ],
+              ),
+              Text(tr('uxw.settleHint'), style: muted),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                decoration: BoxDecoration(
+                  color: pk.kobaltGrund,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: pk.fuge),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: 12,
+                      children: [
+                        Text(
+                          tr('uxw.claimLabel', {'claim': claim}),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: pk.leinen,
+                            fontFeatures: pkTabular,
+                          ),
+                        ),
+                        Text(
+                          tr('uxw.claimTiles', {'n': count}),
+                          style: TextStyle(color: pk.kobalt),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Semantics(
+                      label: tr('uxw.claimProgress', {
+                        'value': view.planValue,
+                        'claim': claim,
+                      }),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(5),
+                        child: LinearProgressIndicator(
+                          minHeight: 10,
+                          value: claim <= 0 ? 0 : view.planValue / claim,
+                          color: pk.messing,
+                          backgroundColor: pk.fuge,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      tr('uxw.claimProgress', {
+                        'value': view.planValue,
+                        'claim': claim,
+                      }),
+                      style: TextStyle(
+                        color: pk.leinen,
+                        fontFeatures: pkTabular,
+                      ),
+                    ),
+                    Text(
+                      view.rest > 0
+                          ? tr('uxw.claimRest', {
+                              'rest': view.rest,
+                              'realm': realmName(loserSlot),
+                            })
+                          : tr('uxw.claimSpent'),
+                      style: muted,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        fixed: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          // Two equal halves: side by side they never stack loosely on
+          // a phone, long labels wrap inside their button.
+          child: Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: controller.busy
+                      ? null
+                      : () => controller.setSettlementSelection(
+                          AnnexView.autoSelection(controller.state),
+                        ),
+                  child: Text(
+                    tr('uxw.autoSelect'),
                     textAlign: TextAlign.center,
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Wrap(
-                    spacing: 8,
-                    alignment: WrapAlignment.center,
-                    children: [
-                      if (selection.isNotEmpty)
-                        FilledButton.icon(
-                          icon: const Icon(Icons.select_all, size: 18),
-                          onPressed: plan.isEmpty
-                              ? null
-                              : () => _annexSelection(context, slot),
-                          label: Text(
-                            tr('war.annexSelected', {
-                              'count': plan.length,
-                              'value': planValue,
-                            }),
-                          ),
-                        ),
-                      FilledButton.icon(
-                        icon: const Icon(Icons.flag, size: 18),
-                        onPressed: () => _takeAllLand(context, slot),
-                        label: Text(
-                          coversAll
-                              ? tr('war.takeWholeLand')
-                              : tr('war.autoAnnex'),
-                        ),
-                      ),
-                      FilledButton.tonal(
-                        onPressed: () => _finishSettlement(context, slot),
-                        child: Text(tr('war.doneRemainderTaler')),
-                      ),
-                    ],
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton(
+                  key: const ValueKey('war-claim-finish'),
+                  onPressed: controller.busy
+                      ? null
+                      : () => _claimAndFinish(context, slot),
+                  child: Text(
+                    count == 0
+                        ? tr('uxw.takeAllTaler')
+                        : tr('uxw.annexN', {'n': count}),
+                    textAlign: TextAlign.center,
                   ),
                 ),
-              ],
+              ),
             ],
-          ],
+          ),
         ),
       ),
     );
   }
 
-  /// Annexes the winner's drag-selection: the engine-planned valid, ordered,
-  /// affordable subset (`planSettlementAnnexSelection`) is submitted as one
-  /// `SettlementAnnexMany`; unreachable / unaffordable tiles stay with the
-  /// loser. The settlement usually stays OPEN afterwards — the winner can
-  /// keep selecting, auto-annex the rest, or press Fertig. Annexing the
-  /// loser's LAST tile however ends the war on the spot (engine,
-  /// 2026-07-27) — then this must resume the paused AI advance and show
-  /// the treaty report, exactly like _takeAllLand.
-  Future<void> _annexSelection(BuildContext context, int slot) async {
-    final plan = gc.planSettlementAnnexSelection(
+  /// Annexes the planned tiles and ends the settlement: the unspent claim
+  /// is paid in Taler (`SettlementAnnexMany` + `SettlementFinish`).
+  /// Annexing the loser's LAST tile ends the war on its own (engine,
+  /// 2026-07-27) — then only the finish is skipped. Afterwards the paused
+  /// AI advance resumes and the treaty report follows.
+  Future<void> _claimAndFinish(BuildContext context, int slot) async {
+    final plan = AnnexView.of(
       controller.state,
       controller.settlementSelection,
-    );
-    if (plan.isEmpty) return;
-    final gc.ActionResult result;
+    ).plan;
+    final events = <gc.GameEvent>[];
     try {
-      result = await controller.applyWarAction(
-        gc.SettlementAnnexMany(slot: slot, tiles: plan),
-      );
-    } on gc.ActionException catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(e.message)));
+      if (plan.isNotEmpty) {
+        events.addAll(
+          (await controller.applyWarAction(
+            gc.SettlementAnnexMany(slot: slot, tiles: plan),
+          )).events,
+        );
       }
-      return;
-    }
-    controller.clearSettlementSelection();
-    if (controller.state.activeWar != null) return;
-    // The annex took the loser's last tile — the settlement is over.
-    try {
+      controller.clearSettlementSelection();
+      if (controller.state.activeWar?.phase == gc.WarPhase.settlement) {
+        events.addAll(
+          (await controller.applyWarAction(
+            gc.SettlementFinish(slot: slot),
+          )).events,
+        );
+      }
       await controller.resumeAfterWar();
     } on gc.ActionException catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(e.message)));
-      }
+      // A double tap, or an online rejection, can hit a war that already
+      // left the settlement phase — show the message instead of crashing.
+      if (context.mounted) showGameToast(context, e.message);
       return;
     }
     if (context.mounted) {
       await showWarReport(
         context,
-        result.events,
-        viewerSlot: slot,
-        state: controller.visibleState,
-        title: tr('war.peaceTreatyTitle'),
-      );
-    }
-    if (context.mounted) {
-      await promptDecisionsFor(context, controller, slot);
-    }
-  }
-
-  /// Auto-annex: takes affordable loser tiles in a wave from the own
-  /// border (engine `annexAffordableTiles`) and finishes the settlement —
-  /// the whole land when the claim covers it, otherwise as much compact
-  /// border territory as the claim buys (`SettlementTakeAll`).
-  Future<void> _takeAllLand(BuildContext context, int slot) async {
-    final gc.ActionResult result;
-    try {
-      result = await controller.applyWarAction(
-        gc.SettlementTakeAll(slot: slot),
-      );
-    } on gc.ActionException catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(e.message)));
-      }
-      return;
-    }
-    try {
-      await controller.resumeAfterWar();
-    } on gc.ActionException catch (e) {
-      // Online the server can reject the round end (turn already advanced,
-      // or the build is out of date) — mirror the header button's handling.
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(e.message)));
-      }
-      return;
-    }
-    if (context.mounted) {
-      await showWarReport(
-        context,
-        result.events,
-        viewerSlot: slot,
-        state: controller.visibleState,
-        title: tr('war.peaceTreatyTitle'),
-      );
-    }
-    if (context.mounted) {
-      await promptDecisionsFor(context, controller, slot);
-    }
-  }
-
-  Future<void> _finishSettlement(BuildContext context, int slot) async {
-    final gc.ActionResult result;
-    try {
-      result = await controller.applyWarAction(gc.SettlementFinish(slot: slot));
-    } on gc.ActionException catch (e) {
-      // A double-tap of "Fertig", or an online rejection, can hit a war
-      // that already left the settlement phase — show the message instead
-      // of crashing (mirrors _takeAllLand).
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(e.message)));
-      }
-      return;
-    }
-    try {
-      await controller.resumeAfterWar();
-    } on gc.ActionException catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(e.message)));
-      }
-      return;
-    }
-    if (context.mounted) {
-      await showWarReport(
-        context,
-        result.events,
+        events,
         viewerSlot: slot,
         state: controller.visibleState,
         title: tr('war.peaceTreatyTitle'),
@@ -1879,6 +2071,24 @@ class _WarPanelState extends State<WarPanel> {
       await promptDecisionsFor(context, controller, slot);
     }
   }
+}
+
+/// A map tap during the winner's land claim: toggles the tile, or returns
+/// why it cannot join (shown as a toast). Deselecting a tile also drops
+/// chosen tiles that only bordered the own land through it.
+String? warSettlementTap(GameController controller, int x, int y) {
+  final state = controller.state;
+  if (!state.map.inBounds(x, y)) return null;
+  final idx = state.map.index(x, y);
+  final selection = controller.settlementSelection;
+  if (selection.contains(idx)) {
+    final rest = {...selection}..remove(idx);
+    controller.setSettlementSelection(AnnexView.of(state, rest).planned);
+    return null;
+  }
+  final reason = AnnexView.tapBlocker(state, selection, x, y);
+  if (reason == null) controller.addSettlementTile(idx);
+  return reason;
 }
 
 /// Whether [slot]'s selected unit [unitIndex] can still march onto the own
@@ -1897,24 +2107,94 @@ bool canJoinWarUnit(gc.GameState state, int slot, int unitIndex, int x, int y) {
   return unitIndex < moves.length && moves[unitIndex] > 0;
 }
 
-/// The key to the unit chips and map badges: "⚔ n" and the class letters
-/// (a stack shows several, e.g. "IK").
-String warLegend() {
-  const classes = [0, 1, 2];
-  return [
-    tr('war.legendStrength'),
-    for (final c in classes) '${troopClassInitial(c)} ${troopClassName(c)}',
-    tr('war.legendStack', {
-      'letters': '${troopClassInitial(0)}${troopClassInitial(1)}',
-    }),
-  ].join(' · ');
+/// The combat strength symbol — an icon, never a glyph in a string (the
+/// fonts lack "⚔"; review 15/08 showed "⊠ 12").
+const IconData warStrengthIcon = Icons.bolt;
+
+/// Icon of a troop class (infantry, cavalry, artillery).
+IconData warClassIcon(int troopClass) => switch (troopClass) {
+  1 => Icons.directions_run,
+  2 => Icons.whatshot,
+  _ => Icons.directions_walk,
+};
+
+/// "⚡ Kampfstärke 14" as text spans, the symbol as an inline icon.
+List<InlineSpan> warStrengthSpans(int strength, PkColors pk) => [
+  WidgetSpan(
+    alignment: PlaceholderAlignment.middle,
+    child: Icon(warStrengthIcon, size: 14, color: pk.messing),
+  ),
+  TextSpan(text: ' ${tr('uxw.troopStrength', {'n': strength})}'),
+];
+
+/// The key to the unit chips and map badges: the strength symbol, the
+/// class icons with the letters the map shows, and stacked classes.
+class WarLegend extends StatelessWidget {
+  const WarLegend({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final pk = context.pk;
+    final style = TextStyle(fontSize: 13, color: pk.leinenMatt);
+    Widget entry(IconData icon, String text) => Text.rich(
+      TextSpan(
+        style: style,
+        children: [
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Icon(icon, size: 16, color: pk.messing),
+          ),
+          TextSpan(text: ' $text'),
+        ],
+      ),
+    );
+    return Wrap(
+      spacing: 14,
+      runSpacing: 4,
+      children: [
+        entry(warStrengthIcon, tr('uxw.legendStrength')),
+        for (final c in const [0, 1, 2])
+          entry(
+            warClassIcon(c),
+            tr('uxw.legendClass', {
+              'letter': troopClassInitial(c),
+              'class': troopClassName(c),
+            }),
+          ),
+        Text(
+          tr('war.legendStack', {
+            'letters': '${troopClassInitial(0)}${troopClassInitial(1)}',
+          }),
+          style: style,
+        ),
+      ],
+    );
+  }
 }
 
-/// Remaining time until [until], ticking every second.
+/// One war hint: a short [label] for the chip, the full [text] for the
+/// list behind it.
+class _WarHint {
+  const _WarHint(
+    this.icon,
+    this.label,
+    this.text,
+    this.color, {
+    this.urgent = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String text;
+  final Color color;
+  final bool urgent;
+}
+
 /// The war bar over the map's top edge (design 2026-12-04): it replaces
 /// the HUD for the length of a war, the same for attacker, defender and
 /// a watching seat. Line 1: who fights whom and the round; line 2: who
 /// moves, the war clock (online) and the year. [leading] is the HUD menu.
+/// Under it, for the combatants, the war goal as a one-line chip (M04).
 class WarBar extends StatelessWidget {
   const WarBar({
     super.key,
@@ -1958,100 +2238,239 @@ class WarBar extends StatelessWidget {
           })
         : tr('war.youMove');
     final muted = TextStyle(fontSize: 13, color: pk.leinenMatt);
-    return Padding(
-      padding: const EdgeInsets.all(8),
-      child: Material(
-        color: pk.eiche.withValues(alpha: 0.96),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: pk.fuge),
-        ),
-        child: Row(
-          children: [
-            leading,
-            Icon(Icons.gavel, size: 20, color: pk.zinnober),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Wrap(
-                      spacing: 10,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(title, style: pkTitle(19, color: pk.leinen)),
-                        // The winter rule behind "/20", on long press.
-                        Tooltip(
-                          message: tr(
-                            controller.state.isClassic
-                                ? 'war.winterRuleTooltipClassic'
-                                : 'war.winterRuleTooltip',
-                          ),
-                          child: Text(
-                            round,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: pkTabular,
-                              color: pk.leinen,
-                            ),
+    final bar = Material(
+      color: pk.eiche.withValues(alpha: 0.96),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: pk.fuge),
+      ),
+      child: Row(
+        children: [
+          leading,
+          Icon(Icons.gavel, size: 20, color: pk.zinnober),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Wrap(
+                    spacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(title, style: pkTitle(19, color: pk.leinen)),
+                      // The winter rule behind "/20", on long press.
+                      Tooltip(
+                        message: tr(
+                          controller.state.isClassic
+                              ? 'war.winterRuleTooltipClassic'
+                              : 'war.winterRuleTooltip',
+                        ),
+                        child: Text(
+                          round,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: pkTabular,
+                            color: pk.leinen,
                           ),
                         ),
-                      ],
-                    ),
-                    Wrap(
-                      spacing: 10,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        if (mover != null)
-                          Text(
-                            mover,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: controller.watchingWar
-                                  ? pk.leinenMatt
-                                  : pk.messing,
-                            ),
-                          ),
-                        if (controller.isOnline &&
-                            !offline &&
-                            controller.turnDeadline != null)
-                          DefaultTextStyle.merge(
-                            style: muted,
-                            child: _Countdown(until: controller.turnDeadline!),
-                          ),
+                      ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 10,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (mover != null)
                         Text(
-                          tr('game.anno', {'year': controller.state.year}),
-                          style: muted,
+                          mover,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: controller.watchingWar
+                                ? pk.leinenMatt
+                                : pk.messing,
+                          ),
                         ),
-                      ],
-                    ),
-                  ],
-                ),
+                      if (controller.isOnline &&
+                          !offline &&
+                          controller.turnDeadline != null)
+                        WarClock(until: controller.turnDeadline!),
+                      Text(
+                        tr('game.anno', {'year': controller.state.year}),
+                        style: muted,
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ),
-            WikiButton.topic(WikiTopics.warRounds),
-          ],
+          ),
+          WikiButton.topic(WikiTopics.warRounds),
+        ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          bar,
+          if (fighting && war.phase == gc.WarPhase.rounds)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: _goalChip(context, war, me),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The war goal in one line, with the modern hold progress; a tap opens
+  /// the full goal and the war rules.
+  Widget _goalChip(BuildContext context, gc.ActiveWar war, int me) {
+    final pk = context.pk;
+    final classic = controller.state.isClassic;
+    final held = war.heldCapitalSlot == me ? 1 : 0;
+    return Material(
+      color: pk.eiche.withValues(alpha: 0.96),
+      shape: StadiumBorder(side: BorderSide(color: pk.fuge)),
+      child: InkWell(
+        key: const ValueKey('war-goal'),
+        customBorder: const StadiumBorder(),
+        onTap: () => showWarGoalSheet(context, classic: classic),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 40),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.flag, size: 18, color: pk.messing),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    tr(classic ? 'uxw.goalClassic' : 'uxw.goalModern'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 13, color: pk.leinen),
+                  ),
+                ),
+                if (!classic) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    tr('uxw.goalHeld', {'held': held}),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: pkTabular,
+                      color: held > 0 ? pk.moos : pk.leinenMatt,
+                    ),
+                  ),
+                ],
+                const SizedBox(width: 4),
+                Icon(Icons.expand_more, size: 18, color: pk.leinenMatt),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-class _Countdown extends StatefulWidget {
-  const _Countdown({required this.until});
+/// The full war goal and the rules of the war rounds (behind the goal
+/// chip): goal, orders, winter, peace, plunder and the map symbols.
+Future<void> showWarGoalSheet(BuildContext context, {required bool classic}) =>
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final pk = sheetContext.pk;
+        final theme = Theme.of(sheetContext);
+        Widget rule(IconData icon, String text) => Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 18, color: pk.messing),
+              const SizedBox(width: 10),
+              Expanded(child: Text(text)),
+            ],
+          ),
+        );
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        tr('uxw.goalSheetTitle'),
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                    WikiButton.topic(WikiTopics.warRounds),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                rule(
+                  Icons.flag,
+                  tr(
+                    classic
+                        ? 'war.objectiveBannerClassic'
+                        : 'war.objectiveBanner',
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(tr('uxw.rulesTitle'), style: theme.textTheme.labelLarge),
+                const SizedBox(height: 6),
+                rule(Icons.touch_app, tr('uxw.ruleOrders')),
+                rule(
+                  Icons.ac_unit,
+                  tr(
+                    classic
+                        ? 'war.winterRuleTooltipClassic'
+                        : 'war.winterRuleTooltip',
+                  ),
+                ),
+                rule(
+                  Icons.handshake_outlined,
+                  tr(classic ? 'war.peaceTooltipClassic' : 'war.peaceTooltip'),
+                ),
+                rule(Icons.local_fire_department, tr('war.plunderHint')),
+                const SizedBox(height: 4),
+                Text(tr('uxw.legendTitle'), style: theme.textTheme.labelLarge),
+                const SizedBox(height: 6),
+                const WarLegend(),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+/// The online round clock with its unit ("9:28 min", "1:05 h"); vermilion
+/// in the last minute (review 15/14).
+class WarClock extends StatefulWidget {
+  const WarClock({super.key, required this.until});
 
   final DateTime until;
 
   @override
-  State<_Countdown> createState() => _CountdownState();
+  State<WarClock> createState() => _WarClockState();
 }
 
-class _CountdownState extends State<_Countdown> {
+class _WarClockState extends State<WarClock> {
   late final Timer _timer = Timer.periodic(
     const Duration(seconds: 1),
     (_) => setState(() {}),
@@ -2071,16 +2490,26 @@ class _CountdownState extends State<_Countdown> {
 
   @override
   Widget build(BuildContext context) {
+    final pk = context.pk;
     var left = widget.until.difference(DateTime.now());
     if (left.isNegative) left = Duration.zero;
     String two(int n) => n.toString().padLeft(2, '0');
-    final minutes = two(left.inMinutes % 60);
-    final seconds = two(left.inSeconds % 60);
+    final text = left.inHours > 0
+        ? tr('uxw.clockHours', {
+            'time': '${left.inHours}:${two(left.inMinutes % 60)}',
+          })
+        : tr('uxw.clockMin', {
+            'time': '${left.inMinutes}:${two(left.inSeconds % 60)}',
+          });
+    final urgent = left < const Duration(minutes: 1);
     return Text(
-      left.inHours > 0
-          ? '${left.inHours}:$minutes:$seconds'
-          : '${left.inMinutes}:$seconds',
-      style: Theme.of(context).textTheme.titleSmall,
+      text,
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        fontFeatures: pkTabular,
+        color: urgent ? pk.zinnober : pk.leinen,
+      ),
     );
   }
 }

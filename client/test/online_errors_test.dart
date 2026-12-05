@@ -25,7 +25,7 @@ void main() {
             error: ApiError(
               0,
               'Keine Internetverbindung. Prüfe WLAN oder mobile Daten. '
-                  'dein Zug wurde nicht gesendet.',
+              'dein Zug wurde nicht gesendet.',
               failure: ApiFailure.offline,
             ),
             onRetry: () async => retried++,

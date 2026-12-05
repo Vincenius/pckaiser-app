@@ -72,11 +72,10 @@ void main() {
       await _settleIo(tester);
     }
 
-    bool isFilled(WidgetTester tester, String label) =>
-        find
-            .ancestor(of: find.text(label), matching: find.byType(FilledButton))
-            .evaluate()
-            .isNotEmpty;
+    bool isFilled(WidgetTester tester, String label) => find
+        .ancestor(of: find.text(label), matching: find.byType(FilledButton))
+        .evaluate()
+        .isNotEmpty;
 
     testWidgets('without saves the tutorial is the main button', (
       tester,
@@ -91,15 +90,20 @@ void main() {
       );
     });
 
-    testWidgets('with a save "Neues Spiel" leads again', (tester) async {
+    testWidgets('with a save "Fortsetzen" is the one filled button', (
+      tester,
+    ) async {
       await tester.runAsync(() async {
         final dir = Directory('${docs.path}/saves')..createSync();
         await _save(SaveService(dir), 'Partie 1');
       });
       await pumpHome(tester);
-      expect(find.text('Partie 1'), findsOneWidget);
-      expect(isFilled(tester, tr('newGame')), isTrue);
+      // The continue card names the last save.
+      expect(find.text('Partie 1'), findsWidgets);
+      expect(isFilled(tester, tr('uxl.resume')), isTrue);
+      expect(isFilled(tester, tr('newGame')), isFalse);
       expect(isFilled(tester, tr('tutorial')), isFalse);
+      expect(find.byType(FilledButton), findsOneWidget);
     });
   });
 
@@ -120,9 +124,7 @@ void main() {
       expect(find.text('Partie 1'), findsNothing);
     });
 
-    testWidgets('an empty founder name is marked at its field', (
-      tester,
-    ) async {
+    testWidgets('an empty founder name is marked at its field', (tester) async {
       await tester.pumpWidget(
         MaterialApp(home: SetupScreen(saves: SaveService(dir))),
       );
@@ -157,7 +159,11 @@ void main() {
       // The report's typo: wars would never be allowed.
       expect(warStartYearError('10101001'), isNotNull);
       expect(
-        validateEventYears(reformation: '1020', ottoman: '1040', warStart: '1010'),
+        validateEventYears(
+          reformation: '1020',
+          ottoman: '1040',
+          warStart: '1010',
+        ),
         isNull,
       );
     });

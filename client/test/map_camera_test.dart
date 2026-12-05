@@ -72,9 +72,12 @@ void main() {
     return game!;
   }
 
-  /// Taps "Zug beginnen" and dismisses the turn-start popups.
+  /// Taps "Zug beginnen" (hot-seat only; a single human skips it) and
+  /// dismisses the turn-start popups.
   Future<void> beginTurn(WidgetTester tester) async {
-    await tester.tap(find.text(tr('yourTurn')));
+    if (find.text(tr('yourTurn')).evaluate().isNotEmpty) {
+      await tester.tap(find.text(tr('yourTurn')));
+    }
     for (var i = 0; i < 40; i++) {
       await tester.pump(const Duration(milliseconds: 100));
       final ok = find
@@ -100,9 +103,11 @@ void main() {
     if (find.text(tr('game.movesLeftQuestion')).evaluate().isNotEmpty) {
       await tester.tap(find.widgetWithText(FilledButton, tr('endTurn')).last);
     }
-    for (var i = 0;
-        i < 60 && find.text(tr('yourTurn')).evaluate().isEmpty;
-        i++) {
+    for (
+      var i = 0;
+      i < 60 && find.text(tr('yourTurn')).evaluate().isEmpty;
+      i++
+    ) {
       // The auto-save writes real files: give it real async time.
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
@@ -131,20 +136,10 @@ void main() {
       closeTo((seat.capitalY + 0.5) * tileSize, tileSize * 6),
     );
 
-    // One human: nobody to pass the device to.
-    expect(
-      find.text(
-        tr('game.annoRealm', {
-          'year': session.state.year,
-          'realm': realmName(17),
-        }),
-      ),
-      findsOneWidget,
-    );
+    // One human: nobody to pass the device to, so no handoff screen —
+    // the turn opens straight with its report (design review 05/02).
     expect(find.text(tr('handoff')), findsNothing);
-    // The blocker hides the game UI from screen readers too.
-    expect(find.bySemanticsLabel(tr('endTurn')), findsNothing);
-
+    expect(find.text(tr('yourTurn')), findsNothing);
     await beginTurn(tester);
     expect(find.bySemanticsLabel(tr('endTurn')), findsWidgets);
 
@@ -171,10 +166,7 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(
-      find.textContaining(tr('menus.myRealm', {'realm': realmName(17)})),
-      findsOneWidget,
-    );
+    expect(find.textContaining(tr('uxm.myRealm')), findsWidgets);
     semantics.dispose();
   });
 

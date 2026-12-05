@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app_version.dart';
 import '../l10n/strings.dart';
@@ -11,9 +12,12 @@ import '../services/online_service.dart';
 import '../services/push_service.dart';
 import '../services/save_service.dart';
 import '../services/settings_service.dart';
+import '../theme/pk_theme.dart';
 import '../widgets/championship_banner.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/connection_error.dart';
-import '../widgets/decisions.dart' show formatWarStartTime;
+import '../widgets/lobby_game_row.dart';
+import '../widgets/update_banner.dart' show showUpdateHintDialog;
 import '../widgets/war_status.dart';
 import '../widgets/whats_new_dialog.dart';
 import 'about_screen.dart';
@@ -24,9 +28,11 @@ import 'online_screen.dart';
 import 'options_screen.dart';
 import 'setup_screen.dart';
 
-/// Landing screen: hero header, the primary actions (new local game,
-/// online lobby, interactive tutorial), the player's running online
-/// matches and the named game slots — resume or delete
+/// Landing screen (design review 2026-12-04, M08): logo, a "Weiterspielen"
+/// card with the most urgent game, the equal-ranked ways to start
+/// (new local game, online lobby, tutorial), the compact championship
+/// row, then the running online matches and the named game slots —
+/// resume, or delete/leave via the row's ⋮ menu
 /// (PROJECT_REQUIREMENTS "Multiple named game slots").
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -137,7 +143,9 @@ class _HomeScreenState extends State<HomeScreen> {
       // Permission prompt + token upload (ARCHITECTURE.md "FCM": token
       // updated on launch); taps on a push open the match directly.
       await online.syncPushToken();
-      PushService.instance?.onMatchOpened(_openOnlineMatch);
+      PushService.instance?.onMatchOpened(
+        (matchId) => _openOnlineMatch(matchId, fromPush: true),
+      );
       // Same foreground polling as the lobby — keeps "your turn" fresh.
       _onlinePoll ??= Timer.periodic(
         const Duration(seconds: 20),
@@ -187,9 +195,17 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _openOnlineMatch(String matchId) async {
+  /// False once a route covers the home screen. A double tap on a row or
+  /// button reaches it again while the first tap's route still animates in
+  /// — and opened the same save twice, where the screen left behind kept
+  /// playing (and auto-saving) the stale state over the newer one.
+  bool get _onTop => ModalRoute.of(context)?.isCurrent ?? true;
+
+  /// [fromPush]: opened by a notification tap, which may come while another
+  /// screen is on top — that one is not a double tap.
+  Future<void> _openOnlineMatch(String matchId, {bool fromPush = false}) async {
     final online = _online;
-    if (online == null || !mounted) return;
+    if (online == null || !mounted || (!fromPush && !_onTop)) return;
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => OnlineMatchScreen(service: online, matchId: matchId),
@@ -200,7 +216,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _openGame(String slotName) async {
     final saves = _saves;
-    if (saves == null) return;
+    if (saves == null || !_onTop) return;
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => GameScreen.resume(slotName: slotName, saves: saves),
@@ -211,7 +227,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _newGame() async {
     final saves = _saves;
-    if (saves == null) return;
+    if (saves == null || !_onTop) return;
     await Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => SetupScreen(saves: saves)));
@@ -221,7 +237,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Starts the tutorial game (ephemeral — never saved).
   Future<void> _tutorial() async {
     final saves = _saves;
-    if (saves == null) return;
+    if (saves == null || !_onTop) return;
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => GameScreen.tutorial(saves: saves)),
     );
@@ -229,103 +245,143 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _deleteSlot(SaveSlotInfo slot) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('deleteSlotQuestion', {'name': slot.name})),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(tr('cancel')),
-          ),
-          // Error colour: deleting cannot be undone (U19).
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-              foregroundColor: Theme.of(context).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(tr('delete')),
-          ),
-        ],
-      ),
+    final confirmed = await confirmAction(
+      context,
+      title: tr('uxl.deleteSaveTitle'),
+      body: tr('uxl.deleteSaveBody', {'name': slot.name}),
+      confirmLabel: tr('delete'),
+      destructive: true,
     );
-    if (confirmed == true) {
+    if (confirmed) {
       await _saves!.delete(slot.name);
       _load();
     }
   }
 
+  Future<void> _openOnline() async {
+    if (!_onTop) return;
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const OnlineScreen()));
+    if (mounted) await _load();
+  }
+
+  void _copyCode(String id) {
+    Clipboard.setData(ClipboardData(text: id));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(tr('online.roomCodeCopied'))));
+  }
+
+  /// Leave (or, as the creator of a waiting match, delete) an online match
+  /// right from the main menu — destructive, so always confirmed.
+  Future<void> _leaveMatch(Map<String, dynamic> m) async {
+    final online = _online;
+    if (online == null) return;
+    final sure = await confirmLeaveMatch(
+      context,
+      status: m['status'] as String,
+      isCreator: m['is_creator'] == true,
+    );
+    if (!sure) return;
+    try {
+      await online.api.leaveMatch(
+        matchId: m['id'] as String,
+        playerId: online.playerId!,
+      );
+    } on ApiError catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
+    await _reloadOnlineMatches();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final continueCard = _continueCard();
     return Scaffold(
       body: SafeArea(
-        child: Stack(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           children: [
-            ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              children: [
             const SizedBox(height: 24),
             _header(theme),
-            const SizedBox(height: 20),
-            // The yearly Weltmeisterschaft — only while its sign-up is open.
+            const SizedBox(height: 24),
+            // ONE filled button per state (design review 2026-12-04, M08):
+            // the most urgent game, or — for a newcomer — the tutorial.
+            if (continueCard != null) ...[
+              continueCard,
+              const SizedBox(height: 16),
+            ] else if (_firstLaunch) ...[
+              _bigButton(
+                filled: true,
+                icon: Icons.school,
+                label: tr('tutorial'),
+                onPressed: _tutorial,
+              ),
+              const SizedBox(height: 10),
+            ],
+            _bigButton(
+              // Only saves this build cannot open: nothing to continue, no
+              // newcomer either — the new game leads.
+              filled: continueCard == null && !_firstLaunch && _saves != null,
+              icon: Icons.add,
+              label: tr('newGame'),
+              onPressed: _newGame,
+            ),
+            const SizedBox(height: 10),
+            _bigButton(
+              filled: false,
+              icon: Icons.cloud_outlined,
+              label: tr('online'),
+              onPressed: _openOnline,
+            ),
+            if (!_firstLaunch || continueCard != null) ...[
+              const SizedBox(height: 4),
+              Center(
+                child: TextButton.icon(
+                  onPressed: _tutorial,
+                  icon: const Icon(Icons.school_outlined),
+                  label: Text(tr('tutorial')),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            // The yearly Weltmeisterschaft — one compact row, only while
+            // its sign-up is open; below the main actions so the matches
+            // where it is your turn stay above the fold.
             ChampionshipBanner(
               key: _championshipBanner,
               // Not just _reloadOnlineMatches: signing up may have created
               // the online profile, which [_online] does not know yet.
               onJoined: _refreshOnline,
             ),
-            const SizedBox(height: 8),
-            // The two ways to PLAY first (local, online), learning last.
-            // Without any save the player is most likely new: the tutorial
-            // then leads as the filled button and "Neues Spiel" steps back.
-            if (_firstLaunch) ...[
-              _tutorialButton(primary: true),
-              const SizedBox(height: 10),
-              _newGameButton(primary: false),
-            ] else
-              _newGameButton(primary: true),
-            const SizedBox(height: 10),
-            FilledButton.tonalIcon(
-              onPressed: () async {
-                await Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const OnlineScreen()));
-                if (mounted) await _load();
-              },
-              icon: const Icon(Icons.cloud),
-              label: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(tr('online')),
-              ),
-            ),
-            if (!_firstLaunch) ...[
-              const SizedBox(height: 10),
-              _tutorialButton(primary: false),
-            ],
+            // Online matches and local saves stay two sections — same row
+            // design, whole row opens, everything else in the ⋮ menu.
             if (_onlineMatches.isNotEmpty) ...[
-              const SizedBox(height: 28),
-              Text(tr('onlineGames'), style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
+              const SizedBox(height: 20),
+              _sectionTitle(theme, tr('onlineGames')),
               // A stale list plus a failed refresh: keep the matches, note
               // that they may be out of date.
               if (_onlineError != null)
                 ConnectionErrorTile(error: _onlineError!, compact: true),
-              for (final m in _onlineMatches) _onlineMatchCard(theme, m),
+              for (final m in _onlineMatches) _onlineMatchRow(m),
             ] else if (_onlineError != null) ...[
-              const SizedBox(height: 28),
-              Text(tr('onlineGames'), style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
+              const SizedBox(height: 20),
+              _sectionTitle(theme, tr('onlineGames')),
               ConnectionErrorTile(
                 error: _onlineError!,
                 onRetry: _reloadOnlineMatches,
               ),
             ] else if (_onlineLoading) ...[
-              const SizedBox(height: 28),
+              const SizedBox(height: 20),
               _onlineLoadingCard(theme),
             ],
-            const SizedBox(height: 28),
+            const SizedBox(height: 20),
             if (_saves == null)
               const Padding(
                 padding: EdgeInsets.all(24),
@@ -334,55 +390,41 @@ class _HomeScreenState extends State<HomeScreen> {
             else if (_slots.isEmpty)
               _emptyState(theme)
             else ...[
-              Text(tr('savedGames'), style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              for (final slot in _slots) _slotCard(theme, slot),
+              _sectionTitle(theme, tr('savedGames')),
+              for (final slot in _slots) _slotRow(slot),
             ],
             const SizedBox(height: 16),
-            // Small "About" link: description, version and credits.
-            Center(
-              child: TextButton(
-                onPressed: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const AboutScreen())),
-                child: Text(
-                  tr('about'),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+            // Labelled instead of bare corner icons (design review 01/01).
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 4,
+              children: [
+                TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const ChampionshipScreen(),
+                    ),
                   ),
+                  icon: const Icon(Icons.emoji_events_outlined),
+                  label: Text(tr('championship.hallOfFame')),
                 ),
-              ),
-            ),
-            const SizedBox(height: 8),
+                TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const OptionsScreen()),
+                  ),
+                  icon: const Icon(Icons.settings_outlined),
+                  label: Text(tr('options')),
+                ),
+                TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const AboutScreen()),
+                  ),
+                  icon: const Icon(Icons.info_outline),
+                  label: Text(tr('about')),
+                ),
               ],
             ),
-            // Trophy in the top-left corner: the championship hall of fame.
-            Positioned(
-              top: 0,
-              left: 4,
-              child: IconButton(
-                icon: const Icon(Icons.emoji_events_outlined),
-                tooltip: tr('championship.hallOfFame'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const ChampionshipScreen(),
-                  ),
-                ),
-              ),
-            ),
-            // Gear in the top-right corner: the Options sub-menu
-            // (language, …) without taking a slot in the button column.
-            Positioned(
-              top: 0,
-              right: 4,
-              child: IconButton(
-                icon: const Icon(Icons.settings_outlined),
-                tooltip: tr('options'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const OptionsScreen()),
-                ),
-              ),
-            ),
+            const SizedBox(height: 8),
           ],
         ),
       ),
@@ -392,65 +434,92 @@ class _HomeScreenState extends State<HomeScreen> {
   /// No saved game (once the list has loaded): a newcomer's home screen.
   bool get _firstLaunch => _saves != null && _slots.isEmpty;
 
-  Widget _newGameButton({required bool primary}) {
-    final label = Padding(
+  /// The most urgent game: an online match where it is the player's turn,
+  /// then a running online war, then the last saved local game. Null on a
+  /// first start (the tutorial leads then).
+  Widget? _continueCard() {
+    final active = _onlineMatches.where((m) => m['status'] == 'active');
+    final turn = active.where((m) => m['your_turn'] == true).firstOrNull;
+    if (turn != null) {
+      return LobbyContinueCard(
+        title: tr('uxl.yourTurn'),
+        subtitle: onlineMatchSubtitle(turn, online: true),
+        actionLabel: tr('online.playTurn'),
+        actionIcon: Icons.play_arrow,
+        onAction: () => _openOnlineMatch(turn['id'] as String),
+      );
+    }
+    final war = active
+        .where(
+          (m) => switch ((m['war'] as Map?)?['phase']) {
+            'rounds' || 'settlement' => true,
+            _ => false,
+          },
+        )
+        .firstOrNull;
+    if (war != null) {
+      return LobbyContinueCard(
+        title:
+            warStatusLine(
+              war['war'] as Map,
+              awaitedName: war['awaited_name'] as String?,
+            ) ??
+            tr('uxl.warRunning'),
+        subtitle: onlineMatchSubtitle(war, online: true),
+        actionLabel: tr('online.watchWar'),
+        actionIcon: Icons.visibility,
+        onAction: () => _openOnlineMatch(war['id'] as String),
+      );
+    }
+    final slot = _slots.where((s) => s.isSupported).firstOrNull;
+    if (slot != null) {
+      return LobbyContinueCard(
+        title: slot.name,
+        subtitle: _slotSubtitle(slot),
+        actionLabel: tr('uxl.resume'),
+        actionIcon: Icons.play_arrow,
+        onAction: () => _openGame(slot.name),
+      );
+    }
+    return null;
+  }
+
+  /// "Neues Spiel", "Online spielen" and the newcomer's tutorial: 52 dp,
+  /// full width, filled only when it is the screen's one main action.
+  Widget _bigButton({
+    required bool filled,
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    final text = Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Text(tr('newGame')),
+      child: Text(label, textAlign: TextAlign.center),
     );
-    return primary
-        ? FilledButton.icon(
-            onPressed: _newGame,
-            icon: const Icon(Icons.add),
-            label: label,
-          )
+    return filled
+        ? FilledButton.icon(onPressed: onPressed, icon: Icon(icon), label: text)
         : OutlinedButton.icon(
-            onPressed: _newGame,
-            icon: const Icon(Icons.add),
-            label: label,
+            onPressed: onPressed,
+            icon: Icon(icon),
+            label: text,
           );
   }
 
-  Widget _tutorialButton({required bool primary}) {
-    final label = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Text(tr('tutorial')),
-    );
-    return primary
-        ? FilledButton.icon(
-            onPressed: _tutorial,
-            icon: const Icon(Icons.school),
-            label: label,
-          )
-        : OutlinedButton.icon(
-            onPressed: _tutorial,
-            icon: const Icon(Icons.school),
-            label: label,
-          );
-  }
+  Widget _sectionTitle(ThemeData theme, String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 4),
+    child: Text(text, style: theme.textTheme.titleMedium),
+  );
 
   Widget _header(ThemeData theme) {
     return Column(
       children: [
-        const SizedBox(height: 16),
-        // The round app icon (same asset as the launcher icon), decoded at
-        // display size instead of the full 512 px (image-cache footprint).
-        ClipOval(
-          child: Image.asset(
-            'assets/icon/icon_small.png',
-            width: 88,
-            height: 88,
-            fit: BoxFit.cover,
-            cacheWidth: (88 * MediaQuery.devicePixelRatioOf(context)).round(),
-          ),
-        ),
+        const SizedBox(height: 8),
+        const LobbyLogo(),
         const SizedBox(height: 14),
         Text(
           tr('appTitle'),
           textAlign: TextAlign.center,
-          style: theme.textTheme.headlineMedium?.copyWith(
-            letterSpacing: 2,
-            fontWeight: FontWeight.w600,
-          ),
+          style: pkTitle(40, color: context.pk.leinen),
         ),
         const SizedBox(height: 4),
         Text(
@@ -466,7 +535,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _emptyState(ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 24),
+      padding: const EdgeInsets.symmetric(vertical: 16),
       child: Column(
         children: [
           Icon(
@@ -504,94 +573,63 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _onlineMatchCard(ThemeData theme, Map<String, dynamic> m) {
-    final yourTurn = m['your_turn'] == true;
-    final waiting = m['status'] == 'waiting';
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        leading: CircleAvatar(
-          backgroundColor: yourTurn
-              ? theme.colorScheme.primaryContainer
-              : theme.colorScheme.surfaceContainerHighest,
-          child: Icon(
-            waiting
-                ? Icons.hourglass_top
-                : yourTurn
-                ? Icons.play_circle
-                : Icons.schedule,
-            size: 22,
-            color: yourTurn
-                ? theme.colorScheme.onPrimaryContainer
-                : theme.colorScheme.onSurfaceVariant,
-          ),
+  Widget _onlineMatchRow(Map<String, dynamic> m) {
+    final deletes = m['status'] == 'waiting' && m['is_creator'] == true;
+    return LobbyGameRow(
+      icon: onlineMatchIcon(m),
+      highlight: m['your_turn'] == true,
+      title: onlineMatchTitle(m),
+      subtitle: onlineMatchSubtitle(m),
+      chip: warChipLabel(m['war'] as Map?),
+      badgeCount: m['unread_messages'] as int? ?? 0,
+      onTap: () => _openOnlineMatch(m['id'] as String),
+      actions: [
+        LobbyRowAction(
+          label: tr('online.copyRoomCode'),
+          icon: Icons.copy,
+          onSelected: () => _copyCode(m['id'] as String),
         ),
-        title: Text(
-          waiting
-              ? '${tr('onlineWaitingForPlayers')} (${m['joined']})'
-              : yourTurn
-              ? tr('onlineYourTurn')
-              : m['war'] != null
-              ? warStatusLine(
-                      m['war'] as Map,
-                      awaitedName: m['awaited_name'] as String?,
-                    ) ??
-                    tr('onlineInProgress')
-              // A server without 'war' in its list.
-              : m['awaited_name'] != null
-              ? '${m['awaited_name']} ${tr('onlineIsPlaying')}'
-              // Nobody awaited: with a running war preparation that is the
-              // duel waiting for its (agreed) start — not "other players".
-              : m['war_scheduled_at'] != null
-              ? '${tr('onlineWarScheduledPrefix')}'
-                    '${formatWarStartTime(DateTime.parse(m['war_scheduled_at'] as String).millisecondsSinceEpoch)}'
-              : m['war_preparing'] == true
-              ? tr('onlineWarPending')
-              : tr('onlineInProgress'),
+        LobbyRowAction(
+          label: deletes ? tr('online.deleteGame') : tr('online.leaveGame'),
+          icon: deletes ? Icons.delete_outline : Icons.logout,
+          destructive: true,
+          onSelected: () => _leaveMatch(m),
         ),
-        subtitle: Text(tr('onlineRoom', {'id': m['id']})),
-        onTap: () => _openOnlineMatch(m['id'] as String),
-      ),
+      ],
     );
   }
 
-  Widget _slotCard(ThemeData theme, SaveSlotInfo slot) {
+  String _slotSubtitle(SaveSlotInfo slot) => [
+    tr('uxl.kindLocal'),
+    tr('slotSubtitleYear', {'year': slot.year}),
+    // Older saves carry no player names — fall back to the count.
+    if (slot.playerNames.isEmpty)
+      tr('slotSubtitlePlayers', {'n': slot.humanCount})
+    else
+      slot.playerNames.join(', '),
+    formatTimestamp(slot.savedAt.toIso8601String()),
+  ].join(' · ');
+
+  Widget _slotRow(SaveSlotInfo slot) {
     // Save written by a newer app version: keep it listed (and deletable)
     // but refuse to open it — loading would fail or corrupt the game.
     final needsUpdate = !slot.isSupported;
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-        leading: CircleAvatar(
-          backgroundColor: theme.colorScheme.surfaceContainerHighest,
-          child: Icon(
-            needsUpdate ? Icons.system_update : Icons.castle,
-            size: 22,
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+    return LobbyGameRow(
+      icon: Icons.castle_outlined,
+      locked: needsUpdate,
+      title: slot.name,
+      subtitle: needsUpdate ? tr('saveNeedsUpdate') : _slotSubtitle(slot),
+      onTap: needsUpdate
+          ? () => showUpdateHintDialog(context)
+          : () => _openGame(slot.name),
+      actions: [
+        LobbyRowAction(
+          label: tr('delete'),
+          icon: Icons.delete_outline,
+          destructive: true,
+          onSelected: () => _deleteSlot(slot),
         ),
-        title: Text(slot.name),
-        subtitle: Text(
-          needsUpdate
-              ? tr('saveNeedsUpdate')
-              // Older saves carry no player names — fall back to the count.
-              : '${tr('slotSubtitleYear', {'year': slot.year})} · '
-                    '${slot.playerNames.isEmpty ? tr('slotSubtitlePlayers', {'n': slot.humanCount}) : slot.playerNames.join(', ')} · '
-                    '${formatTimestamp(slot.savedAt.toIso8601String())}',
-        ),
-        onTap: needsUpdate
-            ? () => ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(tr('saveNeedsUpdate'))))
-            : () => _openGame(slot.name),
-        trailing: IconButton(
-          icon: const Icon(Icons.delete_outline),
-          tooltip: tr('delete'),
-          onPressed: () => _deleteSlot(slot),
-        ),
-      ),
+      ],
     );
   }
 }

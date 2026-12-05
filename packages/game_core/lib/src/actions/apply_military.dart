@@ -391,10 +391,11 @@ List<GameEvent> applyMoveTroop(GameState state, Realm realm, MoveTroop action) {
     throw ActionException(coreMessage('stationOnOwnTerritory'));
   }
   // Relocating troops is free — only building consumes Züge.
-  map.troopMarker[map.index(troop.x, troop.y)] = 0;
   troop.x = action.x;
   troop.y = action.y;
-  map.troopMarker[map.index(action.x, action.y)] = 1;
+  // Rebuild rather than clear the old tile: another unit may still stand
+  // there.
+  state.rebuildTroopMarkers();
   return const [];
 }
 
@@ -574,7 +575,6 @@ List<GameEvent> applyWarMove(
   }
   final nx = troop.x + action.dx;
   final ny = troop.y + action.dy;
-  final map = state.map;
   final enemySlot = war.opponentOf(realm.slot);
   final stepBlocker =
       warStepBlocker(state, realm.slot, enemySlot, troop.x, troop.y, nx, ny);
@@ -617,10 +617,9 @@ List<GameEvent> applyWarMove(
     }
   }
 
-  map.troopMarker[map.index(troop.x, troop.y)] = 0;
   troop.x = nx;
   troop.y = ny;
-  map.troopMarker[map.index(nx, ny)] = 1;
+  state.rebuildTroopMarkers(); // a unit left behind keeps its marker
 
   logStep(battle: defenders.isNotEmpty, arrived: true);
   captureRulerOnArrival(state, realm.slot, nx, ny, rng, events);
@@ -944,10 +943,9 @@ List<GameEvent> applyWarNavalTransport(
     }
   }
 
-  map.troopMarker[map.index(troop.x, troop.y)] = 0;
   troop.x = action.x;
   troop.y = action.y;
-  map.troopMarker[map.index(action.x, action.y)] = 1;
+  state.rebuildTroopMarkers(); // a unit left behind keeps its marker
   logStep(battle: defenders.isNotEmpty, arrived: true);
   captureRulerOnArrival(state, realm.slot, action.x, action.y, rng, events);
   // Like applyWarMove, landing on the enemy capital only ARMS the capture;

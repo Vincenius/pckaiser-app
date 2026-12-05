@@ -5,6 +5,8 @@ import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../l10n/tile_labels.dart';
 import '../state/game_controller.dart';
+import '../theme/pk_theme.dart';
+import 'report_tone.dart';
 
 const _warTypes = {
   'warDeclared',
@@ -88,10 +90,7 @@ String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
     }),
     'tileClaimed' => tr('ev.tileClaimed', {'realm': realm, 'place': at()}),
     'shipBought' => tr('ev.shipBought', {'realm': realm, 'place': at()}),
-    'shipColonized' => tr('ev.shipColonized', {
-      'realm': realm,
-      'place': at(),
-    }),
+    'shipColonized' => tr('ev.shipColonized', {'realm': realm, 'place': at()}),
     'buildingBuilt' => tr('ev.buildingBuilt', {
       'realm': realm,
       'place': _builtPlace(state, p),
@@ -135,7 +134,8 @@ String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
     'wedding' => tr('ev.wedding', {'realm': realm, 'a': p['a'], 'b': p['b']}),
     // The slot is the proposer's house or the refusing one depending on
     // who answered, so newer events name both partners.
-    'marriageRejected' when p['reason'] != 'invalid' &&
+    'marriageRejected'
+        when p['reason'] != 'invalid' &&
             p['target'] != null &&
             p['proposerSlot'] != null &&
             p['targetSlot'] != null =>
@@ -145,11 +145,10 @@ String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
         'target': p['target'],
         'to': realmName(p['targetSlot'] as int),
       }),
-    'marriageRejected' when p['reason'] == null && p['proposer'] != null =>
-      tr('ev.marriageRejectedCommoner', {
-        'realm': realm,
-        'proposer': p['proposer'],
-      }),
+    'marriageRejected' when p['reason'] == null && p['proposer'] != null => tr(
+      'ev.marriageRejectedCommoner',
+      {'realm': realm, 'proposer': p['proposer']},
+    ),
     'marriageRejected' => tr(
       p['reason'] == 'invalid'
           ? 'ev.marriageRejectedInvalid'
@@ -263,20 +262,18 @@ String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
     }),
     'crowned' =>
       tr('ev.crowned', {
-        'realm': realm,
-        'name': p['name'],
-        'office': _officeName(p['office']),
-      }) +
-      _votesSuffix(p),
+            'realm': realm,
+            'name': p['name'],
+            'office': _officeName(p['office']),
+          }) +
+          _votesSuffix(p),
     'electionStarted' => tr(
       p['office'] == 'kaiser'
           ? 'ev.electionStartedKaiser'
           : 'ev.electionStartedSultan',
     ),
     'electionTie' => tr('ev.electionTie', {
-      'votes': p['votes'] == null
-          ? ''
-          : tr('ev.votesTie', {'n': p['votes']}),
+      'votes': p['votes'] == null ? '' : tr('ev.votesTie', {'n': p['votes']}),
     }),
     'interregnum' => tr('ev.interregnum'),
     'bribeReceived' => tr('ev.bribeReceived', {
@@ -330,13 +327,15 @@ String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
             })
           : tr('ev.religionChanged', {'realm': realm}),
     'dynastyConverted' => tr('ev.dynastyConverted', {'realm': realm}),
-    'dynastyExtinct' => p['newRuler'] == null
-        ? tr('ev.dynastyExtinct', {'realm': realm})
-        : tr(
-            p['human'] == true
-                ? 'ev.dynastyExtinctNewHouseHuman'
-                : 'ev.dynastyExtinctNewHouse',
-            {'realm': realm, 'newRuler': p['newRuler']}),
+    'dynastyExtinct' =>
+      p['newRuler'] == null
+          ? tr('ev.dynastyExtinct', {'realm': realm})
+          : tr(
+              p['human'] == true
+                  ? 'ev.dynastyExtinctNewHouseHuman'
+                  : 'ev.dynastyExtinctNewHouse',
+              {'realm': realm, 'newRuler': p['newRuler']},
+            ),
     'realmInherited' => tr('ev.realmInherited', {
       'realm': realm,
       'heir': p['heir'],
@@ -426,10 +425,7 @@ String _builtPlace(gc.GameState? state, Map<String, dynamic> p) {
 /// The vote count as its own line under a coronation popup.
 String _votesLine(Map<String, dynamic> p) => p['votes'] == null
     ? ''
-    : '\n\n${tr('ev.votesLine', {
-        'for': p['votes'],
-        'against': p['votesAgainst'] ?? 0,
-      })}';
+    : '\n\n${tr('ev.votesLine', {'for': p['votes'], 'against': p['votesAgainst'] ?? 0})}';
 
 /// " (3:2 Stimmen)" after an elected winner; empty when acclaimed or for
 /// events from before the count was recorded.
@@ -484,7 +480,7 @@ Future<void> showWarNews(
   if (events.isEmpty) return;
   await _showDramaDialog(context, (
     Icons.gavel,
-    Colors.red,
+    EventTone.danger,
     tr('ev.warNewsTitle'),
     events.map(describeEvent).join('\n\n'),
   ));
@@ -539,7 +535,9 @@ bool _isRelevant(gc.GameEvent e, int slot) {
   if (e.type == 'turnUpkeep') return false;
   if (e.slot != slot && _routineTypes.contains(e.type)) return false;
   if (e.type == 'battle' || e.type == 'peaceWish') return false;
-  if (e.type == 'tileConquered' || e.type == 'plunder' || e.type == 'tileTransferred') {
+  if (e.type == 'tileConquered' ||
+      e.type == 'plunder' ||
+      e.type == 'tileTransferred') {
     return e.slot == slot ||
         e.payload['from'] == slot ||
         e.payload['victim'] == slot;
@@ -550,14 +548,51 @@ bool _isRelevant(gc.GameEvent e, int slot) {
 class _EventFeedSheetState extends State<_EventFeedSheet> {
   String _filter = 'relevant';
 
-  // (filter value, label key) — labels are translated at build time.
+  /// Empty filter: an icon and one sentence on what would appear here.
+  Widget _empty(BuildContext context) {
+    final (_, _, text, icon) = _filters.firstWhere((f) => f.$1 == _filter);
+    final muted = context.pk.leinenSchwach;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 40, color: muted),
+            const SizedBox(height: 12),
+            Text(
+              tr(text),
+              textAlign: TextAlign.center,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(color: muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // (filter value, label key, empty-state key, empty icon) — labels are
+  // translated at build time. One word per filter, the same everywhere
+  // ("Wichtig" … "Alle"; design review 2026-12-04).
   static const _filters = [
-    ('relevant', 'ev.filterRelevant'),
-    ('mine', 'ev.filterMine'),
-    ('wars', 'ev.filterWars'),
-    ('dynasty', 'ev.filterDynasty'),
-    ('world', 'ev.filterWorld'),
-    ('all', 'ev.filterAll'),
+    (
+      'relevant',
+      'uxm.filterRelevant',
+      'uxm.feedEmptyRelevant',
+      Icons.star_outline,
+    ),
+    ('mine', 'uxm.filterMine', 'uxm.feedEmptyMine', Icons.home_outlined),
+    ('wars', 'uxm.filterWars', 'uxm.feedEmptyWars', Icons.gavel),
+    (
+      'dynasty',
+      'uxm.filterDynasty',
+      'uxm.feedEmptyDynasty',
+      Icons.people_outline,
+    ),
+    ('world', 'uxm.filterWorld', 'uxm.feedEmptyWorld', Icons.public),
+    ('all', 'uxm.filterAll', 'uxm.feedEmptyAll', Icons.article_outlined),
   ];
 
   bool _matches(gc.GameEvent e, int slot) => switch (_filter) {
@@ -600,28 +635,25 @@ class _EventFeedSheetState extends State<_EventFeedSheet> {
         height: MediaQuery.of(context).size.height * 0.75,
         child: Column(
           children: [
+            // Wrap, not a sideways scroll: every filter stays in sight.
             Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final (value, label) in _filters)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          label: Text(tr(label)),
-                          selected: _filter == value,
-                          onSelected: (_) => setState(() => _filter = value),
-                        ),
-                      ),
-                  ],
-                ),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final (value, label, _, _) in _filters)
+                    ChoiceChip(
+                      label: Text(tr(label)),
+                      selected: _filter == value,
+                      onSelected: (_) => setState(() => _filter = value),
+                    ),
+                ],
               ),
             ),
             Expanded(
               child: visible.isEmpty
-                  ? Center(child: Text(tr('ev.noEvents')))
+                  ? _empty(context)
                   : ListView(
                       children: [
                         for (final year in years) ...[
@@ -686,7 +718,7 @@ class EventRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final (icon, color) = _eventStyle(event);
+    final (icon, tone) = _eventStyle(event);
     final isMine = mine.contains(event.slot);
     final otherHuman =
         !isMine && event.slot >= 1 && humanSlots.contains(event.slot);
@@ -702,11 +734,7 @@ class EventRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(
-            icon,
-            size: 18,
-            color: color ?? theme.colorScheme.onSurfaceVariant,
-          ),
+          Icon(icon, size: 18, color: toneColor(context, tone)),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -832,8 +860,7 @@ bool _popupWorthy(gc.GameEvent e, int slot) => switch (e.type) {
   // The answer of a player to the own marriage proposal (an AI answers on
   // the spot): proposals to people wait out of sight otherwise.
   'wedding' => e.payload['consented'] == true && e.slot == slot,
-  'marriageRejected' =>
-    e.payload['proposerSlot'] == slot && e.slot != slot,
+  'marriageRejected' => e.payload['proposerSlot'] == slot && e.slot != slot,
   _ => false,
 };
 
@@ -871,95 +898,100 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
   _ => false,
 };
 
-/// Icon + accent color per event type — drama gets color, routine events
-/// a neutral icon (the feed falls back to the surface-variant color).
-(IconData, Color?) _eventStyle(gc.GameEvent e) => switch (e.type) {
-  'warDeclared' => (Icons.gavel, Colors.red),
-  'rulerCaptured' => (Icons.lock, Colors.red),
-  'capitalHeld' => (Icons.flag, Colors.deepOrange),
-  'warWon' => (Icons.emoji_events, Colors.orange),
+/// Icon + signal tone per event type — drama gets a token color, routine
+/// events the muted text color ([EventTone.neutral]).
+(IconData, EventTone) _eventStyle(gc.GameEvent e) => switch (e.type) {
+  'warDeclared' => (Icons.gavel, EventTone.danger),
+  'rulerCaptured' => (Icons.lock, EventTone.danger),
+  'capitalHeld' => (Icons.flag, EventTone.danger),
+  'warWon' => (Icons.emoji_events, EventTone.dignity),
   'warDraw' ||
   'peaceAgreed' ||
-  'winterEndsWar' => (Icons.handshake, Colors.green),
-  'peaceWish' => (Icons.handshake, null),
-  'peaceDeclined' => (Icons.handshake, Colors.orange),
-  'battle' => (Icons.shield, null),
-  'tileConquered' => (Icons.flag_circle, Colors.deepOrange),
-  'plunder' => (Icons.local_fire_department, Colors.deepOrange),
-  'claimPaidOut' => (Icons.payments, Colors.orange),
-  'realmOverrun' => (Icons.public_off, Colors.red),
-  'crowned' => (Icons.emoji_events, Colors.amber),
+  'winterEndsWar' => (Icons.handshake, EventTone.gain),
+  'peaceWish' => (Icons.handshake, EventTone.neutral),
+  'peaceDeclined' => (Icons.handshake, EventTone.danger),
+  'battle' => (Icons.shield, EventTone.neutral),
+  'tileConquered' => (Icons.flag_circle, EventTone.danger),
+  'plunder' => (Icons.local_fire_department, EventTone.danger),
+  'claimPaidOut' => (Icons.payments, EventTone.dignity),
+  'realmOverrun' => (Icons.public_off, EventTone.danger),
+  'crowned' => (Icons.emoji_events, EventTone.dignity),
   'electionStarted' ||
   'electionTie' ||
   'interregnum' ||
   'newKurfuerst' ||
-  'kurfuerstStripped' => (Icons.how_to_vote, Colors.indigo),
-  'bribeReceived' => (Icons.payments, Colors.indigo),
+  'kurfuerstStripped' => (Icons.how_to_vote, EventTone.info),
+  'bribeReceived' => (Icons.payments, EventTone.info),
   'reformation' ||
   'religionChanged' ||
-  'dynastyConverted' => (Icons.church, Colors.purple),
-  'ottomanInvasion' => (Icons.warning, Colors.red),
-  'janissariesDisbanded' => (Icons.group_off, null),
-  'assassination' => (Icons.dangerous, Colors.red),
-  'assassinationSucceeded' => (Icons.dangerous, Colors.green),
-  'assassinationFailed' => (Icons.report, Colors.orange),
-  'assassinsDispatched' => (Icons.visibility_off, null),
-  'intelGathered' || 'missionFailed' => (Icons.visibility, Colors.indigo),
-  'earthquake' => (Icons.warning_amber, Colors.brown),
-  'disease' => (Icons.coronavirus, Colors.red),
-  'bankruptcy' => (Icons.money_off, Colors.red),
-  'debtWarning' => (Icons.warning_amber, Colors.orange),
-  'internalStrife' => (Icons.local_fire_department, Colors.red),
-  'peasantRevolt' => (Icons.local_fire_department, Colors.deepOrange),
-  'realmsMerged' => (Icons.merge_type, Colors.green),
-  'realmTransferred' => (Icons.card_giftcard, Colors.green),
-  'tileTransferred' => (Icons.swap_horiz, Colors.green),
+  'dynastyConverted' => (Icons.church, EventTone.info),
+  'ottomanInvasion' => (Icons.warning, EventTone.danger),
+  'janissariesDisbanded' => (Icons.group_off, EventTone.neutral),
+  'assassination' => (Icons.dangerous, EventTone.danger),
+  'assassinationSucceeded' => (Icons.dangerous, EventTone.gain),
+  'assassinationFailed' => (Icons.report, EventTone.danger),
+  'assassinsDispatched' => (Icons.visibility_off, EventTone.neutral),
+  'intelGathered' || 'missionFailed' => (Icons.visibility, EventTone.info),
+  'earthquake' => (Icons.warning_amber, EventTone.danger),
+  'disease' => (Icons.coronavirus, EventTone.danger),
+  'bankruptcy' => (Icons.money_off, EventTone.danger),
+  'debtWarning' => (Icons.warning_amber, EventTone.danger),
+  'internalStrife' => (Icons.local_fire_department, EventTone.danger),
+  'peasantRevolt' => (Icons.local_fire_department, EventTone.danger),
+  'realmsMerged' => (Icons.merge_type, EventTone.gain),
+  'realmTransferred' => (Icons.card_giftcard, EventTone.gain),
+  'tileTransferred' => (Icons.swap_horiz, EventTone.gain),
   'dynastyExtinct' ||
-  'totalExtinction' => (Icons.heart_broken, Colors.blueGrey),
-  'realmInherited' => (Icons.account_balance, Colors.amber),
-  'seatLost' => (Icons.account_balance, Colors.red),
-  'wedding' || 'forcedMarriage' => (Icons.favorite, Colors.pink),
-  'marriageRejected' || 'divorce' => (Icons.heart_broken, null),
-  'birth' => (Icons.child_care, Colors.teal),
-  'personDied' || 'officeHolderDied' => (Icons.church, Colors.blueGrey),
-  'execution' || 'forcedAbdication' => (Icons.dangerous, Colors.red),
+  'totalExtinction' => (Icons.heart_broken, EventTone.neutral),
+  'realmInherited' => (Icons.account_balance, EventTone.dignity),
+  'seatLost' => (Icons.account_balance, EventTone.danger),
+  'wedding' => (Icons.favorite, EventTone.gain),
+  'forcedMarriage' => (Icons.favorite, EventTone.danger),
+  'marriageRejected' || 'divorce' => (Icons.heart_broken, EventTone.neutral),
+  'birth' => (Icons.child_care, EventTone.gain),
+  'personDied' || 'officeHolderDied' => (Icons.church, EventTone.neutral),
+  'execution' || 'forcedAbdication' => (Icons.dangerous, EventTone.danger),
   'succession' ||
-  'islamicSuccessionCrisis' => (Icons.account_balance, Colors.indigo),
-  'titlePromoted' => (Icons.military_tech, Colors.amber),
+  'islamicSuccessionCrisis' => (Icons.account_balance, EventTone.info),
+  'titlePromoted' => (Icons.military_tech, EventTone.dignity),
   'capitalRelocated' ||
-  'capitalReseated' => (Icons.location_city, Colors.brown),
-  'capitalLost' => (Icons.location_off, Colors.red),
-  'townFounded' || 'townPromoted' => (Icons.home_work, Colors.brown),
-  'townDied' => (Icons.home_work, Colors.blueGrey),
-  'troopsRecruited' || 'soeldnerHired' || 'troopsTransferred' || 'troopsReceived' =>
-      (Icons.shield, null),
+  'capitalReseated' => (Icons.location_city, EventTone.neutral),
+  'capitalLost' => (Icons.location_off, EventTone.danger),
+  'townFounded' || 'townPromoted' => (Icons.home_work, EventTone.gain),
+  'townDied' => (Icons.home_work, EventTone.neutral),
+  'troopsRecruited' ||
+  'soeldnerHired' ||
+  'troopsTransferred' ||
+  'troopsReceived' => (Icons.shield, EventTone.neutral),
   'goodsSold' ||
   'moneySent' ||
   'shipsReturned' ||
-  'merchantFounder' => (Icons.storefront, null),
-  'shipBought' || 'shipColonized' || 'shipsSent' => (Icons.sailing, null),
-  'gameWon' => (Icons.emoji_events, Colors.amber),
-  'gameDraw' || 'humansDefeated' => (Icons.history_edu, Colors.blueGrey),
-  'playerLeft' || 'playerKicked' => (Icons.person_off, Colors.blueGrey),
-  _ => (Icons.campaign, null),
+  'merchantFounder' => (Icons.storefront, EventTone.neutral),
+  'shipBought' ||
+  'shipColonized' ||
+  'shipsSent' => (Icons.sailing, EventTone.neutral),
+  'gameWon' => (Icons.emoji_events, EventTone.dignity),
+  'gameDraw' || 'humansDefeated' => (Icons.history_edu, EventTone.neutral),
+  'playerLeft' || 'playerKicked' => (Icons.person_off, EventTone.neutral),
+  _ => (Icons.campaign, EventTone.neutral),
 };
 
 /// Title/body/style for a drama popup, or null when the event is not
 /// popup-worthy for [slot]. Shared by the turn-start popups and the online
 /// out-of-turn surfacing (both via [showDramaPopupsFor]).
-(IconData, Color, String, String)? _dramaContent(gc.GameEvent e, int slot) {
+(IconData, EventTone, String, String)? _dramaContent(gc.GameEvent e, int slot) {
   if (!_popupWorthy(e, slot)) return null;
   final p = e.payload;
   return switch (e.type) {
     'assassination' => (
       Icons.dangerous,
-      Colors.red,
+      EventTone.danger,
       tr('ev.dramaAssassinationTitle'),
       tr('ev.dramaAssassinationBody', {'victim': p['victim']}),
     ),
     'assassinationSucceeded' => (
       Icons.dangerous,
-      Colors.green,
+      EventTone.gain,
       tr('ev.dramaAssassinationSucceededTitle'),
       tr('ev.dramaAssassinationSucceededBody', {
         'victim': p['victim'],
@@ -968,7 +1000,7 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'assassinationFailed' when e.slot == slot => (
       Icons.report,
-      Colors.orange,
+      EventTone.danger,
       tr('ev.dramaAssassinationFoiledTitle'),
       (p['caught'] as int? ?? 0) > 0
           ? tr('ev.dramaAssassinationFoiledBodyCaught', {
@@ -979,7 +1011,7 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'assassinationFailed' => (
       Icons.report,
-      Colors.orange,
+      EventTone.danger,
       tr('ev.dramaAssassinationFailedTitle'),
       tr(
         (p['caught'] as int? ?? 0) > 0
@@ -990,7 +1022,7 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'crowned' when e.slot == slot => (
       Icons.emoji_events,
-      Colors.amber,
+      EventTone.dignity,
       tr('ev.dramaCrownedYouTitle', {'office': _officeName(p['office'])}),
       tr(
             p['acclaimed'] == true
@@ -1002,7 +1034,7 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'crowned' => (
       Icons.emoji_events,
-      Colors.amber,
+      EventTone.dignity,
       tr('ev.dramaCrownedOtherTitle', {'office': _officeName(p['office'])}),
       tr(
             p['acclaimed'] == true
@@ -1018,13 +1050,13 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'wedding' => (
       Icons.favorite,
-      Colors.pink,
+      EventTone.gain,
       tr('ev.dramaProposalAcceptedTitle'),
       tr('ev.dramaProposalAcceptedBody', {'a': p['a'], 'b': p['b']}),
     ),
     'marriageRejected' when p['reason'] != 'invalid' && p['target'] != null => (
       Icons.heart_broken,
-      Colors.blueGrey,
+      EventTone.neutral,
       tr('ev.dramaProposalRejectedTitle'),
       tr('ev.dramaProposalRejectedBody', {
         'proposer': p['proposer'],
@@ -1034,13 +1066,13 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'marriageRejected' => (
       Icons.heart_broken,
-      Colors.blueGrey,
+      EventTone.neutral,
       tr('ev.dramaProposalRejectedTitle'),
       describeEvent(e),
     ),
     'realmInherited' => (
       Icons.account_balance,
-      Colors.amber,
+      EventTone.dignity,
       tr('ev.dramaInheritanceTitle'),
       tr('ev.dramaInheritanceBody', {
         'deceased': p['deceased'],
@@ -1052,19 +1084,19 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'realmOverrun' when e.slot == slot => (
       Icons.public_off,
-      Colors.red,
+      EventTone.danger,
       tr('ev.dramaRealmLostTitle'),
       tr('ev.dramaRealmOverrunYouBody'),
     ),
     'realmOverrun' => (
       Icons.public_off,
-      Colors.red,
+      EventTone.danger,
       tr('ev.dramaRealmFallenTitle'),
       tr('ev.dramaRealmOverrunOtherBody', {'realm': realmName(e.slot)}),
     ),
     'rulerCaptured' => (
       Icons.lock,
-      Colors.red,
+      EventTone.danger,
       tr('ev.dramaRulerCapturedTitle'),
       tr(
         p['ruler'] == null
@@ -1079,7 +1111,7 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'internalStrife' when e.slot == slot => (
       Icons.local_fire_department,
-      Colors.red,
+      EventTone.danger,
       tr('ev.dramaRealmLostTitle'),
       tr('ev.dramaInternalStrifeYouBody', {
         'realm': realmName(e.slot),
@@ -1088,7 +1120,7 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'internalStrife' => (
       Icons.local_fire_department,
-      Colors.red,
+      EventTone.danger,
       tr('ev.dramaInternalStrifeTitle'),
       tr('ev.dramaInternalStrifeOtherBody', {
         'realm': realmName(e.slot),
@@ -1097,7 +1129,7 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'peasantRevolt' => (
       Icons.local_fire_department,
-      Colors.deepOrange,
+      EventTone.danger,
       tr('ev.dramaPeasantRevoltTitle'),
       tr('ev.dramaPeasantRevoltBody', {
         'men': p['men'],
@@ -1107,7 +1139,7 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'bankruptcy' when e.slot == slot => (
       Icons.money_off,
-      Colors.red,
+      EventTone.danger,
       tr('ev.dramaRealmLostTitle'),
       tr('ev.dramaBankruptcyYouBody', {
         'realm': realmName(e.slot),
@@ -1116,7 +1148,7 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'bankruptcy' => (
       Icons.money_off,
-      Colors.red,
+      EventTone.danger,
       tr('ev.dramaBankruptcyTitle'),
       tr('ev.dramaBankruptcyOtherBody', {
         'realm': realmName(e.slot),
@@ -1125,7 +1157,7 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'islamicSuccessionCrisis' when e.slot == slot => (
       Icons.account_balance,
-      Colors.red,
+      EventTone.danger,
       tr('ev.dramaRealmLostTitle'),
       tr('ev.dramaIslamicCrisisYouBody', {
         'realm': realmName(e.slot),
@@ -1134,7 +1166,7 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'islamicSuccessionCrisis' => (
       Icons.account_balance,
-      Colors.red,
+      EventTone.danger,
       tr('ev.dramaIslamicCrisisTitle'),
       tr('ev.dramaIslamicCrisisOtherBody', {
         'realm': realmName(e.slot),
@@ -1143,7 +1175,7 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'seatLost' when e.slot == slot => (
       Icons.account_balance,
-      Colors.red,
+      EventTone.danger,
       tr('ev.dramaRealmLostTitle'),
       tr(
         p['heir'] == null
@@ -1154,7 +1186,7 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'seatLost' => (
       Icons.account_balance,
-      Colors.red,
+      EventTone.danger,
       tr('ev.dramaSeatLostOtherTitle'),
       tr(
         p['heir'] == null
@@ -1165,13 +1197,13 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
     ),
     'playerKicked' => (
       Icons.person_off,
-      Colors.blueGrey,
+      EventTone.neutral,
       tr('ev.dramaPlayerKickedTitle'),
       tr('ev.dramaPlayerKickedBody', {'realm': realmName(e.slot)}),
     ),
     _ => (
       Icons.campaign,
-      Colors.blueGrey,
+      EventTone.neutral,
       tr('ev.dramaDefaultTitle'),
       describeEvent(e),
     ),
@@ -1180,16 +1212,16 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
 
 Future<void> _showDramaDialog(
   BuildContext context,
-  (IconData, Color, String, String) c,
+  (IconData, EventTone, String, String) c,
 ) async {
-  final (icon, color, title, body) = c;
+  final (icon, tone, title, body) = c;
   await showDialog<void>(
     context: context,
     barrierDismissible: false,
     builder: (context) => AlertDialog(
       title: Row(
         children: [
-          Icon(icon, color: color),
+          Icon(icon, color: toneColor(context, tone)),
           const SizedBox(width: 8),
           Expanded(child: Text(title)),
         ],
@@ -1219,15 +1251,19 @@ List<Widget> dramaRows(
   final theme = Theme.of(context);
   return [
     for (final e in events)
-      if (_dramaContent(e, slot)
-          case (final icon, final color, final title, final body))
+      if (_dramaContent(e, slot) case (
+        final icon,
+        final tone,
+        final title,
+        final body,
+      ))
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: MergeSemantics(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, color: color, size: 22),
+                Icon(icon, color: toneColor(context, tone), size: 22),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -1346,6 +1382,130 @@ RecapSections recapSections(
   );
 }
 
+/// Whether [e] is big news for [slot] — a styled headline row.
+bool isHeadlineFor(gc.GameEvent e, int slot) => _isHeadline(e, slot);
+
+/// Event types that cost a realm, its ruler or its throne.
+const _lossTypes = {
+  'realmOverrun',
+  'internalStrife',
+  'bankruptcy',
+  'islamicSuccessionCrisis',
+  'seatLost',
+  'dynastyExtinct',
+  'rulerCaptured',
+  'assassination',
+  'peasantRevolt',
+  'capitalLost',
+  'execution',
+  'forcedAbdication',
+  'disease',
+  'earthquake',
+};
+
+/// How grave [e] is for [slot], for the turn report's "Wichtig" block
+/// (design 2026-12-04: at most three, gravest first). 0 = routine,
+/// 1 = big news of others, 2 = big news of the own realm, 3 = a loss of
+/// the own realm.
+int reportSeverity(gc.GameEvent e, int slot) {
+  if (!_popupWorthy(e, slot) && !_isHeadline(e, slot)) return 0;
+  final own =
+      e.slot == slot ||
+      e.participants.contains(slot) ||
+      e.payload['loserSlot'] == slot ||
+      e.payload['targetSlot'] == slot ||
+      e.payload['victim'] == slot;
+  if (!own) return 1;
+  return _lossTypes.contains(e.type) ? 3 : 2;
+}
+
+/// One recap line: big news with its icon and in bold, the rest plain.
+Widget recapEventRow(
+  BuildContext context,
+  gc.GameEvent e,
+  int slot, {
+  gc.GameState? state,
+}) {
+  final theme = Theme.of(context);
+  final text = '${e.year}: ${describeEvent(e, state: state)}';
+  if (!_isHeadline(e, slot)) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Text(text),
+    );
+  }
+  final (icon, tone) = _eventStyle(e);
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: toneColor(context, tone), size: 22),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: theme.textTheme.bodyMedium!.copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The "other houses" count line of [sections], or null.
+String? _familyLine(RecapSections sections) {
+  final family = [
+    if (sections.weddings == 1) tr('ev.recapWeddingsOne'),
+    if (sections.weddings > 1) tr('ev.recapWeddings', {'n': sections.weddings}),
+    if (sections.births == 1) tr('ev.recapBirthsOne'),
+    if (sections.births > 1) tr('ev.recapBirths', {'n': sections.births}),
+  ];
+  return family.isEmpty
+      ? null
+      : tr('ev.recapOtherHouses', {'list': family.join(', ')});
+}
+
+/// How many lines "Aus aller Welt" holds (the family line counts once per
+/// wedding and birth).
+int worldNewsCount(RecapSections sections) =>
+    sections.headlines.length +
+    sections.rest.length +
+    sections.weddings +
+    sections.births;
+
+/// The rows of "Aus aller Welt": headlines, then the remaining lines, then
+/// other houses' weddings and births as one count line.
+List<Widget> worldNewsRows(
+  BuildContext context,
+  RecapSections sections,
+  int slot, {
+  gc.GameState? state,
+}) {
+  final theme = Theme.of(context);
+  final family = _familyLine(sections);
+  return [
+    for (final e in sections.headlines)
+      recapEventRow(context, e, slot, state: state),
+    if (sections.headlines.isNotEmpty && sections.rest.isNotEmpty)
+      const Divider(height: 16),
+    for (final e in sections.rest)
+      recapEventRow(context, e, slot, state: state),
+    if (family != null)
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Text(
+          family,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+  ];
+}
+
 /// The rows of [sections] for a dialog list: a heading per section, big
 /// news as styled headline rows, routine lines plain.
 List<Widget> recapRows(
@@ -1359,69 +1519,20 @@ List<Widget> recapRows(
     padding: const EdgeInsets.only(top: 8, bottom: 2),
     child: Text(text, style: theme.textTheme.titleSmall),
   );
-  Widget headline(gc.GameEvent e) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          _eventStyle(e).$1,
-          color: _eventStyle(e).$2 ?? Colors.blueGrey,
-          size: 22,
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            '${e.year}: ${describeEvent(e, state: state)}',
-            style: theme.textTheme.bodyMedium!.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-      ],
-    ),
-  );
-  Widget line(gc.GameEvent e) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 2),
-    child: Text('${e.year}: ${describeEvent(e, state: state)}'),
-  );
-  final family = [
-    if (sections.weddings == 1) tr('ev.recapWeddingsOne'),
-    if (sections.weddings > 1) tr('ev.recapWeddings', {'n': sections.weddings}),
-    if (sections.births == 1) tr('ev.recapBirthsOne'),
-    if (sections.births > 1) tr('ev.recapBirths', {'n': sections.births}),
-  ];
-  final hasWorld =
-      sections.headlines.isNotEmpty ||
-      sections.rest.isNotEmpty ||
-      family.isNotEmpty;
   return [
     if (sections.own.isNotEmpty) ...[
       heading(tr('ev.recapOwn')),
       for (final e in sections.own)
-        _isHeadline(e, slot) ? headline(e) : line(e),
+        recapEventRow(context, e, slot, state: state),
     ],
-    if (hasWorld) heading(tr('ev.recapWorld')),
-    for (final e in sections.headlines) headline(e),
-    if (sections.headlines.isNotEmpty && sections.rest.isNotEmpty)
-      const Divider(height: 16),
-    for (final e in sections.rest) line(e),
-    if (family.isNotEmpty)
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Text(
-          tr('ev.recapOtherHouses', {'list': family.join(', ')}),
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ),
+    if (worldNewsCount(sections) > 0) heading(tr('ev.recapWorld')),
+    ...worldNewsRows(context, sections, slot, state: state),
   ];
 }
 
 /// The "since your last turn" recap card on its own, for a turn without a
 /// turn report — [showRecapAndDecisions] normally folds the recap into the
-/// report.
+/// report. On parchment like every report.
 Future<void> showRecapCard(
   BuildContext context,
   GameController controller,
@@ -1434,28 +1545,34 @@ Future<void> showRecapCard(
   );
   controller.markRecapSeen(slot);
   if (sections.isEmpty) return;
+  final parchment = pkParchmentTheme(Theme.of(context));
   await showDialog<void>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: Text(tr('eventFeed')),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: ListView(
-          shrinkWrap: true,
-          children: recapRows(
-            context,
-            sections,
-            slot,
-            state: controller.visibleState,
+    builder: (context) => Theme(
+      data: parchment,
+      child: Builder(
+        builder: (context) => AlertDialog(
+          title: Text(tr('eventFeed')),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView(
+              shrinkWrap: true,
+              children: recapRows(
+                context,
+                sections,
+                slot,
+                state: controller.visibleState,
+              ),
+            ),
           ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(tr('game.continueButton')),
+            ),
+          ],
         ),
       ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(tr('ev.ok')),
-        ),
-      ],
     ),
   );
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../state/game_controller.dart';
 import 'tutorial_steps.dart';
@@ -13,7 +14,12 @@ class TutorialOverlay extends StatefulWidget {
     required this.controller,
     required this.onFinish,
     required this.onQuit,
+    this.onStartOwnGame,
   });
+
+  /// "Eigenes Spiel mit Brandenburg starten" on the last step: opens the
+  /// setup prefilled with the tutorial's realm. Hidden when null.
+  final VoidCallback? onStartOwnGame;
 
   final GameController controller;
 
@@ -34,6 +40,11 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
   late TutorialBaseline _since = TutorialBaseline(widget.controller);
   bool _minimized = false;
 
+  /// Task steps fold the explanation into a slim task bar once the player
+  /// starts ("Ausprobieren"), so the card no longer covers the map half
+  /// the task happens in (design review 03/05–07).
+  bool _trying = false;
+
   TutorialStep get _step => tutorialSteps[_index];
   bool get _isLast => _index == tutorialSteps.length - 1;
 
@@ -41,11 +52,13 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
   void initState() {
     super.initState();
     widget.controller.addListener(_check);
+    tutorialTarget.value = _step.target;
   }
 
   @override
   void dispose() {
     widget.controller.removeListener(_check);
+    tutorialTarget.value = null;
     super.dispose();
   }
 
@@ -62,7 +75,9 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
       _index++;
       _since = TutorialBaseline(widget.controller);
       _minimized = false; // a new step should be seen
+      _trying = false;
     });
+    tutorialTarget.value = _step.target;
   }
 
   Future<void> _confirmExit() async {
@@ -86,9 +101,47 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
     if (sure == true && mounted) widget.onQuit();
   }
 
+  /// The slim task bar: hand icon, the task in plain text, "Erklärung"
+  /// re-opens the card, "Überspringen".
+  Widget _taskBar(ThemeData theme) => ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: 480),
+    child: Card(
+      margin: const EdgeInsets.all(12),
+      color: theme.colorScheme.surfaceContainerHigh,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: theme.colorScheme.primary, width: 1.5),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+        child: Row(
+          children: [
+            Icon(Icons.pan_tool_alt_outlined, color: theme.colorScheme.primary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                _step.task!,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+            IconButton(
+              tooltip: tr('tut.explain'),
+              icon: const Icon(Icons.expand_less),
+              onPressed: () => setState(() => _trying = false),
+            ),
+            TextButton(onPressed: _advance, child: Text(tr('tut.skip'))),
+          ],
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    if (_trying && _step.task != null && !_minimized) return _taskBar(theme);
     if (_minimized) {
       return Card(
         margin: const EdgeInsets.all(12),
@@ -165,36 +218,54 @@ class _TutorialOverlayState extends State<TutorialOverlay> {
               const SizedBox(height: 4),
               Text(_step.body, style: theme.textTheme.bodySmall),
               const SizedBox(height: 8),
-              if (_step.task != null)
+              if (_step.task != null) ...[
+                // The task in plain linen with a hand: brass text read as
+                // a link next to the brass "skip" (design review 03/05).
                 Row(
                   children: [
-                    Icon(
-                      Icons.touch_app,
-                      size: 18,
-                      color: theme.colorScheme.primary,
-                    ),
+                    const Icon(Icons.pan_tool_alt_outlined, size: 18),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         _step.task!,
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
                     TextButton(
                       onPressed: _advance,
                       child: Text(tr('tut.skip')),
                     ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: () => setState(() => _trying = true),
+                      child: Text(tr('tut.tryIt')),
+                    ),
                   ],
-                )
-              else
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: FilledButton(
-                    onPressed: _isLast ? widget.onFinish : _advance,
-                    child: Text(_isLast ? tr('tut.finish') : tr('tut.next')),
-                  ),
+                ),
+              ] else
+                Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    if (_isLast && widget.onStartOwnGame != null)
+                      OutlinedButton(
+                        onPressed: widget.onStartOwnGame,
+                        child: Text(tr('tut.ownGame', {'realm': realmName(1)})),
+                      ),
+                    FilledButton(
+                      onPressed: _isLast ? widget.onFinish : _advance,
+                      child: Text(_isLast ? tr('tut.finish') : tr('tut.next')),
+                    ),
+                  ],
                 ),
             ],
           ),

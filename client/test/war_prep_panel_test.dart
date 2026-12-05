@@ -49,23 +49,28 @@ void main() {
     final state = session.state;
     // A preparation window this seat has already answered (live command),
     // with one army to line up.
-    state.realm(1).troops.add(
-      gc.Troop(
-        name: 'Heerhaufen',
-        men: 500,
-        troopClass: gc.TroopClass.infanterie,
-        quality: gc.TroopQuality.regular,
-        garrisonCounted: false,
-        x: 3,
-        y: 3,
-      ),
-    );
+    state
+        .realm(1)
+        .troops
+        .add(
+          gc.Troop(
+            name: 'Heerhaufen',
+            men: 500,
+            troopClass: gc.TroopClass.infanterie,
+            quality: gc.TroopQuality.regular,
+            garrisonCounted: false,
+            x: 3,
+            y: 3,
+          ),
+        );
     state.activeWar = gc.ActiveWar(
       attackerSlot: 1,
       defenderSlot: 2,
       phase: gc.WarPhase.preparation,
       planAnsweredSlots: {1},
-      planSlots: {1: const [0]},
+      planSlots: {
+        1: const [0],
+      },
     );
     return session;
   }
@@ -138,22 +143,25 @@ void main() {
       defenderSlot: 2,
       phase: gc.WarPhase.preparation,
       planAnsweredSlots: {1, 2},
-      planSlots: {1: const [0], 2: const [0]},
+      planSlots: {
+        1: const [0],
+        2: const [0],
+      },
       scheduledStartMs: DateTime.utc(2026, 6, 1, 20).millisecondsSinceEpoch,
     );
     Future<void> pumpPanel() => tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              body: ListenableBuilder(
-                listenable: controller,
-                builder: (context, _) => Align(
-                  alignment: Alignment.bottomCenter,
-                  child: WarPanel(controller: controller),
-                ),
-              ),
+      MaterialApp(
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => Align(
+              alignment: Alignment.bottomCenter,
+              child: WarPanel(controller: controller),
             ),
           ),
-        );
+        ),
+      ),
+    );
     await pumpPanel();
 
     // Round 0 opens with the attacker — this seat.
@@ -191,8 +199,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Wähle eine Truppe, auch auf der Karte.'),
-        findsOneWidget);
+    expect(find.text('Wähle eine Truppe, auch auf der Karte.'), findsOneWidget);
     await tester.tap(find.textContaining('Heerhaufen'));
     await tester.pumpAndSettle();
     expect(find.text('Heerhaufen: '), findsOneWidget);
@@ -315,9 +322,10 @@ void main() {
     await tester.tap(find.text('Auf Karte wählen'));
 
     final map = controller.state.map;
-    final index = List.generate(map.owner.length, (i) => i).firstWhere(
-      (i) => map.isLandAt(i % map.width, i ~/ map.width),
-    );
+    final index = List.generate(
+      map.owner.length,
+      (i) => i,
+    ).firstWhere((i) => map.isLandAt(i % map.width, i ~/ map.width));
     final x = index % map.width;
     final y = index ~/ map.width;
     await tester.runAsync(() => controller.resolveTilePick(x, y));
@@ -358,11 +366,7 @@ void main() {
     final controller = await prepController(tester);
     final troops = controller.state.realm(1).troops
       ..clear()
-      ..addAll([
-        troopAt('A', 3, 3),
-        troopAt('B', 4, 3),
-        troopAt('C', 3, 3),
-      ]);
+      ..addAll([troopAt('A', 3, 3), troopAt('B', 4, 3), troopAt('C', 3, 3)]);
     expect(controller.selectPrepTroopAt(3, 3), isTrue);
     expect(controller.selectedWarUnit, 0);
     expect(controller.selectPrepTroopAt(3, 3), isTrue);
@@ -521,24 +525,18 @@ void main() {
     final session = await prepSession(tester);
     final (x, y) = loneTroop(session.state);
     await tester.pumpWidget(
-      MaterialApp(
-        home: GameScreen.online(
-          session: session,
-        ),
-      ),
+      MaterialApp(home: GameScreen.online(session: session)),
     );
     await settle(tester);
-    // Pass the handoff screen and close the year report after it.
-    await tester.tap(
-      find.descendant(
-        of: find.byType(GameScreen),
-        matching: find.byType(FilledButton),
-      ).last,
-    );
+    // Pass the handoff screen (hot-seat only; a single human skips it)
+    // and close the year report after it.
+    if (find.text('Zug beginnen').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Zug beginnen'));
+    }
     await settle(tester);
-    tester.state<NavigatorState>(find.byType(Navigator).first).popUntil(
-      (route) => route.isFirst,
-    );
+    tester
+        .state<NavigatorState>(find.byType(Navigator).first)
+        .popUntil((route) => route.isFirst);
     await settle(tester);
     final game = mapOf(tester);
     game.onTileTap!(x, y);

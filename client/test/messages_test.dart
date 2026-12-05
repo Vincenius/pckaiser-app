@@ -250,8 +250,6 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Frieden für alle');
     await tester.tap(find.byIcon(Icons.send));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(tr('messages.rulesAccept')));
-    await tester.pumpAndSettle();
     expect(api.sentTo, ['all']);
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -317,16 +315,33 @@ void main() {
     expect(find.text('3'), findsOneWidget);
   });
 
-  testWidgets('sending asks for the rules first', (tester) async {
+  testWidgets('the rules stand in the chat and never block the send', (
+    tester,
+  ) async {
     await openConversation(tester);
+    // Shown before typing, as a hint inside the chat — not a dialog.
+    expect(find.text(tr('messages.rulesTitle')), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
     await tester.enterText(find.byType(TextField), 'Frieden?');
     await tester.tap(find.byIcon(Icons.send));
     await tester.pumpAndSettle();
-    expect(api.messages, hasLength(1));
-    await tester.tap(find.text(tr('messages.rulesAccept')));
-    await tester.pumpAndSettle();
+    // The first message goes out at once; sending agreed to the rules.
+    expect(find.byType(AlertDialog), findsNothing);
     expect(api.messages.last['text'], 'Frieden?');
     expect(find.text('Frieden?'), findsOneWidget);
+    expect(find.text(tr('messages.rulesTitle')), findsNothing);
+  });
+
+  testWidgets('"Verstanden" hides the rules and keeps the draft', (
+    tester,
+  ) async {
+    await openConversation(tester);
+    await tester.enterText(find.byType(TextField), 'Entwurf');
+    await tester.tap(find.text(tr('uxl.rulesGotIt')));
+    await tester.pumpAndSettle();
+    expect(find.text(tr('messages.rulesTitle')), findsNothing);
+    expect(find.widgetWithText(TextField, 'Entwurf'), findsOneWidget);
+    expect(api.messages, hasLength(1));
   });
 
   testWidgets('the conversation names the recipient with the realm', (
@@ -335,17 +350,11 @@ void main() {
     await openConversation(tester);
     final recipient = 'Berta (${realmName(2)})';
     expect(find.text(tr('messages.to', {'name': recipient})), findsOneWidget);
-    expect(
-      find.text(tr('messages.hint', {'name': recipient})),
-      findsOneWidget,
-    );
+    expect(find.text(tr('messages.hint', {'name': recipient})), findsOneWidget);
   });
 
   testWidgets('the rules allow threats inside the game', (tester) async {
     await openConversation(tester);
-    await tester.enterText(find.byType(TextField), 'Ich greife an');
-    await tester.tap(find.byIcon(Icons.send));
-    await tester.pumpAndSettle();
     expect(find.textContaining('Drohungen im Spiel sind erlaubt'), findsOne);
     expect(find.textContaining('echte Drohungen gegen Menschen'), findsOne);
   });
@@ -394,6 +403,9 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text(tr('uxl.rulesGotIt')));
     await tester.pumpAndSettle();
     await tester.longPress(find.text('Hallo Anna'));
     await tester.pumpAndSettle();

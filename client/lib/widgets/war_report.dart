@@ -4,14 +4,16 @@ import 'package:game_core/game_core.dart' as gc;
 import '../l10n/labels.dart';
 import '../l10n/strings.dart' show tr;
 import '../l10n/tile_labels.dart';
+import '../theme/pk_theme.dart';
 import '../wiki_link.dart';
+import 'report_tone.dart';
 
 /// One rendered line of the war report popup.
 class _ReportEntry {
-  _ReportEntry(this.icon, this.color, this.title, this.body, {this.where});
+  _ReportEntry(this.icon, this.tone, this.title, this.body, {this.where});
 
   final IconData icon;
-  final Color color;
+  final EventTone tone;
   final String title;
   final String body;
 
@@ -79,7 +81,7 @@ Future<void> showWarReport(
         entries.add(
           _ReportEntry(
             Icons.handshake,
-            Colors.orange,
+            EventTone.danger,
             tr('war.peaceDeclinedRepeatTitle', {'count': count}),
             tr('war.peaceDeclinedRepeatBody', {
               'realm': realmName(event.slot),
@@ -129,7 +131,7 @@ Future<void> showWarReport(
       0,
       _ReportEntry(
         Icons.functions,
-        ownLosses > enemyLosses ? Colors.red : Colors.green,
+        ownLosses > enemyLosses ? EventTone.danger : EventTone.gain,
         tr('war.totalLossesTitle'),
         tr('war.totalLossesBody', {
           'own': ownLosses,
@@ -144,7 +146,7 @@ Future<void> showWarReport(
     entries.add(
       _ReportEntry(
         Icons.flag,
-        mine ? Colors.green : Colors.red,
+        mine ? EventTone.gain : EventTone.danger,
         tr('war.conquestTitle'),
         conquered == 1
             ? tr('war.conquestOne', {'realm': realmName(conqueredBy)})
@@ -157,68 +159,103 @@ Future<void> showWarReport(
   }
   if (entries.isEmpty) return;
 
+  // On parchment like every report (design 2026-12-04), not a dark
+  // dialog.
+  final parchment = pkParchmentTheme(Theme.of(context));
   await showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (context) => AlertDialog(
-      title: Row(
-        children: [
-          const Icon(Icons.military_tech),
-          const SizedBox(width: 8),
-          Expanded(child: Text(title ?? tr('war.reportTitle'))),
-        ],
-      ),
-      content: SizedBox(
-        width: double.maxFinite,
-        child: ListView.separated(
-          shrinkWrap: true,
-          itemCount: entries.length,
-          separatorBuilder: (_, _) => const Divider(height: 12),
-          itemBuilder: (context, i) {
-            final e = entries[i];
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(e.icon, color: e.color, size: 28),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text.rich(
-                        TextSpan(
-                          text: e.title,
-                          children: [
-                            if (e.where != null)
-                              TextSpan(
-                                text: '  ${e.where}',
-                                style: Theme.of(context).textTheme.labelSmall
-                                    ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
-                                    ),
-                              ),
-                          ],
-                        ),
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      Text(e.body),
-                    ],
-                  ),
+    builder: (context) => Theme(
+      data: parchment,
+      child: Builder(
+        builder: (context) {
+          final theme = Theme.of(context);
+          final pk = context.pk;
+          return AlertDialog(
+            title: Container(
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: pk.pergamentLinie, width: 1.5),
                 ),
-              ],
-            );
-          },
-        ),
+              ),
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: [
+                  Icon(Icons.military_tech, color: pk.messingDunkel),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        title ?? tr('war.reportTitle'),
+                        maxLines: 1,
+                        style: pkTitle(28, color: pk.tinte),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: ListView.separated(
+                shrinkWrap: true,
+                itemCount: entries.length,
+                separatorBuilder: (_, _) => const Divider(height: 12),
+                itemBuilder: (context, i) {
+                  final e = entries[i];
+                  return MergeSemantics(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          e.icon,
+                          color: toneColor(context, e.tone),
+                          size: 28,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text.rich(
+                                TextSpan(
+                                  text: e.title,
+                                  children: [
+                                    if (e.where != null)
+                                      TextSpan(
+                                        text: '  ${e.where}',
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(color: pk.tinteMatt),
+                                      ),
+                                  ],
+                                ),
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  color: pk.tinte,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(e.body),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+            actions: [
+              const WikiButton('combat'),
+              FilledButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(tr('war.continueLabel')),
+              ),
+            ],
+          );
+        },
       ),
-      actions: [
-        const WikiButton('combat'),
-        FilledButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(tr('war.continueLabel')),
-        ),
-      ],
     ),
   );
 }
@@ -326,7 +363,7 @@ _ReportEntry _warSummaryEntry(Map<String, dynamic> s, int viewerSlot) {
   ];
   return _ReportEntry(
     Icons.summarize,
-    Colors.blueGrey,
+    EventTone.neutral,
     tr('war.summaryTitle'),
     lines.join('\n'),
   );
@@ -374,13 +411,12 @@ _ReportEntry? _entryFor(
         else
           tr('war.defenderPrevailed'),
       ];
-      final won =
-          event.slot == viewerSlot ? attackerWon : !attackerWon;
+      final won = event.slot == viewerSlot ? attackerWon : !attackerWon;
       final x = p['x'] as int, y = p['y'] as int;
       final town = townOnTile(state, x, y);
       return _ReportEntry(
         Icons.gavel,
-        won ? Colors.green : Colors.red,
+        won ? EventTone.gain : EventTone.danger,
         town != null
             ? tr('war.battleAtTown', {'town': town.name})
             : tr('war.battleOnTile', {'place': tilePlace(state, x, y)}),
@@ -402,8 +438,9 @@ _ReportEntry? _entryFor(
         if (p['destroyed'] == true && p['lost'] == true)
           tr('war.plunderFieldLost')
         else if (p['destroyed'] == true)
-          tr('war.plunderDevastated',
-              {'years': p['recoversIn'] ?? gc.fieldDevastationYears}),
+          tr('war.plunderDevastated', {
+            'years': p['recoversIn'] ?? gc.fieldDevastationYears,
+          }),
         if ((p['loot'] as int? ?? 0) > 0)
           tr('war.plunderLoot', {'loot': p['loot']}),
         if ((p['killed'] as int? ?? 0) > 0)
@@ -411,7 +448,7 @@ _ReportEntry? _entryFor(
       ];
       return _ReportEntry(
         Icons.local_fire_department,
-        event.slot == viewerSlot ? Colors.orange : Colors.red,
+        event.slot == viewerSlot ? EventTone.gain : EventTone.danger,
         tr('war.plunderEntryTitle', {'building': name, 'victim': victim}),
         details.isEmpty
             ? tr('war.plunderNothing', {'realm': realm})
@@ -423,7 +460,7 @@ _ReportEntry? _entryFor(
       final loser = realmName(p['loserSlot'] as int? ?? 0);
       return _ReportEntry(
         Icons.lock,
-        event.slot == viewerSlot ? Colors.green : Colors.red,
+        event.slot == viewerSlot ? EventTone.gain : EventTone.danger,
         tr('war.rulerCapturedTitle'),
         tr('war.rulerCapturedBody', {
           'realm': realm,
@@ -437,7 +474,7 @@ _ReportEntry? _entryFor(
       final mine = event.slot == viewerSlot;
       return _ReportEntry(
         Icons.flag,
-        mine ? Colors.green : Colors.red,
+        mine ? EventTone.gain : EventTone.danger,
         mine ? tr('war.capitalSeizedTitle') : tr('war.capitalLostTitle'),
         mine
             ? tr('war.capitalSeizedBody', {'besieged': besieged})
@@ -448,7 +485,7 @@ _ReportEntry? _entryFor(
       final loser = realmName(p['loserSlot'] as int? ?? 0);
       return _ReportEntry(
         Icons.emoji_events,
-        event.slot == viewerSlot ? Colors.green : Colors.red,
+        event.slot == viewerSlot ? EventTone.gain : EventTone.danger,
         tr('war.warEndTitle'),
         p['conquered'] == true
             ? tr('war.warWonConquered', {'realm': realm, 'loser': loser})
@@ -462,7 +499,7 @@ _ReportEntry? _entryFor(
     case 'warDraw':
       return _ReportEntry(
         Icons.handshake,
-        Colors.blueGrey,
+        EventTone.neutral,
         tr('war.peaceTitle'),
         tr('war.warDrawBody'),
       );
@@ -470,7 +507,7 @@ _ReportEntry? _entryFor(
     case 'peaceAgreed':
       return _ReportEntry(
         Icons.handshake,
-        Colors.green,
+        EventTone.gain,
         tr('war.peaceAgreedTitle'),
         tr('war.peaceAgreedBody'),
       );
@@ -480,7 +517,7 @@ _ReportEntry? _entryFor(
       // hereinbrechenden Winters beendet werden."
       return _ReportEntry(
         Icons.ac_unit,
-        Colors.blueGrey,
+        EventTone.neutral,
         tr('war.winterTitle'),
         tr('war.winterBody'),
       );
@@ -489,7 +526,7 @@ _ReportEntry? _entryFor(
       final from = realmName(p['from'] as int? ?? 0);
       return _ReportEntry(
         Icons.account_balance_wallet,
-        event.slot == viewerSlot ? Colors.green : Colors.red,
+        event.slot == viewerSlot ? EventTone.gain : EventTone.danger,
         tr('war.claimPaidTitle'),
         tr('war.claimPaidBody', {
           'realm': realm,
@@ -503,7 +540,7 @@ _ReportEntry? _entryFor(
       final mine = event.slot == viewerSlot;
       return _ReportEntry(
         Icons.public_off,
-        mine ? Colors.red : Colors.green,
+        mine ? EventTone.danger : EventTone.gain,
         mine ? tr('war.allLostTitle') : tr('war.totalConquestTitle'),
         mine
             ? tr('war.allLostBody')
@@ -515,7 +552,7 @@ _ReportEntry? _entryFor(
       if (event.slot == viewerSlot) return null;
       return _ReportEntry(
         Icons.handshake,
-        Colors.blueGrey,
+        EventTone.neutral,
         tr('war.peaceWishTitle'),
         tr('war.peaceWishBody', {'realm': realm}),
       );
@@ -524,7 +561,7 @@ _ReportEntry? _entryFor(
       if (event.slot == viewerSlot) return null;
       return _ReportEntry(
         Icons.handshake,
-        Colors.orange,
+        EventTone.danger,
         tr('war.peaceDeclinedTitle'),
         tr('war.peaceDeclinedBody', {'realm': realm}),
       );
@@ -532,7 +569,7 @@ _ReportEntry? _entryFor(
     case 'enemyMoved':
       return _ReportEntry(
         Icons.directions_walk,
-        Colors.blueGrey,
+        EventTone.neutral,
         tr('war.enemyMovedTitle'),
         tr('war.enemyMovedBody', {
           'unit': p['unit'],
@@ -547,7 +584,7 @@ _ReportEntry? _entryFor(
     case 'enemyHolds':
       return _ReportEntry(
         Icons.shield,
-        Colors.blueGrey,
+        EventTone.neutral,
         tr('war.enemyHoldsTitle'),
         tr('war.enemyHoldsBody', {'realm': realm}),
       );
@@ -555,7 +592,7 @@ _ReportEntry? _entryFor(
     case 'forcedMarriage':
       return _ReportEntry(
         Icons.favorite,
-        Colors.purple,
+        EventTone.info,
         tr('war.forcedMarriageTitle'),
         tr('war.forcedMarriageBody', {
           'victor': p['victor'],
@@ -566,7 +603,7 @@ _ReportEntry? _entryFor(
     case 'forcedAbdication':
       return _ReportEntry(
         Icons.cancel,
-        Colors.red,
+        EventTone.danger,
         tr('war.abdicationTitle'),
         tr('war.abdicationBody', {'name': p['name']}),
       );
@@ -574,7 +611,7 @@ _ReportEntry? _entryFor(
     case 'dynastyConverted':
       return _ReportEntry(
         Icons.church,
-        Colors.purple,
+        EventTone.info,
         tr('war.conversionTitle'),
         tr('war.conversionBody', {'realm': realm}),
       );
@@ -582,7 +619,7 @@ _ReportEntry? _entryFor(
     case 'execution':
       return _ReportEntry(
         Icons.dangerous,
-        Colors.red,
+        EventTone.danger,
         tr('war.executionTitle'),
         tr('war.executionBody', {'name': p['name']}),
       );
@@ -590,7 +627,7 @@ _ReportEntry? _entryFor(
     case 'kurfuerstStripped':
       return _ReportEntry(
         Icons.remove_circle,
-        Colors.red,
+        EventTone.danger,
         tr('war.electorStrippedTitle'),
         tr('war.electorStrippedBody', {'name': p['name']}),
       );

@@ -82,10 +82,8 @@ const Map<String, String> eventsDe = {
   'ev.peaceAgreed': 'Friedensschluss: der Krieg endet ohne Gebietsänderungen',
   'ev.winterEndsWar':
       'Der Krieg musste wegen des hereinbrechenden Winters beendet werden',
-  'ev.warNewsTitle':
-      'Kriegsnachrichten',
-  'ev.warDrawBetween':
-      'Der Krieg zwischen {a} und {b} endet unentschieden',
+  'ev.warNewsTitle': 'Kriegsnachrichten',
+  'ev.warDrawBetween': 'Der Krieg zwischen {a} und {b} endet unentschieden',
   'ev.peaceAgreedBetween':
       '{a} und {b} schließen Frieden. Kein Feld wechselt den Besitzer',
   'ev.winterEndsWarBetween':
@@ -124,7 +122,8 @@ const Map<String, String> eventsDe = {
   'ev.newKurfuerst': '{name} ({realm}) wird Kurfürst',
   'ev.kurfuerstStripped': '{name} verliert die Kurfürstenwürde',
   'ev.officeHolderDied': 'Der Amtsinhaber ist verstorben',
-  'ev.assassination': '{victim} von {realm} wird hinterhältig ermordet\u00A0!!!',
+  'ev.assassination':
+      '{victim} von {realm} wird hinterhältig ermordet\u00A0!!!',
   'ev.assassinationSucceeded':
       'Deine Attentäter haben {victim} in {target} ermordet',
   'ev.assassinationFailed':
@@ -225,7 +224,8 @@ const Map<String, String> eventsDe = {
   'ev.dramaProposalRejectedBody':
       '{target} ({realm}) lehnt den Antrag von {proposer} ab.',
   'ev.dramaCrownedOtherTitle': 'Ein neuer {office}\u00A0!',
-  'ev.dramaCrownedOtherBody': '{name} von {realm} wird zum {office} gekrönt\u00A0!',
+  'ev.dramaCrownedOtherBody':
+      '{name} von {realm} wird zum {office} gekrönt\u00A0!',
   'ev.dramaCrownedOtherBodyAcclaimed':
       '{name} von {realm} wird ohne Gegenstimme zum {office} gekrönt\u00A0!',
   'ev.dramaInheritanceTitle': 'Erbschaft\u00A0!',
@@ -373,14 +373,10 @@ const Map<String, String> eventsEn = {
   'ev.warDraw': 'The war ends in a draw',
   'ev.peaceAgreed': 'Peace is made: the war ends without territorial changes',
   'ev.winterEndsWar': 'The war had to end with the onset of winter',
-  'ev.warNewsTitle':
-      'War news',
-  'ev.warDrawBetween':
-      'The war between {a} and {b} ends in a draw',
-  'ev.peaceAgreedBetween':
-      '{a} and {b} make peace. No land changes hands',
-  'ev.winterEndsWarBetween':
-      'Winter ends the war between {a} and {b}',
+  'ev.warNewsTitle': 'War news',
+  'ev.warDrawBetween': 'The war between {a} and {b} ends in a draw',
+  'ev.peaceAgreedBetween': '{a} and {b} make peace. No land changes hands',
+  'ev.winterEndsWarBetween': 'Winter ends the war between {a} and {b}',
   'ev.peaceWish': '{realm} wishes for an end to the war',
   'ev.peaceDeclined': '{realm} refuses peace, the war goes on',
   'ev.tileConquered': '{realm} conquers {place} from {from}',

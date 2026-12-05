@@ -270,6 +270,20 @@ Future<void> tapText(
   await settle(tester, rounds: rounds);
 }
 
+/// Like [tapText], but only when [text] is on screen: a single-human game
+/// starts its turn by itself, without the handoff screen.
+Future<void> tapIfShown(
+  WidgetTester tester,
+  String text, {
+  int rounds = 4,
+}) async {
+  if (find.text(text).evaluate().isEmpty) {
+    await settle(tester, rounds: rounds);
+    return;
+  }
+  await tapText(tester, text, rounds: rounds);
+}
+
 /// Pops every route above the first one.
 Future<void> popToRoot(WidgetTester tester) async {
   final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
@@ -338,7 +352,7 @@ Future<LocalGameSession> pumpGame(
   await tester.pumpWidget(app(GameScreen.create(session: session)));
   await waitForMap(tester);
   if (startTurn) {
-    await tapText(tester, tr('yourTurn'));
+    await tapIfShown(tester, tr('yourTurn'));
     await dismissPopups(tester);
     await settle(tester, rounds: 4);
   }

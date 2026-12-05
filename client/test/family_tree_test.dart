@@ -7,24 +7,26 @@ import 'package:pckaiser/widgets/family_tree.dart';
 /// engine's downward `childrenIds` links alone, so these tests pin the
 /// shapes that reconstruction has to get right — couples in one box,
 /// children under the RIGHT couple, and one root per orphaned line.
-gc.GameState _game() => gc.startGame(
-  gc.newGame(
-    gc.GameSetup(
-      humans: [
-        gc.HumanPlayerSetup(
-          founderName: 'Otto',
-          gender: 0,
-          countrySlot: 1,
-          dorfName: 'Burg',
+gc.GameState _game() => gc
+    .startGame(
+      gc.newGame(
+        gc.GameSetup(
+          humans: [
+            gc.HumanPlayerSetup(
+              founderName: 'Otto',
+              gender: 0,
+              countrySlot: 1,
+              dorfName: 'Burg',
+            ),
+          ],
+          reformationYear: 1020,
+          ottomanYear: 1040,
+          seed: 2026,
         ),
-      ],
-      reformationYear: 1020,
-      ottomanYear: 1040,
-      seed: 2026,
-    ),
-  ),
-  gc.Rng(1),
-).state;
+      ),
+      gc.Rng(1),
+    )
+    .state;
 
 gc.Person _add(
   gc.GameState state,
@@ -71,10 +73,24 @@ void main() {
       final ruler = state.persons[state.realm(1).rulerId]!;
       final foreign = state.persons[state.realm(2).rulerId]!;
       gc.marry(state, ruler, foreign, <gc.GameEvent>[]);
-      final son = _add(state, 1, 'Heinrich', 0, 18,
-          father: ruler, mother: foreign);
-      final daughter = _add(state, 1, 'Adelheid', 1, 22,
-          father: ruler, mother: foreign);
+      final son = _add(
+        state,
+        1,
+        'Heinrich',
+        0,
+        18,
+        father: ruler,
+        mother: foreign,
+      );
+      final daughter = _add(
+        state,
+        1,
+        'Adelheid',
+        1,
+        22,
+        father: ruler,
+        mother: foreign,
+      );
 
       final tree = buildFamilyTree(state, 1);
       // The foreign wife is drawn, not counted as a node of her own.
@@ -86,10 +102,7 @@ void main() {
       expect(root.person.id, ruler.id);
       expect(root.spouse?.id, foreign.id);
       // Double-linked children appear exactly once, eldest first.
-      expect(
-        root.children.map((n) => n.person.id),
-        [daughter.id, son.id],
-      );
+      expect(root.children.map((n) => n.person.id), [daughter.id, son.id]);
       expect(tree.generations, 2);
       // The parent box sits centred above its children's row.
       expect(_nodeFor(tree, son).y, greaterThan(root.y));
@@ -186,7 +199,7 @@ void main() {
   });
 
   // Design 2026-12-04: a wide house on a phone opens zoomed so every box
-  // stays a 44 pt touch target, not shrunk to fit.
+  // (at least 72 high) stays a 44 pt touch target, not shrunk to fit.
   testWidgets('a wide house opens with boxes at least 44 pt high', (
     tester,
   ) async {
@@ -208,6 +221,6 @@ void main() {
       find.byType(InteractiveViewer),
     );
     final scale = viewer.transformationController!.value.getMaxScaleOnAxis();
-    expect(60 * scale, greaterThanOrEqualTo(44));
+    expect(72 * scale, greaterThanOrEqualTo(44));
   });
 }

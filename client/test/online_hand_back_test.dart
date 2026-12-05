@@ -169,7 +169,8 @@ void main() {
     // frame. The hand-back retries every 200 ms in between.
     for (var i = 0; i < 60; i++) {
       await tester.pump(const Duration(milliseconds: 250));
-      final open = find.byType(Dialog).evaluate().isNotEmpty ||
+      final open =
+          find.byType(Dialog).evaluate().isNotEmpty ||
           find.byType(AlertDialog).evaluate().isNotEmpty ||
           find.byType(SimpleDialog).evaluate().isNotEmpty;
       // The match view showing again means the screen handed back.
@@ -189,7 +190,8 @@ void main() {
     expect(
       find.text('Spielen'),
       findsOneWidget,
-      reason: 'the play screen must hand back to the match view once '
+      reason:
+          'the play screen must hand back to the match view once '
           'another player is awaited — the old one-shot pop was dropped '
           'when the next dialog was pushed in the same moment',
     );

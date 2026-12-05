@@ -6,8 +6,7 @@ import '../l10n/strings.dart';
 /// Shared "Stärke der KI-Gegner" picker for the local and online setup
 /// screens — ONE place for the level labels and descriptions
 /// (and the only spot to touch when a level is added: the segments iterate
-/// the enum). Scales down on narrow layouts instead of overflowing (same
-/// pattern as the other pickers).
+/// the enum). Label on top, segments at full width below.
 class AiDifficultyPicker extends StatelessWidget {
   const AiDifficultyPicker({
     super.key,
@@ -34,31 +33,24 @@ class AiDifficultyPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Label above a full-width segment row (design review 2026-12-04,
+    // 02/07): side by side, "Stärke der Computergegner" broke mid-word.
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(child: Text(label)),
-            Flexible(
-              flex: 2,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: SegmentedButton<AiDifficulty>(
-                  segments: [
-                    for (final difficulty in AiDifficulty.values)
-                      ButtonSegment(
-                        value: difficulty,
-                        label: Text(labelFor(difficulty)),
-                      ),
-                  ],
-                  selected: {value},
-                  onSelectionChanged: (s) => onChanged(s.first),
-                ),
+        Text(label, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        SegmentedButton<AiDifficulty>(
+          showSelectedIcon: false,
+          segments: [
+            for (final difficulty in AiDifficulty.values)
+              ButtonSegment(
+                value: difficulty,
+                label: Text(labelFor(difficulty), textAlign: TextAlign.center),
               ),
-            ),
           ],
+          selected: {value},
+          onSelectionChanged: (s) => onChanged(s.first),
         ),
         Padding(
           padding: const EdgeInsets.only(top: 4),

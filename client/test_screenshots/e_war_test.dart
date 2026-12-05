@@ -86,6 +86,13 @@ Future<void> until(
   }
 }
 
+/// The hour tiles of the war start grid ("Jetzt" first).
+Finder startTiles() => find.byWidgetPredicate(
+  (w) =>
+      w.key is ValueKey<String> &&
+      RegExp(r'^war-start-\d+$').hasMatch((w.key! as ValueKey<String>).value),
+);
+
 Finder inPanel(Finder f) =>
     find.descendant(of: find.byType(WarPanel), matching: f);
 
@@ -117,16 +124,19 @@ void main() {
           'Bernd ist ein Mensch: Anna wählt, ob sie selbst oder der '
           'Computer führt, und schlägt Startzeiten vor.',
     );
-    final chips = find.byType(FilterChip);
-    if (chips.evaluate().length > 2) {
-      await tester.ensureVisible(chips.at(1));
-      await tester.tap(chips.at(1));
-      await tester.tap(chips.at(2));
+    final tiles = startTiles();
+    if (tiles.evaluate().length > 1) {
+      await tester.ensureVisible(tiles.at(1));
+      await tester.tap(tiles.at(0));
+      await settle(tester, rounds: 2);
+      await tester.tap(tiles.at(1));
       await settle(tester, rounds: 2);
       await shot(
         tester,
         'Kriegserklärung › Startzeiten vorgeschlagen',
-        note: 'Zwei Stunden als möglicher Kriegsbeginn angekreuzt.',
+        note:
+            '„Jetzt“ und eine Stunde morgen als möglicher Kriegsbeginn '
+            'gewählt (messingfarben).',
       );
     }
     await tester.tap(find.byKey(const ValueKey('declare-war')));
@@ -162,27 +172,70 @@ void main() {
     await shot(
       tester,
       'Kriegsvorbereitung › Kriegserklärung erhalten',
-      note: 'Bernd entscheidet: selbst führen, Computer führen lassen oder später.',
+      note:
+          '„Wer führt dein Heer?“: Bernd führt selbst, lässt den Computer '
+          'führen oder macht erst mobil.',
     );
-    // "Selbst führen" is the first (yes) button.
-    final dialogButtons = find.descendant(
-      of: find.byType(Dialog).last,
-      matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
-    );
-    await tester.tap(dialogButtons.last);
+    // "Wer führt dein Heer?": "Ich führe".
+    await tester.tap(find.byKey(const ValueKey('war-command-me')));
     await settle(tester, rounds: 4);
     await shot(
       tester,
       'Kriegsvorbereitung › Startzeit wählen',
-      note: 'Annas Vorschläge sind mit ✓ markiert; Bernd wählt eine passende Stunde.',
+      note:
+          'Annas Vorschläge sind blau umrandet; Bernd wählt eine passende '
+          'Stunde.',
     );
+    // Bernd takes "Jetzt", one of Anna's proposals: the war starts now.
+    await tester.tap(startTiles().first);
+    await settle(tester, rounds: 2);
+    await shot(
+      tester,
+      'Kriegsvorbereitung › Gemeinsame Startzeit',
+      note:
+          '„Jetzt“ passt beiden: oben steht der früheste gemeinsame Termin, '
+          'zu dem der Server den Krieg startet.',
+    );
+    await tester.tap(find.byKey(const ValueKey('war-start-confirm')));
+    await settle(tester, rounds: 4);
     await closeDialogs(tester);
+    // The server's sweep fires the agreed (already due) start.
+    if (server.master.activeWar?.phase == gc.WarPhase.preparation) {
+      final started = server.master.copy();
+      final events = <gc.GameEvent>[];
+      gc.resolveWarPreparation(
+        started,
+        gc.Rng(started.rngSeed),
+        events,
+        force: true,
+      );
+      started.events.addAll(events);
+      server.master = started;
+    }
     await until(
       tester,
       () => server.master.activeWar?.phase == gc.WarPhase.rounds,
       rounds: 10,
     );
     await settle(tester, rounds: 6);
+    // After the time choice Bernd is back in the overview: the running war
+    // is watched live from there.
+    if (find.byIcon(Icons.refresh).evaluate().isNotEmpty) {
+      await tester.tap(find.byIcon(Icons.refresh).first);
+      await settle(tester, rounds: 4);
+    }
+    if (find.text(tr('online.watchWar')).evaluate().isNotEmpty) {
+      await shot(
+        tester,
+        'Krieg › Übersicht: Krieg hat begonnen',
+        note:
+            'Der Krieg läuft, Anna zieht zuerst. Unten „Krieg live ansehen“ '
+            'öffnet die Karte.',
+      );
+      await tapText(tester, tr('online.watchWar'));
+      await waitForAnyMap(tester);
+      await closeDialogs(tester);
+    }
     await settle(tester, rounds: 30); // toast fades
     await shot(
       tester,
@@ -313,13 +366,17 @@ void main() {
     await settle(tester, rounds: 4);
     map.onTileTap?.call(anna.x, anna.y);
     await settle(tester, rounds: 6);
-    if (find.byType(Dialog).evaluate().isNotEmpty) {
+    final attack = find.byKey(const ValueKey('war-attack'));
+    if (attack.evaluate().isNotEmpty) {
       await shot(
         tester,
-        'Krieg › Angriff bestätigen',
-        note: 'Vor einer Schlacht: eigene Stärke gegen den Gegner, mit Spionage-Wissen.',
+        'Krieg › Angriff: Vorschau',
+        note:
+            'Erstes Antippen des Gegners zeigt in der Kriegsleiste das Ziel '
+            'und – mit Spionage-Wissen – seine Stärke; erneut antippen oder '
+            '„Angreifen“ startet die Schlacht.',
       );
-      await closeOne(tester);
+      await tester.tap(attack);
       await settle(tester, rounds: 12);
       if (find.byType(Dialog).evaluate().isNotEmpty) {
         await shot(

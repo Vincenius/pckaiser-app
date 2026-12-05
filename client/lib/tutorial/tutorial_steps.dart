@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:game_core/game_core.dart' as gc;
 
 import '../l10n/labels.dart';
@@ -38,6 +39,13 @@ class TutorialBaseline {
   final int armySize;
 }
 
+/// A control the overlay rings in brass while its step is active (coach
+/// mark, design review 03/06): the game screen draws the ring.
+enum TutorialTarget { commerce, military, espionage, dynasty, endTurn }
+
+/// The ringed control of the active tutorial step; null = none.
+final ValueNotifier<TutorialTarget?> tutorialTarget = ValueNotifier(null);
+
 /// One tutorial step: explanation text plus, for interactive steps, the
 /// task instruction and a completion check against the live game state.
 class TutorialStep {
@@ -46,7 +54,11 @@ class TutorialStep {
     required this.body,
     this.task,
     this.isDone,
+    this.target,
   });
+
+  /// The control this step is about, ringed on screen.
+  final TutorialTarget? target;
 
   final String title;
   final String body;
@@ -77,7 +89,7 @@ List<TutorialStep> get tutorialSteps => [
   TutorialStep(title: tr('tut.statsTitle'), body: tr('tut.statsBody')),
   TutorialStep(
     title: tr('tut.buildTitle'),
-    body: tr('tut.buildBody'),
+    body: '${tr('tut.buildBody')}\n\n${tr('tut.buildMoreHint')}',
     task: tr('tut.buildTask'),
     isDone: (c, since) =>
         c.currentRealm.tileCount.fold(0, (a, b) => a + b) > since.buildingTiles,
@@ -86,6 +98,7 @@ List<TutorialStep> get tutorialSteps => [
     title: tr('commerce'),
     body: tr('tut.tradeBody'),
     task: tr('tut.tradeTask', {'menu': tr('commerce')}),
+    target: TutorialTarget.commerce,
     isDone: (c, since) =>
         c.currentRealm.soldGrainThisTurn || c.currentRealm.soldCattleThisTurn,
   ),
@@ -96,22 +109,26 @@ List<TutorialStep> get tutorialSteps => [
       'military': tr('military'),
       'recruit': tr('recruit'),
     }),
+    target: TutorialTarget.military,
     isDone: (c, since) => c.currentRealm.armySize > since.armySize,
   ),
-  TutorialStep(title: tr('espionage'), body: tr('tut.espionageBody')),
+  TutorialStep(
+    title: tr('espionage'),
+    body: tr('tut.espionageBody'),
+    target: TutorialTarget.espionage,
+  ),
   TutorialStep(
     title: tr('misc'),
     body: tr('tut.dynastyBody', {'menu': tr('misc')}),
+    target: TutorialTarget.dynasty,
   ),
   TutorialStep(
     title: tr('endTurn'),
     body: tr('tut.endTurnBody', {'endTurn': tr('endTurn')}),
+    target: TutorialTarget.endTurn,
   ),
   TutorialStep(
     title: tr('tut.readyTitle'),
-    body: tr('tut.readyBody', {
-      'info': tr('info'),
-      'finish': tr('tut.finish'),
-    }),
+    body: tr('tut.readyBody', {'finish': tr('tut.finish')}),
   ),
 ];

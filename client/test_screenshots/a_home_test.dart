@@ -6,6 +6,7 @@ import 'package:pckaiser/release_notes.dart';
 import 'package:pckaiser/screens/championship_screen.dart';
 import 'package:pckaiser/screens/home_screen.dart';
 import 'package:pckaiser/services/settings_service.dart';
+import 'package:pckaiser/widgets/lobby_game_row.dart';
 import 'package:pckaiser/widgets/whats_new_dialog.dart';
 
 import 'a_fakes.dart';
@@ -121,7 +122,7 @@ void main() {
     await shot(
       tester,
       'Hauptmenü',
-      note: 'Mit WM-Banner (Anmeldephase), laufenden Online-Partien und Spielständen',
+      note: 'Weiterspielen-Karte (Online am Zug), WM-Banner (Anmeldephase), Online-Partien und Spielstände',
     );
     await scrollTo(tester, find.text(tr('about')));
     await shot(
@@ -134,11 +135,26 @@ void main() {
     await shot(
       tester,
       'Hauptmenü › Spielstand neuerer Version',
-      note: 'Hinweis beim Antippen eines Spielstands aus einer neueren App-Version',
+      note: 'Dialog beim Antippen eines Spielstands aus einer neueren App-Version',
     );
-    await settle(tester, rounds: 50);
-    await tester.tap(find.byTooltip(tr('delete')).first);
+    await tapText(tester, tr('uxl.close'), last: true);
+    // Deleting sits in the row's ⋮ menu, behind a destructive confirm.
+    final row = find.ancestor(
+      of: find.text('Familienabend'),
+      matching: find.byType(LobbyGameRow),
+    );
+    await tester.ensureVisible(row);
     await settle(tester);
+    await tester.tap(
+      find.descendant(of: row, matching: find.byTooltip(tr('uxl.moreActions'))),
+    );
+    await settle(tester);
+    await shot(
+      tester,
+      'Hauptmenü › Spielstand-Menü',
+      note: 'Löschen liegt im Drei-Punkte-Menü der Zeile, nicht neben der Tippfläche',
+    );
+    await tapText(tester, tr('delete'), last: true);
     await shot(
       tester,
       'Hauptmenü › Spielstand löschen',
@@ -179,8 +195,8 @@ void main() {
     await setUpDevice(tester);
     fillServer();
     await pumpHome(tester);
-    await tester.tap(find.byTooltip(tr('options')));
-    await settle(tester);
+    await scrollTo(tester, find.text(tr('options')));
+    await tapText(tester, tr('options'));
     await shot(
       tester,
       'Hauptmenü › Optionen',
@@ -234,8 +250,8 @@ void main() {
     await setUpDevice(tester);
     fillServer();
     await pumpHome(tester);
-    await tester.tap(find.byTooltip(tr('championship.hallOfFame')));
-    await settle(tester, rounds: 10);
+    await scrollTo(tester, find.text(tr('championship.hallOfFame')));
+    await tapText(tester, tr('championship.hallOfFame'), rounds: 10);
     await shot(
       tester,
       'Hauptmenü › Ruhmeshalle (Weltmeisterschaft)',

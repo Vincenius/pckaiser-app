@@ -295,12 +295,13 @@ void main() {
       IntelReport(targetSlot: 2, year: 1000, values: {'unitCount': 3}),
     );
     await openMenu(tester, controller, showEspionageMenu);
-    expect(find.text(tr('menus.whatYouKnow')), findsOneWidget);
-    expect(
-      find.textContaining(tr('menus.intelTroops', {'n': 3})),
-      findsOneWidget,
-    );
-    // Every other realm is summed up in one line.
-    expect(find.textContaining('nichts bekannt'), findsOneWidget);
+    // Group header in small caps.
+    expect(find.text(tr('menus.whatYouKnow').toUpperCase()), findsOneWidget);
+    // Intel as a label | value list with the year in its head.
+    expect(find.text(tr('uxm.intelUnits')), findsOneWidget);
+    expect(find.text(tr('uxm.intelUnitsValue', {'n': 3})), findsOneWidget);
+    expect(find.text(tr('uxm.intelAsOf', {'year': 1000})), findsOneWidget);
+    // Every other realm is summed up once, as a hint on top.
+    expect(find.textContaining('weißt du nichts'), findsOneWidget);
   });
 }

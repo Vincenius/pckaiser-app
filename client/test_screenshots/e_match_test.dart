@@ -52,9 +52,17 @@ void main() {
       'Partie-Übersicht › Mein Reich & Neuigkeiten',
       note: 'Weiter unten: eigene Werte und Ereignisse seit dem letzten Zug.',
     );
-    // Leave confirmation.
-    await tester.tap(find.byIcon(Icons.logout));
+    // Leave confirmation: leaving sits in the "more actions" menu.
+    await tester.tap(find.byTooltip(tr('uxl.moreActions')));
     await settle(tester, rounds: 3);
+    await shot(
+      tester,
+      'Partie-Übersicht › Weitere Aktionen',
+      note:
+          'Menü ⋮ oben rechts: Raumcode kopieren, Benachrichtigungen und – '
+          'rot abgesetzt – Partie verlassen.',
+    );
+    await tapText(tester, tr('online.leaveGame'), last: true);
     await shot(
       tester,
       'Partie-Übersicht › Partie verlassen?',
@@ -303,23 +311,19 @@ void main() {
     await settle(tester, rounds: 4);
     await shot(
       tester,
-      'Nachrichten › Unterhaltung',
-      note: 'Privates Gespräch zwischen Bernd und Anna.',
+      'Nachrichten › Unterhaltung mit Chat-Regeln',
+      note:
+          'Privates Gespräch zwischen Bernd und Anna. Bis zur Bestätigung '
+          'stehen die Chat-Regeln über dem Eingabefeld; wer sendet, stimmt '
+          'ihnen zu.',
     );
     await tester.enterText(find.byType(TextField), 'Die Taler sind unterwegs!');
     await tester.tap(find.byIcon(Icons.send));
     await settle(tester, rounds: 3);
     await shot(
       tester,
-      'Nachrichten › Chat-Regeln bestätigen',
-      note: 'Vor der ersten Nachricht müssen die Regeln akzeptiert werden.',
-    );
-    await tapText(tester, tr('messages.rulesAccept'));
-    await settle(tester, rounds: 3);
-    await shot(
-      tester,
       'Nachrichten › Nachricht gesendet',
-      note: 'Die eigene Nachricht erscheint rechts.',
+      note: 'Die eigene Nachricht erscheint rechts, der Regelhinweis ist weg.',
     );
     await tester.tap(find.byType(PopupMenuButton<String>));
     await settle(tester, rounds: 3);

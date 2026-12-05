@@ -65,6 +65,12 @@ class _OnlineSetupScreenState extends State<OnlineSetupScreen> {
   late final _founder = TextEditingController(text: widget.displayName ?? '');
   final _dorf = TextEditingController();
   final _roomCode = TextEditingController();
+  final _roomCodeFocus = FocusNode();
+  final _founderFocus = FocusNode();
+  final _advanced = ExpansibleController();
+
+  /// Set by a failed submit: the fields then show their errors in place.
+  bool _showErrors = false;
   final _reformation = TextEditingController(
     text: '${gc.defaultReformationYear}',
   );
@@ -109,11 +115,16 @@ class _OnlineSetupScreenState extends State<OnlineSetupScreen> {
     final code = _roomCode.text.trim();
     if (code.length == 5) {
       _fetchOpenSlots(code);
-    } else if (_takenSlots.isNotEmpty ||
+      return;
+    }
+    // An incomplete code can't identify a match: a lookup still in flight
+    // for the previous full code must not land now (it greyed out countries
+    // of a match the player had already moved past).
+    _slotsGen++;
+    if (_takenSlots.isNotEmpty ||
         _takenColors.isNotEmpty ||
         _remoteRealmCount != null) {
-      // An incomplete code can't identify a match — drop any stale hints.
-      _slotsGen++;
+      // Drop any stale hints.
       setState(() {
         _takenSlots = const {};
         _takenColors = const {};
@@ -188,36 +199,38 @@ class _OnlineSetupScreenState extends State<OnlineSetupScreen> {
     _dorf.dispose();
     _roomCode.removeListener(_onRoomCodeChanged);
     _roomCode.dispose();
+    _roomCodeFocus.dispose();
+    _founderFocus.dispose();
+    _advanced.dispose();
     _reformation.dispose();
     _ottoman.dispose();
     _warStart.dispose();
     super.dispose();
   }
 
-  String? _validate() {
+  /// Errors are shown at their field, which gets the focus — no snackbar
+  /// to map back to a section (design review 2026-12-04, 02/09).
+  void _submit() {
     if (widget.mode == OnlineSetupMode.joinByCode &&
         _roomCode.text.trim().length != 5) {
-      return tr('online.enterRoomCode');
+      setState(() => _showErrors = true);
+      _roomCodeFocus.requestFocus();
+      return;
     }
     if (_founder.text.trim().isEmpty) {
-      return tr('online.rulerNeedsName');
+      setState(() => _showErrors = true);
+      _founderFocus.requestFocus();
+      return;
     }
-    if (_isHost) {
-      return validateEventYears(
-        reformation: _reformation.text,
-        ottoman: _ottoman.text,
-        warStart: _warStart.text,
-      );
-    }
-    return null;
-  }
-
-  void _submit() {
-    final error = _validate();
-    if (error != null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error)));
+    if (_isHost &&
+        validateEventYears(
+              reformation: _reformation.text,
+              ottoman: _ottoman.text,
+              warStart: _warStart.text,
+            ) !=
+            null) {
+      // The year fields show their error in place; open the card.
+      _advanced.expand();
       return;
     }
     Navigator.pop(
@@ -261,21 +274,29 @@ class _OnlineSetupScreenState extends State<OnlineSetupScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           if (widget.mode == OnlineSetupMode.joinByCode) ...[
-            TextField(
-              controller: _roomCode,
-              maxLength: 5,
-              textCapitalization: TextCapitalization.characters,
-              inputFormatters: [
-                // Room codes are 5 capital letters — uppercase as you type.
-                TextInputFormatter.withFunction(
-                  (oldValue, newValue) =>
-                      newValue.copyWith(text: newValue.text.toUpperCase()),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _roomCode,
+              builder: (context, value, _) => TextField(
+                controller: _roomCode,
+                focusNode: _roomCodeFocus,
+                maxLength: 5,
+                textCapitalization: TextCapitalization.characters,
+                inputFormatters: [
+                  // Room codes are 5 capital letters — uppercase as you type.
+                  TextInputFormatter.withFunction(
+                    (oldValue, newValue) =>
+                        newValue.copyWith(text: newValue.text.toUpperCase()),
+                  ),
+                ],
+                decoration: InputDecoration(
+                  labelText: tr('online.roomCode'),
+                  hintText: tr('online.roomCodeHint'),
+                  errorText: _showErrors && value.text.trim().length != 5
+                      ? tr('online.enterRoomCode')
+                      : null,
+                  errorMaxLines: 2,
+                  counterText: '',
                 ),
-              ],
-              decoration: InputDecoration(
-                labelText: tr('online.roomCode'),
-                hintText: tr('online.roomCodeHint'),
-                counterText: '',
               ),
             ),
             const SizedBox(height: 24),
@@ -292,6 +313,8 @@ class _OnlineSetupScreenState extends State<OnlineSetupScreen> {
             name: _founder,
             nameLabel: tr('online.rulerName'),
             nameMaxLength: 20,
+            nameFocusNode: _founderFocus,
+            emptyNameError: _showErrors ? tr('online.rulerNeedsName') : null,
             dorf: _dorf,
             // Empty = the server names it after the drawn realm's village.
             randomDorfHint: tr('setup.randomDorfHint'),
@@ -313,6 +336,7 @@ class _OnlineSetupScreenState extends State<OnlineSetupScreen> {
           if (_isHost) ...[
             const SizedBox(height: 24),
             AdvancedOptionsCard(
+              controller: _advanced,
               reformation: _reformation,
               ottoman: _ottoman,
               warStart: _warStart,
@@ -376,41 +400,29 @@ class _OnlineSetupScreenState extends State<OnlineSetupScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(child: Text(tr('online.visibility'))),
-                // Scale down on narrow screens instead of overflowing
-                // (same pattern as the recruit sheet's class picker).
-                Flexible(
-                  flex: 2,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerRight,
-                    child: SegmentedButton<bool>(
-                      segments: [
-                        ButtonSegment(
-                          value: false,
-                          label: Text(tr('online.private')),
-                        ),
-                        ButtonSegment(
-                          value: true,
-                          label: Text(tr('online.public')),
-                        ),
-                      ],
-                      selected: {_isPublic},
-                      onSelectionChanged: (s) =>
-                          setState(() => _isPublic = s.first),
-                    ),
+            const SizedBox(height: 8),
+            // Label above full-width segments, like every setup picker.
+            Text(tr('online.visibility')),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: SegmentedButton<bool>(
+                showSelectedIcon: false,
+                segments: [
+                  ButtonSegment(
+                    value: false,
+                    label: Text(tr('online.private')),
                   ),
-                ),
-              ],
+                  ButtonSegment(value: true, label: Text(tr('online.public'))),
+                ],
+                selected: {_isPublic},
+                onSelectionChanged: (s) => setState(() => _isPublic = s.first),
+              ),
             ),
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                _isPublic
-                    ? tr('online.publicHint')
-                    : tr('online.privateHint'),
+                _isPublic ? tr('online.publicHint') : tr('online.privateHint'),
                 style: theme.textTheme.bodySmall,
               ),
             ),

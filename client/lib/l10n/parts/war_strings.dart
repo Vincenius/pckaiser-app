@@ -81,7 +81,6 @@ const Map<String, String> warDe = {
   'war.barPreparation': 'Vorbereitung',
   'war.youMove': 'Du ziehst',
   'war.otherMoves': '{name} zieht',
-  'war.panelOrders': 'Befehle',
   'war.planTitle': 'Feldzug planen',
   'war.planAgainst': 'Gegen',
   'war.planFarRealms': '{n} {n|Reich|Reiche} ohne gemeinsame Grenze',
@@ -140,7 +139,6 @@ const Map<String, String> warDe = {
   'war.selectUnitHint':
       'Tippe eine Truppe auf der Karte oder unter „Truppen" an, dann ein '
       'Ziel auf der Karte.',
-  'war.selectedUnitMoves': '{name} · Züge {moves}',
   'war.clearSelection': 'Auswahl aufheben',
   'war.detailsTitle': 'Truppen & Feindheer',
   'war.yourTroopsHint': 'Deine Truppen: tippen zum Auswählen',
@@ -168,9 +166,8 @@ const Map<String, String> warDe = {
   'war.occupiesEnemySuffix': ' — besetzt feindliches Gebiet',
   'war.occupiesEnemy': 'Besetzt feindliches Gebiet',
   'war.stanceTooltip': 'Haltung: {stance}',
-  'war.unitChipLabel': '{name} · {men} Mann · ⚔ {strength}',
+  'war.unitChipLabel': '{name} · {men} Mann',
   // Online-Test 2026-12-04 (Runde 3)
-  'war.legendStrength': '⚔ Kampfstärke',
   'war.legendStack': '{letters}: mehrere Gattungen auf einem Feld',
   'war.autopilotBannerChosen':
       'Der Computer führt deine Truppen in diesem Krieg gegen {enemy}.',
@@ -179,15 +176,11 @@ const Map<String, String> warDe = {
   'war.ownTroopTitle': 'Deine Truppe „{unit}"',
   'war.mergeHere': 'Hierhin ziehen',
   'war.selectThis': 'Diese auswählen',
-  'war.attackConfirmTitle': 'Angreifen?',
   'war.attackConfirm': 'Angreifen',
-  'war.attackOwn': 'Deine Truppe: {unit}',
-  'war.attackTarget': 'Ziel: {classes}',
-  'war.attackFortified': 'Der Gegner steht auf einem befestigten Feld ({building}).',
+  'war.attackFortified':
+      'Der Gegner steht auf einem befestigten Feld ({building}).',
   'war.attackStrengthIntel':
       'Feindliches Heer laut Spionage: ~{men} Mann (Stand Anno {year})',
-  'war.attackStrengthUnknown':
-      'Stärke des Gegners: ? (ohne Spionage unbekannt)',
 
   // --- War panel: action tiles ---
   'war.plunderNeedUnit': 'Erst eine Truppe wählen',
@@ -199,7 +192,6 @@ const Map<String, String> warDe = {
   'war.troopsTooltip': 'Deine Truppen & das Feindheer',
   'war.plunderAction': 'Plündern',
   'war.plunderReportTitle': 'Plünderung',
-  'war.withdrawPeace': 'Zurückziehen',
   'war.peaceAction': 'Frieden',
   'war.withdrawPeaceTooltip': 'Friedenswunsch zurückziehen',
   'war.peaceTooltipClassic':
@@ -212,23 +204,8 @@ const Map<String, String> warDe = {
   'war.roundReportTitle': 'Rundenbericht',
 
   // --- War panel: claim settlement ---
-  'war.victoryClaim': 'Sieg\u00A0! Anspruch: {claim}',
-  'war.defeatClaim': 'Niederlage. Anspruch des Siegers: {claim}',
-  'war.showExplanation': 'Erklärung zeigen',
   'war.done': 'Fertig',
-  'war.settlementWinnerHelp':
-      'Tippe angrenzende Felder des Verlierers an. Den Rest bekommst du in '
-      'Talern.',
-  'war.settlementLoserHelp': 'Der Sieger wählt nun Felder deines Landes.',
-  'war.takeWholeLand': 'Ganzes Land übernehmen',
-  'war.autoAnnex': 'Auto-Annexion',
-  'war.doneRemainderTaler': 'Fertig, Rest in Talern',
   // Box-select annexation (long-press an enemy tile, then drag the frame).
-  'war.annexDragHint':
-      'Halte ein gegnerisches Feld gedrückt und ziehe den Rahmen über '
-      'die Felder, die du übernehmen willst.',
-  'war.annexSelectionStatus': '{selected} ausgewählt · {plan} annektierbar',
-  'war.annexSelected': 'Annektieren: {count} · {value} T',
   'war.peaceTreatyTitle': 'Friedensschluss',
 
   // --- War report popup ---
@@ -241,7 +218,8 @@ const Map<String, String> warDe = {
   'war.conquestOne': '{realm} übernimmt 1 Feld.',
   'war.conquestMany': '{realm} übernimmt {count} Felder.',
   'war.summaryTitle': 'Kriegsbilanz',
-  'war.summaryRounds': '{rounds} {rounds|Runde|Runden}, {battles} {battles|Schlacht|Schlachten}.',
+  'war.summaryRounds':
+      '{rounds} {rounds|Runde|Runden}, {battles} {battles|Schlacht|Schlachten}.',
   'war.sideYou': '{realm} (du)',
   'war.tallyLine': '{side}: {parts}.',
   'war.tallyMenLost': '−{n} Mann',
@@ -263,8 +241,7 @@ const Map<String, String> warDe = {
   'war.tileOf': '{tile} von {realm}',
   'war.bareTile': 'Feld',
   'war.plunderEntryTitle': 'Plünderung: {building} von {victim}',
-  'war.plunderFieldLost':
-      'Das Feld ist zerstört und gehört niemandem mehr.',
+  'war.plunderFieldLost': 'Das Feld ist zerstört und gehört niemandem mehr.',
   'war.plunderDevastated':
       'Das Feld ist verwüstet und liegt {years} Jahre brach.',
   'war.plunderLoot': '{loot} Taler erbeutet.',
@@ -341,8 +318,7 @@ const Map<String, String> warEn = {
   'war.watchingSettlement': '{name} is choosing the spoils …',
   'war.liveOffline': 'Reconnecting …',
   'war.showMove': 'Show last move',
-  'war.liveBattle':
-      'Battle ({place}): you lose {own} men, the enemy {enemy}.',
+  'war.liveBattle': 'Battle ({place}): you lose {own} men, the enemy {enemy}.',
   // --- War panel: preparation window ---
   'war.prepTitle': 'Preparations for war',
   'war.prepVs': '{attacker} against {defender}',
@@ -403,7 +379,6 @@ const Map<String, String> warEn = {
   'war.barPreparation': 'Preparation',
   'war.youMove': 'Your move',
   'war.otherMoves': '{name} moves',
-  'war.panelOrders': 'Orders',
   'war.planTitle': 'Plan a campaign',
   'war.planAgainst': 'Against',
   'war.planFarRealms': '{n} {n|realm|realms} without a shared border',
@@ -459,7 +434,6 @@ const Map<String, String> warEn = {
   // --- War panel: unit selection & troop sheet ---
   'war.selectUnitHint':
       'Tap a troop on the map or under "Troops", then a target on the map.',
-  'war.selectedUnitMoves': '{name} · Moves {moves}',
   'war.clearSelection': 'Clear selection',
   'war.detailsTitle': 'Troops & enemy host',
   'war.yourTroopsHint': 'Your troops: tap to select',
@@ -487,9 +461,8 @@ const Map<String, String> warEn = {
   'war.occupiesEnemySuffix': ' — occupies enemy territory',
   'war.occupiesEnemy': 'Occupies enemy territory',
   'war.stanceTooltip': 'Stance: {stance}',
-  'war.unitChipLabel': '{name} · {men} men · ⚔ {strength}',
+  'war.unitChipLabel': '{name} · {men} men',
   // Online test 2026-12-04 (round 3)
-  'war.legendStrength': '⚔ combat strength',
   'war.legendStack': '{letters}: several classes on one tile',
   'war.autopilotBannerChosen':
       'The computer commands your troops in this war against {enemy}.',
@@ -498,14 +471,10 @@ const Map<String, String> warEn = {
   'war.ownTroopTitle': 'Your troop "{unit}"',
   'war.mergeHere': 'Move here',
   'war.selectThis': 'Select this one',
-  'war.attackConfirmTitle': 'Attack?',
   'war.attackConfirm': 'Attack',
-  'war.attackOwn': 'Your troop: {unit}',
-  'war.attackTarget': 'Target: {classes}',
   'war.attackFortified': 'The enemy holds a fortified tile ({building}).',
   'war.attackStrengthIntel':
       'Enemy host according to spies: ~{men} men (as of Anno {year})',
-  'war.attackStrengthUnknown': 'Enemy strength: ? (unknown without spies)',
 
   // --- War panel: action tiles ---
   'war.plunderNeedUnit': 'Select a troop first',
@@ -517,7 +486,6 @@ const Map<String, String> warEn = {
   'war.troopsTooltip': 'Your troops & the enemy host',
   'war.plunderAction': 'Plunder',
   'war.plunderReportTitle': 'Plunder',
-  'war.withdrawPeace': 'Withdraw',
   'war.peaceAction': 'Peace',
   'war.withdrawPeaceTooltip': 'Withdraw the peace wish',
   'war.peaceTooltipClassic':
@@ -530,22 +498,8 @@ const Map<String, String> warEn = {
   'war.roundReportTitle': 'Round report',
 
   // --- War panel: claim settlement ---
-  'war.victoryClaim': 'Victory! Claim: {claim}',
-  'war.defeatClaim': "Defeat. The victor's claim: {claim}",
-  'war.showExplanation': 'Show explanation',
   'war.done': 'Done',
-  'war.settlementWinnerHelp':
-      "Tap the loser's tiles bordering your land. You get the rest in Taler.",
-  'war.settlementLoserHelp': 'The victor now chooses tiles of your land.',
-  'war.takeWholeLand': 'Take the whole land',
-  'war.autoAnnex': 'Auto-annex',
-  'war.doneRemainderTaler': 'Done, remainder in Taler',
   // Box-select annexation (long-press an enemy tile, then drag the frame).
-  'war.annexDragHint':
-      'Long-press an enemy tile and drag the frame across the tiles '
-      'you want to take.',
-  'war.annexSelectionStatus': '{selected} selected · {plan} annexable',
-  'war.annexSelected': 'Annex: {count} · {value} T',
   'war.peaceTreatyTitle': 'Peace treaty',
 
   // --- War report popup ---
@@ -558,7 +512,8 @@ const Map<String, String> warEn = {
   'war.conquestOne': '{realm} takes over 1 tile.',
   'war.conquestMany': '{realm} takes over {count} tiles.',
   'war.summaryTitle': 'War tally',
-  'war.summaryRounds': '{rounds} {rounds|round|rounds}, {battles} {battles|battle|battles}.',
+  'war.summaryRounds':
+      '{rounds} {rounds|round|rounds}, {battles} {battles|battle|battles}.',
   'war.sideYou': '{realm} (you)',
   'war.tallyLine': '{side}: {parts}.',
   'war.tallyMenLost': '−{n} {n|man|men}',
@@ -610,8 +565,7 @@ const Map<String, String> warEn = {
       'Both sides end the war. All troops return home. The land remains '
       'unchanged.',
   'war.winterTitle': 'Winter',
-  'war.winterBody':
-      'The war had to be ended because of the oncoming winter.',
+  'war.winterBody': 'The war had to be ended because of the oncoming winter.',
   'war.claimPaidTitle': 'War indemnity',
   'war.claimPaidBody': '{realm} receives {amount} Taler from {from}.',
   'war.allLostTitle': 'All is lost!',

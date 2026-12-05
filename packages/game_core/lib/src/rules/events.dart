@@ -71,6 +71,9 @@ void _maybeEarthquake(GameState state, Rng rng, List<GameEvent> events) {
               Building.hafen:
           map.building[map.index(x, y)] = Building.none;
           map.owner[map.index(x, y)] = World.niemand;
+          // The razed field takes its war-devastation timer with it, like a
+          // demolition: a field built here later must not lie fallow.
+          map.devastatedUntil[map.index(x, y)] = 0;
           realm.tileCount[building]--;
         case Building.dorf || Building.markt || Building.stadt:
           final town = realm.townAt(x, y);
@@ -165,9 +168,8 @@ void ensureRealmSeat(
 bool hasOpenSeatChoice(GameState state, int slot) => state.pendingDecisions
     .any((d) => d.type == 'relocateCapital' && d.decidingSlot == slot);
 
-void closeSeatChoice(GameState state, int slot) =>
-    state.pendingDecisions.removeWhere(
-        (d) => d.type == 'relocateCapital' && d.decidingSlot == slot);
+void closeSeatChoice(GameState state, int slot) => state.pendingDecisions
+    .removeWhere((d) => d.type == 'relocateCapital' && d.decidingSlot == slot);
 
 /// The choice rests while [slot] fights (preparation included): moving the
 /// seat away from an approaching attacker would dodge the capture.
@@ -190,9 +192,7 @@ bool _hasSeatChoice(GameState state, int slot) {
   final map = state.map;
   final seat = map.index(realm.capitalX, realm.capitalY);
   for (var i = 0; i < map.terrain.length; i++) {
-    if (i != seat &&
-        map.owner[i] == slot &&
-        Building.isSeat(map.building[i])) {
+    if (i != seat && map.owner[i] == slot && Building.isSeat(map.building[i])) {
       return true;
     }
   }
@@ -644,6 +644,34 @@ Person replaceExtinctHouse(
 /// §19.1: a realm that ends its turn below this popularity is overthrown.
 const int uprisingPopularity = 20;
 
+/// §19.2: the debt (in Taler) a realm of [realm]'s title class may carry
+/// before the creditors foreclose.
+int bankruptcyLimit(Realm realm) {
+  const thresholds = [
+    10000,
+    15000,
+    20000,
+    30000,
+    40000,
+    50000,
+    75000,
+    100000,
+  ];
+  final classIndex = christianEquivalentClass(realm.titleClass) - 1;
+  return thresholds[classIndex.clamp(0, 7)];
+}
+
+/// Whether [slot] would be foreclosed (§19.2) if its turn ended now with
+/// the current treasury: below [bankruptcyLimit] and, in the modern
+/// ruleset, out of [bankruptcyGraceTurns]. A read-only query for the
+/// client's warn line; [runEliminationChecks] decides for real.
+bool bankruptAtTurnEnd(GameState state, int slot) {
+  final realm = state.realm(slot);
+  if (realm.isVacant || newPlayerProtectionActive(state)) return false;
+  if (realm.treasury >= -bankruptcyLimit(realm)) return false;
+  return state.isClassic || realm.debtTurns + 1 >= bankruptcyGraceTurns;
+}
+
 /// §19.1 internal strife + §19.2 bankruptcy, run in the end-of-turn
 /// elimination check for [slot]. The protect-new-players window holds back
 /// bankruptcy, but not the uprising (2026-12-03, user request: starving the
@@ -717,18 +745,7 @@ void runEliminationChecks(
   if (newPlayerProtectionActive(state)) return;
 
   // §19.2 bankruptcy.
-  const thresholds = [
-    10000,
-    15000,
-    20000,
-    30000,
-    40000,
-    50000,
-    75000,
-    100000,
-  ];
-  final classIndex = christianEquivalentClass(realm.titleClass) - 1;
-  final limit = thresholds[classIndex.clamp(0, 7)];
+  final limit = bankruptcyLimit(realm);
   if (realm.treasury >= -limit) {
     realm.debtTurns = 0; // back above the limit — the debt clock resets
     return;

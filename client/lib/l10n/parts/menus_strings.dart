@@ -32,17 +32,14 @@ const Map<String, String> menusDe = {
       'Land, Städte, Truppen, Schiffe, Schatz und Dynastie gehen an den '
       'fremden Herrscher über. Das kann nicht rückgängig gemacht werden\u00A0!',
   'menus.transferTiles': 'Felder übertragen',
-  'menus.transferTilesSubtitle':
-      'Einzelne Felder an ein fremdes Reich abgeben',
+  'menus.transferTilesSubtitle': 'Einzelne Felder an ein fremdes Reich abgeben',
   'menus.transferTilePickHint':
       'Felder antippen oder gedrückt halten und ziehen, um sie auszuwählen',
   'menus.transferTileHintCount': '{hint} — {n} ausgewählt',
-  'menus.transferTileOwnOnly':
-      'Nur eigene Felder können übertragen werden',
+  'menus.transferTileOwnOnly': 'Nur eigene Felder können übertragen werden',
   'menus.notMidWar': 'Nicht mitten im Krieg\u00A0!',
   'menus.yields': 'bringt {amount} T',
-  'menus.investDetail':
-      'Einsatz {amount} T',
+  'menus.investDetail': 'Einsatz {amount} T',
   // --- Military ---
   'menus.recruitSubtitleClassic':
       '{cost} T pro Mann, {cav} +{cavCost} T, {art} +{artCost} T — '
@@ -101,8 +98,7 @@ const Map<String, String> menusDe = {
   'menus.drillDetail': '{cost} T — Qualität {from} → {to}',
   'menus.retrainTroop': 'Truppe umrüsten',
   'menus.soeldnerNoRetrain': 'Söldner können nicht umgerüstet werden',
-  'menus.retrainSubtitle':
-      'ab {cost} T pro Mann',
+  'menus.retrainSubtitle': 'ab {cost} T pro Mann',
   'menus.mergeWithTroop': 'Vereinigen mit „{name}" ({men} Mann)',
   'menus.renameTroop': 'Truppe umbenennen',
   'menus.disbandTroop': 'Truppe auflösen',
@@ -145,12 +141,12 @@ const Map<String, String> menusDe = {
   'menus.assassinAlready': 'Diesen Zug schon Attentäter entsandt',
   // --- Dynasty & misc ---
   'menus.nobodyMarriageable': 'Niemand in deiner Dynastie kann heiraten\u00A0!',
-  'menus.allProposed': 'Alle haben diesen Zug schon einen Antrag gestellt\u00A0!',
+  'menus.allProposed':
+      'Alle haben diesen Zug schon einen Antrag gestellt\u00A0!',
   'menus.dynastySubtitle':
       '{n} {n|Mitglied|Mitglieder} — fremde Dynastien über Info → Dynastien',
   'menus.marryCommoner': 'Bürgerlich heiraten',
-  'menus.marryCommonerSubtitle':
-      'Partner kann nicht erben',
+  'menus.marryCommonerSubtitle': 'Partner kann nicht erben',
   'menus.plunderTreasury': 'Staatskasse plündern',
   'menus.kaiserPot': '{amount} T im Kronschatz',
   'menus.sultanPot': '{amount} T im Sultansschatz',
@@ -207,8 +203,7 @@ const Map<String, String> menusDe = {
   'menus.saveFormat': 'Spielstand-Format v{version}',
   'menus.settlementsOf': 'Siedlungen von {realm}',
   'menus.noSettlements': 'Du hast keine Siedlungen\u00A0!',
-  'menus.settlementSubtitle':
-      '{pop} Einwohner — Garnison {garrison}/{cap}',
+  'menus.settlementSubtitle': '{pop} Einwohner — Garnison {garrison}/{cap}',
   'menus.ofRealm': ' von {realm}',
   'menus.noKaiserYet': 'Noch wurde kein Kaiser gekrönt.',
   'menus.chronicleGoal':
@@ -218,7 +213,8 @@ const Map<String, String> menusDe = {
   'menus.sultans': 'Sultane',
   'menus.dynastiesTitle': 'Dynastien — Reiche nach Größe',
   'menus.youTag': ' (du)',
-  'menus.realmSizeLine': '{tiles} {tiles|Feld|Felder} — {towns} {towns|Siedlung|Siedlungen}',
+  'menus.realmSizeLine':
+      '{tiles} {tiles|Feld|Felder} — {towns} {towns|Siedlung|Siedlungen}',
   'menus.ownRealmInfo': '{title} — {pop} Einwohner, {treasury} T, Armee {army}',
   'menus.noIntel': '{title} — keine Informationen (Spione aussenden!)',
   'menus.intelNoTroops': 'keine Truppen',
@@ -235,7 +231,8 @@ const Map<String, String> menusDe = {
   'menus.familyTree': 'Stammbaum',
   'menus.familyTreeSubtitle': 'Dein Herrscherhaus als Baum',
   'menus.familyTreeOf': 'Stammbaum — {realm}',
-  'menus.familyTreeStats': '{n} {n|Mitglied|Mitglieder} — {g} {g|Generation|Generationen}',
+  'menus.familyTreeStats':
+      '{n} {n|Mitglied|Mitglieder} — {g} {g|Generation|Generationen}',
   'menus.familyTreeEmpty': 'Diese Dynastie ist erloschen.',
   'menus.familyTreeFit': 'Ganzen Baum zeigen',
   'menus.familyTreeHint': 'Ziehen und zoomen zum Erkunden',
@@ -295,17 +292,14 @@ const Map<String, String> menusEn = {
       'Land, towns, troops, ships, treasury and dynasty pass to the foreign '
       'ruler. This cannot be undone!',
   'menus.transferTiles': 'Transfer tiles',
-  'menus.transferTilesSubtitle':
-      'Hand individual tiles to a foreign realm',
+  'menus.transferTilesSubtitle': 'Hand individual tiles to a foreign realm',
   'menus.transferTilePickHint':
       'Tap tiles, or long-press and drag to select them',
   'menus.transferTileHintCount': '{hint} — {n} selected',
-  'menus.transferTileOwnOnly':
-      'Only your own tiles can be transferred',
+  'menus.transferTileOwnOnly': 'Only your own tiles can be transferred',
   'menus.notMidWar': 'Not in the midst of war!',
   'menus.yields': 'yields {amount} T',
-  'menus.investDetail':
-      'Stake {amount} T',
+  'menus.investDetail': 'Stake {amount} T',
   // --- Military ---
   'menus.recruitSubtitleClassic':
       '{cost} T per man, {cav} +{cavCost} T, {art} +{artCost} T — '
@@ -362,8 +356,7 @@ const Map<String, String> menusEn = {
   'menus.drillDetail': '{cost} T — quality {from} → {to}',
   'menus.retrainTroop': 'Retrain troops',
   'menus.soeldnerNoRetrain': 'Söldner cannot be retrained',
-  'menus.retrainSubtitle':
-      'from {cost} T per man',
+  'menus.retrainSubtitle': 'from {cost} T per man',
   'menus.mergeWithTroop': 'Merge with "{name}" ({men} men)',
   'menus.renameTroop': 'Rename troops',
   'menus.disbandTroop': 'Disband troops',
@@ -407,8 +400,7 @@ const Map<String, String> menusEn = {
   'menus.dynastySubtitle':
       '{n} {n|member|members} — foreign dynasties under Info → Dynasties',
   'menus.marryCommoner': 'Marry a commoner',
-  'menus.marryCommonerSubtitle':
-      'Spouse cannot inherit',
+  'menus.marryCommonerSubtitle': 'Spouse cannot inherit',
   'menus.plunderTreasury': 'Plunder the state coffers',
   'menus.kaiserPot': '{amount} T in the crown treasure',
   'menus.sultanPot': "{amount} T in the Sultan's treasure",
@@ -464,8 +456,7 @@ const Map<String, String> menusEn = {
   'menus.saveFormat': 'Save format v{version}',
   'menus.settlementsOf': 'Settlements of {realm}',
   'menus.noSettlements': 'You have no settlements!',
-  'menus.settlementSubtitle':
-      '{pop} inhabitants — garrison {garrison}/{cap}',
+  'menus.settlementSubtitle': '{pop} inhabitants — garrison {garrison}/{cap}',
   'menus.ofRealm': ' of {realm}',
   'menus.noKaiserYet': 'No Kaiser has been crowned yet.',
   'menus.chronicleGoal':
@@ -475,7 +466,8 @@ const Map<String, String> menusEn = {
   'menus.sultans': 'Sultans',
   'menus.dynastiesTitle': 'Dynasties — realms by size',
   'menus.youTag': ' (you)',
-  'menus.realmSizeLine': '{tiles} {tiles|tile|tiles} — {towns} {towns|settlement|settlements}',
+  'menus.realmSizeLine':
+      '{tiles} {tiles|tile|tiles} — {towns} {towns|settlement|settlements}',
   'menus.ownRealmInfo':
       '{title} — {pop} inhabitants, {treasury} T, army {army}',
   'menus.noIntel': '{title} — no intelligence (send out spies!)',
@@ -493,7 +485,8 @@ const Map<String, String> menusEn = {
   'menus.familyTree': 'Family tree',
   'menus.familyTreeSubtitle': 'Your ruling house as a tree',
   'menus.familyTreeOf': 'Family tree — {realm}',
-  'menus.familyTreeStats': '{n} {n|member|members} — {g} {g|generation|generations}',
+  'menus.familyTreeStats':
+      '{n} {n|member|members} — {g} {g|generation|generations}',
   'menus.familyTreeEmpty': 'This dynasty has died out.',
   'menus.familyTreeFit': 'Show the whole tree',
   'menus.familyTreeHint': 'Drag and pinch to explore',

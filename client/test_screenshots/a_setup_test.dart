@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pckaiser/l10n/labels.dart';
 import 'package:pckaiser/l10n/strings.dart';
 import 'package:pckaiser/screens/setup_screen.dart';
+import 'package:pckaiser/widgets/realm_picker.dart';
 
 import 'a_fakes.dart';
 import 'shot.dart';
@@ -37,20 +38,15 @@ void main() {
       note: 'Name des Spielstands und Spieler 1: Name, Geschlecht, Land, erstes Dorf',
     );
 
-    // Country dropdown.
-    await tester.tap(find.byIcon(Icons.arrow_drop_down).first);
+    // Realm sheet (replaced the dropdown).
+    await tester.tap(find.byType(RealmField).first);
     await settle(tester);
     await shot(
       tester,
       'Neues Spiel › Land wählen',
-      note: 'Auswahl des Landes (Zufällig oder eines der Reiche)',
+      note: 'Auswahl des Landes als Liste mit Wappen: Zufällig oder eines der Reiche',
     );
-    final pick = find.text(realmName(5));
-    if (pick.evaluate().isNotEmpty) {
-      await tester.tap(pick.last);
-    } else {
-      await tester.tapAt(const Offset(10, 10));
-    }
+    await tester.tap(find.text(realmName(5)).last);
     await settle(tester);
 
     await scrollTo(tester, find.text(tr('game.colorLabel')));
@@ -62,21 +58,34 @@ void main() {
       note: 'Wappenfarbe des Reichs: automatisch oder eine feste Farbe',
     );
 
-    for (final name in ['Bernd', 'Clara']) {
-      await scrollTo(tester, find.text(tr('setup.addPlayer')));
-      await tapText(tester, tr('setup.addPlayer'));
-      final n = find.byType(TextField).evaluate().length;
-      // Founder name of the new card: second-last field (name, Dorf).
-      await tester.enterText(find.byType(TextField).at(n - 2), name);
+    // Players 2+ are edited in a sheet and listed as compact rows.
+    for (final (i, name) in ['Bernd', 'Clara'].indexed) {
+      await scrollTo(tester, find.text(tr('uxl.addPlayerHotSeat')));
+      await tapText(tester, tr('uxl.addPlayerHotSeat'));
+      final sheetFields = find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byType(TextField),
+      );
+      await tester.enterText(sheetFields.first, name);
       await settle(tester);
+      if (i == 0) {
+        FocusManager.instance.primaryFocus?.unfocus();
+        await settle(tester);
+        await shot(
+          tester,
+          'Neues Spiel › Spieler bearbeiten',
+          note: 'Ab Spieler 2: Name, Geschlecht, Land, Dorf und Farbe in einem Blatt',
+        );
+      }
+      await tapText(tester, tr('uxl.done'), last: true);
     }
     FocusManager.instance.primaryFocus?.unfocus();
     await settle(tester);
-    await scrollTo(tester, find.text(tr('setup.playerN', {'n': 2})));
+    await scrollTo(tester, find.text('Clara'));
     await shot(
       tester,
       'Neues Spiel › Weitere Spieler',
-      note: 'Hot-Seat: bis zu 16 Menschen an einem Gerät, jeder mit eigener Karte',
+      note: 'Hot-Seat: bis zu 16 Menschen an einem Gerät; ab Spieler 2 als kompakte Zeile mit Ändern',
     );
 
     await scrollTo(tester, find.text(tr('setup.rulesetLabel')));
@@ -140,12 +149,15 @@ void main() {
     await settle(tester);
     FocusManager.instance.primaryFocus?.unfocus();
     await settle(tester);
-    await tester.tap(find.text(tr('setup.startGame')));
+    // The existence check reads the save folder (real I/O).
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
     await settle(tester, rounds: 10);
     await shot(
       tester,
-      'Neues Spiel › Spielstand überschreiben?',
-      note: 'Ein Spielstand mit diesem Namen existiert bereits',
+      'Neues Spiel › Spielstand existiert schon',
+      note: 'Hinweis am Namensfeld; der Startknopf heißt dann „Überschreiben und starten“',
     );
   });
 }

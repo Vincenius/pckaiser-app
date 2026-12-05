@@ -4,6 +4,8 @@ import 'package:game_core/game_core.dart' as gc;
 import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../state/game_controller.dart';
+import '../theme/pk_theme.dart';
+import 'lobby_values.dart';
 import 'event_feed.dart' show EventRow, importantEvents, showEventFeed;
 import 'realm_shield.dart';
 import 'turn_report.dart' show lowPopularityLimit;
@@ -27,7 +29,7 @@ class MyRealmsCard extends StatelessWidget {
           children: [
             for (final (i, slot) in slots.indexed) ...[
               if (i > 0) const Divider(height: 24),
-              ..._realm(Theme.of(context), state.realm(slot)),
+              ..._realm(context, state.realm(slot)),
             ],
           ],
         ),
@@ -35,7 +37,8 @@ class MyRealmsCard extends StatelessWidget {
     );
   }
 
-  List<Widget> _realm(ThemeData theme, gc.Realm realm) {
+  List<Widget> _realm(BuildContext context, gc.Realm realm) {
+    final theme = Theme.of(context);
     final low = realm.popularity < lowPopularityLimit;
     return [
       Row(
@@ -51,18 +54,21 @@ class MyRealmsCard extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 8),
-      Wrap(
-        spacing: 16,
-        runSpacing: 4,
-        children: [
-          Text('${tr('treasury')}: ${realm.treasury} T'),
-          Text('${tr('food')}: ${realm.grainHarvest + realm.livestockHarvest}'),
-          Text('${tr('population')}: ${realm.population}'),
-          Text(
-            '${tr('popularity')}: ${realm.popularity}',
-            style: low ? TextStyle(color: theme.colorScheme.error) : null,
+      // A value grid like the in-game "Mein Reich" (design review
+      // 2026-12-04, M05) instead of running text.
+      LobbyValueGrid(
+        values: [
+          LobbyValue(
+            tr('game.talerAmount', {'n': realm.treasury}),
+            tr('treasury'),
           ),
-          Text(tr('menus.armyStat', {'n': realm.armySize})),
+          LobbyValue('${realm.popularity}', tr('popularity'), warn: low),
+          LobbyValue(
+            '${realm.grainHarvest + realm.livestockHarvest}',
+            tr('food'),
+          ),
+          LobbyValue('${realm.population}', tr('population')),
+          LobbyValue('${realm.armySize}', tr('uxl.army')),
         ],
       ),
       if (low && !state.isClassic)
@@ -70,7 +76,7 @@ class MyRealmsCard extends StatelessWidget {
           padding: const EdgeInsets.only(top: 8),
           child: Text(
             tr('game.uprisingRisk', {'limit': gc.uprisingPopularity}),
-            style: TextStyle(color: theme.colorScheme.error),
+            style: TextStyle(color: context.pk.zinnober),
           ),
         ),
     ];

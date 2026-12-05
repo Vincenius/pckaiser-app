@@ -11,20 +11,39 @@ import '../services/online_game_session.dart';
 import '../services/online_service.dart';
 import '../state/game_controller.dart';
 import '../state/drama_memory.dart';
-import '../widgets/connection_error.dart';
+import '../theme/pk_theme.dart';
+import '../widgets/confirm_dialog.dart';
+import '../widgets/lobby_game_row.dart' show confirmLeaveMatch;
+import '../widgets/lobby_messages_row.dart';
+import '../widgets/lobby_status_card.dart';
+import '../widgets/lobby_values.dart';
+import '../widgets/map_size_picker.dart';
 import '../widgets/decisions.dart'
     show decisionNeedsMap, formatWarStartTime, promptDecisionsFor;
 import '../widgets/event_feed.dart'
     show isForeignWarNews, showDramaPopupsFor, showWarNews;
 import '../widgets/realm_shield.dart';
 import '../widgets/war_status.dart';
-import '../widgets/message_button.dart';
 import '../widgets/room_card.dart'
-    show formatCountdown, roomIcon, roomStartLine, roomSummary, roomTitle;
+    show formatCountdown, roomIcon, roomStartLine, roomTitle;
 import '../widgets/update_banner.dart';
 import '../widgets/waiting_overview.dart';
 import 'game_screen.dart';
 import 'map_viewer_screen.dart';
+import 'options_screen.dart';
+
+/// One row of the turn order: a realm and the seat that plays it.
+typedef _TurnRow = ({
+  int slot,
+  String realm,
+  String? name,
+  String? ruler,
+  String? playerId,
+  int idleTurns,
+  bool isYou,
+  bool isAwaited,
+  int? turnsAhead,
+});
 
 /// One online match: polls the server while waiting (for players or for
 /// the other seats' turns) and opens the regular game screen on this
@@ -46,6 +65,7 @@ class OnlineMatchScreen extends StatefulWidget {
 
 class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
   Map<String, dynamic>? _view;
+
   /// Last failed server call — typed so the screen can distinguish a
   /// transport failure (retryable, nothing happened) from a rejection.
   ApiError? _error;
@@ -227,8 +247,8 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
         if (mine.contains(d.decidingSlot) && decisionNeedsMap(d)) d.id,
     ]);
     final pending = session.state.pendingDecisions.any(
-      (d) => mine.contains(d.decidingSlot) &&
-          !_postponedDecisions.contains(d.id),
+      (d) =>
+          mine.contains(d.decidingSlot) && !_postponedDecisions.contains(d.id),
     );
     if (!pending) return;
     _promptingDecisions = true;
@@ -290,6 +310,8 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
   }
 
   Future<void> _openGame(OnlineGameSession session) async {
+    // A double tap on "Zug spielen" pushed two play screens on the same turn.
+    if (_playing) return;
     _playing = true;
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => GameScreen.online(session: session)),
@@ -299,59 +321,120 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     await _refresh();
   }
 
+  void _copyCode() {
+    Clipboard.setData(
+      ClipboardData(text: _view?['id'] as String? ?? widget.matchId),
+    );
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(tr('online.roomCodeCopied'))));
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final view = _view;
+    final pk = context.pk;
+    final deletes =
+        view?['status'] == 'waiting' &&
+        view?['creator_id'] == widget.service.playerId;
     return Scaffold(
+      // No danger next to "Aktualisieren" (design review 2026-12-04, M05):
+      // leaving sits in the ⋮ menu, in vermilion, behind a confirmation.
       appBar: AppBar(
         title: Text(tr('online.matchTitle')),
         actions: [
-          MessageButton(
-            api: widget.service.api,
-            matchId: widget.matchId,
-            playerId: widget.service.playerId!,
-            onOpenChanged: (open) {
-              _playing = open;
-              if (!open && mounted) _refresh();
-            },
-          ),
           IconButton(
             tooltip: tr('online.refresh'),
             onPressed: _refresh,
             icon: const Icon(Icons.refresh),
           ),
-          if (view != null)
-            IconButton(
-              tooltip:
-                  view['status'] == 'waiting' &&
-                      view['creator_id'] == widget.service.playerId
-                  ? tr('online.deleteGame')
-                  : tr('online.leaveGame'),
-              onPressed: _leave,
-              icon: Icon(
-                view['status'] == 'waiting' &&
-                        view['creator_id'] == widget.service.playerId
-                    ? Icons.delete_outline
-                    : Icons.logout,
+          PopupMenuButton<String>(
+            tooltip: tr('uxl.moreActions'),
+            onSelected: (choice) => switch (choice) {
+              'copy' => _copyCode(),
+              'notify' => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const OptionsScreen())),
+              _ => _leave(),
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(
+                value: 'copy',
+                child: Row(
+                  children: [
+                    const Icon(Icons.copy, size: 20),
+                    const SizedBox(width: 12),
+                    Flexible(child: Text(tr('online.copyRoomCode'))),
+                  ],
+                ),
               ),
-            ),
+              PopupMenuItem(
+                value: 'notify',
+                child: Row(
+                  children: [
+                    const Icon(Icons.notifications_outlined, size: 20),
+                    const SizedBox(width: 12),
+                    Flexible(child: Text(tr('notifications'))),
+                  ],
+                ),
+              ),
+              if (view != null)
+                PopupMenuItem(
+                  value: 'leave',
+                  child: Row(
+                    children: [
+                      Icon(
+                        deletes ? Icons.delete_outline : Icons.logout,
+                        size: 20,
+                        color: pk.zinnober,
+                      ),
+                      const SizedBox(width: 12),
+                      Flexible(
+                        child: Text(
+                          deletes
+                              ? tr('online.deleteGame')
+                              : tr('online.leaveGame'),
+                          style: TextStyle(color: pk.zinnober),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ],
       ),
       body: view == null
           ? (_error == null
                 ? const Center(child: CircularProgressIndicator())
                 : ListView(
-                    children: [
-                      ConnectionErrorTile(error: _error!, onRetry: _fetchView),
-                    ],
+                    padding: const EdgeInsets.all(16),
+                    children: [_errorCard()],
                   ))
           : _body(theme, view),
       bottomNavigationBar: view == null ? null : _bottomBar(view),
     );
   }
 
+  /// The status card in its error state: what failed, and a retry.
+  Widget _errorCard() {
+    final error = _error!;
+    return LobbyStatusCard(
+      kind: LobbyStatusKind.error,
+      icon: error.isOffline ? Icons.cloud_off : Icons.error_outline,
+      title: error.isOffline
+          ? tr('online.offlineBanner')
+          : tr('online.errServerTitle'),
+      lines: [error.message],
+      // Through the overlap guard: a retry next to a running poll could
+      // otherwise let the older answer overwrite the newer view.
+      onRetry: _refresh,
+    );
+  }
+
   Widget _body(ThemeData theme, Map<String, dynamic> view) {
+    final pk = context.pk;
     final status = view['status'] as String;
     final yourTurn = view['your_turn'] == true;
     final players = (view['players'] as List).cast<Map>();
@@ -374,12 +457,11 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     final started = status != 'waiting';
     // Matchmaking room (widgets/room_card.dart): server-hosted, no host to
     // wait for — it starts when it is full or when its deadline passes.
-    final template =
-        ((view['settings'] as Map?)?['template']) as String?;
+    final template = ((view['settings'] as Map?)?['template']) as String?;
     final roomSeats = view['seats'] as int? ?? 0;
     final awaitedPid = view['awaited_player_id'];
-    // War context for the status card (see [_activeTitle]); the deadline
-    // label below also flips to "Kriegsbeginn" during the preparation.
+    // War context for the status card; the deadline label below also
+    // flips to "Kriegsbeginn" during the preparation.
     final warJson = (view['state'] as Map?)?['activeWar'] as Map?;
     final warPreparing = warJson?['phase'] == 'preparation';
 
@@ -389,20 +471,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     // (realm 1 → 30), not join order, so the rows are sorted by slot once the
     // game has started. Eliminated seats (no realm) get a single trailing row.
     // Before the start every seat controls only its home realm → one row each.
-    final rows =
-        <
-          ({
-            int slot,
-            String realm,
-            String? name,
-            String? ruler,
-            String? playerId,
-            int idleTurns,
-            bool isYou,
-            bool isAwaited,
-            int? turnsAhead,
-          })
-        >[];
+    final rows = <_TurnRow>[];
     final eliminated = <({String? name, bool isYou})>[];
     for (final p in players) {
       final controlled =
@@ -454,7 +523,6 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     final myRulerSlot = mySlots.contains(view['your_slot'])
         ? view['your_slot'] as int
         : mySlots.firstOrNull;
-    final awaitedVisible = rows.any((row) => row.isAwaited);
     // Short enough to keep the own realm on the first screen.
     const shortList = 6;
     final shorten = active && rows.length + eliminated.length > shortList;
@@ -469,44 +537,30 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         if (_error != null)
-          ConnectionErrorTile(error: _error!, onRetry: _fetchView),
-        if (!active)
-        Card(
-          child: ListTile(
-            leading: Icon(switch (status) {
-              'waiting' when template != null => roomIcon(template),
-              'waiting' => Icons.hourglass_top,
-              _ => Icons.emoji_events,
-            }),
-            title: Text(switch (status) {
-              // A template key only a NEWER server knows has no local name —
-              // fall back like RoomCard does instead of rendering "null".
-              'waiting' when template != null =>
-                '${roomTitle(template) ?? tr('online.openGame')} · '
-                    '${tr('online.seatsOf', {'n': players.length, 'max': roomSeats})}',
-              // An older server sends no seat cap: keep the plain count.
-              'waiting' => switch (view['seat_cap']) {
-                final int cap => tr('online.waitingSeats', {
-                  'n': players.length,
-                  'max': cap,
-                }),
-                _ => tr('online.waitingJoined', {'n': players.length}),
-              },
-              _ =>
-                view['winner'] == widget.service.playerId
-                    ? tr('online.victoryFinished')
-                    : tr('online.gameFinished'),
-            }),
-            subtitle: status == 'waiting' && template != null
-                ? Text(roomStartLine(
-                    joined: players.length,
-                    seats: roomSeats,
-                    autoStartAt: view['auto_start_at'] as String?,
-                  ))
-                : null,
+          _errorCard()
+        else
+          _statusCard(
+            view,
+            rows: rows,
+            awaitedName: awaitedName,
+            awaitedSlot: awaitedSlot,
+            timeLeft: timeLeft,
+            warJson: warJson,
+            mySlots: mySlots,
+            players: players,
+            template: template,
+            roomSeats: roomSeats,
           ),
+        // Messages as a row with the newest message and the unread count.
+        LobbyMessagesRow(
+          api: widget.service.api,
+          matchId: widget.matchId,
+          playerId: widget.service.playerId!,
+          onOpenChanged: (open) {
+            _playing = open;
+            if (!open && mounted) _refresh();
+          },
         ),
-        if (status == 'waiting') _settingsCard(theme, view, players),
         if (active && eliminated.any((e) => e.isYou))
           Card(
             child: Padding(
@@ -574,35 +628,8 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
             serverVersion: view['server_app_version'] as String?,
           ),
         if (status == 'waiting') ...[
-          const SizedBox(height: 8),
-          Text(tr('online.shareRoomCode')),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SelectableText(
-                view['id'] as String? ?? widget.matchId,
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  letterSpacing: 6,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              IconButton(
-                tooltip: tr('online.copyRoomCode'),
-                icon: const Icon(Icons.copy, size: 18),
-                onPressed: () {
-                  Clipboard.setData(
-                    ClipboardData(
-                      text: view['id'] as String? ?? widget.matchId,
-                    ),
-                  );
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(tr('online.roomCodeCopied'))),
-                  );
-                },
-              ),
-            ],
-          ),
+          _roomCodeCard(theme, view),
+          _settingsCard(theme, view, players),
         ],
         const SizedBox(height: 8),
         Text(
@@ -610,93 +637,29 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
           '${state == null ? '' : ' · ${tr('game.anno', {'year': state.year})}'}',
           style: theme.textTheme.titleSmall,
         ),
-        if (active && !awaitedVisible)
-          Text(
-            [
-              awaitedName == null
-                  ? tr('onlineInProgress')
-                  : '$awaitedName ${tr('onlineIsPlaying')}',
-              if (timeLeft != null) tr('online.timeLeft', {'time': timeLeft}),
-            ].join(' · '),
-          ),
+        const SizedBox(height: 4),
         for (final r in rows)
           if (shown(
-            r.isAwaited ||
-                r.isYou ||
-                mayKick(r.idleTurns, r.isYou, r.playerId),
+            r.isAwaited || r.isYou || mayKick(r.idleTurns, r.isYou, r.playerId),
           ))
-            Material(
-              color: r.isAwaited
-                  ? theme.colorScheme.primaryContainer
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-              child: ListTile(
-                dense: true,
-                visualDensity: VisualDensity.compact,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                onTap: active && !yourTurn && state != null
-                    ? () => _viewMap(view, focusSlot: r.slot)
-                    : null,
-                leading: r.isAwaited
-                    ? Icon(
-                        Icons.play_circle,
-                        color: theme.colorScheme.onPrimaryContainer,
-                      )
-                    : started
-                    ? RealmShield.of(r.slot, state: state, width: 14)
-                    : const Icon(Icons.person, size: 18),
-                minLeadingWidth: 24,
-                title: Text(
-                  '${r.name != null ? '${r.name} — ' : ''}'
-                  '${r.realm}${r.isYou ? tr('online.youSuffix') : ''}',
-                  style: r.isAwaited || r.isYou
-                      ? TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: r.isAwaited
-                              ? theme.colorScheme.onPrimaryContainer
-                              : null,
-                        )
-                      : null,
-                ),
-                subtitle: switch ([
-                  ?r.ruler,
-                  if (r.isAwaited)
-                    r.isYou ? tr('onlineYourTurn') : tr('onlineIsPlaying'),
-                  if (r.isAwaited && timeLeft != null)
-                    tr('online.timeLeft', {'time': timeLeft}),
-                  if (r.turnsAhead case final n? when !r.isAwaited)
-                    n <= 1
-                        ? tr('online.youAreNext')
-                        : tr('online.turnsAhead', {'n': n}),
-                  if (r.idleTurns >= 3)
-                    tr('online.idleTurns', {'n': r.idleTurns}),
-                ]) {
-                  final parts when parts.isNotEmpty => Text(
-                    parts.join(' · '),
-                    style: r.isAwaited
-                        ? TextStyle(
-                            color: theme.colorScheme.onPrimaryContainer,
-                          )
-                        : null,
-                  ),
-                  _ => null,
-                },
-                trailing: mayKick(r.idleTurns, r.isYou, r.playerId)
-                    ? TextButton.icon(
-                        icon: const Icon(Icons.person_off, size: 18),
-                        label: Text(tr('online.kick')),
-                        onPressed: () => _kick(r.playerId!, r.name ?? r.realm),
-                      )
-                    : null,
-              ),
+            _turnRowTile(
+              theme,
+              r,
+              state: state,
+              kick: mayKick(r.idleTurns, r.isYou, r.playerId),
+              onTap: active && !yourTurn && state != null
+                  ? () => _viewMap(view, focusSlot: r.slot)
+                  : null,
             ),
         for (final r in eliminated)
           if (shown(r.isYou))
             ListTile(
               dense: true,
-              leading: const Icon(Icons.person_off, size: 18),
+              leading: Icon(
+                Icons.person_off,
+                size: 18,
+                color: pk.leinenSchwach,
+              ),
               title: Text(
                 '${r.name != null ? '${r.name} — ' : ''}'
                 '${tr('online.eliminated')}'
@@ -729,28 +692,16 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
             slots: mySlots,
           ),
         ],
-        const SizedBox(height: 16),
-        // The creator opens the game once everyone joined — no fixed
-        // player count; nobody can join after the start.
         if (status == 'waiting' &&
-            view['creator_id'] == widget.service.playerId) ...[
-          FilledButton.icon(
-            onPressed: _start,
-            icon: const Icon(Icons.flag),
-            label: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(tr('online.startGame')),
+            view['creator_id'] == widget.service.playerId &&
+            players.length == 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              tr('online.soloStartHint'),
+              textAlign: TextAlign.center,
             ),
           ),
-          if (players.length == 1)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                tr('online.soloStartHint'),
-                textAlign: TextAlign.center,
-              ),
-            ),
-        ],
         // A matchmaking room has no host to wait for — say what actually
         // makes it start (the server sends no creator_id for one).
         if (status == 'waiting' && template != null)
@@ -770,73 +721,352 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
             view['creator_id'] != widget.service.playerId)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              tr('online.waitForHost'),
-              textAlign: TextAlign.center,
-            ),
+            child: Text(tr('online.waitForHost'), textAlign: TextAlign.center),
           ),
+        const SizedBox(height: 16),
       ],
     );
   }
 
-  /// Play or map button, always in reach below the scrolling list.
-  Widget? _bottomBar(Map<String, dynamic> view) {
-    if (view['status'] != 'active') return null;
-    final yourTurn = view['your_turn'] == true;
-    final Widget button;
-    if (yourTurn) {
-      if (view['update_required'] == true) return null;
-      button = FilledButton.icon(
-        onPressed: _play,
-        icon: const Icon(Icons.play_arrow),
-        label: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Text(tr('online.playTurn')),
-        ),
-      );
-    } else {
-      if (view['state'] == null) return null;
-      // During a war preparation of this seat the troops are lined up there.
-      final deploy =
-          (view['state'] as Map)['activeWar']?['phase'] == 'preparation' &&
-          _iAmWarParticipant(view);
-      final warPhase = (view['state'] as Map)['activeWar']?['phase'];
-      // An own war being fought is watched on the play screen, which
-      // unlocks by itself as soon as it is this seat's turn.
-      if ((warPhase == 'rounds' || warPhase == 'settlement') &&
-          _iAmWarParticipant(view) &&
-          view['update_required'] != true) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: FilledButton.icon(
-              onPressed: _watchWar,
-              icon: const Icon(Icons.visibility),
-              label: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(tr('online.watchWar')),
-              ),
+  /// Who moves, how long is left, what comes next (design review
+  /// 2026-12-04, M05) — one card instead of a 12 sp line in the list.
+  Widget _statusCard(
+    Map<String, dynamic> view, {
+    required List<_TurnRow> rows,
+    required String? awaitedName,
+    required int? awaitedSlot,
+    required String? timeLeft,
+    required Map? warJson,
+    required List<int> mySlots,
+    required List<Map> players,
+    required String? template,
+    required int roomSeats,
+  }) {
+    final status = view['status'] as String;
+    if (status == 'waiting') {
+      return LobbyStatusCard(
+        kind: LobbyStatusKind.waiting,
+        icon: template != null ? roomIcon(template) : Icons.hourglass_top,
+        title: switch (template) {
+          // A template key only a NEWER server knows has no local name —
+          // fall back like RoomCard does instead of rendering "null".
+          final String t =>
+            '${roomTitle(t) ?? tr('online.openGame')} · '
+                '${tr('online.seatsOf', {'n': players.length, 'max': roomSeats})}',
+          // An older server sends no seat cap: keep the plain count.
+          _ => switch (view['seat_cap']) {
+            final int cap => tr('online.waitingSeats', {
+              'n': players.length,
+              'max': cap,
+            }),
+            _ => tr('online.waitingJoined', {'n': players.length}),
+          },
+        },
+        lines: [
+          if (template != null)
+            roomStartLine(
+              joined: players.length,
+              seats: roomSeats,
+              autoStartAt: view['auto_start_at'] as String?,
             ),
-          ),
-        );
-      }
-      button = OutlinedButton.icon(
-        onPressed: () => _viewMap(view),
-        icon: Icon(deploy ? Icons.gavel : Icons.map_outlined),
-        label: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Text(
-            deploy
-                ? tr('online.warPrepDeploy')
-                : tr('online.viewRealmAndMap'),
-          ),
-        ),
+        ],
+        showNotifications: true,
       );
     }
-    return SafeArea(
+    if (status != 'active') {
+      final won = view['winner'] == widget.service.playerId;
+      String? winner;
+      for (final p in players) {
+        if (view['winner'] != null && p['player_id'] == view['winner']) {
+          winner = p['display_name'] as String?;
+        }
+      }
+      return LobbyStatusCard(
+        kind: LobbyStatusKind.ended,
+        icon: Icons.emoji_events_outlined,
+        title: won ? tr('online.victoryFinished') : tr('online.gameFinished'),
+        lines: [
+          if (won)
+            tr('uxl.placeFirst')
+          else if (winner != null)
+            tr('uxl.winner', {'name': winner}),
+        ],
+      );
+    }
+    final yourTurn = view['your_turn'] == true;
+    final iFight =
+        mySlots.contains(warJson?['attackerSlot']) ||
+        mySlots.contains(warJson?['defenderSlot']);
+    String? header;
+    if (warJson != null &&
+        (warJson['phase'] == 'rounds' || warJson['phase'] == 'settlement')) {
+      final a = warJson['attackerSlot'] as int;
+      final d = warJson['defenderSlot'] as int;
+      final round = (warJson['round'] as int? ?? 0) + 1;
+      header = iFight
+          ? tr('uxl.warWith', {
+              'realm': realmName(mySlots.contains(a) ? d : a),
+              'round': round,
+            })
+          : tr('uxl.warBetween', {
+              'a': realmName(a),
+              'b': realmName(d),
+              'round': round,
+            });
+    }
+    final realmLine = awaitedSlot == null
+        ? null
+        : [
+            realmName(awaitedSlot),
+            if (timeLeft != null) tr('online.timeLeft', {'time': timeLeft}),
+          ].join(' · ');
+    // The next seat after the one that moves (rows are in turn order).
+    _TurnRow? next;
+    final current = rows.indexWhere((r) => r.isAwaited);
+    if (current >= 0) {
+      for (var i = 1; i < rows.length; i++) {
+        final r = rows[(current + i) % rows.length];
+        if (r.playerId != rows[current].playerId) {
+          next = r;
+          break;
+        }
+      }
+    }
+    final mine = [
+      for (final r in rows)
+        if (r.isYou && r.turnsAhead != null) r.turnsAhead!,
+    ];
+    final ahead = mine.isEmpty ? null : mine.reduce((a, b) => a < b ? a : b);
+    final nextLine = yourTurn
+        ? (next?.name == null
+              ? null
+              : tr('uxl.nextName', {'name': next!.name!}))
+        : next != null && next.isYou || (ahead != null && ahead <= 1)
+        ? tr('uxl.nextYou')
+        : ahead != null
+        ? tr('online.turnsAhead', {'n': ahead})
+        : null;
+    return LobbyStatusCard(
+      kind: yourTurn
+          ? LobbyStatusKind.yourTurn
+          : header != null
+          ? LobbyStatusKind.war
+          : LobbyStatusKind.waiting,
+      header: header,
+      icon: yourTurn ? Icons.play_arrow : Icons.schedule,
+      title: yourTurn
+          ? tr('uxl.yourTurn')
+          : awaitedName != null
+          ? tr('uxl.isPlaying', {'name': awaitedName})
+          : warStatusLine(warJson) ?? tr('onlineInProgress'),
+      lines: [?realmLine, ?nextLine],
+      showNotifications: !yourTurn,
+    );
+  }
+
+  /// The room code to pass on: Source Sans 3, wide spacing — Grenze
+  /// Gotisch made U/N and X/K hard to tell apart (04/15).
+  Widget _roomCodeCard(ThemeData theme, Map<String, dynamic> view) {
+    final pk = context.pk;
+    final code = view['id'] as String? ?? widget.matchId;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(tr('online.shareRoomCode')),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 16,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SelectableText(
+                  code,
+                  style: TextStyle(
+                    fontFamily: pkBodyFont,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 28,
+                    letterSpacing: 4,
+                    color: pk.leinen,
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _copyCode,
+                  icon: const Icon(Icons.copy, size: 18),
+                  label: Text(tr('uxl.copy')),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// A row of the turn order: arms, player and realm, status right-aligned;
+  /// "Rauswerfen" gets a line of its own below (14/09).
+  Widget _turnRowTile(
+    ThemeData theme,
+    _TurnRow r, {
+    required gc.GameState? state,
+    required bool kick,
+    VoidCallback? onTap,
+  }) {
+    final pk = context.pk;
+    final status = r.isAwaited
+        ? (r.isYou ? tr('uxl.rowYourTurn') : tr('uxl.rowPlaying'))
+        : switch (r.turnsAhead) {
+            final n? when n <= 1 => tr('uxl.rowNext'),
+            final n? => tr('uxl.rowIn', {'n': n}),
+            _ =>
+              r.idleTurns >= 3 && !kick
+                  ? tr('online.idleTurns', {'n': r.idleTurns})
+                  : null,
+          };
+    return Material(
+      color: r.isAwaited ? pk.eicheHell : Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: r.isAwaited ? BorderSide(color: pk.fuge) : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  RealmShield.of(r.slot, state: state, width: 24),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 3,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${r.name != null ? '${r.name} — ' : ''}'
+                          '${r.realm}${r.isYou ? tr('online.youSuffix') : ''}',
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            fontWeight: r.isAwaited || r.isYou
+                                ? FontWeight.w700
+                                : null,
+                          ),
+                        ),
+                        if (r.ruler != null)
+                          Text(r.ruler!, style: theme.textTheme.bodySmall),
+                      ],
+                    ),
+                  ),
+                  if (status != null) ...[
+                    const SizedBox(width: 8),
+                    Flexible(
+                      flex: 2,
+                      child: Text(
+                        status,
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: r.isAwaited ? pk.messing : pk.leinenMatt,
+                          fontWeight: r.isAwaited ? FontWeight.w700 : null,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              if (kick)
+                Padding(
+                  padding: const EdgeInsets.only(left: 36, top: 4),
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    children: [
+                      Text(
+                        tr('online.idleTurns', {'n': r.idleTurns}),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: pk.zinnober,
+                        ),
+                      ),
+                      TextButton.icon(
+                        icon: const Icon(Icons.person_off, size: 18),
+                        label: Text(tr('online.kick')),
+                        onPressed: () => _kick(r.playerId!, r.name ?? r.realm),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The ONE action of the screen, pinned below the list: start (host of a
+  /// waiting match), play, watch the own war, or look at the map.
+  Widget? _bottomBar(Map<String, dynamic> view) {
+    Widget bar(Widget button) => SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
         child: button,
+      ),
+    );
+    Widget label(String text) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Text(text, textAlign: TextAlign.center),
+    );
+    // The creator opens the game once everyone joined — no fixed player
+    // count; nobody can join after the start.
+    if (view['status'] == 'waiting' &&
+        view['creator_id'] == widget.service.playerId) {
+      return bar(
+        FilledButton.icon(
+          onPressed: _start,
+          icon: const Icon(Icons.flag),
+          label: label(tr('online.startGame')),
+        ),
+      );
+    }
+    if (view['status'] != 'active') return null;
+    final yourTurn = view['your_turn'] == true;
+    if (yourTurn) {
+      if (view['update_required'] == true) return null;
+      return bar(
+        FilledButton.icon(
+          onPressed: _play,
+          icon: const Icon(Icons.play_arrow),
+          label: label(tr('online.playTurn')),
+        ),
+      );
+    }
+    if (view['state'] == null) return null;
+    // During a war preparation of this seat the troops are lined up there.
+    final warPhase = (view['state'] as Map)['activeWar']?['phase'];
+    final deploy = warPhase == 'preparation' && _iAmWarParticipant(view);
+    // An own war being fought is watched on the play screen, which unlocks
+    // by itself as soon as it is this seat's turn.
+    if ((warPhase == 'rounds' || warPhase == 'settlement') &&
+        _iAmWarParticipant(view) &&
+        view['update_required'] != true) {
+      return bar(
+        FilledButton.icon(
+          onPressed: _watchWar,
+          icon: const Icon(Icons.visibility),
+          label: label(tr('online.watchWar')),
+        ),
+      );
+    }
+    return bar(
+      OutlinedButton.icon(
+        onPressed: () => _viewMap(view),
+        icon: Icon(deploy ? Icons.gavel : Icons.map_outlined),
+        label: label(
+          deploy ? tr('online.warPrepDeploy') : tr('online.viewRealmAndMap'),
+        ),
       ),
     );
   }
@@ -914,8 +1144,8 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
             personId: rulerId as int,
             kaiserId: state['kaiserId'] as int?,
             sultanId: state['sultanId'] as int?,
-            electorIds: (state['kurfuerstenIds'] as List?)?.cast<int>() ??
-                const [],
+            electorIds:
+                (state['kurfuerstenIds'] as List?)?.cast<int>() ?? const [],
           );
         }
       }
@@ -923,7 +1153,8 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     return null;
   }
 
-  /// What the host chose, so joiners know what they signed up for.
+  /// What the host chose, so joiners know what they signed up for — a
+  /// two-column value list instead of running text (04/17).
   Widget _settingsCard(
     ThemeData theme,
     Map<String, dynamic> view,
@@ -940,6 +1171,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     final size = gc.MapSize.fromName(settings['map_size'] as String?);
     final realms = ((settings['realm_count'] as int?) ?? size.defaultRealmCount)
         .clamp(size.minRealmCount, size.maxRealmCount);
+    final hours = settings['turn_timeout_hours'] as int?;
     String? host;
     for (final p in players) {
       if (view['creator_id'] != null && p['player_id'] == view['creator_id']) {
@@ -954,18 +1186,38 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
           children: [
             Text(tr('online.settingsTitle'), style: theme.textTheme.titleSmall),
             const SizedBox(height: 4),
-            Text(
-              roomSummary({...settings, 'realm_count': realms}),
+            LobbyValueList(
+              rows: [
+                if (host != null) (tr('uxl.host'), host),
+                (tr('setup.mapSizeLabel'), MapSizePicker.labelFor(size)),
+                (tr('uxl.realms'), '$realms'),
+                (
+                  tr('online.turnTimeLimit'),
+                  hours == null
+                      ? tr('online.off')
+                      : hours == 168
+                      ? tr('online.sevenDays')
+                      : '$hours h',
+                ),
+                (
+                  tr('online.warTurnTime'),
+                  '${((settings['war_round_timeout'] as int? ?? 600) / 60).round()} min',
+                ),
+                (
+                  tr('setup.warStartYearLabel'),
+                  '${settings['war_start_year'] ?? gc.defaultWarStartYear}',
+                ),
+                (
+                  tr('setup.reformationYearLabel'),
+                  '${settings['reformation_year'] ?? gc.defaultReformationYear}',
+                ),
+                (
+                  tr('setup.ottomanInvasionLabel'),
+                  '${settings['ottoman_year'] ?? gc.defaultOttomanYear}',
+                ),
+                (tr('setup.aiStrengthLabel'), ai),
+              ],
             ),
-            Text(
-              tr('online.settingsRules', {
-                'war': settings['war_start_year'] ?? 1010,
-                'reformation': settings['reformation_year'] ?? 1020,
-                'ottoman': settings['ottoman_year'] ?? 1040,
-                'ai': ai,
-              }),
-            ),
-            if (host != null) Text(tr('online.hostLine', {'name': host})),
           ],
         ),
       ),
@@ -1005,8 +1257,8 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
               [p['dynasty_index'] as int],
     };
     return [
-      for (final d in (stateJson['pendingDecisions'] as List? ?? const [])
-          .cast<Map>())
+      for (final d
+          in (stateJson['pendingDecisions'] as List? ?? const []).cast<Map>())
         if (d['type'] == 'relocateCapital' &&
             mine.contains(d['decidingSlot']) &&
             war?['attackerSlot'] != d['decidingSlot'] &&
@@ -1035,6 +1287,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     int? chooseSeatFor,
     int? focusSlot,
   }) async {
+    if (_playing) return; // a double tap must not open two viewers
     final session = OnlineGameSession(
       api: widget.service.api,
       matchId: widget.matchId,
@@ -1112,39 +1365,17 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
 
   /// Leave/delete this match (mirrors the lobby's per-match action):
   /// the creator deletes a waiting match, otherwise the seat is freed —
-  /// in a running game the realm falls to the AI.
+  /// in a running game the realm falls to the AI. Always confirmed.
   Future<void> _leave() async {
     final view = _view;
     if (view == null) return;
-    final status = view['status'] as String;
-    final deletes =
-        status == 'waiting' && view['creator_id'] == widget.service.playerId;
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(deletes ? tr('online.deleteGameQ') : tr('online.leaveGameQ')),
-        content: Text(switch (status) {
-          'waiting' when deletes => tr('online.deleteWaitingBody'),
-          'waiting' => tr('online.leaveWaitingBody'),
-          // Nothing left for the computer to take over.
-          'active' when _iAmEliminated(view) =>
-            tr('online.leaveEliminatedBody'),
-          'active' => tr('online.leaveActiveBody'),
-          _ => tr('online.removeFinishedBody'),
-        }),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(tr('cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(tr(deletes ? 'delete' : 'online.leave')),
-          ),
-        ],
-      ),
+    final sure = await confirmLeaveMatch(
+      context,
+      status: view['status'] as String,
+      isCreator: view['creator_id'] == widget.service.playerId,
+      eliminated: _iAmEliminated(view),
     );
-    if (sure != true) return;
+    if (!sure) return;
     try {
       await widget.service.api.leaveMatch(
         matchId: widget.matchId,
@@ -1160,24 +1391,14 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
   /// Creator only: replace a persistently idle seat with the AI. The
   /// server enforces the same "3 missed turns" guard.
   Future<void> _kick(String targetPlayerId, String label) async {
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(tr('online.kickPlayerQ')),
-        content: Text(tr('online.kickPlayerBody', {'name': label})),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(tr('cancel')),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(tr('online.kick')),
-          ),
-        ],
-      ),
+    final sure = await confirmAction(
+      context,
+      title: tr('uxl.kickTitle'),
+      body: tr('online.kickPlayerBody', {'name': label}),
+      confirmLabel: tr('online.kick'),
+      destructive: true,
     );
-    if (sure != true) return;
+    if (!sure) return;
     try {
       final view = await widget.service.api.kickPlayer(
         matchId: widget.matchId,

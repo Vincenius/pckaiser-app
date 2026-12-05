@@ -72,26 +72,18 @@ const Map<String, String> onlineDe = {
   'online.refresh': 'Aktualisieren',
   'online.warDeclaredWaiting':
       '⚔️ {a} erklärt {b} den Krieg. {name} entscheidet noch.',
-  'online.warStartsAt':
-      '⚔️ {a} gegen {b}, Beginn: {time}',
+  'online.warStartsAt': '⚔️ {a} gegen {b}, Beginn: {time}',
   'online.warStartsAtDeadline':
       '⚔️ {a} gegen {b}, Beginn nach Ablauf der Frist',
-  'online.warRound':
-      '⚔️ {a} gegen {b}, Runde {round} von 20',
+  'online.warRound': '⚔️ {a} gegen {b}, Runde {round} von 20',
   'online.warRoundAwaited':
       '⚔️ {a} gegen {b}, Runde {round} von 20. {name} ist dran.',
-  'online.warSettlement':
-      '⚔️ {a} hat {b} besiegt und wählt die Beute.',
-  'online.warCardPreparation':
-      'Krieg in Vorbereitung',
-  'online.warCardRounds':
-      'Krieg, Runde {round} von 20 · Schlachten: {battles}',
-  'online.warAttacker':
-      'Angreifer',
-  'online.warDefender':
-      'Verteidiger',
-  'online.warComputer':
-      'Computer',
+  'online.warSettlement': '⚔️ {a} hat {b} besiegt und wählt die Beute.',
+  'online.warCardPreparation': 'Krieg in Vorbereitung',
+  'online.warCardRounds': 'Krieg, Runde {round} von 20 · Schlachten: {battles}',
+  'online.warAttacker': 'Angreifer',
+  'online.warDefender': 'Verteidiger',
+  'online.warComputer': 'Computer',
   'online.victoryFinished': 'Sieg\u00A0! Die Partie ist beendet.',
   'online.gameFinished': 'Die Partie ist beendet.',
   'online.shareRoomCode':
@@ -168,7 +160,7 @@ const Map<String, String> onlineDe = {
       'wurde nicht gesendet.',
   'online.errUnknownHost':
       'Server "{url}" nicht gefunden. Prüfe die Server-Adresse in den '
-          'Online-Einstellungen und deine Internetverbindung.',
+      'Online-Einstellungen und deine Internetverbindung.',
   'online.errRefused':
       'Der Server nimmt gerade keine Verbindungen an. Vermutlich ist er '
       'offline oder startet neu. Bitte versuche es in ein paar Minuten '
@@ -179,13 +171,13 @@ const Map<String, String> onlineDe = {
       'gesendet.',
   'online.errTls':
       'Gesicherte Verbindung zum Server fehlgeschlagen. Prüfe die '
-          'Server-Adresse (http/https) und die Uhrzeit deines Geräts.',
+      'Server-Adresse (http/https) und die Uhrzeit deines Geräts.',
   'online.errBadResponse':
       'Unerwartete Antwort vom Server. Prüfe die Server-Adresse. Dort '
       'antwortet gerade kein PCKaiser-Server.',
   'online.errServerDown':
       'Der Server hat einen Fehler gemeldet und ist momentan nicht '
-          'verfügbar. Bitte versuche es später noch einmal.',
+      'verfügbar. Bitte versuche es später noch einmal.',
   'online.errServer': 'Serverfehler ({code}). Bitte versuche es erneut.',
   // Heading over a server REJECTION (the server answered and explained
   // itself; the explanation is the message below this line).
@@ -292,34 +284,25 @@ const Map<String, String> onlineEn = {
       'Your realm will be played by the computer from now on. There is no '
       'way back.',
   'online.removeGameQ': 'Remove game?',
-  'online.removeFinishedBody':
-      'The finished game disappears from your list.',
+  'online.removeFinishedBody': 'The finished game disappears from your list.',
   'online.leave': 'Leave',
   // Match screen (online_match_screen.dart)
   'online.matchTitle': 'Online game',
   'online.refresh': 'Refresh',
   'online.warDeclaredWaiting':
       '⚔️ {a} declares war on {b}. {name} is still deciding.',
-  'online.warStartsAt':
-      '⚔️ {a} against {b}, begins: {time}',
+  'online.warStartsAt': '⚔️ {a} against {b}, begins: {time}',
   'online.warStartsAtDeadline':
       '⚔️ {a} against {b}, begins when the time runs out',
-  'online.warRound':
-      '⚔️ {a} against {b}, round {round} of 20',
+  'online.warRound': '⚔️ {a} against {b}, round {round} of 20',
   'online.warRoundAwaited':
       '⚔️ {a} against {b}, round {round} of 20. {name} is up.',
-  'online.warSettlement':
-      '⚔️ {a} has defeated {b} and is choosing the spoils.',
-  'online.warCardPreparation':
-      'War in preparation',
-  'online.warCardRounds':
-      'War, round {round} of 20 · battles: {battles}',
-  'online.warAttacker':
-      'Attacker',
-  'online.warDefender':
-      'Defender',
-  'online.warComputer':
-      'computer',
+  'online.warSettlement': '⚔️ {a} has defeated {b} and is choosing the spoils.',
+  'online.warCardPreparation': 'War in preparation',
+  'online.warCardRounds': 'War, round {round} of 20 · battles: {battles}',
+  'online.warAttacker': 'Attacker',
+  'online.warDefender': 'Defender',
+  'online.warComputer': 'computer',
   'online.victoryFinished': 'Victory! The game is over.',
   'online.gameFinished': 'The game is over.',
   'online.shareRoomCode':
@@ -393,7 +376,7 @@ const Map<String, String> onlineEn = {
       'sent.',
   'online.errUnknownHost':
       'Server "{url}" not found. Check the server address in the online '
-          'settings and your internet connection.',
+      'settings and your internet connection.',
   'online.errRefused':
       'The server is not accepting connections right now. It is probably '
       'offline or restarting. Please try again in a few minutes.',
@@ -402,13 +385,13 @@ const Map<String, String> onlineEn = {
       'slow or the server is overloaded. Your move was not sent.',
   'online.errTls':
       'Secure connection to the server failed. Check the server address '
-          '(http/https) and your device clock.',
+      '(http/https) and your device clock.',
   'online.errBadResponse':
       'Unexpected answer from the server. Check the server address. No '
       'PCKaiser server is responding there.',
   'online.errServerDown':
       'The server reported an error and is currently unavailable. Please '
-          'try again later.',
+      'try again later.',
   'online.errServer': 'Server error ({code}). Please try again.',
   'online.errServerTitle': 'Message from the server',
   'online.offlineBanner': 'No connection to the server',

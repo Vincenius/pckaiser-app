@@ -776,7 +776,12 @@ void runCoercion(GameState state, int victorSlot, Person capturedRuler, Rng rng,
   for (final option in options) {
     if (humanVictor) {
       state.pendingDecisions.add(PendingDecision(
-        id: 'coercion-${capturedRuler.id}-${state.year}-$option',
+        // The victor is part of the id: in the modern rules a defender can
+        // be attacked twice a year, so two victors may capture the same
+        // ruler while the first prompt is still open. With equal ids the
+        // second victor's answer found the first one's decision and was
+        // rejected as not theirs.
+        id: 'coercion-${capturedRuler.id}-${victor.id}-${state.year}-$option',
         type: 'coercion',
         decidingSlot: victor.dynasty,
         payload: {
@@ -807,7 +812,7 @@ void applyCoercion(GameState state, String option, Person victor,
           loserDynasty.humanPlayer == victorDynasty.humanPlayer;
       if (loserDynasty.status == DynastyStatus.human && !victorPlaysLoser) {
         state.pendingDecisions.add(PendingDecision(
-          id: 'convert-${capturedRuler.id}-${state.year}',
+          id: 'convert-${capturedRuler.id}-${victor.id}-${state.year}',
           type: 'convertOrDie',
           decidingSlot: capturedRuler.dynasty,
           payload: {

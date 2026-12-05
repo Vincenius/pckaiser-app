@@ -163,7 +163,7 @@ gc.GameState richState({int? mergeNeighbor, int? humanNeighbor}) {
 /// with buttons INSIDE them only (never the screen's end-turn button).
 Future<void> startGame(WidgetTester t, gc.GameState state) async {
   await pumpGame(t, state, startTurn: false);
-  await tapText(t, tr('yourTurn'));
+  await tapIfShown(t, tr('yourTurn'));
   for (var i = 0; i < 30; i++) {
     await settle(t, rounds: 2);
     Finder within(Type popup) => find.descendant(
@@ -233,8 +233,17 @@ Future<void> awaitSuspense(WidgetTester t) async {
 }
 
 /// Lets the suspense beat run out and the answer fade in.
+/// The action itself does real IO (auto-save), so real time must pass
+/// too until the spinner has gone.
 Future<void> revealSuspense(WidgetTester t) async {
   await t.pump(const Duration(milliseconds: 1000));
+  final spinner = find.descendant(
+    of: find.byType(AlertDialog),
+    matching: find.byType(CircularProgressIndicator),
+  );
+  for (var i = 0; i < 60 && spinner.evaluate().isNotEmpty; i++) {
+    await settle(t, rounds: 1);
+  }
   await t.pump(const Duration(milliseconds: 400));
   await settle(t, rounds: 2);
 }
@@ -296,6 +305,21 @@ Future<void> tapTile(WidgetTester t, int x, int y) async {
   await settle(t, rounds: 3);
 }
 
+/// Leaves a map pick: the close button (tooltip "Abbrechen") of the
+/// target bar, or the "Abbrechen" text of a confirm bar.
+Future<void> cancelPick(WidgetTester t) async {
+  final icon = find.byTooltip(tr('cancel'));
+  final text = find.text(tr('cancel'));
+  final target = icon.evaluate().isNotEmpty
+      ? icon.first
+      : text.evaluate().isNotEmpty
+      ? text.first
+      : null;
+  if (target == null) return;
+  await t.tap(target, warnIfMissed: false);
+  await settle(t, rounds: 3);
+}
+
 Future<void> openBar(WidgetTester t, String key) async {
   await popToRoot(t);
   await tapText(t, tr(key));
@@ -324,12 +348,14 @@ void ctour(String name, String sec, Future<void> Function(WidgetTester) body) =>
       FlutterError.onError = (details) {
         final text = details.exceptionAsString();
         if (text.contains('overflowed') ||
-            text.contains('deactivated widget')) {
-          // ignore: avoid_print
+            text.contains('deactivated widget') ||
+            text.contains('called during build')) {
           final where = RegExp(r'lib/[\w/]+\.dart:\d+')
               .firstMatch(details.toString())
               ?.group(0);
-          print('OVERFLOW [$section]: ${text.split('\n').first} at $where');
+          final kind = text.contains('overflowed') ? 'OVERFLOW' : 'UI-ERROR';
+          // ignore: avoid_print
+          print('$kind [$section]: ${text.split('\n').first} at $where');
           return;
         }
         original?.call(details);
@@ -354,11 +380,11 @@ void main() {
     await shot(
       t,
       'Handel – Menü',
-      note: 'Steuern, Markt, Schiffe, Geld senden; darunter der Abschnitt '
-          '„Reich“ (Zusammenlegen/Übertragen, in Warnfarbe)',
+      note: 'Einnahmen, Markt, andere Reiche; ganz unten nach einer '
+          'Trennlinie „Reich und Land abgeben“ (endgültig, in Zinnoberrot)',
     );
 
-    await tapIn(t, tr('menus.taxesTitle', {'rate': state.realm(me).taxRate}));
+    await tapIn(t, tr('taxes'));
     await shot(
       t,
       'Handel › Steuern › Steuersatz',
@@ -382,7 +408,8 @@ void main() {
     await openBar(t, 'commerce');
     await tapIn(t, tr('menus.sendMoney'));
     await shot(t, 'Handel › Geld senden › Empfänger wählen',
-        note: 'Alle Reiche mit Wappen und Herrscher; Menschen markiert');
+        note: 'Reichsauswahl: Wappen, Herrscher und Spieler; Suchfeld ab '
+            '12 Reichen');
     await tapIn(t, realmName(recipient));
     await shot(t, 'Handel › Geld senden › Betrag',
         note: 'Startet bei 0, damit nichts aus Versehen verschenkt wird');
@@ -419,18 +446,15 @@ void main() {
     await shot(t, 'Handel › Felder übertragen › Empfänger wählen');
     await tapIn(t, realmName(recipient));
     await shot(t, 'Handel › Felder übertragen › Felder auf der Karte wählen',
-        note: 'Hinweisleiste oben; eigene Felder antippen');
+        note: 'Zielleiste oben; eigene Felder antippen');
     final tiles = ownFreeTiles(state, me);
     for (final (x, y) in tiles.take(2)) {
       await tapTile(t, x, y);
     }
     await shot(t, 'Handel › Felder übertragen › Felder ausgewählt',
-        note: 'Auswahl weiß umrandet, Zähler in der Leiste');
-    final cancel = find.text(tr('cancel'));
-    if (cancel.evaluate().isNotEmpty) {
-      await t.tap(cancel.first, warnIfMissed: false);
-      await settle(t, rounds: 3);
-    }
+        note: 'Auswahl weiß umrandet; die Leiste unten nennt die Zahl im '
+            'Knopf');
+    await cancelPick(t);
 
     // Sell the grain, then the menu shows the entry as used.
     await openBar(t, 'commerce');
@@ -441,7 +465,7 @@ void main() {
         note: 'Kurze Meldung unten links');
     await openBar(t, 'commerce');
     await shot(t, 'Handel – Menü nach dem Verkauf',
-        note: 'Getreide verkaufen ist für diese Runde ausgegraut');
+        note: 'Getreide verkaufen ist gesperrt, mit Grund (Schloss)');
     await popToRoot(t);
   });
 
@@ -455,19 +479,16 @@ void main() {
 
     await tapText(t, tr('military'));
     await shot(t, 'Militär – Menü',
-        note: 'Rekrutieren, Söldner, Feldzug; darunter die eigenen Truppen');
+        note: 'Rekrutieren (freie Quartiere), Söldner, Feldzug; darunter '
+            'direkt die eigenen Truppen');
 
     await tapIn(t, tr('recruit'));
     await shot(t, 'Militär › Rekrutieren › Standort wählen',
         note: 'Königssitz oder ein eigenes Feld');
     await tapIn(t, tr('menus.pickTile'));
     await shot(t, 'Militär › Rekrutieren › Feld auf der Karte wählen',
-        note: 'Hinweisleiste mit Abbrechen');
-    final cancel = find.text(tr('cancel'));
-    if (cancel.evaluate().isNotEmpty) {
-      await t.tap(cancel.first, warnIfMissed: false);
-      await settle(t, rounds: 3);
-    }
+        note: 'Zielleiste oben: Abbrechen links, Hilfe rechts');
+    await cancelPick(t);
 
     await openBar(t, 'military');
     await tapIn(t, tr('recruit'));
@@ -548,8 +569,8 @@ void main() {
     await openBar(t, 'military');
     await tapIn(t, rowTitle(regular));
     await shot(t, 'Militär › Truppe › Aktionen',
-        note: 'Verlegen, übergeben, verstärken, ausbilden, umrüsten, '
-            'vereinigen, umbenennen, auflösen');
+        note: 'Verlegen, verstärken, ausbilden, umrüsten, vereinigen, '
+            'übergeben, umbenennen; Auflösen ganz unten nach der Trennlinie');
     await tapIn(t, tr('menus.drillTroop'), rounds: 3);
     await waitIdle(t);
     await shot(t, 'Militär › Truppe › Nach dem Ausbilden',
@@ -558,10 +579,7 @@ void main() {
     await tapIn(t, tr('menus.moveTroop'));
     await shot(t, 'Militär › Truppe › Verlegen – Ziel auf der Karte',
         note: 'Verlegen kostet keine Züge');
-    if (find.text(tr('cancel')).evaluate().isNotEmpty) {
-      await t.tap(find.text(tr('cancel')).first, warnIfMissed: false);
-      await settle(t, rounds: 3);
-    }
+    await cancelPick(t);
 
     Future<void> troopSheet() async {
       await openBar(t, 'military');
@@ -620,7 +638,8 @@ void main() {
 
     await tapText(t, tr('espionage'));
     await shot(t, 'Spionage – Menü',
-        note: 'Spione, Attentat, Leibwache; darunter das bekannte Wissen');
+        note: 'Aufträge, Abwehr (Leibwache); darunter „Was du weißt“ als '
+            'Wertetabelle');
 
     await tapIn(t, tr('menus.spyEconomy'));
     await shot(t, 'Spionage › Wirtschaftsspionage › Ziel wählen');
@@ -660,8 +679,9 @@ void main() {
     await tapIn(t, realmName(target));
     await shot(t, 'Spionage › Attentat › Anzahl Attentäter');
     await sheetConfirm(t);
-    await shot(t, 'Spionage › Attentat › Bestätigung');
-    await dialogButton(t, tr('menus.ok'));
+    await shot(t, 'Spionage › Attentat › Bestätigung',
+        note: 'Nennt Ziel, Attentäter und Kosten; endgültig (Zinnoberrot)');
+    await dialogButton(t, tr('uxm.assassinConfirm'));
     await waitIdle(t);
     await shot(t, 'Spionage › Attentat › Auftrag erteilt (Meldung)',
         note: 'Das Ergebnis kommt erst in der Ereignisphase');
@@ -679,16 +699,10 @@ void main() {
     pos.jumpTo(math.max(0, pos.pixels - 120));
     await settle(t, rounds: 3);
     await shot(t, 'Spionage › Attentat › Ziel bereits gewählt',
-        note: 'Ein Attentat pro Reich und Runde: Ziel ausgegraut');
+        note: 'Ein Attentat pro Reich und Runde: Ziel gesperrt, mit Grund');
 
     await openBar(t, 'espionage');
-    await tapIn(
-      t,
-      tr('menus.guardsLevel', {
-        'level': state.realm(me).guardLevel,
-        'cap': gc.guardCap,
-      }),
-    );
+    await tapIn(t, tr('guards'));
     await shot(t, 'Spionage › Leibwache › Anzahl',
         note: 'Anwerben kostet, Entlassen ist kostenlos');
 
@@ -718,12 +732,15 @@ void main() {
 
     await tapText(t, tr('misc'));
     await shot(t, 'Dynastie – Menü',
-        note: 'Familie, Stammbaum, Heirat, Kaiserschatz, Sitz, Religion, '
-            'Kurfürsten');
+        note: 'Aktionen (Heirat, Kaiserschatz, Sitz, Religion); darunter '
+            'Haus & Titel (Mitglieder, Stammbaum, Kurfürsten)');
 
-    await tapIn(t, tr('misc'));
+    // The sheet's title is "Dynastie" too: the row is the last match.
+    await t.tap(inSheet(find.text(tr('misc'))).last, warnIfMissed: false);
+    await settle(t, rounds: 4);
     await shot(t, 'Dynastie › Mitglieder',
-        note: 'Alter, Ehepartner und Kinder jedes lebenden Mitglieds');
+        note: 'Alter, Ehepartner und Kinder jedes lebenden Mitglieds; Chips '
+            'für Erbe und heiratsfähig');
 
     await openBar(t, 'misc');
     await tapIn(t, tr('menus.familyTree'), rounds: 6);
@@ -735,13 +752,13 @@ void main() {
     if (find.text(tr('menus.whoShallMarry')).evaluate().isNotEmpty) {
       await shot(t, 'Dynastie › Heirat vorschlagen › Wer soll heiraten?');
       final rows = inSheet(find.byType(ListTile));
-      await t.tap(rows.at(1), warnIfMissed: false);
+      await t.tap(rows.first, warnIfMissed: false);
       await settle(t, rounds: 4);
       await shot(t, 'Dynastie › Heirat vorschlagen › Partner wählen',
           note: 'Nur Partner, die die Regeln zulassen');
       final cands = inSheet(find.byType(ListTile));
-      if (cands.evaluate().length > 1) {
-        await t.tap(cands.at(1), warnIfMissed: false);
+      if (cands.evaluate().isNotEmpty) {
+        await t.tap(cands.first, warnIfMissed: false);
         await awaitSuspense(t);
         await shot(t, 'Dynastie › Heiratsantrag unterwegs');
         await revealSuspense(t);
@@ -804,7 +821,7 @@ void main() {
     await tapIn(t, tr('menus.marryCommoner'));
     await shot(t, 'Dynastie › Bürgerlich heiraten › Wer soll heiraten?',
         note: 'Zählt nicht gegen die Heiratsanträge der Runde');
-    await t.tap(inSheet(find.byType(ListTile)).at(1), warnIfMissed: false);
+    await t.tap(inSheet(find.byType(ListTile)).first, warnIfMissed: false);
     await awaitSuspense(t);
     await revealSuspense(t);
     await shot(t, 'Dynastie › Bürgerlich heiraten › Antwort',
