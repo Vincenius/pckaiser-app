@@ -8,40 +8,22 @@
 const Map<String, String> whatsnewDe = {
   'whatsnew.title': 'Was ist neu?',
   'whatsnew.close': 'Schließen',
-  // --- v1.0.0 --- Work in progress: extend until the release.
+  'whatsnew.wiki': 'Alle Änderungen im Wiki',
+  // --- v1.0.0 --- Headlines only; the full list is in the wiki
+  // (versions.mdx), linked from the dialog.
   'whatsnew.1_0_0.0':
-      'Neu: Regelwerk „Klassisch“ mit den Regeln des Originals (lokale Spiele)',
-  'whatsnew.1_0_0.1': 'Neu: Wiki mit allen Regeln und Rechnern',
-  'whatsnew.1_0_0.2': 'Bugfix: Der Computer baut jetzt Burgen und Paläste',
-  'whatsnew.1_0_0.4':
-      'Kriege zwischen Spielern: Vor der ersten Runde dürfen beide Truppen '
-      'ausheben. Wer dieses Jahr noch nicht dran war, bekommt vorher sein '
-      'Einkommen',
+      'Neues Aussehen und einfachere Bedienung: alle Menüs in einer Leiste '
+      'unten, Warnungen vor Hunger, Schulden und Aufstand',
+  'whatsnew.1_0_0.1':
+      'Neu: Regelwerk „Klassisch“ mit den Regeln des Originals',
+  'whatsnew.1_0_0.2':
+      'Neu: ein Wiki mit allen Regeln. Das „?“ im Spiel führt direkt hin',
   'whatsnew.1_0_0.3':
-      'Kavallerie: +2 Züge im Krieg, stärker auf offenem Feld, schwächer beim '
-      'Verteidigen von Burgen und Palästen',
-  'whatsnew.1_0_0.5':
-      'Nahrung zählt mehr: kleinere Ernten, Hungernde zahlen keine Steuern, '
-      'langer Hunger kostet Beliebtheit',
-  'whatsnew.1_0_0.6':
-      'Wer seinen Zug mit Beliebtheit unter 20 beendet, verliert sein Reich. '
-      'Bauernaufstände gibt es nicht mehr',
-  'whatsnew.1_0_0.7':
-      'Online siehst du Beginn, Stand und Ende der Kriege anderer Spieler',
-  'whatsnew.1_0_0.8':
-      'Wer angegriffen wurde, darf nach dem Krieg sofort zurückschlagen',
-  'whatsnew.1_0_0.9':
-      'Verlierst du deinen Königssitz, bekommst du sofort einen vorläufigen '
-      'und darfst ihn gratis verlegen',
-  'whatsnew.1_0_0.10': 'Online: mehr Übersicht, während andere am Zug sind',
-  'whatsnew.1_0_0.11':
-      'Bürgerliche Ehepartner erben nicht mehr. Dafür kommen mehr Kinder',
-  'whatsnew.1_0_0.12':
-      'Online-Krieg: Du siehst die Züge des Gegners live auf der Karte',
-  'whatsnew.1_0_0.13': 'Neu: private Nachrichten an Mitspieler (online)',
-  'whatsnew.1_0_0.14':
-      'Aufgeräumte Bedienung: eine Leiste unten, Warnungen mit Gegenmittel, '
-      'Angriff per Vorschau, Entscheidungen direkt im Jahresbericht',
+      'Nahrung zählt mehr, Kavallerie ist schneller, und wer seine Runde mit '
+      'Beliebtheit unter 20 beendet, verliert sein Reich',
+  'whatsnew.1_0_0.4':
+      'Online: Krieg live auf der Karte, private Nachrichten und feste '
+      'Zeit pro Zug',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
       'Neu: die PCKaiser-Weltmeisterschaft, eine Partie im Jahr für bis zu '
@@ -78,40 +60,20 @@ const Map<String, String> whatsnewDe = {
 const Map<String, String> whatsnewEn = {
   'whatsnew.title': "What's new?",
   'whatsnew.close': 'Close',
-  // --- v1.0.0 --- Work in progress: extend until the release.
+  'whatsnew.wiki': 'All changes in the wiki',
+  // --- v1.0.0 --- Headlines only; the full list is in the wiki
+  // (versions.mdx), linked from the dialog.
   'whatsnew.1_0_0.0':
-      'New: "Classic" rules from the original game (local games)',
-  'whatsnew.1_0_0.1': 'New: wiki with all rules and calculators',
-  'whatsnew.1_0_0.2': 'Bugfix: the computer now builds castles and palaces',
-  'whatsnew.1_0_0.4':
-      'Wars between players: both may raise troops before the first round. '
-      'A defender who has not moved this year gets their income first',
+      'New look and simpler controls: every menu in one bar at the bottom, '
+      'warnings about famine, debt and uprisings',
+  'whatsnew.1_0_0.1': 'New: "Classic" rules from the original game',
+  'whatsnew.1_0_0.2':
+      'New: a wiki with every rule. The "?" in the game takes you there',
   'whatsnew.1_0_0.3':
-      'Cavalry: +2 moves in war, stronger in the open, weaker at defending '
-      'castles and palaces',
-  'whatsnew.1_0_0.5':
-      'Food matters more: smaller harvests, the hungry pay no taxes, long '
-      'hunger costs popularity',
-  'whatsnew.1_0_0.6':
-      'End your turn with popularity below 20 and you lose your realm. '
-      'Peasant revolts are gone',
-  'whatsnew.1_0_0.7':
-      'Online you can follow the wars of other players from start to end',
-  'whatsnew.1_0_0.8':
-      'If you were attacked, you may strike back right after the war',
-  'whatsnew.1_0_0.9':
-      'If you lose your royal seat, you get a provisional one at once and may '
-      'move it for free',
-  'whatsnew.1_0_0.10':
-      'Online: a clearer overview while others take their turns',
-  'whatsnew.1_0_0.11':
-      'Commoner spouses no longer inherit. In return, more children are born',
-  'whatsnew.1_0_0.12':
-      'Online war: watch the opponent\'s moves live on the map',
-  'whatsnew.1_0_0.13': 'New: private messages to other players (online)',
-  'whatsnew.1_0_0.14':
-      'Tidier controls: one bar at the bottom, warnings with remedies, '
-      'attack previews, decisions right in the yearly report',
+      'Food matters more, cavalry is faster, and ending your turn with '
+      'popularity below 20 costs you your realm',
+  'whatsnew.1_0_0.4':
+      'Online: wars live on the map, private messages and a fixed time per turn',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
       'New: the PCKaiser World Championship, one game a year for up to 16 '

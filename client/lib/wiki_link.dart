@@ -56,6 +56,13 @@ abstract final class WikiTopics {
     de: 'krieg-zwischen-zwei-menschen',
     en: 'war-between-two-people',
   );
+
+  /// The changelog section of one release (heading `## 1.0.0` on
+  /// `versions.mdx`, slug `100` in both languages).
+  static WikiTopic release(String version) {
+    final slug = version.replaceAll('.', '');
+    return WikiTopic('versions', de: slug, en: slug);
+  }
 }
 
 /// Address of a wiki page (and section) in the UI language; German lives

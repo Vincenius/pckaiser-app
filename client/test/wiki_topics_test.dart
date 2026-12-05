@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:pckaiser/app_version.dart';
 import 'package:pckaiser/l10n/strings.dart';
 import 'package:pckaiser/wiki_link.dart';
 
@@ -22,7 +23,7 @@ Set<String> _anchors(String file) => {
 /// heading would silently land on the page top, so every linked section
 /// must exist on both language versions of its page.
 void main() {
-  const topics = [
+  final topics = [
     WikiTopics.taxes,
     WikiTopics.market,
     WikiTopics.buildCost,
@@ -36,6 +37,8 @@ void main() {
     WikiTopics.economy,
     WikiTopics.warRounds,
     WikiTopics.warBetweenPeople,
+    // "What's new" links the running version's changelog section.
+    WikiTopics.release(appVersion),
   ];
   const docs = '../wiki/src/content/docs';
 
