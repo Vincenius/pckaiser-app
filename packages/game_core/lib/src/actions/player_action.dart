@@ -328,11 +328,9 @@ class MergeRealms extends PlayerAction {
       {'type': kind, 'slot': slot, 'sourceSlot': sourceSlot};
 }
 
-/// "Reich übertragen" [DESIGNED, deviation]: voluntarily hand this whole
-/// realm — land, towns, troops, ships, treasury and the dynasty's court —
-/// to a FOREIGN ruler. The target absorbs everything ([transferRealm]);
-/// the acting seat is vacated, ending the player's part in the game unless
-/// they control another realm.
+/// "Reich übertragen" — REMOVED 2026-12-05 (handing a whole realm to a
+/// foreign ruler). Kept only so an older build's submission still decodes;
+/// the engine always refuses it (`cannotTransferRealm`).
 class TransferRealm extends PlayerAction {
   TransferRealm({required super.slot, required this.targetSlot});
 
@@ -356,7 +354,9 @@ class TransferRealm extends PlayerAction {
 /// "Felder übertragen" [DESIGNED, deviation]: voluntarily hand a single
 /// map tile to a FOREIGN ruler. The tile's ownership changes; if it bears
 /// a town, the town moves too (with garrison cut at source). No treasury,
-/// harvest, troop or ship transfer. Costs nothing, no movement point.
+/// harvest, troop or ship transfer. Costs nothing, no movement point. The
+/// tile must border the recipient; at most `tileGivePercent` of the realm's
+/// tiles per turn.
 class TransferTile extends PlayerAction {
   TransferTile({required super.slot, required this.targetSlot, required this.x, required this.y});
 

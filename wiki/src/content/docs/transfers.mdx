@@ -1,32 +1,37 @@
 ---
 title: Geben und zusammenlegen
-description: Geld, Felder, Truppen und Reiche übertragen.
-summary: "Du kannst Geld, Felder, Truppen und ganze Reiche abgeben."
-keywords: "Geschenk, schenken, Bündnis, verbünden, Diplomatie, Handel"
+description: Geld, Felder und Truppen abgeben, eigene Reiche zusammenlegen.
+summary: "Du kannst Geld, Felder und Truppen abgeben und zwei eigene Reiche zusammenlegen."
+keywords: "Geschenk, schenken, Bündnis, verbünden, Diplomatie, Handel, Grenze, Reich übertragen"
 sources:
   - packages/game_core/lib/src/rules/troops.dart
   - packages/game_core/lib/src/rules/realm_merge.dart
   - packages/game_core/lib/src/actions/apply_action.dart
 ---
 
+import V from '../../components/V.astro';
+
 Diese Aktionen kosten keinen Zug. Außer Geld schicken sind sie gesperrt, solange eines der beiden Reiche Krieg führt.
 
 | Aktion | Wirkung |
 |---|---|
 | Geld schicken | Taler gehen an ein anderes Reich, auch ein eigenes |
-| Feld übertragen | Feld und Ort wechseln; Besatzung des Ortes ist verloren; nicht mit dem Königssitz oder mit Truppen oder Schiffen darauf |
+| Felder übertragen | Feld und Ort wechseln; Besatzung des Ortes ist verloren; nicht mit dem Königssitz oder mit Truppen oder Schiffen darauf |
 | Truppe übertragen | Mann ohne freies Quartier beim Empfänger gehen verloren; Söldner brauchen keins; nicht mit Janitscharen; beginnt ein Krieg, kommt die Truppe sofort am Königssitz an |
-| Reich übertragen | alles geht an einen anderen Herrscher, du gibst das Reich ab |
 | Reiche zusammenlegen | zwei eigene Reiche mit gemeinsamer Grenze werden eins; das Reich, das du gerade spielst, geht im gewählten auf |
 
-## Reiche zusammenlegen und übertragen
+Ein ganzes Reich kannst du keinem anderen Herrscher geben.
 
-Felder und Reiche gehen nur an Reiche, die du nicht selbst spielst.
+## Felder übertragen
+
+Felder gehen nur an Nachbarreiche, die du nicht selbst spielst. Jedes Feld muss an das Land des Empfängers grenzen. Ein abgegebenes Feld gehört sofort zum Land des Empfängers, so kannst du eine Kette tief in dein Land hinein abgeben.
+
+Pro Runde gibst du höchstens <V k="tileGivePercent" /> % der Felder ab, die du zu Beginn der Runde hattest, mindestens eins. Bei 30 Feldern sind das 7.
+
+## Reiche zusammenlegen
 
 Alles geht in das Zielreich über, nur Janitscharen lösen sich auf. Die Beliebtheit wird der gerundete Schnitt, gewichtet nach Einwohnern. Die Kriegsmüdigkeit des Zielreichs bleibt. Beim nächsten Zug bekommt es einmalig mehr [Züge](/moves/): Titelstufe des aufgelösten Reichs + 0 bis 5.
 
 Ritter hat Stufe 1, König 8, Scheich 9, Kalif 12.
 
 Wer in eine Dynastie anderer Religion kommt, nimmt deren Religion an. Ehen mit Andersgläubigen lösen sich auf, muslimische Kurfürsten verlieren ihren Sitz. Im klassischen Regelwerk bleiben Ehen und Sitze.
-
-Übergibt ein Kaiser, Sultan oder Kurfürst sein einziges Reich einem anderen, verliert er sein Amt.

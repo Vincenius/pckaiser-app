@@ -666,8 +666,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   }
 
   /// Commits every selected tile to the transfer target, one engine action
-  /// per tile (the engine's `TransferTile` is single-tile). Stops on the
-  /// first rejection; the selection ends either way.
+  /// per tile (the engine's `TransferTile` is single-tile), ordered by
+  /// `orderTileGifts` so a chain goes out from the recipient's border.
+  /// Stops on the first rejection; the selection ends either way.
   Future<void> _confirmTransferTiles(GameController controller) async {
     final target = controller.transferTargetSlot;
     final slot = controller.currentSlot;
@@ -689,7 +690,8 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     );
     if (!sure || !mounted) return;
     final map = controller.state.map;
-    for (final idx in selection) {
+    final order = gc.orderTileGifts(controller.state, target, selection);
+    for (final idx in order.ordered) {
       final x = idx % map.width;
       final y = idx ~/ map.width;
       try {
@@ -698,8 +700,13 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         );
       } on gc.ActionException catch (e) {
         _toast(e.message);
-        break;
+        controller.cancelTransferSelection();
+        return;
       }
+    }
+    // Tiles cut off from the recipient (a chain link was deselected).
+    if (order.unreachable.isNotEmpty) {
+      _toast(gc.coreMessage('tileNotBorderingTarget'));
     }
     controller.cancelTransferSelection();
   }
@@ -890,12 +897,27 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       return;
     }
     if (_dragMode == _DragMode.transfer) {
+      final target = controller.transferTargetSlot;
+      final candidates = <int>[];
       for (var y = y0; y <= y1; y++) {
         for (var x = x0; x <= x1; x++) {
           if (_transferSelectable(controller, x, y)) {
-            picked.add(map.index(x, y));
+            candidates.add(map.index(x, y));
           }
         }
+      }
+      if (target != null) {
+        // Only the chain reachable from the recipient's border, nearest
+        // first, up to the per-turn limit (engine gates, mirrored).
+        final left = gc.tileGivesLeft(
+          controller.visibleState.realm(controller.currentSlot),
+        );
+        picked.addAll(
+          gc
+              .orderTileGifts(controller.visibleState, target, candidates)
+              .ordered
+              .take(left),
+        );
       }
       controller.setTransferSelection(picked);
       return;

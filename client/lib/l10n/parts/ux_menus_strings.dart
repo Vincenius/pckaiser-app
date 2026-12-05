@@ -34,8 +34,6 @@ const Map<String, String> uxMenusDe = {
   'uxm.sendMoneySummary': '{amount} T → {recipient}',
   'uxm.mergeTitle': 'Mit {realm} zusammenlegen',
   'uxm.mergeConfirm': 'Endgültig zusammenlegen',
-  'uxm.transferRealmTitle': 'Reich an {realm} übertragen',
-  'uxm.transferRealmConfirm': 'Endgültig übertragen',
   // --- Militär ---
   'uxm.groupRecruit': 'Truppen bilden',
   'uxm.groupWar': 'Krieg',
@@ -165,8 +163,6 @@ const Map<String, String> uxMenusEn = {
   'uxm.sendMoneySummary': '{amount} T → {recipient}',
   'uxm.mergeTitle': 'Merge with {realm}',
   'uxm.mergeConfirm': 'Merge for good',
-  'uxm.transferRealmTitle': 'Transfer realm to {realm}',
-  'uxm.transferRealmConfirm': 'Transfer for good',
   // --- Military ---
   'uxm.groupRecruit': 'Raise troops',
   'uxm.groupWar': 'War',

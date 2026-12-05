@@ -29,6 +29,8 @@ void runTurnUpkeep(
   realm.soldCattleThisTurn = false;
   realm.investedThisTurn = false;
   realm.recruitedThisTurn = 0;
+  realm.tilesGivenThisTurn = 0;
+  realm.tileGiveBase = realm.tileCount.fold<int>(0, (a, b) => a + b);
   realm.proposedThisTurnIds.clear();
   realm.assassinatedThisTurnSlots.clear();
 

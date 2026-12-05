@@ -110,66 +110,12 @@ void mergeRealms(GameState state, int targetSlot, int sourceSlot, Rng rng,
   }
 }
 
-/// "Reich übertragen" [DESIGNED, deviation — the original has no voluntary
-/// handover]: hand the entire realm — land, towns, troops, ships, treasury
-/// and the dynasty's court — to a FOREIGN ruler. Mechanically a
-/// [mergeRealms] into the foreign slot (same bookkeeping, the source seat
-/// is vacated and stops being a human seat); on top of that the abdicating
-/// ruler forfeits the Kaiser crown and any Kurfürst seat — unless they
-/// still rule another realm (ruler aliasing, §19/§20.7). A cleared crown
-/// triggers a fresh election through the regular offices phase (§17.3).
-void transferRealm(GameState state, int targetSlot, int sourceSlot, Rng rng,
-    List<GameEvent> events) {
-  final formerRulerId = state.realm(sourceSlot).rulerId;
-  final wasHuman = state.dynasty(sourceSlot).status == DynastyStatus.human;
-  mergeRealms(state, targetSlot, sourceSlot, rng, events, emitEvent: false);
-  events.add(GameEvent(
-    year: state.year,
-    slot: targetSlot,
-    type: 'realmTransferred',
-    visibility: EventVisibility.public,
-    payload: {'sourceSlot': sourceSlot, 'human': wasHuman},
-  ));
-
-  if (formerRulerId == null) return;
-  if (state.realms.any((r) => r.rulerId == formerRulerId)) return;
-  final name = state.persons[formerRulerId]?.name ?? '';
-  if (state.kaiserId == formerRulerId) {
-    state.kaiserId = null;
-    events.add(GameEvent(
-      year: state.year,
-      slot: sourceSlot,
-      type: 'forcedAbdication',
-      visibility: EventVisibility.public,
-      payload: {'name': name},
-    ));
-  }
-  if (state.sultanId == formerRulerId) {
-    state.sultanId = null;
-    events.add(GameEvent(
-      year: state.year,
-      slot: sourceSlot,
-      type: 'forcedAbdication',
-      visibility: EventVisibility.public,
-      payload: {'name': name},
-    ));
-  }
-  if (state.kurfuerstenIds.remove(formerRulerId)) {
-    events.add(GameEvent(
-      year: state.year,
-      slot: sourceSlot,
-      type: 'kurfuerstStripped',
-      visibility: EventVisibility.public,
-      payload: {'name': name},
-    ));
-  }
-}
-
-/// Targets for "Reich übertragen": every realm under DIFFERENT control
+/// Recipients for "Felder übertragen": every realm under DIFFERENT control
 /// that still has a ruler and ≥ 1 tile — the complement of
-/// [mergeableSlots]' same-control gate (own seats consolidate via merge,
-/// never via transfer). [DESIGNED] No adjacency gate: the handover is a
-/// political act, not a territorial one.
+/// [mergeableSlots]' same-control gate (own seats consolidate via merge).
+/// Each single tile must still border the recipient ([canGiveTileTo]).
+/// "Reich übertragen" (whole realm to a foreign ruler) was removed
+/// 2026-12-05: online it let a losing or befriended player crown another.
 List<int> transferableSlots(GameState state, int slot) {
   // Handing over land is a modern rule.
   if (state.isClassic) return const [];
@@ -276,4 +222,58 @@ void transferTileVoluntary(GameState state, int targetSlot, int x, int y,
     visibility: EventVisibility.public,
     payload: {'x': x, 'y': y, 'building': building, 'from': sourceSlot},
   ));
+}
+
+/// "Felder übertragen" limit `[DESIGNED 2026-12-05, user request]`: per
+/// turn a realm may hand away at most this share of the tiles it held when
+/// the turn began (at least 1 tile). Unlimited gifting let one player
+/// pour a whole realm into another's within a single turn.
+const int tileGivePercent = 25;
+
+/// How many tiles [realm] may hand away in total this turn.
+int tileGiveAllowance(Realm realm) {
+  final base = realm.tileGiveBase ??
+      realm.tileCount.fold<int>(0, (a, b) => a + b) + realm.tilesGivenThisTurn;
+  final share = base * tileGivePercent ~/ 100;
+  return share < 1 ? 1 : share;
+}
+
+/// Tiles [realm] may still hand away this turn.
+int tileGivesLeft(Realm realm) {
+  final left = tileGiveAllowance(realm) - realm.tilesGivenThisTurn;
+  return left < 0 ? 0 : left;
+}
+
+/// Whether the tile at ([x],[y]) touches [targetSlot]'s territory, the
+/// border gate of "Felder übertragen". Checked per tile against the CURRENT
+/// map, so a chain may run deep into the giver's land: each handed tile
+/// lets the next one behind it follow.
+bool canGiveTileTo(GameState state, int x, int y, int targetSlot) =>
+    state.map.bordersSlot(x, y, targetSlot);
+
+/// Orders a batch of tile [indices] so that every tile borders
+/// [targetSlot]'s territory once the tiles before it have been handed
+/// over (a wave out from the recipient's border). Returns the ordered
+/// tiles and those no chain reaches.
+({List<int> ordered, List<int> unreachable}) orderTileGifts(
+    GameState state, int targetSlot, Iterable<int> indices) {
+  final map = state.map;
+  final pending = indices.toSet();
+  final ordered = <int>[];
+  final queue = <int>[];
+  for (final i in pending) {
+    if (map.bordersSlot(i % map.width, i ~/ map.width, targetSlot)) {
+      queue.add(i);
+    }
+  }
+  pending.removeAll(queue);
+  for (var head = 0; head < queue.length; head++) {
+    final i = queue[head];
+    ordered.add(i);
+    for (final (nx, ny) in map.neighborsOf(i % map.width, i ~/ map.width)) {
+      final ni = map.index(nx, ny);
+      if (pending.remove(ni)) queue.add(ni);
+    }
+  }
+  return (ordered: ordered, unreachable: pending.toList());
 }

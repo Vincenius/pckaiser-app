@@ -51,16 +51,38 @@ void main() {
       var guard = 0;
       while (guard++ < 500) {
         final m = state.map;
+        // Next tile bordering the recipient; every pass a new turn, so the
+        // per-turn gift limit (2026-12-05) never blocks the drain.
         (int, int)? next;
+        var anyLeft = false;
         for (var y = 0; y < m.height && next == null; y++) {
           for (var x = 0; x < m.width; x++) {
-            if (m.ownerAt(x, y) == 1) {
+            if (m.ownerAt(x, y) != 1) continue;
+            anyLeft = true;
+            if (m.bordersSlot(x, y, 2)) {
               next = (x, y);
               break;
             }
           }
         }
+        if (!anyLeft) break;
+        if (next == null) {
+          // An exclave (e.g. an island): let the recipient touch it.
+          for (var i = 0; i < m.owner.length && next == null; i++) {
+            if (m.owner[i] != 1) continue;
+            final (x, y) = (i % m.width, i ~/ m.width);
+            for (final (nx, ny) in m.neighborsOf(x, y)) {
+              if (m.ownerAt(nx, ny) == World.niemand) {
+                m.owner[m.index(nx, ny)] = 2;
+                state.realm(2).tileCount[m.buildingAt(nx, ny)]++;
+                next = (x, y);
+                break;
+              }
+            }
+          }
+        }
         if (next == null) break;
+        state.realm(1).tilesGivenThisTurn = 0;
         state = applyAction(
           state,
           TransferTile(slot: 1, targetSlot: 2, x: next.$1, y: next.$2),
@@ -88,9 +110,17 @@ void main() {
           }
         }
       }
+      // The recipient must border the tile (2026-12-05).
+      if (!map.bordersSlot(tile!.$1, tile.$2, 2)) {
+        final (nx, ny) = map
+            .neighborsOf(tile.$1, tile.$2)
+            .firstWhere((n) => map.ownerAt(n.$1, n.$2) == World.niemand);
+        map.owner[map.index(nx, ny)] = 2;
+        state.realm(2).tileCount[map.buildingAt(nx, ny)]++;
+      }
       final next = applyAction(
         state,
-        TransferTile(slot: 1, targetSlot: 2, x: tile!.$1, y: tile.$2),
+        TransferTile(slot: 1, targetSlot: 2, x: tile.$1, y: tile.$2),
         Rng(3),
       ).state;
       expect(next.realm(1).isVacant, isFalse);

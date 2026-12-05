@@ -123,7 +123,7 @@ void main() {
     testWidgets('final actions sit last, in vermilion', (tester) async {
       final c = await soloGame(tester);
       await openMenu(tester, c, showCommerceMenu);
-      final title = tr('menus.transferRealm');
+      final title = tr('menus.transferTiles');
       if (find.text(title).evaluate().isEmpty) {
         await tester.scrollUntilVisible(
           find.text(title),

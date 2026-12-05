@@ -37,6 +37,8 @@ class Realm {
     this.soldCattleThisTurn = false,
     this.investedThisTurn = false,
     this.recruitedThisTurn = 0,
+    this.tilesGivenThisTurn = 0,
+    this.tileGiveBase,
     List<int>? proposedThisTurnIds,
     List<int>? assassinatedThisTurnSlots,
     this.warThisYear = false,
@@ -107,6 +109,9 @@ class Realm {
         investedThisTurn: json['investedThisTurn'] as bool? ?? false,
         // Additive field — older mid-turn saves start with a fresh levy.
         recruitedThisTurn: json['recruitedThisTurn'] as int? ?? 0,
+        // Additive (2026-12-05): "Felder übertragen" per-turn limit.
+        tilesGivenThisTurn: json['tilesGivenThisTurn'] as int? ?? 0,
+        tileGiveBase: json['tileGiveBase'] as int?,
         // Replaces the pre-2026-07-10 realm-wide bool
         // `proposedMarriageThisTurn` (the limit is per PERSON now); the
         // legacy key is simply ignored — worst case an old mid-turn save
@@ -253,6 +258,17 @@ class Realm {
   /// per-turn flags; Söldner are exempt.
   int recruitedThisTurn;
 
+  /// Tiles handed away by "Felder übertragen" this turn, counted against
+  /// [tileGiveAllowance] (rules/realm_merge.dart). Reset with the other
+  /// per-turn flags.
+  int tilesGivenThisTurn;
+
+  /// The realm's tile count when this turn began — the base of the
+  /// per-turn transfer limit, so the limit does not shrink with every tile
+  /// given away. Null in saves from before the limit (then the current
+  /// count plus [tilesGivenThisTurn] stands in).
+  int? tileGiveBase;
+
   /// Dynasty members who already made a royal marriage proposal this turn
   /// (modern UX rule: one proposal per PERSON per turn — the original had
   /// no cap at all, §14.1). Cleared with the other per-turn flags.
@@ -368,6 +384,8 @@ class Realm {
         soldCattleThisTurn: soldCattleThisTurn,
         investedThisTurn: investedThisTurn,
         recruitedThisTurn: recruitedThisTurn,
+        tilesGivenThisTurn: tilesGivenThisTurn,
+        tileGiveBase: tileGiveBase,
         proposedThisTurnIds: List.of(proposedThisTurnIds),
         assassinatedThisTurnSlots: List.of(assassinatedThisTurnSlots),
         warThisYear: warThisYear,
@@ -417,6 +435,8 @@ class Realm {
         'soldCattleThisTurn': soldCattleThisTurn,
         'investedThisTurn': investedThisTurn,
         'recruitedThisTurn': recruitedThisTurn,
+        'tilesGivenThisTurn': tilesGivenThisTurn,
+        'tileGiveBase': tileGiveBase,
         'proposedThisTurnIds': proposedThisTurnIds,
         'assassinatedThisTurnSlots': assassinatedThisTurnSlots,
         'warThisYear': warThisYear,

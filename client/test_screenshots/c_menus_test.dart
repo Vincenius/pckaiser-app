@@ -375,6 +375,11 @@ void main() {
     final state = richState(mergeNeighbor: merge);
     await startGame(t, state);
     final recipient = gc.transferableSlots(state, me).first;
+    // Tiles go only to a bordering foreign realm.
+    final neighbors = state.map.realmNeighbors(me);
+    final tileRecipient = gc
+        .transferableSlots(state, me)
+        .firstWhere(neighbors.contains, orElse: () => recipient);
 
     await tapText(t, tr('commerce'));
     await shot(
@@ -434,20 +439,14 @@ void main() {
     await dialogButton(t, tr('cancel'));
 
     await openBar(t, 'commerce');
-    await tapIn(t, tr('menus.transferRealm'));
-    await shot(t, 'Handel › Reich übertragen › Empfänger wählen');
-    await tapIn(t, realmName(recipient));
-    await shot(t, 'Handel › Reich übertragen › Bestätigung',
-        note: 'Das ganze Reich geht an einen fremden Herrscher');
-    await dialogButton(t, tr('cancel'));
-
-    await openBar(t, 'commerce');
     await tapIn(t, tr('menus.transferTiles'));
-    await shot(t, 'Handel › Felder übertragen › Empfänger wählen');
-    await tapIn(t, realmName(recipient));
+    await shot(t, 'Handel › Felder übertragen › Empfänger wählen',
+        note: 'Reiche ohne gemeinsame Grenze sind gesperrt');
+    await tapIn(t, realmName(tileRecipient));
     await shot(t, 'Handel › Felder übertragen › Felder auf der Karte wählen',
-        note: 'Zielleiste oben; eigene Felder antippen');
-    final tiles = ownFreeTiles(state, me);
+        note: 'Zielleiste oben; eigene Felder an der Grenze antippen');
+    final tiles = ownFreeTiles(state, me)
+        .where((p) => state.map.bordersSlot(p.$1, p.$2, tileRecipient));
     for (final (x, y) in tiles.take(2)) {
       await tapTile(t, x, y);
     }

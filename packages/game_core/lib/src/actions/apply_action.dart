@@ -80,7 +80,7 @@ List<GameEvent> applyActionInPlace(
     MarryCommoner() => _marryCommoner(state, realm, action, rng),
     ResolveDecision() => _resolveDecision(state, realm, action, rng),
     MergeRealms() => _mergeRealms(state, realm, action, rng),
-    TransferRealm() => _transferRealm(state, realm, action, rng),
+    TransferRealm() => _transferRealm(),
     TransferTile() => _transferTile(state, realm, action),
     RecruitTroops() => applyRecruitTroops(state, realm, action, rng),
     HireSoeldner() => applyHireSoeldner(state, realm, action),
@@ -642,42 +642,17 @@ List<GameEvent> _mergeRealms(
   return events;
 }
 
-/// "Reich übertragen" [DESIGNED, deviation]: hand the whole realm to a
-/// FOREIGN ruler. Same war gate as the merge (transferred troops would
-/// bypass the no-reinforcement-at-war rule); the acting slot is always the
-/// source and gets vacated.
-List<GameEvent> _transferRealm(
-    GameState state, Realm realm, TransferRealm action, Rng rng) {
-  final war = state.activeWar;
-  if (war != null &&
-      (war.isParticipant(realm.slot) || war.isParticipant(action.targetSlot))) {
-    throw ActionException(coreMessage('notDuringWar'));
-  }
-  if (!transferableSlots(state, realm.slot).contains(action.targetSlot)) {
+/// "Reich übertragen" — removed 2026-12-05 (online it let a losing or
+/// befriended player crown another). The action still decodes so an older
+/// build's submission gets a clear refusal instead of a parse error.
+List<GameEvent> _transferRealm() =>
     throw ActionException(coreMessage('cannotTransferRealm'));
-  }
-  final events = <GameEvent>[];
-  transferRealm(state, action.targetSlot, realm.slot, rng, events);
-
-  // A voluntary handover can eliminate the last distinct ruler just like a
-  // conquest. Emit the end-of-game event as part of the action result so the
-  // receiving player sees the victory immediately, rather than only when the
-  // former owner's turn is completed.
-  final winner = checkWinCondition(state);
-  if (winner != null) {
-    events.add(GameEvent(
-      year: state.year,
-      slot: winner,
-      type: 'gameWon',
-      visibility: EventVisibility.public,
-      payload: {'sourceSlot': realm.slot},
-    ));
-  }
-  return events;
-}
 
 /// "Felder übertragen" [DESIGNED, deviation]: voluntarily hand a single
-/// map tile to a FOREIGN ruler. No cost, no movement point. The tile's
+/// map tile to a FOREIGN ruler. No cost, no movement point. The tile must
+/// border the recipient's territory (a chain deep into the giver's land is
+/// fine, one tile after the other), and per turn at most [tileGivePercent]
+/// of the realm's tiles may go (2026-12-05). The tile's
 /// ownership changes; if it bears a town, the town moves too. Treasury,
 /// harvests, troops and ships are NOT transferred.
 List<GameEvent> _transferTile(GameState state, Realm realm, TransferTile action) {
@@ -694,7 +669,7 @@ List<GameEvent> _transferTile(GameState state, Realm realm, TransferTile action)
   if (realm.ships.any((s) => s.x == action.x && s.y == action.y)) {
     throw ActionException(coreMessage('tileHasShips'));
   }
-  // Mid-war gate (identical to _transferRealm).
+  // Mid-war gate (identical to merge and troop transfer).
   final war = state.activeWar;
   if (war != null &&
       (war.isParticipant(realm.slot) || war.isParticipant(action.targetSlot))) {
@@ -703,8 +678,16 @@ List<GameEvent> _transferTile(GameState state, Realm realm, TransferTile action)
   if (!transferableSlots(state, realm.slot).contains(action.targetSlot)) {
     throw ActionException(coreMessage('cannotTransferTile'));
   }
+  if (!canGiveTileTo(state, action.x, action.y, action.targetSlot)) {
+    throw ActionException(coreMessage('tileNotBorderingTarget'));
+  }
+  if (tileGivesLeft(realm) <= 0) {
+    throw ActionException(
+        coreMessage('tileGiveLimit', {'n': tileGiveAllowance(realm)}));
+  }
   final events = <GameEvent>[];
   transferTileVoluntary(state, action.targetSlot, action.x, action.y, events);
+  realm.tilesGivenThisTurn++;
 
   // `[FIX 2026-08-13]` A voluntary handover is a cause of LAND LOSS like any
   // other (see [war_rules.checkLandLoss]). It is reachable whenever the seat
@@ -714,7 +697,7 @@ List<GameEvent> _transferTile(GameState state, Realm realm, TransferTile action)
   // could never fire again and the match became unwinnable.
   war_rules.checkLandLoss(state, realm, events);
   // Vacating the giver can leave the receiver as the sole ruler — surface
-  // the victory in this action, exactly as [_transferRealm] does.
+  // the victory in this action.
   if (realm.isVacant) {
     final winner = checkWinCondition(state);
     if (winner != null && !state.events.any((e) => e.type == 'gameWon')) {
@@ -833,7 +816,7 @@ List<GameEvent> _investShips(
 List<GameEvent> applyTransferTroop(
     GameState state, Realm realm, TransferTroop action, Rng rng) {
   _requireModern(state);
-  // Mid-war gate on BOTH sides (identical to `_transferRealm` and
+  // Mid-war gate on BOTH sides (identical to `_mergeRealms` and
   // `_transferTile`): a bystander must not be able to funnel fresh units
   // into a running duel.
   final war = state.activeWar;

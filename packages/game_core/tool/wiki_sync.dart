@@ -23,6 +23,7 @@ Map<String, Object?> wikiData() => {
       'shipCost': Building.shipCost,
       'demolishCost': demolishCost,
       'relocateCapitalCost': relocateCapitalCost,
+      'tileGivePercent': tileGivePercent,
       'shipInvestmentPerHafen': shipInvestmentPerHafen,
       'religionChangePopularityCost': religionChangePopularityCost,
       'militarismPopularityFloor': militarismPopularityFloor,

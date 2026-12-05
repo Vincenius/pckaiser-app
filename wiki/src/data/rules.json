@@ -25,6 +25,7 @@
   "shipCost": 700,
   "demolishCost": 100,
   "relocateCapitalCost": 5000,
+  "tileGivePercent": 25,
   "shipInvestmentPerHafen": 600,
   "religionChangePopularityCost": 25,
   "militarismPopularityFloor": 25,

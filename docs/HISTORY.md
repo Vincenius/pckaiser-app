@@ -6,6 +6,29 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-05 — Realm and tile transfers curbed (user request, modern)
+
+Online, giving land away felt unfair: a losing or befriended player could
+hand a whole realm (or all of it tile by tile in one turn) to another and
+so pick the winner. Changes (modern only; classic never had transfers):
+
+- "Reich übertragen" removed. `TransferRealm` still decodes (older builds
+  may submit it) but always throws `cannotTransferRealm`; the
+  `transferRealm` rule function and the Handel row are gone. Old
+  `realmTransferred` events still render in the feed. Merging two own
+  bordering realms is unchanged.
+- "Felder übertragen": each tile must border the recipient
+  (`canGiveTileTo`, `tileNotBorderingTarget`), checked per tile against
+  the current map, so a chain deep into the giver's land is allowed (user
+  choice, for war tactics). At most `tileGivePercent` (25 %) of the tiles
+  held at turn start per turn, minimum 1 (`Realm.tilesGivenThisTurn` /
+  `tileGiveBase`, additive JSON, reset in `runTurnUpkeep`;
+  `tileGiveLimit`). No popularity cost.
+- Client: the recipient picker locks realms without a shared border; tap
+  and box selection mirror the border chain and the limit; the confirm
+  sends tiles in `orderTileGifts` order (wave from the recipient).
+- Money and troop transfers stay unlimited for now (user choice).
+
 ## 2026-12-05 — Classic ruleset online (user request)
 
 The online host setup now shows the "Regelwerk" picker too. The server

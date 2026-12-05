@@ -198,22 +198,21 @@ void showCommerceMenu(BuildContext context, GameController controller) {
               ),
             if (transferable)
               MenuRow(
-                icon: Icons.flag_outlined,
-                destructive: true,
-                title: tr('menus.transferRealm'),
-                subtitle: tr('menus.transferRealmSubtitle'),
-                // No transferring mid-war (engine gate, mirrored).
-                disabledReason: atWar ? tr('menus.notMidWar') : null,
-                onTap: () =>
-                    next(() => _transferRealmSheet(context, controller)),
-              ),
-            if (transferable)
-              MenuRow(
                 icon: Icons.grid_view,
                 destructive: true,
                 title: tr('menus.transferTiles'),
-                subtitle: tr('menus.transferTilesSubtitle'),
-                disabledReason: atWar ? tr('menus.notMidWar') : null,
+                subtitle: tr('menus.transferTilesSubtitle', {
+                  'n': gc.tileGivesLeft(controller.state.realm(slot)),
+                }),
+                // No transferring mid-war (engine gate, mirrored); the
+                // per-turn limit (engine `tileGivesLeft`).
+                disabledReason: atWar
+                    ? tr('menus.notMidWar')
+                    : gc.tileGivesLeft(controller.state.realm(slot)) <= 0
+                    ? gc.coreMessage('tileGiveLimit', {
+                        'n': gc.tileGiveAllowance(controller.state.realm(slot)),
+                      })
+                    : null,
                 onTap: () =>
                     next(() => _transferTilesSheet(context, controller)),
               ),
@@ -347,57 +346,17 @@ String taxPreview(gc.GameState state, gc.Realm realm, int rate) {
   return '$income\n$mood';
 }
 
-/// "Reich übertragen" — hands the whole realm to a foreign ruler, so the
-/// confirmation spells out what leaves with it. Irreversible by nature
-/// (the seat is vacated).
-Future<void> _transferRealmSheet(
-  BuildContext context,
-  GameController controller,
-) async {
-  final state = controller.state;
-  final slot = controller.currentSlot;
-  final target = await showRealmPicker(
-    context,
-    title: tr('menus.transferRealm'),
-    state: controller.visibleState,
-    choices: [
-      for (final t in gc.transferableSlots(state, slot))
-        _realmChoice(
-          controller,
-          t,
-          // No transferring mid-war (engine gate, mirrored).
-          lockedReason: _mergeAtWar(state, slot, t)
-              ? tr('menus.notMidWar')
-              : null,
-        ),
-    ],
-  );
-  if (target == null || !context.mounted) return;
-  final sure = await confirmAction(
-    context,
-    title: tr('uxm.transferRealmTitle', {'realm': realmName(target)}),
-    body: tr('menus.transferConfirmBody'),
-    confirmLabel: tr('uxm.transferRealmConfirm'),
-    destructive: true,
-  );
-  if (!sure || !context.mounted) return;
-  await _tryAction(
-    context,
-    controller,
-    gc.TransferRealm(slot: slot, targetSlot: target),
-  );
-}
-
-/// "Felder übertragen": pick a foreign realm, then tap your own tiles on
-/// the map to select them (multi-select). The banner confirms the whole
-/// batch — no per-tile modal. (The realm-wide warning belongs to the full
-/// transfer.)
+/// "Felder übertragen": pick a bordering foreign realm, then tap your own
+/// tiles on the map to select them (multi-select). Each tile must touch
+/// the recipient or a tile already selected (a chain), up to the per-turn
+/// limit. The banner confirms the whole batch — no per-tile modal.
 Future<void> _transferTilesSheet(
   BuildContext context,
   GameController controller,
 ) async {
   final state = controller.state;
   final slot = controller.currentSlot;
+  final neighbors = state.map.realmNeighbors(slot);
   final target = await showRealmPicker(
     context,
     title: tr('menus.transferTiles'),
@@ -409,6 +368,8 @@ Future<void> _transferTilesSheet(
           t,
           lockedReason: _mergeAtWar(state, slot, t)
               ? tr('menus.notMidWar')
+              : !neighbors.contains(t)
+              ? tr('menus.transferNoBorder')
               : null,
         ),
     ],
@@ -442,9 +403,32 @@ Future<void> _transferTilesSheet(
         _toast(context, gc.coreMessage('tileHasShips'));
         return false;
       }
+      final index = map.index(x, y);
+      final selection = controller.transferSelection;
+      if (!selection.contains(index)) {
+        // Engine gates, mirrored for a NEW tile: it borders the recipient
+        // or a selected tile (the confirm hands the chain over in order),
+        // and the per-turn limit has room.
+        if (!map.bordersSlot(x, y, target) &&
+            !map
+                .neighborsOf(x, y)
+                .any((n) => selection.contains(map.index(n.$1, n.$2)))) {
+          _toast(context, gc.coreMessage('tileNotBorderingTarget'));
+          return false;
+        }
+        if (selection.length >= gc.tileGivesLeft(realmNow)) {
+          _toast(
+            context,
+            gc.coreMessage('tileGiveLimit', {
+              'n': gc.tileGiveAllowance(realmNow),
+            }),
+          );
+          return false;
+        }
+      }
       // Tap toggles the tile in/out of the batch; the pick stays armed
       // until the banner's confirm/cancel.
-      controller.toggleTransferTile(map.index(x, y));
+      controller.toggleTransferTile(index);
       return false;
     },
   );

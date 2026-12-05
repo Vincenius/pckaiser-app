@@ -24,15 +24,10 @@ const Map<String, String> menusDe = {
   'menus.humanPlayer': 'Spieler',
   'menus.taler': 'Taler',
   'menus.mergeWith': 'Reiche zusammenlegen: {realm}',
-  'menus.transferRealm': 'Reich übertragen',
-  'menus.transferRealmSubtitle':
-      'Das gesamte Reich einem fremden Herrscher übergeben',
-  'menus.transferConfirm': 'Reich an {realm} übertragen ?',
-  'menus.transferConfirmBody':
-      'Land, Städte, Truppen, Schiffe, Schatz und Dynastie gehen an den '
-      'fremden Herrscher über. Das kann nicht rückgängig gemacht werden\u00A0!',
   'menus.transferTiles': 'Felder übertragen',
-  'menus.transferTilesSubtitle': 'Einzelne Felder an ein fremdes Reich abgeben',
+  'menus.transferTilesSubtitle':
+      'Felder an ein Nachbarreich abgeben, diese Runde noch {n}',
+  'menus.transferNoBorder': 'Keine gemeinsame Grenze',
   'menus.transferTilePickHint':
       'Felder antippen oder gedrückt halten und ziehen, um sie auszuwählen',
   'menus.transferTileHintCount': '{hint} — {n} ausgewählt',
@@ -285,14 +280,10 @@ const Map<String, String> menusEn = {
   'menus.humanPlayer': 'Player',
   'menus.taler': 'Taler',
   'menus.mergeWith': 'Merge realms: {realm}',
-  'menus.transferRealm': 'Transfer realm',
-  'menus.transferRealmSubtitle': 'Hand the entire realm to a foreign ruler',
-  'menus.transferConfirm': 'Transfer the realm to {realm}?',
-  'menus.transferConfirmBody':
-      'Land, towns, troops, ships, treasury and dynasty pass to the foreign '
-      'ruler. This cannot be undone!',
   'menus.transferTiles': 'Transfer tiles',
-  'menus.transferTilesSubtitle': 'Hand individual tiles to a foreign realm',
+  'menus.transferTilesSubtitle':
+      'Give tiles to a neighboring realm, {n} left this round',
+  'menus.transferNoBorder': 'No shared border',
   'menus.transferTilePickHint':
       'Tap tiles, or long-press and drag to select them',
   'menus.transferTileHintCount': '{hint} — {n} selected',

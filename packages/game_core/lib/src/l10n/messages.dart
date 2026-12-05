@@ -49,6 +49,10 @@ const Map<String, Map<String, String>> _messages = {
     'cannotMergeRealms': 'Diese Reiche können nicht zusammengelegt werden\u00A0!',
     'cannotTransferRealm': 'Das Reich kann nicht übertragen werden\u00A0!',
     'cannotTransferTile': 'Das Feld kann nicht übertragen werden\u00A0!',
+    'tileNotBorderingTarget':
+        'Das Feld grenzt nicht an das andere Reich\u00A0!',
+    'tileGiveLimit':
+        'Pro Runde kannst du höchstens {n} Felder abgeben\u00A0!',
     'cannotDemolishCapital': 'Der Königssitz kann nicht abgerissen werden\u00A0!',
     'cannotTransferCapital': 'Der Königssitz kann nicht übertragen werden\u00A0!',
     'tileHasTroops': 'Auf dem Feld stehen Truppen\u00A0!',
@@ -179,6 +183,8 @@ const Map<String, Map<String, String>> _messages = {
     'cannotMergeRealms': 'These realms cannot be merged!',
     'cannotTransferRealm': 'The realm cannot be transferred!',
     'cannotTransferTile': 'This tile cannot be transferred!',
+    'tileNotBorderingTarget': 'This tile does not border the other realm!',
+    'tileGiveLimit': 'You can give away at most {n} tiles per round!',
     'cannotDemolishCapital': 'The royal seat cannot be demolished!',
     'cannotTransferCapital': 'The royal seat cannot be transferred!',
     'tileHasTroops': 'Troops are stationed on this tile!',
