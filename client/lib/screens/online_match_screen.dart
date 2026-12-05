@@ -1189,6 +1189,12 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
             LobbyValueList(
               rows: [
                 if (host != null) (tr('uxl.host'), host),
+                (
+                  tr('setup.rulesetLabel'),
+                  settings['ruleset'] == 'classic'
+                      ? tr('setup.rulesetClassic')
+                      : tr('setup.rulesetModern'),
+                ),
                 (tr('setup.mapSizeLabel'), MapSizePicker.labelFor(size)),
                 (tr('uxl.realms'), '$realms'),
                 (

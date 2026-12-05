@@ -6,6 +6,23 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-05 — Classic ruleset online (user request)
+
+The online host setup now shows the "Regelwerk" picker too. The server
+stores it in `MatchSettings.ruleset` (additive, unknown/missing → modern)
+and builds the world with it; until now it forced modern. Matchmaking
+rooms and the Weltmeisterschaft stay modern (they never set it). Joiners
+see it in the room's settings card and, when classic, in the room summary.
+
+## 2026-12-05 — Tribute from tax income (user request, modern)
+
+The Kaiser's only real perk, the crown pot, stayed nearly empty: the
+5 %-of-treasury tribute was dodged by spending before ending the turn.
+Modern tribute is now `tributeTaxPercent` (10 %) of the turn's tax
+income (`runEconomy`), also paid in debt (it never exceeds the taxes
+just received). Vacant throne / holder exemptions unchanged; classic
+untouched (10 % of treasury). Wiki economy + versions (de/en) updated.
+
 ## 2026-12-05 — Codebase bug review (user request)
 
 Static review of game_core, backend and client (tests could not be run

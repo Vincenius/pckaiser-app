@@ -230,7 +230,7 @@ signed up (`backend/lib/src/championship.dart`).
 
 ## Versioning & compatibility
 
-A game's rules are chosen by `GameState.ruleset` (additive field, default `modern`; classic is frozen, see PROJECT_REQUIREMENTS.md "Rulesets"). The server always builds modern games.
+A game's rules are chosen by `GameState.ruleset` (additive field, default `modern`; classic is frozen, see PROJECT_REQUIREMENTS.md "Rulesets"). Online the host picks it at creation (`MatchSettings.ruleset`, additive, normalized to `classic`/`modern`, default `modern`); matchmaking rooms and the Weltmeisterschaft never set it, so they are always modern.
 
 **Every game always plays under the latest rules of its ruleset** — there is no per-game ruleset version to pin or migrate. A rule or balance change ships in a new **app version**; local saves adopt the new behavior on load, and online matches require every seat to run the same app version before they may take their turn.
 

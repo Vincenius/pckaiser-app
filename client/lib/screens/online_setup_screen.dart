@@ -7,6 +7,7 @@ import '../services/api_client.dart';
 import '../services/match_setup.dart';
 import '../widgets/advanced_options.dart';
 import '../widgets/empire_card.dart';
+import '../widgets/ruleset_picker.dart';
 
 /// What the online setup screen was opened for — hosting shows the match
 /// settings (timer, visibility, advanced options), joining only the empire.
@@ -85,6 +86,7 @@ class _OnlineSetupScreenState extends State<OnlineSetupScreen> {
   var _suggestChildNames = true;
   var _aiDifficulty = gc.AiDifficulty.mittel;
   var _mapSize = gc.MapSize.gross;
+  var _ruleset = gc.Ruleset.modern;
   var _realmCount = gc.MapSize.gross.defaultRealmCount;
 
   /// Countries already claimed by other players in the match being joined,
@@ -255,6 +257,7 @@ class _OnlineSetupScreenState extends State<OnlineSetupScreen> {
           suggestChildNames: _suggestChildNames,
           aiDifficulty: _aiDifficulty,
           mapSize: _mapSize,
+          ruleset: _ruleset,
           realmCount: _realmCount,
         ),
       ),
@@ -334,6 +337,13 @@ class _OnlineSetupScreenState extends State<OnlineSetupScreen> {
             takenColors: _takenColors,
           ),
           if (_isHost) ...[
+            const SizedBox(height: 24),
+            // Same place as in the local setup: below the realm, above the
+            // advanced options.
+            RulesetPicker(
+              value: _ruleset,
+              onChanged: (v) => setState(() => _ruleset = v),
+            ),
             const SizedBox(height: 24),
             AdvancedOptionsCard(
               controller: _advanced,

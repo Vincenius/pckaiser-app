@@ -112,6 +112,65 @@ void main() {
     expect(find.text('Zugzeit im Krieg'), findsOneWidget);
   });
 
+  testWidgets('the online host picks the ruleset, joiners do not', (
+    tester,
+  ) async {
+    OnlineSetupResult? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => result = await Navigator.push(
+              context,
+              MaterialPageRoute<OnlineSetupResult>(
+                builder: (_) => const OnlineSetupScreen(
+                  mode: OnlineSetupMode.host,
+                  displayName: 'Vin',
+                ),
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    RulesetPicker picker() =>
+        tester.widget<RulesetPicker>(find.byType(RulesetPicker));
+    await tester.scrollUntilVisible(
+      find.text('Klassisch'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(picker().value, Ruleset.modern);
+    await tester.ensureVisible(find.text('Klassisch'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Klassisch'));
+    await tester.pumpAndSettle();
+    expect(picker().value, Ruleset.classic);
+    await tester.tap(find.text('Partie erstellen'));
+    await tester.pumpAndSettle();
+    expect(result!.setup.settingsJson()['ruleset'], 'classic');
+
+    // Joining: the host already chose, so no picker.
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: OnlineSetupScreen(mode: OnlineSetupMode.joinByCode),
+      ),
+    );
+    expect(find.byType(RulesetPicker), findsNothing);
+  });
+
+  testWidgets('a classic room says so in its summary', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    expect(roomSummary({'map_size': 'klein'}), isNot(contains('Klassisch')));
+    expect(
+      roomSummary({'map_size': 'klein', 'ruleset': 'classic'}),
+      startsWith('Klassisch · '),
+    );
+  });
+
   testWidgets('the Land picker never discards a typed Dorf name', (
     tester,
   ) async {

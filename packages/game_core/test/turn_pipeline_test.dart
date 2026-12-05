@@ -149,12 +149,20 @@ void main() {
       expect(vacant.tribute, 0);
       expect(state.kaiserPot, 0);
 
-      // Crown slot 2's ruler. Now a non-Kaiser realm skims 5% into the pot…
+      // Crown slot 2's ruler. Now a non-Kaiser realm pays 10% of its TAXES
+      // into the pot — however much or little it holds, debt included…
       state.kaiserId = state.realm(2).rulerId;
-      state.realm(3).treasury = 5000;
+      state.realm(3).treasury = -3000;
       final payer = runEconomy(state, state.realm(3), Rng(1));
+      expect(payer.tax, greaterThan(0));
+      expect(payer.tribute, payer.tax * tributeTaxPercent ~/ 100);
       expect(payer.tribute, greaterThan(0));
       expect(state.kaiserPot, payer.tribute);
+      state.realm(3).treasury = 50000;
+      final rich = runEconomy(state, state.realm(3), Rng(1));
+      expect(rich.tribute, payer.tribute,
+          reason: 'the treasury no longer matters, only the taxes');
+      state.kaiserPot = payer.tribute;
 
       // …the Kaiser pays none of their own, and the pot is NOT paid out by
       // the upkeep anymore (0.1.13: manual "Staatskasse plündern")…

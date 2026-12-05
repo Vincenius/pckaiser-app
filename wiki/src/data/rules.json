@@ -39,6 +39,7 @@
   "hungerSecondYearPopularity": 3,
   "hungerLaterYearsPopularity": 6,
   "taxRateMax": 200,
+  "tributeTaxPercent": 10,
   "taxPopularityStep": 25,
   "taxPopularityHighStep": 10,
   "recruitCostPerMan": 5,

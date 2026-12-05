@@ -2,6 +2,7 @@ import 'package:game_core/game_core.dart'
     show
         AiDifficulty,
         MapSize,
+        Ruleset,
         defaultOttomanYear,
         defaultReformationYear,
         defaultWarStartYear;
@@ -26,6 +27,7 @@ class MatchSetup {
     this.suggestChildNames = true,
     this.aiDifficulty = AiDifficulty.mittel,
     this.mapSize = MapSize.gross,
+    this.ruleset = Ruleset.modern,
     int? realmCount,
   }) : realmCount = realmCount ?? mapSize.defaultRealmCount;
 
@@ -46,6 +48,7 @@ class MatchSetup {
   final bool suggestChildNames;
   final AiDifficulty aiDifficulty;
   final MapSize mapSize;
+  final Ruleset ruleset;
   final int realmCount;
 
   /// Per-seat setup sent on create AND join.
@@ -68,6 +71,7 @@ class MatchSetup {
     'suggest_child_names': suggestChildNames,
     'ai_difficulty': aiDifficulty.name,
     'map_size': mapSize.name,
+    'ruleset': ruleset.name,
     'realm_count': realmCount,
   };
 }

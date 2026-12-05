@@ -30,8 +30,9 @@ IconData roomIcon(String? template) => switch (template) {
   _ => Icons.public,
 };
 
-/// One line describing what kind of game this room is: map size, realms,
-/// turn timer, war clock — the things a player compares before joining.
+/// One line describing what kind of game this room is: ruleset (only when
+/// classic), map size, realms, turn timer, war clock — the things a player
+/// compares before joining.
 String roomSummary(Map<String, dynamic> settings) {
   final size = switch (settings['map_size']) {
     'klein' => tr('setup.mapSizeSmall'),
@@ -45,6 +46,7 @@ String roomSummary(Map<String, dynamic> settings) {
       ? tr('online.sevenDaysPerTurn')
       : tr('online.hoursPerTurn', {'hours': hours});
   final parts = [
+    if (settings['ruleset'] == 'classic') tr('setup.rulesetClassic'),
     size,
     if (settings['realm_count'] != null)
       tr('online.realmCount', {'n': settings['realm_count']}),

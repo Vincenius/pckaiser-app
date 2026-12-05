@@ -3,8 +3,8 @@ import 'package:game_core/game_core.dart' show Ruleset;
 
 import '../l10n/strings.dart';
 
-/// "Regelwerk" picker of the local setup screen. Online games are always
-/// played by the modern rules and show no picker.
+/// "Regelwerk" picker of the local setup and the online host setup.
+/// Server-hosted rooms and the championship are always modern.
 class RulesetPicker extends StatelessWidget {
   const RulesetPicker({
     super.key,

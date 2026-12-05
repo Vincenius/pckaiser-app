@@ -2892,7 +2892,7 @@ void main() {
           reason: 'an unvalidated online settings payload must not crash');
     });
 
-    test('online games are modern, even if a client asks for classic',
+    test('the host picks the ruleset; missing or unknown → modern',
         () async {
       final a = await service.registerPlayer(displayName: 'Solo');
       final match = await createStarted(
@@ -2902,7 +2902,23 @@ void main() {
       );
       final state =
           GameState.fromJson((await store.match(match.id))!.stateJson!);
-      expect(state.ruleset, Ruleset.modern);
+      expect(state.ruleset, Ruleset.classic);
+      expect(match.settings.toJson()['ruleset'], 'classic');
+
+      for (final (i, json) in [
+        <String, dynamic>{'seed': 43},
+        <String, dynamic>{'seed': 44, 'ruleset': 'retro'},
+      ].indexed) {
+        final b = await service.registerPlayer(displayName: 'Solo${i + 2}');
+        final m = await createStarted(
+          b.id,
+          MatchSettings.fromJson(json),
+          setupFor('Solo${i + 2}', 1),
+        );
+        final s =
+            GameState.fromJson((await store.match(m.id))!.stateJson!);
+        expect(s.ruleset, Ruleset.modern);
+      }
     });
 
     test(

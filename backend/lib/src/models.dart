@@ -221,6 +221,7 @@ class MatchSettings {
     this.suggestChildNames = true,
     this.aiDifficulty = 'mittel',
     this.mapSize = 'gross',
+    this.ruleset = 'modern',
     this.realmCount,
     this.isPublic = false,
     this.template,
@@ -270,6 +271,12 @@ class MatchSettings {
           'klein' || 'mittel' || 'gross' => json['map_size'] as String,
           _ => 'gross',
         },
+        // Additive (2026-12-05, classic online): older matches and clients
+        // are modern. Normalized like ai_difficulty.
+        ruleset: switch (json['ruleset']) {
+          'classic' || 'modern' => json['ruleset'] as String,
+          _ => 'modern',
+        },
         realmCount: json['realm_count'] as int?,
         isPublic: json['is_public'] as bool? ?? false,
         // Additive (matchmaking rooms): ordinary player-hosted matches
@@ -308,6 +315,11 @@ class MatchSettings {
   /// [aiDifficulty]; parsed via `MapSize.fromName` when the world is built.
   final String mapSize;
 
+  /// Ruleset ('classic' | 'modern') — raw string like [aiDifficulty];
+  /// parsed via `Ruleset.fromName` when the world is built. Server-hosted
+  /// rooms and the championship always keep the default 'modern'.
+  final String ruleset;
+
   /// Realm slots in play; null = the size's default. Clamped into the
   /// size's valid range by the service when seating/starting (never
   /// trusted raw — an out-of-range value must not 500 the match start).
@@ -344,6 +356,7 @@ class MatchSettings {
         'suggest_child_names': suggestChildNames,
         'ai_difficulty': aiDifficulty,
         'map_size': mapSize,
+        'ruleset': ruleset,
         if (realmCount != null) 'realm_count': realmCount,
         'is_public': isPublic,
         if (template != null) 'template': template,

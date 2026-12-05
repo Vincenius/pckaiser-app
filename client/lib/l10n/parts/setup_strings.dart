@@ -28,7 +28,7 @@ const Map<String, String> setupDe = {
   'setup.rulesetModern': 'Modern',
   'setup.rulesetClassic': 'Klassisch',
   'setup.rulesetModernDesc':
-      'Die überarbeiteten Regeln. Auch Online-Spiele laufen damit.',
+      'Die überarbeiteten Regeln. Offizielle Partien und die Weltmeisterschaft laufen damit.',
   'setup.rulesetClassicDesc':
       'Regeln und Berechnungen wie im Original. Verliert dein Herrscher den Königssitz, ist das ganze Reich verloren, und es gibt keinen Schutz in den ersten zehn Jahren.',
   'setup.advancedOptions': 'Erweiterte Optionen',
@@ -122,7 +122,8 @@ const Map<String, String> setupEn = {
   'setup.rulesetLabel': 'Rules',
   'setup.rulesetModern': 'Modern',
   'setup.rulesetClassic': 'Classic',
-  'setup.rulesetModernDesc': 'The revised rules. Online games use them too.',
+  'setup.rulesetModernDesc':
+      'The revised rules. Official games and the World Championship use them.',
   'setup.rulesetClassicDesc':
       'Rules and calculations as in the original. Lose the royal seat and the whole realm is gone, and the first ten years are not protected.',
   'setup.advancedOptions': 'Advanced options',

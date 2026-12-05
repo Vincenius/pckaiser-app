@@ -37,6 +37,7 @@ Map<String, Object?> wikiData() => {
       'hungerSecondYearPopularity': hungerSecondYearPopularity,
       'hungerLaterYearsPopularity': hungerLaterYearsPopularity,
       'taxRateMax': taxRateMax,
+      'tributeTaxPercent': tributeTaxPercent,
       'taxPopularityStep': taxPopularityStep,
       'taxPopularityHighStep': taxPopularityHighStep,
       'recruitCostPerMan': recruitCostPerMan,

@@ -172,6 +172,12 @@ const int taxRateMin = 0;
 const int taxRateMax = 200;
 const int taxRateStep = 10;
 
+/// §7.2 feudal tribute (modern) `[DESIGNED 2026-12-05, user request]`:
+/// this share of each turn's TAX income goes into the crown pot. It used
+/// to be 5% of the treasury, which anyone who spent their money before
+/// ending the turn dodged, so the Kaiser's pot stayed nearly empty.
+const int tributeTaxPercent = 10;
+
 /// The per-turn popularity reaction to a tax rate deviating from the
 /// default. GOODWILL (low taxes): every [taxPopularityStep] points of rate
 /// below 100 swings the mood +1. The goodwill is WITHHELD while the realm

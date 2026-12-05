@@ -57,9 +57,9 @@ Deviation from the original (which exposed most numbers): other realms' treasury
 
 ### Rulesets
 
-Setup option "Regelwerk" (local games, `Ruleset` in game_core, stored in `GameState.ruleset`):
+Setup option "Regelwerk" (local games and online host setup, `Ruleset` in game_core, stored in `GameState.ruleset`):
 
-- **Modern** (default): the original rules plus the rule deviations in the table below. Online games, the Weltmeisterschaft, the tutorial and every save from before the option are modern.
+- **Modern** (default): the original rules plus the rule deviations in the table below. Official online rooms, the Weltmeisterschaft, the tutorial, every save and match from before the option are modern.
 - **Klassisch**: the traced rules and calculations of `ORIGINAL_GAME.md`. Frozen: numbers and formulas live in `packages/game_core/lib/src/classic/`, pinned by `test/classic_ruleset_test.dart`.
 
 **New rule and balance changes go into modern only** (branch on `state.isClassic`; a constant both rulesets read must be split first). Fixes that are independent of the rules (UI, crashes, bookkeeping) apply to both.
@@ -152,7 +152,7 @@ Unversioned design deviations:
 | Famine growth to −30 % (≈ −37 %/turn, §8.2) | Floored at −10 growth (≈ −12 %/turn); surplus still clamped −30 for popularity | One harvest could erase a third of a realm — an unrecoverable cliff |
 | Famine deserts ¼ of the population loss, up to the whole army (§8.2) | Capped at 25 %/turn and never below a 100-man home guard | A famine left the realm defenceless → conquered without a battle |
 | Trade-ship result at once (§9.2) | The stake leaves now; the haul arrives at the start of the next turn | A voyage should take time |
-| Tribute 10 % of the treasury into the crown pot (§7.2) | 5 %, only while the matching office is filled; the holder pays nothing into their own pot | The pot made the Kaiser unbeatably rich |
+| Tribute 10 % of the treasury into the crown pot (§7.2) | 10 % of the turn's tax income (`tributeTaxPercent`), paid in debt too, only while the matching office is filled; the holder pays nothing into their own pot | 10 % of the treasury made the Kaiser unbeatably rich; the later 5 %-of-treasury skim was dodged by spending before ending the turn, so the pot stayed nearly empty (2026-12-05) |
 | §8.4 food step `stat × (100 + S) / 82`, rise capped at ×1.05 | The mood moves ¼ of the gap (max ±8) toward a target: 50 at S = 0, 100 at +15, 0 at −30; capped by war weariness | No violent swings, fair recovery |
 | Religion change −70 popularity (§8.4) | −25, never below 25 (`religionChangePopularityCost`) | One tap must not cause a revolt |
 | No popularity cost for raising troops | −(1 + men/200) per levy, reinforcement or Söldner hire, never below 25 | Militarism has a price |

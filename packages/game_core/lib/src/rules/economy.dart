@@ -64,17 +64,23 @@ EconomyReport runEconomy(GameState state, Realm realm, Rng rng,
   final isKaiser = state.kaiserId != null && realm.rulerId == state.kaiserId;
   final isSultan = state.sultanId != null && realm.rulerId == state.sultanId;
 
-  // §7.2 Feudal tribute: 5% skim into the religion's crown pot
-  // (simplified per spec note — the office holder does not pay their own
-  // pot, they would only collect it back). [DESIGNED: reduced from
-  // original 10% — the accumulated pot gave the Kaiser an overwhelming
-  // compounding advantage that was near-impossible to overcome.]
+  // §7.2 Feudal tribute into the religion's crown pot (simplified per spec
+  // note — the office holder does not pay their own pot, they would only
+  // collect it back). Classic: 10% of the treasury, only while it is
+  // positive. Modern: [tributeTaxPercent] of this turn's TAX income
+  // [DESIGNED 2026-12-05, user request] — the former 5%-of-treasury skim
+  // was dodged by spending before ending the turn, so the pot stayed
+  // nearly empty. It never exceeds the taxes just received, so it is paid
+  // in debt, too (a debtor would otherwise dodge it).
   // [DESIGNED] No tribute accrues while the throne is VACANT: there is no
   // one to collect it, so it must not pile up through the kaiserless first
   // decade (no Kaiser before year 1010) or any later interregnum and then
   // dump a windfall on whoever is crowned next — that hoard was exactly
   // what made a freshly crowned Kaiser instantly, unbeatably rich.
-  if (realm.treasury > 0) {
+  final tributeBase = state.isClassic
+      ? realm.treasury ~/ classicTributeDivisor
+      : report.tax * tributeTaxPercent ~/ 100;
+  if (tributeBase > 0) {
     final muslim = state.dynasty(realm.slot).religion == Religion.moslemisch;
     final officeFilled =
         muslim ? state.sultanId != null : state.kaiserId != null;
@@ -82,8 +88,7 @@ EconomyReport runEconomy(GameState state, Realm realm, Rng rng,
     final paysTribute = (state.isClassic || officeFilled) &&
         (muslim ? !isSultan : !isKaiser);
     if (paysTribute) {
-      report.tribute =
-          realm.treasury ~/ (state.isClassic ? classicTributeDivisor : 20);
+      report.tribute = tributeBase;
       realm.treasury -= report.tribute;
       if (muslim) {
         state.sultanPot += report.tribute;
