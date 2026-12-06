@@ -34,14 +34,23 @@ die() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
 landing_compose=(docker compose -f landing/docker-compose.yml)
 wiki_compose=(docker compose -f wiki/docker-compose.yml)
 
-# Answers with HTTP 200 within ~30 s, or the deploy fails.
-wait_for() { # wait_for <name> <url>
-  local name="$1" url="$2"
+# Asks Nginx inside the container, so the check works wherever this script
+# runs (Jenkins in a container cannot reach the host's 127.0.0.1).
+# Prints status and logs and returns 1 if there is no answer within ~30 s.
+check() { # check <landing|wiki> <path>
+  local site="$1" path="$2" compose
+  if [[ "$site" == landing ]]; then compose=("${landing_compose[@]}"); else compose=("${wiki_compose[@]}"); fi
   for _ in $(seq 1 15); do
-    curl -fsS -o /dev/null "$url" 2>/dev/null && { echo "$name is up ($url)"; return; }
+    if "${compose[@]}" exec -T "$site" wget -q -O /dev/null "http://127.0.0.1$path" 2>/dev/null; then
+      echo "$site answers on $path"
+      return 0
+    fi
     sleep 2
   done
-  die "$name does not answer on $url"
+  printf '\n%s does not answer on %s. Container:\n' "$site" "$path" >&2
+  "${compose[@]}" ps -a >&2 || true
+  "${compose[@]}" logs --tail 30 >&2 || true
+  return 1
 }
 
 # --- Build both first, so a failing build deploys nothing --------------------
@@ -49,21 +58,19 @@ wait_for() { # wait_for <name> <url>
 if want landing; then step "Build landing image"; "${landing_compose[@]}" build; fi
 if want wiki; then step "Build wiki image (checks wiki_sync)"; "${wiki_compose[@]}" build; fi
 
-# --- Deploy + verify ---------------------------------------------------------
+# --- Start both, then verify (a failed check must not hold back the other) ---
 
+if want landing; then step "Start landing page"; "${landing_compose[@]}" up -d; fi
+if want wiki; then step "Start wiki"; "${wiki_compose[@]}" up -d; fi
+
+step "Check"
+failed=0
 if want landing; then
-  step "Start landing page"
-  "${landing_compose[@]}" up -d
-  port="${LANDING_PORT:-3033}"
-  wait_for "landing page" "http://127.0.0.1:$port/"
-  wait_for "privacy policy" "http://127.0.0.1:$port/datenschutz/"
+  check landing / || failed=1
+  check landing /datenschutz/ || failed=1
 fi
-
-if want wiki; then
-  step "Start wiki"
-  "${wiki_compose[@]}" up -d
-  wait_for "wiki" "http://127.0.0.1:${WIKI_PORT:-3019}/"
-fi
+if want wiki; then check wiki / || failed=1; fi
+[[ $failed == 0 ]] || die "a site does not answer (details above)"
 
 step "Remove dangling images"
 docker image prune -f >/dev/null

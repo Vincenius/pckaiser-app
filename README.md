@@ -179,16 +179,20 @@ answers.
   `*_pckaiser-data` volume exists, the script stops instead of starting
   with an empty one.
 - Jenkins needs Docker on the agent (user in the `docker` group) and must
-  run on the host Nginx proxies to (ports are bound to localhost). Turn off
-  concurrent builds. Deploy only by hand, see "Deploy / release flow"
+  use the Docker of the host Nginx proxies to (ports are bound to
+  localhost). Jenkins itself may run in a container on that Docker: the
+  checks run inside the containers' network and the tests get the sources
+  through stdin, not a bind mount. Turn off concurrent builds. Deploy only by hand, see "Deploy / release flow"
   step 6.
 
 ### Deploy with deploy-web.sh (landing page + wiki)
 
 `./deploy-web.sh` deploys the landing page and the wiki without the server,
 e.g. after a change to texts or the privacy policy. It builds both images,
-starts them only when both builds succeed, then checks that the landing
-page, `/datenschutz/` and the wiki answer.
+starts them only when both builds succeed, then checks inside the containers
+that the landing page, `/datenschutz/` and the wiki answer (so it also works
+when Jenkins itself runs in a container); on failure it prints the
+container status and logs.
 
 ```bash
 ./deploy-web.sh                  # landing page + wiki

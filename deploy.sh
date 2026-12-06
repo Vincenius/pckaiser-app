@@ -15,6 +15,9 @@
 #                   data volume is <project>_pckaiser-data.
 #   DART_IN_DOCKER  1 = run the tests in dart:stable even if dart is
 #                   installed (default: only when dart is missing).
+#
+# Nothing here uses the host's 127.0.0.1 or bind mounts, so it also works
+# when Jenkins itself runs in a container on the host's Docker.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -49,13 +52,16 @@ dart_in() { # dart_in <dir> <command>
   if [[ "${DART_IN_DOCKER:-0}" != 1 ]] && command -v dart >/dev/null; then
     (cd "$dir" && bash -c "$cmd")
   else
-    # Same path inside the container, so .dart_tool paths stay valid;
-    # pub cache outside the workspace, kept between builds.
-    local cache="${PUB_CACHE_DIR:-$HOME/.cache/pckaiser-pub}"
-    mkdir -p "$cache"
-    docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
-      -e PUB_CACHE=/pub-cache -v "$cache":/pub-cache \
-      -v "$ROOT":"$ROOT" -w "$ROOT/$dir" dart:stable bash -c "$cmd"
+    # The sources go in through stdin, not a bind mount: a containerized
+    # Jenkins has paths the Docker host does not know. game_core always comes
+    # along (path dependency of the backend), the wiki for wiki_sync_test.
+    # Pub cache in a named volume, kept between builds.
+    COPYFILE_DISABLE=1 tar -c --exclude=.dart_tool --exclude=build \
+      --exclude=node_modules --exclude=dist --exclude=.astro \
+      --exclude=backend/data --exclude=.env \
+      packages/game_core backend wiki |
+      docker run --rm -i -e PUB_CACHE=/pub-cache -v pckaiser-pub-cache:/pub-cache \
+        dart:stable bash -c "mkdir -p /src && cd /src && tar -x && cd '$dir' && $cmd"
   fi
 }
 
@@ -88,12 +94,19 @@ if want server; then
     [[ -z "$others" ]] ||
       die "volume '$volume' does not exist, but these do: $others. Set COMPOSE_PROJECT to the prefix in front of _pckaiser-data."
   fi
-
-  # Shell env beats the env file in compose, same order here.
-  file_port="$(sed -nE 's/^PCKAISER_PORT=["'\'']?([0-9]+).*/\1/p' "$env_file" | tail -n1)"
-  server_port="${PCKAISER_PORT:-${file_port:-3000}}"
 fi
 wiki_compose=(docker compose -f wiki/docker-compose.yml)
+
+# GET <path> from inside the network of <service>'s container, so the checks
+# work wherever this script runs. busybox brings wget; the server image has none.
+probe() { # probe <server|wiki> <port> <path>
+  local id
+  if [[ "$1" == server ]]; then id="$("${server_compose[@]}" ps -q server)"
+  else id="$("${wiki_compose[@]}" ps -q wiki)"; fi
+  [[ -n "$id" ]] || return 1
+  docker run --rm --network "container:$id" busybox:stable \
+    wget -q -O - "http://127.0.0.1:$2$3" 2>/dev/null
+}
 
 # --- Build both first, so a failing build deploys nothing --------------------
 
@@ -108,26 +121,32 @@ if want server; then
   step "Wait for /version = $app_version"
   got=""
   for _ in $(seq 1 30); do
-    got="$(curl -fsS "http://127.0.0.1:$server_port/version" 2>/dev/null |
+    got="$(probe server 3000 /version |
       sed -nE 's/.*"app_version":"([^"]+)".*/\1/p' || true)"
     [[ "$got" == "$app_version" ]] && break
     sleep 2
   done
-  [[ "$got" == "$app_version" ]] ||
+  [[ "$got" == "$app_version" ]] || {
+    "${server_compose[@]}" ps -a >&2 || true
+    "${server_compose[@]}" logs --tail 30 >&2 || true
     die "server reports app_version '${got:-<no answer>}', expected '$app_version'"
+  }
   echo "server is up, app_version $got"
 fi
 
 if want wiki; then
   step "Start wiki"
   "${wiki_compose[@]}" up -d
-  wiki_port="${WIKI_PORT:-3019}"
+  ok=0
   for _ in $(seq 1 15); do
-    curl -fsS -o /dev/null "http://127.0.0.1:$wiki_port/" && break
+    probe wiki 80 / >/dev/null && { ok=1; break; }
     sleep 2
   done
-  curl -fsS -o /dev/null "http://127.0.0.1:$wiki_port/" ||
-    die "wiki does not answer on port $wiki_port"
+  [[ $ok == 1 ]] || {
+    "${wiki_compose[@]}" ps -a >&2 || true
+    "${wiki_compose[@]}" logs --tail 30 >&2 || true
+    die "wiki does not answer"
+  }
   echo "wiki is up"
 fi
 
