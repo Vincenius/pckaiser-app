@@ -213,7 +213,8 @@ void main() {
     // The logs open from their counted heads, still without overflow.
     for (final head in [
       tr('uxr.ownNews', {'n': 1}),
-      tr('uxr.worldNews', {'n': 1}),
+      // Slot 2 is the other human seat (2026-12-06).
+      tr('uxr.playerNews', {'n': 1}),
     ]) {
       await tester.ensureVisible(find.text(head));
       await tester.pumpAndSettle();

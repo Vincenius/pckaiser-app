@@ -9,6 +9,7 @@ const Map<String, String> uxReportDe = {
   'uxr.ledger': 'Kasse',
   'uxr.status': 'Lage',
   'uxr.ownNews': 'Dein Reich · {n} {n|Meldung|Meldungen}',
+  'uxr.playerNews': 'Mitspieler · {n} {n|Meldung|Meldungen}',
   'uxr.worldNews': 'Aus aller Welt · {n} {n|Meldung|Meldungen}',
   // Ledger table.
   'uxr.colItem': 'Posten',
@@ -51,6 +52,7 @@ const Map<String, String> uxReportEn = {
   'uxr.ledger': 'Accounts',
   'uxr.status': 'State of the realm',
   'uxr.ownNews': 'Your realm · {n} {n|item|items}',
+  'uxr.playerNews': 'Other players · {n} {n|item|items}',
   'uxr.worldNews': 'Around the world · {n} {n|item|items}',
   'uxr.colItem': 'Item',
   'uxr.colAmount': 'Amount',

@@ -483,6 +483,33 @@ ThemeData pkParchmentTheme(ThemeData base) {
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(foregroundColor: c.tinteMatt),
     ),
+    // Without this a field keeps the wood fill (eicheHell) under ink text:
+    // a newborn's name was barely readable (2026-12-06).
+    inputDecorationTheme: InputDecorationTheme(
+      filled: false,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: c.tinteMatt),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: c.tinteMatt),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: c.tinte, width: 2),
+      ),
+      labelStyle: TextStyle(color: c.tinteMatt),
+      floatingLabelStyle: TextStyle(color: c.tinte),
+      hintStyle: TextStyle(color: c.tinteMatt),
+      counterStyle: TextStyle(color: c.tinteMatt),
+      suffixIconColor: c.tinteMatt,
+    ),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: c.tinte,
+      selectionColor: c.tinte.withValues(alpha: 0.25),
+      selectionHandleColor: c.tinte,
+    ),
     // Without these the tiles inherit linen (wood) text: unreadable here.
     expansionTileTheme: ExpansionTileThemeData(
       iconColor: c.tinte,

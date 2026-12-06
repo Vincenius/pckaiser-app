@@ -13,6 +13,7 @@ import 'event_feed.dart'
         dramaRows,
         isDrama,
         isHeadlineFor,
+        playerNewsRows,
         recapEventRow,
         recapSections,
         reportSeverity,
@@ -527,7 +528,9 @@ class _TurnReportViewState extends State<TurnReportView> {
             color: pk.messingDunkel,
           ),
       _table(context, _statusRows(context), withDelta: true, header: false),
-      if (d.ownNewsCount > 0 || worldNewsCount(d.sections) > 0)
+      if (d.ownNewsCount > 0 ||
+          d.sections.players.isNotEmpty ||
+          worldNewsCount(d.sections) > 0)
         const SizedBox(height: 12),
       if (d.ownNewsCount > 0)
         _collapsed(context, tr('uxr.ownNews', {'n': d.ownNewsCount}), [
@@ -535,6 +538,12 @@ class _TurnReportViewState extends State<TurnReportView> {
           for (final e in d.ownRest)
             recapEventRow(context, e, slot, state: state),
         ]),
+      if (d.sections.players.isNotEmpty)
+        _collapsed(
+          context,
+          tr('uxr.playerNews', {'n': d.sections.players.length}),
+          playerNewsRows(context, d.sections, slot, state: state),
+        ),
       if (worldNewsCount(d.sections) > 0)
         _collapsed(
           context,

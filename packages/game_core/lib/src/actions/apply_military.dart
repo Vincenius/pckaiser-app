@@ -3,11 +3,21 @@
 /// [ActionException] on invalid input, return the emitted events.
 library;
 
+import 'dart:math' as math;
+
 import '../l10n/messages.dart';
 import '../rng/rng.dart';
 import '../rules/espionage.dart';
 import '../rules/movement.dart'
-    show SeaEmbark, closestReachableTile, warField, warSeaEmbark;
+    show
+        closestReachableTile,
+        expectedWarMoves,
+        warField,
+        warClockAfterWalk,
+        warClockBefore,
+        warSeaEmbark,
+        warSeaRoute,
+        warVoyageCost;
 import '../rules/troops.dart';
 import '../rules/war.dart';
 import '../state/constants.dart';
@@ -690,18 +700,20 @@ class WarMarchOutcome {
 ///  * **Unreachable is fine too.** A land target no path reaches (an
 ///    island, third-realm land) retargets to the tile that approaches it
 ///    best ([closestReachableTile], 2026-07-24).
-///  * **Ships count as roads.** When the sea reaches the target and the
-///    land route is at least [warSeaRouteAdvantage] steps longer (or does
-///    not exist), the march walks to the right harbor coast and embarks
-///    ([warSeaEmbark]) — one order, one action. This used to be a
-///    client-side convenience the AI did not share, which is why AI
-///    armies never crossed water.
+///  * **Ships count as roads.** Modern: when walking to a port, sailing
+///    and walking on from any landing coast arrives sooner than the road
+///    (or there is no road), the march walks to the port and embarks
+///    ([warSeaRoute], 2026-12-06) — one order, one action; the unit lands
+///    on the best coast and marches on with the Züge the voyage left. Classic keeps the old rule: only straight onto a coastal
+///    target, and only when the road is [warSeaRouteAdvantage] steps
+///    longer and out of the round's reach ([warSeaEmbark]).
 ///
 /// The unit is tracked by OBJECT identity across the steps: combat
 /// compacts the troop list, so an index (or a name — they repeat) could
 /// silently come to mean a different unit mid-march.
 WarMarchOutcome marchWarUnit(GameState state, Realm realm, ActiveWar war,
-    Troop troop, int tx, int ty, Rng rng) {
+    Troop troop, int tx, int ty, Rng rng,
+    {bool allowSea = true}) {
   final map = state.map;
   final events = <GameEvent>[];
   if (!map.inBounds(tx, ty)) {
@@ -739,7 +751,8 @@ WarMarchOutcome marchWarUnit(GameState state, Realm realm, ActiveWar war,
   // ---- plan the route -------------------------------------------------
   var goalX = tx;
   var goalY = ty;
-  SeaEmbark? sea;
+  // The planned sea leg: embark coast and landing coast.
+  ({int x, int y, int landX, int landY})? sea;
   String? blocker;
   final atSea = map.isWaterAt(troop.x, troop.y);
   // Ordering a LAND unit onto open water is not a march: there is no route
@@ -764,19 +777,53 @@ WarMarchOutcome marchWarUnit(GameState state, Realm realm, ActiveWar war,
     // A landing obeys the same ownership rule as an overland step, so a
     // third realm's coast is no destination.
     if (warOwners.contains(map.ownerAt(tx, ty))) {
-      final embark = warSeaEmbark(map, troop.x, troop.y, tx, ty,
-          harborOwners: warHarborOwners(state, slot, enemySlot), field: field);
-      // Walking wins whenever it can still finish the job: the voyage
-      // costs the unit's WHOLE round however short the crossing, so it
-      // only pays off when the land march could not arrive anyway and the
-      // detour to the port is much shorter than the overland route.
-      if (embark != null &&
-          (landWalk < 0 ||
-              (landWalk > movesLeft() &&
-                  landWalk > embark.walk + warSeaRouteAdvantage))) {
-        sea = embark;
-        goalX = embark.x;
-        goalY = embark.y;
+      final harborOwners = warHarborOwners(state, slot, enemySlot);
+      if (state.isClassic) {
+        final embark = warSeaEmbark(map, troop.x, troop.y, tx, ty,
+            harborOwners: harborOwners, field: field);
+        // Walking wins whenever it can still finish the job: the voyage
+        // costs the unit's WHOLE round however short the crossing, so it
+        // only pays off when the land march could not arrive anyway and
+        // the detour to the port is much shorter than the overland route.
+        if (embark != null &&
+            (landWalk < 0 ||
+                (landWalk > movesLeft() &&
+                    landWalk > embark.walk + warSeaRouteAdvantage))) {
+          sea = (x: embark.x, y: embark.y, landX: tx, landY: ty);
+        }
+      } else {
+        // `[DESIGNED 2026-12-06, user report]` Modern: the ship is taken
+        // whenever it gets the unit there SOONER than the road (an earlier
+        // war round, or the same one with more Züge to spare), landing on
+        // any coast and walking on ([warSeaRoute]). A tie walks.
+        final movesNow = math.max(0, movesLeft());
+        final perRound = expectedWarMoves(state, realm, troop);
+        final route = allowSea
+            ? warSeaRoute(map, troop.x, troop.y, tx, ty,
+                harborOwners: harborOwners,
+                allowedOwners: warOwners,
+                movesNow: movesNow,
+                movesPerRound: perRound,
+                avoid: enemyStacks(),
+                field: field)
+            : null;
+        if (route != null &&
+            (landWalk < 0 ||
+                warClockBefore(
+                    route.arrival,
+                    warClockAfterWalk((round: 0, movesLeft: movesNow),
+                        landWalk, perRound)))) {
+          sea = (
+            x: route.embarkX,
+            y: route.embarkY,
+            landX: route.landX,
+            landY: route.landY,
+          );
+        }
+      }
+      if (sea != null) {
+        goalX = sea.x;
+        goalY = sea.y;
       }
     }
     if (sea == null && landWalk < 0) {
@@ -869,13 +916,30 @@ WarMarchOutcome marchWarUnit(GameState state, Realm realm, ActiveWar war,
           events.addAll(applyWarNavalTransport(
               state,
               realm,
-              WarNavalTransport(slot: slot, unitIndex: index, x: tx, y: ty),
+              WarNavalTransport(
+                  slot: slot, unitIndex: index, x: sea.landX, y: sea.landY),
               rng));
           moved = true;
         } on ActionException catch (e) {
           blocker ??= e.message;
         }
       }
+    }
+    // `[DESIGNED 2026-12-06, user request]` Modern: a voyage leaves the
+    // Züge it did not cost, so the march goes on from the beach in the
+    // same order. The rest is overland — no second voyage.
+    if (!state.isClassic &&
+        identical(state.activeWar, war) &&
+        war.phase == WarPhase.rounds &&
+        realm.troops.contains(troop) &&
+        troop.x == sea.landX &&
+        troop.y == sea.landY &&
+        (troop.x != tx || troop.y != ty) &&
+        movesLeft() > 0) {
+      final rest = marchWarUnit(state, realm, war, troop, tx, ty, rng,
+          allowSea: false);
+      events.addAll(rest.events);
+      if (!rest.moved) blocker = rest.blocker;
     }
   }
   return WarMarchOutcome(events, moved: moved, blocker: blocker);
@@ -903,8 +967,10 @@ List<GameEvent> applyWarMarch(
 /// enemy or neutral coast — an **amphibious landing** on enemy coast fights
 /// any defenders there (§11.3), exactly like a land step onto the tile; a
 /// repelled landing leaves the unit at its embark coast. A third realm's
-/// coast is off-limits, like the overland march. The voyage spends the
-/// unit's whole round.
+/// coast is off-limits, like the overland march. Classic: the voyage
+/// spends the unit's whole round. Modern (2026-12-06): it costs
+/// [warVoyageCost] Züge, priced like steering by hand, and the unit keeps
+/// the rest; with fewer Züge than that it still lands but has none left.
 List<GameEvent> applyWarNavalTransport(
     GameState state, Realm realm, WarNavalTransport action, Rng rng) {
   final war = _warFor(state, realm.slot, phase: WarPhase.rounds);
@@ -927,8 +993,16 @@ List<GameEvent> applyWarNavalTransport(
       tileOwner != World.niemand) {
     throw ActionException(coreMessage('landOnOwnEnemyNeutralCoast'));
   }
-  // A sea voyage spends the unit's whole round, success or not.
-  moves[action.unitIndex] = 0;
+  // Classic: a sea voyage spends the unit's whole round, success or not.
+  // Modern: its Züge, and all that are left when they do not suffice.
+  if (state.isClassic) {
+    moves[action.unitIndex] = 0;
+  } else {
+    final cost = warVoyageCost(map, troop.x, troop.y, action.x, action.y,
+        harborOwners: warHarborOwners(state, realm.slot, enemySlot));
+    final left = moves[action.unitIndex];
+    moves[action.unitIndex] = cost >= 0 && left >= cost ? left - cost : 0;
+  }
   final events = <GameEvent>[];
   final enemyRealm = state.realm(enemySlot);
   final fromX = troop.x;

@@ -297,6 +297,8 @@ void marry(GameState state, Person a, Person b, List<GameEvent> events,
       'aHouse': a.dynasty,
       'bHouse': b.dynasty,
       if (a.commoner || b.commoner) 'commoner': true,
+      // Which partner is the commoner, for the feed line (2026-12-06).
+      if (b.commoner) 'bCommoner': true,
       if (consented) 'consented': true,
     },
   ));

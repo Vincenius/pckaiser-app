@@ -15,11 +15,8 @@ const Map<String, String> eventsDe = {
   'ev.ok': 'OK',
   'ev.recapOwn': 'Dein Reich',
   'ev.recapWorld': 'Aus aller Welt',
-  'ev.recapOtherHouses': 'Andere Häuser: {list}',
-  'ev.recapWeddingsOne': '1 Hochzeit',
-  'ev.recapWeddings': '{n} Hochzeiten',
-  'ev.recapBirthsOne': '1 Geburt',
-  'ev.recapBirths': '{n} Geburten',
+  'ev.recapPlayers': 'Mitspieler',
+  'ev.recapOtherHouses': 'Hochzeiten und Geburten',
 
   // ---- Office nouns (identical in both languages, inserted as {office}) ----
   'ev.officeKaiser': 'Kaiser',
@@ -34,9 +31,11 @@ const Map<String, String> eventsDe = {
   'ev.shipColonized': '{realm} kolonisiert per Schiff ein Feld ({place})',
   'ev.buildingBuilt': '{realm} baut: {place}',
   'ev.townFounded': '{realm} gründet {name}',
-  'ev.townPromotedMarket': 'Dem Ort {name} wurde das Marktrecht verliehen',
-  'ev.townPromotedTown': 'Dem Ort {name} wurde das Stadtrecht verliehen',
-  'ev.townDied': '{name} ist verlassen',
+  'ev.townPromotedMarket':
+      'Dem Ort {name} ({realm}) wurde das Marktrecht verliehen',
+  'ev.townPromotedTown':
+      'Dem Ort {name} ({realm}) wurde das Stadtrecht verliehen',
+  'ev.townDied': '{name} ({realm}) ist verlassen',
   'ev.goodsSold': '{realm} verkauft {amount} für {proceeds} T',
   'ev.shipsSent': '{realm} sendet Handelsschiffe aus, Einsatz {invested} T',
   'ev.shipsReturned':
@@ -50,6 +49,8 @@ const Map<String, String> eventsDe = {
       '{realm} hat den Königssitz verloren und darf gratis einen neuen '
       'wählen',
   'ev.wedding': '{a} von {realm} heiratet {b}',
+  'ev.spouseOf': '{name} ({realm})',
+  'ev.spouseCommoner': '{name} (bürgerlich)',
   'ev.marriageRejectedInvalid':
       '{realm}: die Heirat ist nicht mehr möglich '
       '(einer der Partner ist inzwischen gebunden)\u00A0!',
@@ -59,9 +60,13 @@ const Map<String, String> eventsDe = {
   'ev.marriageRejectedCommoner':
       '{realm}: bürgerlicher Heiratsantrag von {proposer} abgelehnt',
   'ev.divorce': 'Die Ehe von {a} und {b} wird geschieden (Religion)',
-  'ev.birth': '{parent} von {realm} feiert die Geburt von {child}',
+  'ev.parents': '{a} und {b}',
+  'ev.birth': '{realm}: {child} ist geboren, Kind von {parent}',
+  'ev.birthSon': '{realm}: {child} ist geboren, Sohn von {parent}',
+  'ev.birthDaughter': '{realm}: {child} ist geboren, Tochter von {parent}',
   'ev.birthTwins':
-      '{parent} von {realm} feiert die Geburt der Zwillinge {child} und {twin}',
+      '{realm}: die Zwillinge {child} und {twin} sind geboren, Kinder von '
+      '{parent}',
   'ev.personDied':
       '{name} von {realm} ist im Alter von {age} Jahren verstorben ({cause})',
   'ev.succession': '{realm}: Die Weisen erwählen {heir} zum Erben',
@@ -311,11 +316,8 @@ const Map<String, String> eventsEn = {
   'ev.ok': 'OK',
   'ev.recapOwn': 'Your realm',
   'ev.recapWorld': 'Around the world',
-  'ev.recapOtherHouses': 'Other houses: {list}',
-  'ev.recapWeddingsOne': '1 wedding',
-  'ev.recapWeddings': '{n} weddings',
-  'ev.recapBirthsOne': '1 birth',
-  'ev.recapBirths': '{n} births',
+  'ev.recapPlayers': 'Other players',
+  'ev.recapOtherHouses': 'Weddings and births',
 
   // ---- Office nouns (identical in both languages, inserted as {office}) ----
   'ev.officeKaiser': 'Kaiser',
@@ -330,9 +332,9 @@ const Map<String, String> eventsEn = {
   'ev.shipColonized': '{realm} colonizes a tile by ship ({place})',
   'ev.buildingBuilt': '{realm} builds: {place}',
   'ev.townFounded': '{realm} founds {name}',
-  'ev.townPromotedMarket': '{name} has been granted market rights',
-  'ev.townPromotedTown': '{name} has been granted town rights',
-  'ev.townDied': '{name} lies abandoned',
+  'ev.townPromotedMarket': '{name} ({realm}) has been granted market rights',
+  'ev.townPromotedTown': '{name} ({realm}) has been granted town rights',
+  'ev.townDied': '{name} ({realm}) lies abandoned',
   'ev.goodsSold': '{realm} sells {amount} for {proceeds} T',
   'ev.shipsSent': '{realm} sends out trade ships, stake {invested} T',
   'ev.shipsReturned':
@@ -345,6 +347,8 @@ const Map<String, String> eventsEn = {
   'ev.capitalLost':
       '{realm} has lost its royal seat and may choose a new one for free',
   'ev.wedding': '{a} of {realm} marries {b}',
+  'ev.spouseOf': '{name} ({realm})',
+  'ev.spouseCommoner': '{name} (commoner)',
   'ev.marriageRejectedInvalid':
       '{realm}: the marriage is no longer possible '
       '(one of the partners is now bound)!',
@@ -355,9 +359,12 @@ const Map<String, String> eventsEn = {
   'ev.marriageRejectedCommoner':
       "{realm}: {proposer}'s proposal to a commoner was rejected",
   'ev.divorce': 'The marriage of {a} and {b} is dissolved (religion)',
-  'ev.birth': '{parent} of {realm} celebrates the birth of {child}',
+  'ev.parents': '{a} and {b}',
+  'ev.birth': '{realm}: {child} is born, child of {parent}',
+  'ev.birthSon': '{realm}: {child} is born, son of {parent}',
+  'ev.birthDaughter': '{realm}: {child} is born, daughter of {parent}',
   'ev.birthTwins':
-      '{parent} of {realm} celebrates the birth of the twins {child} and {twin}',
+      '{realm}: the twins {child} and {twin} are born, children of {parent}',
   'ev.personDied': '{name} of {realm} has died at the age of {age} ({cause})',
   'ev.succession': '{realm}: the elders choose {heir} as heir',
   'ev.titlePromoted': '{realm}: new title {title}',

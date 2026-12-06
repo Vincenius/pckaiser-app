@@ -100,9 +100,9 @@ String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
       p['building'] == gc.Building.markt
           ? 'ev.townPromotedMarket'
           : 'ev.townPromotedTown',
-      {'name': p['name']},
+      {'name': p['name'], 'realm': realm},
     ),
-    'townDied' => tr('ev.townDied', {'name': p['name']}),
+    'townDied' => tr('ev.townDied', {'name': p['name'], 'realm': realm}),
     'goodsSold' => tr('ev.goodsSold', {
       'realm': realm,
       'amount': p['amount'],
@@ -131,7 +131,11 @@ String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
       'place': at(),
     }),
     'capitalLost' => tr('ev.capitalLost', {'realm': realm}),
-    'wedding' => tr('ev.wedding', {'realm': realm, 'a': p['a'], 'b': p['b']}),
+    'wedding' => tr('ev.wedding', {
+      'realm': realm,
+      'a': p['a'],
+      'b': _spouseLabel(p, e.slot, state),
+    }),
     // The slot is the proposer's house or the refusing one depending on
     // who answered, so newer events name both partners.
     'marriageRejected'
@@ -156,12 +160,22 @@ String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
       {'realm': realm},
     ),
     'divorce' => tr('ev.divorce', {'a': p['a'], 'b': p['b']}),
-    'birth' => tr(p['twin'] != null ? 'ev.birthTwins' : 'ev.birth', {
-      'realm': realm,
-      'parent': p['parent'],
-      'child': p['child'],
-      'twin': p['twin'],
-    }),
+    'birth' => tr(
+      switch ((p['twin'], p['gender'])) {
+        (!= null, _) => 'ev.birthTwins',
+        (_, 0) => 'ev.birthSon',
+        (_, 1) => 'ev.birthDaughter',
+        _ => 'ev.birth',
+      },
+      {
+        'realm': realm,
+        'parent': p['partner'] == null
+            ? p['parent']
+            : tr('ev.parents', {'a': p['parent'], 'b': p['partner']}),
+        'child': p['child'],
+        'twin': p['twin'],
+      },
+    ),
     'personDied' => tr('ev.personDied', {
       'realm': realm,
       'name': p['name'],
@@ -392,6 +406,20 @@ String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
     'gameDraw' => tr('ev.gameDraw'),
     _ => '$realm: ${e.type}',
   };
+}
+
+/// The second partner of a wedding with their house in brackets — the
+/// realm, or "bürgerlich" for a commoner. Older events lack 'bCommoner':
+/// the person in [state] decides then.
+String _spouseLabel(Map<String, dynamic> p, int slot, gc.GameState? state) {
+  final name = p['b'] as String? ?? '?';
+  final spouse = state?.person(p['bId'] as int?);
+  if (p['bCommoner'] == true || spouse?.commoner == true) {
+    return tr('ev.spouseCommoner', {'name': name});
+  }
+  final house = p['bHouse'] as int? ?? spouse?.dynasty;
+  if (house == null || house < 1 || house > 30 || house == slot) return name;
+  return tr('ev.spouseOf', {'name': name, 'realm': realmName(house)});
 }
 
 /// A tile event's place: the town on it, else its building or terrain —
@@ -1303,33 +1331,39 @@ Future<void> showDramaPopupsFor(
   }
 }
 
-/// Other houses' family news, collapsed into a count line in the recap —
-/// with 30 dynasties they would otherwise bury the player's own news.
-const _bundledFamilyTypes = {'wedding', 'birth'};
+/// Computer houses' family news: one plain line each, below the world's
+/// other news — with 30 dynasties they would otherwise bury it.
+const _familyTypes = {'wedding', 'birth'};
 
 /// The turn-start recap, sorted for reading: the player's own news first,
-/// then the world's headlines and remaining lines (oldest first), and other
-/// houses' weddings and births only as counts.
+/// then the other human players' news, then the world's headlines and
+/// remaining lines (oldest first), and computer houses' weddings and
+/// births last.
 class RecapSections {
   const RecapSections({
     required this.own,
+    this.players = const [],
     required this.headlines,
     required this.rest,
-    required this.weddings,
-    required this.births,
+    this.family = const [],
   });
 
   final List<gc.GameEvent> own;
+
+  /// News of the other human seats (hot-seat or online).
+  final List<gc.GameEvent> players;
   final List<gc.GameEvent> headlines;
   final List<gc.GameEvent> rest;
-  final int weddings;
-  final int births;
+
+  /// Weddings and births of computer houses.
+  final List<gc.GameEvent> family;
 
   bool get isEmpty =>
       own.isEmpty &&
+      players.isEmpty &&
       headlines.isEmpty &&
       rest.isEmpty &&
-      weddings + births == 0;
+      family.isEmpty;
 }
 
 /// Splits [events] (the unseen recap of [slot]) into [RecapSections].
@@ -1350,20 +1384,24 @@ RecapSections recapSections(
           _isRelevant(e, slot))
         e,
   ];
-  // A wedding is the player's own news when either partner is theirs, a
-  // war's end when they fought it (world-level event naming its sides,
+  // A wedding belongs to a house when either partner is from it, a war's
+  // end to the realms that fought it (world-level event naming its sides,
   // online test 2026-12-04).
-  bool involvesSlot(gc.GameEvent e) {
-    if (e.slot == slot || e.participants.contains(slot)) return true;
+  bool involves(gc.GameEvent e, bool Function(int? slot) test) {
+    if (test(e.slot) || e.participants.any(test)) return true;
     for (final key in const ['aId', 'bId']) {
       final id = e.payload[key] as int?;
-      if (id != null && state.person(id)?.dynasty == slot) return true;
+      if (id != null && test(state.person(id)?.dynasty)) return true;
     }
     return false;
   }
 
-  bool bundled(gc.GameEvent e) =>
-      _bundledFamilyTypes.contains(e.type) && !involvesSlot(e);
+  bool otherHuman(int? s) =>
+      s != null &&
+      s != slot &&
+      s >= 1 &&
+      s <= state.realmCount &&
+      state.dynasty(s).status == gc.DynastyStatus.human;
 
   // Keeps the newest N when the recap overflows, still oldest first —
   // "A erklärt Krieg → A gewinnt" must read downward.
@@ -1372,14 +1410,17 @@ RecapSections recapSections(
     return all.length <= n ? all : all.sublist(all.length - n);
   }
 
-  final own = recap.where((e) => !bundled(e) && involvesSlot(e));
-  final others = recap.where((e) => !bundled(e) && !involvesSlot(e));
+  final own = recap.where((e) => involves(e, (s) => s == slot));
+  final notOwn = recap.where((e) => !involves(e, (s) => s == slot));
+  final players = notOwn.where((e) => involves(e, otherHuman));
+  final world = notOwn.where((e) => !involves(e, otherHuman));
+  final news = world.where((e) => !_familyTypes.contains(e.type));
   return RecapSections(
     own: newest(own, 30),
-    headlines: newest(others.where((e) => _isHeadline(e, slot)), 10),
-    rest: newest(others.where((e) => !_isHeadline(e, slot)), 30),
-    weddings: recap.where((e) => e.type == 'wedding' && bundled(e)).length,
-    births: recap.where((e) => e.type == 'birth' && bundled(e)).length,
+    players: newest(players, 30),
+    headlines: newest(news.where((e) => _isHeadline(e, slot)), 10),
+    rest: newest(news.where((e) => !_isHeadline(e, slot)), 30),
+    family: newest(world.where((e) => _familyTypes.contains(e.type)), 30),
   );
 }
 
@@ -1456,29 +1497,12 @@ Widget recapEventRow(
   );
 }
 
-/// The "other houses" count line of [sections], or null.
-String? _familyLine(RecapSections sections) {
-  final family = [
-    if (sections.weddings == 1) tr('ev.recapWeddingsOne'),
-    if (sections.weddings > 1) tr('ev.recapWeddings', {'n': sections.weddings}),
-    if (sections.births == 1) tr('ev.recapBirthsOne'),
-    if (sections.births > 1) tr('ev.recapBirths', {'n': sections.births}),
-  ];
-  return family.isEmpty
-      ? null
-      : tr('ev.recapOtherHouses', {'list': family.join(', ')});
-}
-
-/// How many lines "Aus aller Welt" holds (the family line counts once per
-/// wedding and birth).
+/// How many lines "Aus aller Welt" holds.
 int worldNewsCount(RecapSections sections) =>
-    sections.headlines.length +
-    sections.rest.length +
-    sections.weddings +
-    sections.births;
+    sections.headlines.length + sections.rest.length + sections.family.length;
 
 /// The rows of "Aus aller Welt": headlines, then the remaining lines, then
-/// other houses' weddings and births as one count line.
+/// computer houses' weddings and births under a small heading of their own.
 List<Widget> worldNewsRows(
   BuildContext context,
   RecapSections sections,
@@ -1486,7 +1510,9 @@ List<Widget> worldNewsRows(
   gc.GameState? state,
 }) {
   final theme = Theme.of(context);
-  final family = _familyLine(sections);
+  final muted = theme.textTheme.bodyMedium?.copyWith(
+    color: theme.colorScheme.onSurfaceVariant,
+  );
   return [
     for (final e in sections.headlines)
       recapEventRow(context, e, slot, state: state),
@@ -1494,18 +1520,41 @@ List<Widget> worldNewsRows(
       const Divider(height: 16),
     for (final e in sections.rest)
       recapEventRow(context, e, slot, state: state),
-    if (family != null)
+    if (sections.family.isNotEmpty) ...[
       Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
+        padding: EdgeInsets.only(
+          top: sections.headlines.isEmpty && sections.rest.isEmpty ? 0 : 8,
+          bottom: 2,
+        ),
         child: Text(
-          family,
-          style: theme.textTheme.bodyMedium?.copyWith(
+          tr('ev.recapOtherHouses'),
+          style: theme.textTheme.labelLarge?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
       ),
+      for (final e in sections.family)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Text(
+            '${e.year}: ${describeEvent(e, state: state)}',
+            style: muted,
+          ),
+        ),
+    ],
   ];
 }
+
+/// The rows of the other human players' news.
+List<Widget> playerNewsRows(
+  BuildContext context,
+  RecapSections sections,
+  int slot, {
+  gc.GameState? state,
+}) => [
+  for (final e in sections.players)
+    recapEventRow(context, e, slot, state: state),
+];
 
 /// The rows of [sections] for a dialog list: a heading per section, big
 /// news as styled headline rows, routine lines plain.
@@ -1525,6 +1574,10 @@ List<Widget> recapRows(
       heading(tr('ev.recapOwn')),
       for (final e in sections.own)
         recapEventRow(context, e, slot, state: state),
+    ],
+    if (sections.players.isNotEmpty) ...[
+      heading(tr('ev.recapPlayers')),
+      ...playerNewsRows(context, sections, slot, state: state),
     ],
     if (worldNewsCount(sections) > 0) heading(tr('ev.recapWorld')),
     ...worldNewsRows(context, sections, slot, state: state),

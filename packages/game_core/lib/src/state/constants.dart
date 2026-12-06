@@ -263,6 +263,9 @@ const int movementPopularityDivisor = 20;
 ///
 /// Both the player's march and the AI's use it (`marchWarUnit`), so the
 /// two sides pick their routes by the same yardstick.
+///
+/// CLASSIC only since 2026-12-06: modern marches compare arrival rounds
+/// instead (`warSeaRoute`).
 const int warSeaRouteAdvantage = 5;
 
 /// `[DESIGNED 2026-12-06, user request]` Modern: chance in percent per year

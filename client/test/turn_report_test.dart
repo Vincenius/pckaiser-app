@@ -140,49 +140,81 @@ void main() {
     expect(find.textContaining(tr('ev.recapOwn')), findsNothing);
   });
 
-  testWidgets('one dialog: own news first, foreign family news bundled, '
-      'the coronation inside it, no popup after', (tester) async {
-    await start(tester, (s) {
-      upkeeps(s);
-      s.events.addAll([
-        ev(s, 0, 'electionStarted', {'office': 'kaiser'}),
-        ev(s, 2, 'newKurfuerst', {'name': 'Günther'}),
-        ev(s, 3, 'wedding', {'a': 'Otto', 'b': 'Ida'}),
-        ev(s, 4, 'birth', {'parent': 'Ida', 'child': 'Karl'}),
-        ev(s, 5, 'birth', {'parent': 'Eva', 'child': 'Max'}),
-        ev(s, 3, 'buildingBuilt', {'x': 1, 'y': 1}),
-        ev(s, 1, 'townFounded', {'name': 'Neudorf'}),
-        ev(s, 2, 'crowned', {'name': 'Günther', 'office': 'kaiser'}),
-      ]);
-    });
-    expect(find.byType(TurnReportView), findsOneWidget);
-    // Both logs are collapsed under a counted head (design 2026-12-04).
-    final ownTile = find.text(tr('uxr.ownNews', {'n': 1}));
-    final worldTile = find.text(tr('uxr.worldNews', {'n': 5}));
-    expect(ownTile, findsOneWidget);
-    expect(worldTile, findsOneWidget);
-    expect(find.textContaining('gründet Neudorf'), findsNothing);
-    await tester.tap(ownTile);
-    await tester.tap(worldTile);
-    await tester.pumpAndSettle();
-    final own = tester.getTopLeft(find.textContaining('gründet Neudorf'));
-    final world = tester.getTopLeft(worldTile);
-    expect(own.dy, lessThan(world.dy));
-    expect(
-      find.textContaining('Günther (${realmName(2)}) wird Kurfürst'),
-      findsOneWidget,
-    );
-    expect(find.text('Andere Häuser: 1 Hochzeit, 2 Geburten'), findsOneWidget);
-    expect(find.textContaining('baut'), findsNothing);
-    // Design 2026-12-04: the drama heads the report instead of popping up
-    // after it.
-    final crowned = tester.getTopLeft(find.text('Ein neuer Kaiser\u00A0!'));
-    expect(crowned.dy, lessThan(own.dy));
+  testWidgets(
+    'one dialog: own news first, then the other players, foreign family '
+    'news named, the coronation inside it, no popup after',
+    (tester) async {
+      await start(tester, (s) {
+        upkeeps(s);
+        s.events.addAll([
+          ev(s, 0, 'electionStarted', {'office': 'kaiser'}),
+          ev(s, 2, 'newKurfuerst', {'name': 'Günther'}),
+          ev(s, 3, 'wedding', {'a': 'Otto', 'b': 'Ida', 'bHouse': 4}),
+          ev(s, 4, 'birth', {
+            'parent': 'Ida',
+            'partner': 'Otto',
+            'child': 'Karl',
+            'gender': 0,
+          }),
+          ev(s, 5, 'birth', {'parent': 'Eva', 'child': 'Max', 'gender': 1}),
+          ev(s, 3, 'buildingBuilt', {'x': 1, 'y': 1}),
+          ev(s, 1, 'townFounded', {'name': 'Neudorf'}),
+          ev(s, 2, 'crowned', {'name': 'Günther', 'office': 'kaiser'}),
+        ]);
+      });
+      expect(find.byType(TurnReportView), findsOneWidget);
+      // Both logs are collapsed under a counted head (design 2026-12-04).
+      final ownTile = find.text(tr('uxr.ownNews', {'n': 1}));
+      // Slot 2 is the other human seat: its news gets a section of its own
+      // (2026-12-06).
+      final rivalTile = find.text(tr('uxr.playerNews', {'n': 1}));
+      final worldTile = find.text(tr('uxr.worldNews', {'n': 4}));
+      expect(ownTile, findsOneWidget);
+      expect(rivalTile, findsOneWidget);
+      expect(worldTile, findsOneWidget);
+      expect(find.textContaining('gründet Neudorf'), findsNothing);
+      await tester.tap(ownTile);
+      await tester.tap(rivalTile);
+      await tester.tap(worldTile);
+      await tester.pumpAndSettle();
+      final own = tester.getTopLeft(find.textContaining('gründet Neudorf'));
+      final rival = tester.getTopLeft(
+        find.textContaining('Günther (${realmName(2)}) wird Kurfürst'),
+      );
+      final world = tester.getTopLeft(worldTile);
+      expect(own.dy, lessThan(rival.dy));
+      expect(rival.dy, lessThan(world.dy));
+      // Other houses' weddings and births name the people (2026-12-06).
+      expect(find.text(tr('ev.recapOtherHouses')), findsOneWidget);
+      expect(
+        find.textContaining(
+          'Otto von ${realmName(3)} heiratet Ida (${realmName(4)})',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(
+          '${realmName(4)}: Karl ist geboren, Sohn von Ida und Otto',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining(
+          '${realmName(5)}: Max ist geboren, Tochter von Eva',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('baut'), findsNothing);
+      // Design 2026-12-04: the drama heads the report instead of popping up
+      // after it.
+      final crowned = tester.getTopLeft(find.text('Ein neuer Kaiser\u00A0!'));
+      expect(crowned.dy, lessThan(own.dy));
 
-    await tester.tap(find.text(tr('uxr.toTurn')));
-    await tester.pumpAndSettle();
-    expect(find.text('Ein neuer Kaiser\u00A0!'), findsNothing);
-  });
+      await tester.tap(find.text(tr('uxr.toTurn')));
+      await tester.pumpAndSettle();
+      expect(find.text('Ein neuer Kaiser\u00A0!'), findsNothing);
+    },
+  );
 
   // Online test 2026-12-04: the peace of the player's own war is posted at
   // world level (slot 0) and landed under "Aus aller Welt".
@@ -234,6 +266,42 @@ void main() {
       describeEvent(e),
       'Heiratsantrag von Otto (${realmName(1)}) an Ida (${realmName(2)}) '
       'abgelehnt',
+    );
+  });
+
+  test('a wedding names the realm of the spouse or "bürgerlich"', () {
+    gc.GameEvent wedding(Map<String, dynamic> p) => gc.GameEvent(
+      year: 1001,
+      slot: 1,
+      type: 'wedding',
+      visibility: gc.EventVisibility.public,
+      payload: {'a': 'Otto', 'b': 'Ida', ...p},
+    );
+    expect(
+      describeEvent(wedding({'bHouse': 2})),
+      'Otto von ${realmName(1)} heiratet Ida (${realmName(2)})',
+    );
+    expect(
+      describeEvent(
+        wedding({'bHouse': 1, 'commoner': true, 'bCommoner': true}),
+      ),
+      'Otto von ${realmName(1)} heiratet Ida (bürgerlich)',
+    );
+    // An old event without the house stays as it was.
+    expect(describeEvent(wedding({})), 'Otto von ${realmName(1)} heiratet Ida');
+  });
+
+  test('town news name the realm', () {
+    final e = gc.GameEvent(
+      year: 1001,
+      slot: 3,
+      type: 'townPromoted',
+      visibility: gc.EventVisibility.public,
+      payload: {'name': 'Neudorf', 'building': gc.Building.markt},
+    );
+    expect(
+      describeEvent(e),
+      'Dem Ort Neudorf (${realmName(3)}) wurde das Marktrecht verliehen',
     );
   });
 }

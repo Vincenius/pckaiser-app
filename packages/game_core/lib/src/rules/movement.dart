@@ -4,6 +4,7 @@ import '../rng/rng.dart';
 import '../state/constants.dart';
 import '../state/game_state.dart';
 import '../state/realm.dart';
+import '../state/troop.dart';
 import '../state/world_map.dart';
 import 'titles.dart' show christianEquivalentClass;
 
@@ -23,6 +24,16 @@ int rollMovementPoints(int popularity, Rng rng) =>
 int rollRealmMovement(GameState state, Realm realm, Rng rng) => state.isClassic
     ? christianEquivalentClass(realm.titleClass) + rng.nextInt(6)
     : rollMovementPoints(realm.popularity, rng);
+
+/// The Züge a unit can EXPECT per war round (modern) — the war roll of
+/// `_rollWarMoves` with the die at its floored mean (2 of 0–5) plus the
+/// Kavallerie bonus. A planning yardstick for [warSeaRoute] only; the real
+/// allowance is still rolled every round.
+int expectedWarMoves(GameState state, Realm realm, Troop troop) =>
+    math.max(movementPointsMinimum,
+        realm.popularity ~/ movementPopularityDivisor) +
+    2 +
+    (troop.troopClass == TroopClass.kavallerie ? cavalryWarMoves : 0);
 
 /// A single-source route search over the war-march land graph, computed
 /// once and then queried — `[DESIGNED 2026-08-24, user request]` THE
@@ -264,6 +275,231 @@ SeaEmbark? warSeaEmbark(WorldMap map, int fromX, int fromY, int tx, int ty,
       final walk = walkable.stepsTo(lx, ly);
       if (walk < 0) continue;
       if (best == null || walk < best.walk) best = (x: lx, y: ly, walk: walk);
+    }
+  }
+  return best;
+}
+
+/// Where a march stands on the clock: the war round (0 = this one) and the
+/// Züge still left in it.
+typedef WarClock = ({int round, int movesLeft});
+
+/// [clock] after walking [steps] tiles, later rounds bringing
+/// [movesPerRound] (at least 1) Züge each.
+WarClock warClockAfterWalk(WarClock clock, int steps, int movesPerRound) {
+  final perRound = math.max(1, movesPerRound);
+  var round = clock.round;
+  var left = clock.movesLeft;
+  var rest = steps;
+  while (rest > left) {
+    rest -= left;
+    round++;
+    left = perRound;
+  }
+  return (round: round, movesLeft: left - rest);
+}
+
+/// [clock] after a war voyage costing [cost] Züge (modern
+/// `applyWarNavalTransport` rule): it needs at least one Zug, spends
+/// [cost] when they are there, and otherwise still lands but ends the
+/// round with nothing left.
+WarClock warClockAfterVoyage(WarClock clock, int cost, int movesPerRound) {
+  var c = clock;
+  if (c.movesLeft < 1) {
+    c = (round: c.round + 1, movesLeft: math.max(1, movesPerRound));
+  }
+  return (
+    round: c.round,
+    movesLeft: c.movesLeft >= cost ? c.movesLeft - cost : 0,
+  );
+}
+
+/// Whether arriving at [a] beats arriving at [b]: an earlier round, or the
+/// same round with more Züge to spare.
+bool warClockBefore(WarClock a, WarClock b) =>
+    a.round < b.round || (a.round == b.round && a.movesLeft > b.movesLeft);
+
+/// Züge a modern war voyage costs from land tile ([fromX],[fromY]) to the
+/// coast tile ([toX],[toY]), or -1 when no [harborOwners] Hafen next to
+/// the unit is sea-connected to it.
+///
+/// `[DESIGNED 2026-12-06, user request]` Priced like steering the ship by
+/// hand: 1 Zug to board the Hafen, 1 per further water tile, 1 to land.
+/// The voyage used to spend the unit's whole round however short; now a
+/// unit with Züge to spare marches on after landing.
+int warVoyageCost(WorldMap map, int fromX, int fromY, int toX, int toY,
+    {required Set<int> harborOwners}) {
+  if (!map.inBounds(toX, toY) || !map.isLandAt(toX, toY)) return -1;
+  final dist = List<int>.filled(map.terrain.length, -1);
+  final queue = <int>[];
+  for (final (hx, hy) in map.neighborsOf(fromX, fromY)) {
+    final hi = map.index(hx, hy);
+    if (dist[hi] >= 0 ||
+        !Terrain.isWater(map.terrain[hi]) ||
+        map.building[hi] != Building.hafen ||
+        !harborOwners.contains(map.owner[hi])) {
+      continue;
+    }
+    dist[hi] = 0;
+    queue.add(hi);
+  }
+  for (var head = 0; head < queue.length; head++) {
+    final cur = queue[head];
+    final cx = cur % map.width;
+    final cy = cur ~/ map.width;
+    if ((cx - toX).abs() + (cy - toY).abs() == 1) return dist[cur] + 2;
+    for (final (nx, ny) in map.neighborsOf(cx, cy)) {
+      final ni = map.index(nx, ny);
+      if (dist[ni] >= 0 || !Terrain.isWater(map.terrain[ni])) continue;
+      dist[ni] = dist[cur] + 1;
+      queue.add(ni);
+    }
+  }
+  return -1;
+}
+
+/// A planned sea leg of a modern war march (see [warSeaRoute]): walk
+/// [walk] steps to the embark coast ([embarkX],[embarkY]), sail for
+/// [voyage] Züge to the landing coast ([landX],[landY]), then walk
+/// [landWalk] steps to the destination. [arrival] is when the unit is
+/// expected to stand on the destination.
+typedef SeaRoute = ({
+  int embarkX,
+  int embarkY,
+  int walk,
+  int voyage,
+  int landX,
+  int landY,
+  int landWalk,
+  WarClock arrival,
+});
+
+/// The fastest march to ([tx],[ty]) that crosses water once — modern war
+/// marches only; classic keeps [warSeaEmbark].
+///
+/// `[DESIGNED 2026-12-06, user report]` Troops "never used a harbor": the
+/// old planner only shipped onto the clicked tile itself, so an inland
+/// target (an enemy capital, a town behind the coast) could never be
+/// reached by sea, and even a coastal one needed the land road to be more
+/// than [warSeaRouteAdvantage] steps longer. This planner may land on ANY
+/// coast and walk on from there, and it compares by what matters: when the
+/// unit arrives ([WarClock]). Every usable Hafen floods its sea once; each
+/// pairing of a port (shortest walk to it) with a beach is priced as
+/// walk + voyage ([warVoyageCost]) + onward walk.
+///
+/// [movesNow] is the unit's Züge left this round, [movesPerRound] its
+/// expected allowance in later rounds. Landings obey [allowedOwners] like
+/// an overland step; [avoid] steers the onward walk (and the choice of
+/// beach) away from enemy stacks, as in [warField]. Returns null when no
+/// port connects the unit to a landing that reaches the destination. The
+/// caller compares [SeaRoute.arrival] with the land route's.
+SeaRoute? warSeaRoute(WorldMap map, int fromX, int fromY, int tx, int ty,
+    {required Set<int> harborOwners,
+    required Set<int> allowedOwners,
+    required int movesNow,
+    required int movesPerRound,
+    Set<int>? avoid,
+    WarField? field}) {
+  if (!map.inBounds(tx, ty) || !map.isLandAt(tx, ty)) return null;
+  final size = map.terrain.length;
+  final walkable = field ??
+      warField(map, fromX, fromY, allowedOwners: allowedOwners, avoid: avoid);
+
+  // Every usable port with the shortest walk to land beside it.
+  final ports = <(int, int, int)>[]; // (harbor, embark coast, walk)
+  for (var i = 0; i < size; i++) {
+    if (!Terrain.isWater(map.terrain[i]) ||
+        map.building[i] != Building.hafen ||
+        !harborOwners.contains(map.owner[i])) {
+      continue;
+    }
+    var coast = -1;
+    var walk = -1;
+    for (final (lx, ly) in map.neighborsOf(i % map.width, i ~/ map.width)) {
+      if (!map.isLandAt(lx, ly)) continue;
+      final w = walkable.stepsTo(lx, ly);
+      if (w < 0 || (walk >= 0 && w >= walk)) continue;
+      walk = w;
+      coast = map.index(lx, ly);
+    }
+    if (coast >= 0) ports.add((i, coast, walk));
+  }
+  if (ports.isEmpty) return null;
+
+  // Beaches: coast tiles a landing may use, with their onward walk.
+  // Searched FROM the destination, so one search serves every beach; the
+  // destination itself is never in [avoid] (it is the order).
+  final toGoal =
+      warField(map, tx, ty, allowedOwners: allowedOwners, avoid: avoid);
+  final beaches = <int>[];
+  for (var i = 0; i < size; i++) {
+    if (!Terrain.isLand(map.terrain[i]) ||
+        !allowedOwners.contains(map.owner[i])) {
+      continue;
+    }
+    final x = i % map.width;
+    final y = i ~/ map.width;
+    if (toGoal.costTo(x, y) < 0) continue;
+    if (map.neighborsOf(x, y).any((n) => map.isWaterAt(n.$1, n.$2))) {
+      beaches.add(i);
+    }
+  }
+  if (beaches.isEmpty) return null;
+
+  SeaRoute? best;
+  var bestCost = 0;
+  final dist = List<int>.filled(size, -1);
+  for (final (harbor, coast, walk) in ports) {
+    // Sea distances from this port.
+    dist.fillRange(0, size, -1);
+    dist[harbor] = 0;
+    final queue = [harbor];
+    for (var head = 0; head < queue.length; head++) {
+      final cur = queue[head];
+      for (final (nx, ny)
+          in map.neighborsOf(cur % map.width, cur ~/ map.width)) {
+        final ni = map.index(nx, ny);
+        if (dist[ni] >= 0 || !Terrain.isWater(map.terrain[ni])) continue;
+        dist[ni] = dist[cur] + 1;
+        queue.add(ni);
+      }
+    }
+    final atPort = warClockAfterWalk(
+        (round: 0, movesLeft: movesNow), walk, movesPerRound);
+    for (final beach in beaches) {
+      if (beach == coast) continue; // a voyage to where it already stands
+      final bx = beach % map.width;
+      final by = beach ~/ map.width;
+      var sea = -1;
+      for (final (nx, ny) in map.neighborsOf(bx, by)) {
+        final d = dist[map.index(nx, ny)];
+        if (d >= 0 && (sea < 0 || d < sea)) sea = d;
+      }
+      if (sea < 0) continue;
+      final voyage = sea + 2;
+      final onward = toGoal.stepsTo(bx, by);
+      final arrival = warClockAfterWalk(
+          warClockAfterVoyage(atPort, voyage, movesPerRound),
+          onward,
+          movesPerRound);
+      // Ties: the cheaper beach by route cost (fewer enemy stacks).
+      final cost = toGoal.costTo(bx, by) + walk + voyage;
+      if (best != null &&
+          !warClockBefore(arrival, best.arrival) &&
+          (warClockBefore(best.arrival, arrival) || cost >= bestCost)) {
+        continue;
+      }
+      bestCost = cost;
+      best = (
+        embarkX: coast % map.width,
+        embarkY: coast ~/ map.width,
+        walk: walk,
+        voyage: voyage,
+        landX: bx,
+        landY: by,
+        landWalk: onward,
+        arrival: arrival,
+      );
     }
   }
   return best;

@@ -155,8 +155,9 @@ void main() {
           Rng(war.rngSeed));
       final moved = result.state.realm(1).troops.single;
       expect((moved.x, moved.y), (23, 20), reason: 'landed on enemy coast');
-      expect(result.state.activeWar!.movesLeft[1]![0], 0,
-          reason: 'the voyage spends the round');
+      expect(result.state.activeWar!.movesLeft[1]![0], 2,
+          reason: 'modern (2026-12-06): board, one water tile, land = 3 '
+              'Züge; it used to spend the whole round');
     });
 
     test('ships a unit onto own coast', () {

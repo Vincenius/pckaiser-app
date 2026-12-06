@@ -6,6 +6,55 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-06 — Named family news, "Mitspieler" section (user report)
+
+"Bei den Meldungen sollen auch die Namen von Kindern und Städten angezeigt
+werden, nicht nur '1 Hochzeit, 1 Geburt'": the turn report and recap card
+bundled computer houses' weddings and births into one count line (the
+online waiting overview lists events one by one, so one tester saw names,
+the other only counts). `RecapSections` now carries them as `family` events,
+one muted line each under "Hochzeiten und Geburten" at the end of "Aus
+aller Welt". New section `players` ("Mitspieler" / "Other players"): news
+of the other human seats, between "Dein Reich" and "Aus aller Welt"; empty
+in single-player games. Feed lines: a wedding names the spouse's realm or
+"(bürgerlich)" (engine payload gains additive `bCommoner`; older events fall
+back to the person in state), a birth says son/daughter and both parents,
+town promotions/abandonment name the realm.
+
+## 2026-12-06 — Text fields on parchment (user report)
+
+"Die Namen von neuen Kindern sind schwer zu lesen": `pkParchmentTheme` had
+no `inputDecorationTheme`, so the child-name field in the turn report kept
+the wood fill (`eicheHell`) under ink text. Parchment fields are now unfilled
+with an ink outline, ink cursor/selection and `tinteMatt` label/counter.
+Applies to every text field on parchment (report, decision dialogs). Audit
+of all 16 client inputs: only the child-name card sits on parchment, the
+rest are on wood and readable. `test/input_contrast_test.dart` pins text,
+label, hint, counter and cursor contrast for both themes (it measured
+1.08 : 1 for the typed text before the fix).
+
+## 2026-12-06 — War marches ship by arrival round, any landing coast (user report, modern)
+
+"Im Krieg laufen Truppen nie über Häfen": `marchWarUnit` only shipped
+straight onto the clicked tile (`warSeaEmbark` floods the water touching the
+target), so an inland target, the AI's enemy capital included, was always
+walked to; a coastal one also needed the road to be `warSeaRouteAdvantage`
+(5) steps longer and out of the round's reach. Modern now plans with
+`warSeaRoute` (movement.dart): every usable port (shortest walk to it)
+paired with every reachable beach, priced as walk + voyage + onward walk on
+a `WarClock` (round, Züge left; later rounds at `expectedWarMoves` =
+popularity part + 2 + cavalry bonus). It ships when that arrives sooner
+than the road; ties walk.
+
+Follow-up the same day (user request: "der Marsch soll auch nach der
+Landung weiterlaufen"): a modern war voyage no longer spends the whole
+round. `applyWarNavalTransport` charges `warVoyageCost` = 1 to board + 1 per
+further water tile + 1 to land (the manual-steering price); with fewer Züge
+it still lands and leaves 0. `marchWarUnit` continues overland from the
+beach with the rest (`allowSea: false`, no second voyage). Classic keeps
+the whole-round voyage and the old routing (`warSeaEmbark` +
+`warSeaRouteAdvantage`). Tests: `war_sea_route_2026_12_06_test.dart`.
+
 ## 2026-12-06 — Online match: war card flush with the other cards (user report)
 
 `WarStatusCard` ("Krieg in Vorbereitung" / rounds) used a bare `Card` (4 px

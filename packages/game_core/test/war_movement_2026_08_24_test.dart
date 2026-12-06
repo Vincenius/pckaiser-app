@@ -312,7 +312,7 @@ void main() {
           reason: 'a voyage spends the whole round');
     });
 
-    test('walks when the land road still fits into the round', () {
+    test('a short crossing keeps the Züge it did not cost (modern)', () {
       final s = warAtRounds();
       paint(s, [
         '############',
@@ -320,14 +320,16 @@ void main() {
       ]);
       station(s, 1, 0, 3, 1, cx: 0, cy: 1);
       station(s, 2, 0, 11, 1, cx: 11, cy: 1);
-      setMoves(s, 1, 0, 9); // the road is 8 steps — no reason to burn a round
+      // The road is 8 steps; the voyage 6 (board, 4 water tiles, land).
+      // `2026-12-06` A voyage no longer zeroes the round in modern.
+      setMoves(s, 1, 0, 9);
 
       final r = applyAction(
           s, WarMarch(slot: 1, unitIndex: 0, x: 9, y: 1), Rng(s.rngSeed));
 
       expect(at(r.state, 1, 0), (9, 1));
-      expect(r.state.activeWar!.movesLeft[1]![0], 1,
-          reason: 'it marched: a voyage would have zeroed the round');
+      expect(r.state.activeWar!.movesLeft[1]![0], 3,
+          reason: 'sailed: 3 Züge to spare beat the road\'s 1');
     });
 
     test('ordering a land unit onto open water is refused, not wandered at',
