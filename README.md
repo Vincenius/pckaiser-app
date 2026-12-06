@@ -183,6 +183,22 @@ answers.
   concurrent builds. Deploy only by hand, see "Deploy / release flow"
   step 6.
 
+### Deploy with deploy-web.sh (landing page + wiki)
+
+`./deploy-web.sh` deploys the landing page and the wiki without the server,
+e.g. after a change to texts or the privacy policy. It builds both images,
+starts them only when both builds succeed, then checks that the landing
+page, `/datenschutz/` and the wiki answer.
+
+```bash
+./deploy-web.sh                  # landing page + wiki
+./deploy-web.sh --only landing   # or --only wiki
+```
+
+`LANDING_PORT`/`LANDING_URL` and `WIKI_PORT`/`WIKI_URL` work as in the
+compose files. The wiki shows the rules of the checked-out code, so deploy it
+from the branch whose build is live in the stores.
+
 ### Admin dashboard
 
 Reports from players are handled at <https://pckaiser.com/admin/>: the page is
@@ -460,6 +476,8 @@ Deploy, from the repository root:
 ```bash
 docker compose -f landing/docker-compose.yml up -d --build
 ```
+
+or `./deploy-web.sh --only landing` (builds, starts and checks it).
 
 The container listens on `127.0.0.1:3033` (`LANDING_PORT` changes it,
 `LANDING_URL` the public address); point Nginx at it
