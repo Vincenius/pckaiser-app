@@ -80,6 +80,7 @@ championships (year INT PK, match_id, announced_at, old_build_notice_at, finishe
 | GET | `/matches/:id?player_id=&since=` | Long poll: the match as soon as its `revision` differs from `since`, else `{unchanged: true}` after 25 s |
 | POST | `/matches/:id/turn` | Submit turn action or pending decision (resets the seat's `idle_turns`) |
 | GET | `/players/:id/matches` | List player's matches (incl. `is_creator`, `unread_messages`) |
+| GET | `/players/:id/stats` | The player's statistics and achievements from online matches: `{counters, records, unlocked}` (`PlayerStats` without per-match trackers), see "Player statistics" |
 | GET | `/matches/:id/messages?player_id=` | `{unread, contacts}`, see "Messages" |
 | GET | `/matches/:id/messages/:ref?player_id=` | One conversation; marks it as read |
 | POST | `/matches/:id/messages/:ref` | `{player_id, text}` |
@@ -171,6 +172,44 @@ response time in the language of the request's `Accept-Language` header (the
 app sends it on every call; no header → German). The engine's rule
 rejections are already localized (`messageLocale`, from the submit body's
 `locale`) and pass through the catalog verbatim.
+
+### Player statistics (2026-12-05, user request)
+
+Lifetime statistics and achievements per player, one pure tracker for both
+places (`packages/game_core/lib/src/stats/`):
+
+- `PlayerStats`: `counters` (summed), `records` (maxima), `unlocked`
+  (`'<achievement>.<tier>'` → ISO date) and per-game `GameTracker`s
+  (event cursor, last year, per-game counters, `finished`; at most 200, the
+  oldest dropped first). `merge` sums two documents for display.
+- `recordStats(stats, state, gameKey, seat, context, date)` counts the
+  seat's events since the tracker's absolute cursor (`prunedEventCount +
+  index`), then one snapshot per new in-game year (army, treasury,
+  offices, popularity streak, …). A finished game counts nothing more, so
+  reloads and copied saves never count twice. A game counts as played
+  after `minYearsForPlayed` years; feat wins skip the `leicht` AI.
+- `StatsSeat.human(n)` follows `Dynasty.humanPlayer` across conquered and
+  inherited realms; `StatsSeat.realm(slot)` is for the simulation.
+- `GameState.gameId` (additive; new games `s<seed>`, older saves a hash of
+  their terrain) keys local games; the server keys `'<match id>:<gameId>'`
+  because room codes are reused.
+- Local: `StatsService` (`client/lib/services/stats_service.dart`,
+  `stats.json` in app documents) runs after every `LocalGameSession.save`
+  for "Spieler 1" (human player 0); the tutorial never saves, so never
+  counts. New unlocks raise an in-game toast.
+- Server: `MatchService._recordStats` runs in every `_commit` for each seat
+  (per-player lock, `GameStore.playerStats` — FileStore `stats/<id>.json`),
+  never failing the commit. `StatsContext` carries online/championship and
+  the room template (Kaiserreich trophy).
+- Client screen `AchievementsScreen` (home → "Erfolge"): achievements and
+  statistics for all / this device / online; Weltmeisterschaft medals are
+  derived from `/championship/results` (`you: true` lines).
+- Some events carry extra payload for this: `warDeclared`
+  (`attackerMen`/`defenderMen`), `assassinationSucceeded` (`office`),
+  `wedding` (`aHouse`/`bHouse`/`commoner`); reinforcing emits
+  `troopsRecruited`/`soeldnerHired` with `reinforce: true`.
+- Thresholds: `tool/achievement_sim.dart` plays all-AI worlds and tracks
+  every realm as a player (docs/HISTORY.md 2026-12-05).
 
 ### Weltmeisterschaft (2026-10-26, user-designed)
 

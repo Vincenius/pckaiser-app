@@ -53,4 +53,7 @@ export 'src/state/town.dart';
 export 'src/state/troop.dart';
 export 'src/state/versioning.dart';
 export 'src/state/world_map.dart';
+export 'src/stats/achievements.dart';
+export 'src/stats/player_stats.dart';
+export 'src/stats/stats_tracker.dart';
 export 'src/visibility/visible_state.dart';

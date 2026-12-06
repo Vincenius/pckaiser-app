@@ -211,6 +211,11 @@ class ApiClient {
           ))['list']
           as List<dynamic>;
 
+  /// The player's statistics and achievements in online matches
+  /// (`PlayerStats` JSON without the per-match bookkeeping).
+  Future<Map<String, dynamic>> playerStats(String playerId) =>
+      _request('GET', '/api/v1/players/$playerId/stats');
+
   Future<List<dynamic>> myMatches(String playerId) async =>
       (await _request(
             'GET',

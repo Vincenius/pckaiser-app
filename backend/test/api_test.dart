@@ -83,6 +83,19 @@ void main() {
         await call('GET', '/api/v1/players/$playerId/matches');
     expect(listStatus, 200);
     expect((list['data'] as List), hasLength(1));
+
+    // Player statistics (2026-12-05): the server counted the played year,
+    // and sends no per-match bookkeeping.
+    final (statsStatus, stats) =
+        await call('GET', '/api/v1/players/$playerId/stats');
+    expect(statsStatus, 200);
+    final data = (stats['data'] as Map).cast<String, dynamic>();
+    expect((data['counters'] as Map)['yearsPlayed'], greaterThanOrEqualTo(1));
+    expect((data['records'] as Map)['maxTiles'], greaterThan(0));
+    expect(data.containsKey('games'), isFalse);
+
+    final (unknown, _) = await call('GET', '/api/v1/players/nobody/stats');
+    expect(unknown, 404);
   });
 
   test('a turn from a stale app version is rejected (426)', () async {

@@ -33,6 +33,7 @@ device; the AI plays the rest.
 | `backend/` | V2 online server: Dart shelf REST API over game_core |
 | `packages/game_core/tool/sim_report.dart` | Headless 200-year simulation report (dev tool) |
 | `packages/game_core/tool/balance_sim.dart` | Runaway-leader balance probe over N seeded worlds (dev tool) |
+| `packages/game_core/tool/achievement_sim.dart` | Achievement threshold probe: stat distributions per realm over N worlds (dev tool) |
 | `imgs/` | Original tile graphics (38 indices, see §24 of the spec) |
 | `landing/` | Landing page for pckaiser.com (Astro) |
 | `store/` | Store-listing metadata (EN/DE) |
@@ -78,6 +79,7 @@ Useful during development:
 flutter run --profile            # realistic performance (60 fps target)
 dart run tool/sim_report.dart    # in packages/game_core: headless 200-year sim
 dart run tool/balance_sim.dart 20 mittel   # concentration/catch-up metrics over 20 worlds
+dart run tool/achievement_sim.dart 20 100 schwer gross   # achievement thresholds: 20 worlds × 100 years
 ```
 
 Client build-time flags (`--dart-define`), all optional:

@@ -15,9 +15,11 @@ import '../services/game_session.dart';
 import '../services/local_game_session.dart';
 import '../services/online_game_session.dart';
 import '../services/save_service.dart';
+import '../services/stats_service.dart';
 import '../state/game_controller.dart';
 import '../state/map_zoom_memory.dart';
 import '../theme/pk_theme.dart';
+import 'achievements_screen.dart' show achievementName;
 import 'setup_screen.dart';
 import '../tutorial/tutorial_overlay.dart';
 import '../tutorial/tutorial_steps.dart';
@@ -101,6 +103,9 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   /// (see [_clearToastsOnHandoff]).
   bool _handoffWasPending = false;
 
+  /// Achievements reached in a local game: a short notice each.
+  StreamSubscription<List<gc.AchievementUnlock>>? _unlocks;
+
   /// The running online match, for the messages; null in local games.
   OnlineGameSession? _online;
 
@@ -139,6 +144,16 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _unlocks = StatsService.instance?.unlocks.listen((reached) {
+      if (!mounted) return;
+      for (final u in reached) {
+        _toast(
+          tr('ach.unlockedToast', {
+            'name': achievementName(u.achievement, u.tier),
+          }),
+        );
+      }
+    });
     widget.sessionFuture.then(
       (session) {
         if (!mounted) return;
@@ -247,6 +262,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _unlocks?.cancel();
     _rememberZoom();
     _controller?.dispose();
     super.dispose();

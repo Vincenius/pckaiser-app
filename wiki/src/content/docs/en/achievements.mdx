@@ -1,0 +1,121 @@
+---
+title: Achievements and statistics
+description: Which achievements exist, what the statistics count and when a game counts.
+summary: "The game keeps count across all your games. Achievements reward wins, titles, wars and oddities."
+keywords: "achievements, trophies, statistics, profile, medal, bronze, silver, gold, records, cup"
+sources:
+  - packages/game_core/lib/src/stats/stats_tracker.dart
+  - packages/game_core/lib/src/stats/achievements.dart
+---
+
+import V from '../../../components/V.astro';
+
+Achievements and statistics are on the home screen under "Achievements". With an online profile you choose at the top: everything, this device only, or online games only.
+
+## What counts
+
+- Locally the device counts for player 1. Other players on the same device don't count, and neither does the tutorial.
+- Online the server counts for your profile, the [world championship](/en/online/#world-championship) included.
+- The game counts after every round. A game counts once, even if you reload or copy a save.
+- A game counts as played once you have ruled for <V k="achMinYearsForPlayed" /> years or it ends for you.
+- It ends for you with a win, a draw, the defeat of all humans, or when you lose your last realm.
+- Conquered and inherited realms count too.
+
+Wins with an extra condition ("Prince of peace", "Commoner" and two secret ones) don't count against the "Easy" [AI](/en/ai/).
+
+## Tiers
+
+Some achievements have three tiers: bronze, silver and gold. The numbers add up across all games unless it says "in one game".
+
+## Achievements
+
+### Milestones
+
+| Achievement | Condition |
+|---|---|
+| First victory | win a game |
+| Veteran | play <V k="ach_veteran" i={0} /> / <V k="ach_veteran" i={1} /> / <V k="ach_veteran" i={2} /> games |
+| Chronicler | rule for <V k="ach_chronist" i={0} /> / <V k="ach_chronist" i={1} /> / <V k="ach_chronist" i={2} /> years |
+| General | raise <V k="ach_feldherr" i={0} /> / <V k="ach_feldherr" i={1} /> / <V k="ach_feldherr" i={2} /> men: recruits, Söldner and reinforcements |
+| Grand army | have <V k="ach_grosseArmee" i={0} /> / <V k="ach_grosseArmee" i={1} /> / <V k="ach_grosseArmee" i={2} /> men under arms at once |
+| Treasurer | take in <V k="ach_schatzmeister" i={0} /> / <V k="ach_schatzmeister" i={1} /> / <V k="ach_schatzmeister" i={2} /> Taler |
+
+### Titles and offices
+
+| Achievement | Condition |
+|---|---|
+| From knight to king | become King or Caliph ([titles](/en/titles/)) |
+| Ave Caesar | be elected [Kaiser](/en/emperor/) |
+| Commander of the Faithful | become Sultan |
+| Kingmaker | be an elector when someone else is crowned Kaiser |
+| The Great | your Kaiser or Sultan earns an epithet in the chronicle |
+| Eternal Kaiser | be Kaiser for <V k="ach_ewigerKaiser" i={0} /> years in one game |
+
+### War
+
+| Achievement | Condition |
+|---|---|
+| Victorious | win <V k="ach_siegreich" i={0} /> / <V k="ach_siegreich" i={1} /> / <V k="ach_siegreich" i={2} /> wars |
+| Conqueror | conquer <V k="ach_eroberer" i={0} /> / <V k="ach_eroberer" i={1} /> / <V k="ach_eroberer" i={2} /> tiles |
+| Blitzkrieg | win a war in <V k="achBlitzMaxRounds" /> rounds or fewer |
+| All or nothing | occupy every stronghold of a realm and take all of it ([end of war](/en/war-end/)) |
+| David and Goliath | win a war against an army at least <V k="achDavidOdds" /> times your size at the declaration |
+| Plunderer | [plunder](/en/plunder/) <V k="ach_brandschatzer" i={0} /> / <V k="ach_brandschatzer" i={1} /> / <V k="ach_brandschatzer" i={2} /> times |
+| Warmonger | declare <V k="ach_kriegstreiber" i={0} /> wars in one game |
+| Prince of peace | win a game without declaring a war |
+
+A war counts as won when you hold the royal seat or win on points.
+
+### Intrigue and dynasty
+
+| Achievement | Condition |
+|---|---|
+| The long arm | have a foreign ruler assassinated ([espionage](/en/espionage/)) |
+| Regicide | have a Kaiser or Sultan assassinated |
+| Spy network | bring home <V k="ach_spionagenetz" i={0} /> spy reports |
+| House power | see <V k="ach_hausmacht" i={0} /> rulers on your throne in one game |
+| Marriage politics | celebrate <V k="ach_heiratspolitik" i={0} /> weddings with foreign houses in one game |
+| Commoner | marry a commoner and win the game |
+
+### Economy and world
+
+| Achievement | Condition |
+|---|---|
+| New world | found <V k="ach_neueWelt" i={0} /> colonies by ship in one game |
+| Fortress builder | own <V k="ach_festungsbauer" i={0} /> / <V k="ach_festungsbauer" i={1} /> / <V k="ach_festungsbauer" i={2} /> castles and palaces at once |
+| Tax haven | rule <V k="ach_steuerparadies" i={0} /> years of one game at 0 % [tax](/en/economy/) |
+| On the brink | get out of debt after a bankruptcy warning |
+| Beloved | keep [popularity](/en/popularity/) at 100 for <V k="ach_geliebt" i={0} /> years in a row |
+| Survivor | live through an earthquake in your land, a plague and the Ottoman invasion in one game ([disasters](/en/disasters/)) |
+
+### Secret
+
+The game reveals three achievements only once you reach them.
+
+<details>
+<summary>Spoiler</summary>
+
+| Achievement | Condition |
+|---|---|
+| Short-lived glory | your ruler dies in the year of the coronation as Kaiser or Sultan |
+| Wrath of the people | lose a realm to an [uprising](/en/collapse/) |
+| The last knight | win a game with the first title of your religion (Knight or Sheikh) |
+
+</details>
+
+### Grand trophies
+
+| Trophy | Condition |
+|---|---|
+| World championship | gold, silver and bronze for places 1 to 3, every entry with its place |
+| Lord of the Kaiserreich | win an [official](/en/online/#official-matches) "Kaiserreich" game |
+| Master | win on the large map with 30 realms against the "Hard" AI |
+| Classicist | win under the [classic rules](/en/rulesets/) |
+
+## Statistics
+
+- Men raised: recruits, Söldner and reinforcements.
+- Taler taken in: taxes, tribute, harbors, market sales, the Kaiser's or Sultan's treasury and war reparations.
+- Fallen: from battles only, not from plunder.
+- Records such as largest army or largest treasury add up all your realms, once a year on your turn.
+- Win rate: games won divided by games finished.

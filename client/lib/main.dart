@@ -6,6 +6,7 @@ import 'l10n/strings.dart';
 import 'screens/home_screen.dart';
 import 'services/push_service.dart';
 import 'services/settings_service.dart';
+import 'services/stats_service.dart';
 import 'theme/pk_theme.dart';
 
 Future<void> main() async {
@@ -16,6 +17,8 @@ Future<void> main() async {
   // "Push notifications").
   final settingsReady = SettingsService.init();
   final pushReady = PushService.init();
+  // Local statistics: loaded alongside, needed only once a game saves.
+  final statsReady = StatsService.init();
   // Resolves the UI language before the first frame: stored choice, or the
   // device language (German → German, everything else → English).
   await settingsReady;
@@ -24,6 +27,7 @@ Future<void> main() async {
   gc.messageLocale = appLocale.value;
   appLocale.addListener(() => gc.messageLocale = appLocale.value);
   await pushReady;
+  await statsReady;
   runApp(const PcKaiserApp());
 }
 

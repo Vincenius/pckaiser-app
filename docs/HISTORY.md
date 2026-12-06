@@ -6,6 +6,52 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-05 — Achievements and player statistics (user request)
+
+Lifetime statistics and 38 achievements per player (design in
+ARCHITECTURE.md "Player statistics", player view in the wiki page
+"Erfolge und Statistik"). User decisions taken from the proposal: local
+games count for "Spieler 1" only, online on the server; a game counts as
+played after 10 years and never twice; feat wins skip the Leicht AI;
+Weltmeisterschaft medals come from the hall of fame (retroactive).
+
+Engine side effects (bookkeeping, both rulesets): `GameState.gameId`
+(additive), extra payload on `warDeclared`, `assassinationSucceeded` and
+`wedding`; reinforcing now emits `troopsRecruited`/`soeldnerHired`
+(`reinforce: true`) so it shows in the event feed and counts as raised men.
+The action toast "Söldner angeworben" stays limited to `HireSoeldner`.
+
+Thresholds were calibrated with the new `tool/achievement_sim.dart`
+(all-AI worlds, every realm tracked as a player, 100 years, Groß):
+
+| per realm and game | Mittel p50 / p90 | Schwer survivors p50 / p90 |
+|---|---|---|
+| men raised | 1,128 / 3,074 | 18,178 / 29,474 |
+| largest army | 637 / 1,579 | 3,870 / 7,668 |
+| Taler taken in | 374k / 810k | 1.99M / 3.24M |
+| wars won | 0 / 1 | 15 / 24 |
+| tiles conquered | 0 / 7 | 321 / 527 |
+| castles + palaces at once | 1 / 2 | 6 / 12 |
+| rulers in one game | 6 / 11 | 7 / 12 |
+| years as Kaiser | 0 / 19 | 7 / 27 |
+
+A player who wants to win has to conquer every other house, so a good
+game looks like a surviving Schwer realm; an average Mittel game earns the
+bronze tiers. Resulting share of realms reaching a tier in ONE 100-year
+game (Mittel / Schwer): Feldherr 1,000 men 57 % / 30 %, 10,000 1 % / 15 %;
+Große Armee 4,000 2 % / 8 %; Siegreich 10 wars 0 % / 15 %; Eroberer 50
+tiles 4 % / 26 %; Blitzkrieg 7 % / 41 %; David gegen Goliath 5 % / 8 %;
+Ewiger Kaiser (30 years) 6 % / 2 %; Hausmacht (10 rulers) 17 % / 4 %;
+Festungsbauer 3/6/12 8/1/0 % / 25/10/2 %; Geliebt (10 years at 100) 2 % /
+0 %. The first sim run found a tracker bug: `winterEndsWar`/`peaceAgreed`
+come BEFORE the points `warWon`, so the war's army ratio must survive them
+(only `warDraw` drops it). The AI never plunders, spies, colonizes or sets
+0 % tax, so those thresholds (Brandschatzer, Spionagenetz, Neue Welt,
+Steuerparadies) are set by hand. Two proposed thresholds moved after the
+sim: Hausmacht 5 → 10 rulers (5 was reached by 72 % of realms) and
+Heiratspolitik 3 → 5 weddings; the proposed "Feldherr 100" became 1,000
+(the first levy reaches 100).
+
 ## 2026-12-05 — Realm and tile transfers curbed (user request, modern)
 
 Online, giving land away felt unfair: a losing or befriended player could

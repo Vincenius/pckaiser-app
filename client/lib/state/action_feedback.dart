@@ -82,7 +82,7 @@ ActionFeedback? describeAction(
       delta,
     );
   }
-  if (first('soeldnerHired') != null) {
+  if (first('soeldnerHired') != null && action is HireSoeldner) {
     return ActionFeedback(tr('game.fbSoeldnerHired'), delta);
   }
   final sent = first('moneySent');

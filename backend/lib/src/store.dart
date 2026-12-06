@@ -18,6 +18,12 @@ abstract class GameStore {
   /// Every registered player — only for rare broadcast jobs.
   Future<List<PlayerRecord>> allPlayers();
 
+  /// A player's statistics document (`PlayerStats` JSON in game_core),
+  /// null before their first counted turn. Kept apart from the players file:
+  /// it changes on every commit and holds per-match bookkeeping.
+  Future<Map<String, dynamic>?> playerStats(String playerId);
+  Future<void> savePlayerStats(String playerId, Map<String, dynamic> stats);
+
   Future<MatchRecord?> match(String id);
   Future<void> saveMatch(MatchRecord match);
   Future<void> deleteMatch(String id);
@@ -54,6 +60,7 @@ abstract class GameStore {
 /// Volatile store for tests and local development.
 class InMemoryStore implements GameStore {
   final Map<String, PlayerRecord> _players = {};
+  final Map<String, Map<String, dynamic>> _stats = {};
   final Map<String, MatchRecord> _matches = {};
   final Map<int, ChampionshipRecord> _championships = {};
   final Map<String, ChatRecord> _chats = {};
@@ -69,6 +76,15 @@ class InMemoryStore implements GameStore {
 
   @override
   Future<List<PlayerRecord>> allPlayers() async => _players.values.toList();
+
+  @override
+  Future<Map<String, dynamic>?> playerStats(String playerId) async =>
+      _stats[playerId];
+
+  @override
+  Future<void> savePlayerStats(
+          String playerId, Map<String, dynamic> stats) async =>
+      _stats[playerId] = stats;
 
   @override
   Future<MatchRecord?> match(String id) async => _matches[id];
@@ -150,6 +166,7 @@ class FileStore implements GameStore {
   FileStore(this.directory) {
     Directory('$directory/matches').createSync(recursive: true);
     Directory('$directory/messages').createSync(recursive: true);
+    Directory('$directory/stats').createSync(recursive: true);
   }
 
   final String directory;
@@ -160,6 +177,10 @@ class FileStore implements GameStore {
   File get _reportsFile => File('$directory/reports.json');
   File _chatFile(String id) => File('$directory/messages/$id.json');
   File _matchFile(String id) => File('$directory/matches/$id.json');
+  File _statsFile(String id) => File('$directory/stats/$id.json');
+
+  /// Player ids become file names: the same guard as for match ids.
+  static final _safeId = RegExp(r'^[0-9A-Za-z-]{1,64}$');
 
   Map<String, dynamic> _readJson(File file) => file.existsSync()
       ? (jsonDecode(file.readAsStringSync()) as Map).cast<String, dynamic>()
@@ -190,6 +211,20 @@ class FileStore implements GameStore {
         for (final json in _readJson(_playersFile).values)
           PlayerRecord.fromJson((json as Map).cast<String, dynamic>()),
       ];
+
+  @override
+  Future<Map<String, dynamic>?> playerStats(String playerId) async {
+    if (!_safeId.hasMatch(playerId)) return null;
+    final file = _statsFile(playerId);
+    return file.existsSync() ? _readJson(file) : null;
+  }
+
+  @override
+  Future<void> savePlayerStats(
+      String playerId, Map<String, dynamic> stats) async {
+    if (!_safeId.hasMatch(playerId)) return;
+    await _writeAtomic(_statsFile(playerId), stats);
+  }
 
   @override
   Future<void> savePlayer(PlayerRecord player) async {

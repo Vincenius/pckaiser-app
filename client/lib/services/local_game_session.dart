@@ -2,6 +2,7 @@ import 'package:game_core/game_core.dart';
 
 import 'game_session.dart';
 import 'save_service.dart';
+import 'stats_service.dart';
 
 /// Drives a local hot-seat game: wraps the game_core turn pipeline and
 /// auto-saves after every completed turn, before the device is handed to
@@ -199,5 +200,8 @@ class LocalGameSession implements GameSession {
     } on Object catch (e) {
       throw SaveFailedException(e);
     }
+    // Player statistics count at every save point (never the tutorial,
+    // which does not persist).
+    await StatsService.instance?.recordLocal(_state);
   }
 }

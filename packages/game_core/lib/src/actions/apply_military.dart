@@ -194,7 +194,21 @@ List<GameEvent> applyReinforceTroop(
             .round()
             .clamp(TroopQuality.regular, troop.quality);
   }
-  return const [];
+  // Reported like a fresh levy/hire (player statistics count every man
+  // raised, 2026-12-05); `reinforce` lets the feed name the unit.
+  return [
+    GameEvent(
+      year: state.year,
+      slot: realm.slot,
+      type: troop.garrisonCounted ? 'troopsRecruited' : 'soeldnerHired',
+      visibility: EventVisibility.owner,
+      payload: {
+        'men': action.men,
+        if (troop.garrisonCounted) 'troopClass': troop.troopClass,
+        'reinforce': true,
+      },
+    ),
+  ];
 }
 
 /// "Truppe ausbilden" — drill (§10.2): the traced original training
@@ -482,7 +496,13 @@ List<GameEvent> applyDeclareWar(
     type: 'warDeclared',
     visibility: EventVisibility.public,
     participants: [realm.slot, action.targetSlot],
-    payload: {'targetSlot': action.targetSlot},
+    payload: {
+      'targetSlot': action.targetSlot,
+      // Army sizes at the declaration — player statistics only ("David
+      // gegen Goliath"); the public feed never shows them.
+      'attackerMen': realm.armySize,
+      'defenderMen': state.realm(action.targetSlot).armySize,
+    },
   ));
   return events;
 }

@@ -71,6 +71,141 @@
   "militarySpyCost": 200,
   "assassinCost": 250,
   "maxAgentsPerMission": 30,
+  "achMinYearsForPlayed": 10,
+  "achBlitzMaxRounds": 3,
+  "achDavidOdds": 2.0,
+  "ach_firstWin": [
+    1
+  ],
+  "ach_veteran": [
+    5,
+    20,
+    50
+  ],
+  "ach_chronist": [
+    100,
+    500,
+    2000
+  ],
+  "ach_feldherr": [
+    1000,
+    10000,
+    100000
+  ],
+  "ach_grosseArmee": [
+    1000,
+    4000,
+    10000
+  ],
+  "ach_schatzmeister": [
+    100000,
+    1000000,
+    10000000
+  ],
+  "ach_koenig": [
+    1
+  ],
+  "ach_kaiser": [
+    1
+  ],
+  "ach_sultan": [
+    1
+  ],
+  "ach_koenigsmacher": [
+    1
+  ],
+  "ach_derGrosse": [
+    1
+  ],
+  "ach_ewigerKaiser": [
+    30
+  ],
+  "ach_siegreich": [
+    1,
+    10,
+    50
+  ],
+  "ach_eroberer": [
+    50,
+    500,
+    2500
+  ],
+  "ach_blitzkrieg": [
+    1
+  ],
+  "ach_ganzOderGarNicht": [
+    1
+  ],
+  "ach_david": [
+    1
+  ],
+  "ach_brandschatzer": [
+    10,
+    50,
+    250
+  ],
+  "ach_kriegstreiber": [
+    10
+  ],
+  "ach_friedensfuerst": [
+    1
+  ],
+  "ach_langerArm": [
+    1
+  ],
+  "ach_koenigsmord": [
+    1
+  ],
+  "ach_spionagenetz": [
+    25
+  ],
+  "ach_hausmacht": [
+    10
+  ],
+  "ach_heiratspolitik": [
+    5
+  ],
+  "ach_buergerlich": [
+    1
+  ],
+  "ach_neueWelt": [
+    3
+  ],
+  "ach_festungsbauer": [
+    3,
+    6,
+    12
+  ],
+  "ach_steuerparadies": [
+    10
+  ],
+  "ach_amAbgrund": [
+    1
+  ],
+  "ach_geliebt": [
+    10
+  ],
+  "ach_ueberlebender": [
+    1
+  ],
+  "ach_kurzesGlueck": [
+    1
+  ],
+  "ach_volkszorn": [
+    1
+  ],
+  "ach_letzterRitter": [
+    1
+  ],
+  "ach_kaiserreichSieger": [
+    1
+  ],
+  "ach_meisterSchwer": [
+    1
+  ],
+  "ach_klassiker": [
+    1
+  ],
   "mapSizes": [
     {
       "name": "gross",

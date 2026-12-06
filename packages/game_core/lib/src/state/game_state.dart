@@ -18,6 +18,7 @@ import 'world_map.dart';
 class GameState {
   GameState({
     this.schemaVersion = currentSchemaVersion,
+    String? gameId,
     required this.year,
     required this.reformationYear,
     required this.ottomanYear,
@@ -53,7 +54,8 @@ class GameState {
     this.turnStartEvent = 0,
     this.humanLossReason,
     this.aiTurnActed = false,
-  })  : assert(realms.length == dynasties.length),
+  })  : gameId = gameId ?? legacyGameId(map),
+        assert(realms.length == dynasties.length),
         assert(realms.isNotEmpty && realms.length <= World.realmCount),
         kurfuerstenIds = kurfuerstenIds ?? [],
         kaiserChronicle = kaiserChronicle ?? [],
@@ -71,6 +73,8 @@ class GameState {
     final json = migrateGameStateJson(raw);
     final state = GameState(
         schemaVersion: json['schemaVersion'] as int? ?? 1,
+        // Additive (2026-12-05) — older saves get an id from their terrain.
+        gameId: json['gameId'] as String?,
         year: json['year'] as int,
         reformationYear: json['reformationYear'] as int,
         ottomanYear: json['ottomanYear'] as int,
@@ -171,6 +175,12 @@ class GameState {
   /// every game always plays the latest rules of its [ruleset] (a rule change
   /// ships as a new app version; see versioning.dart `appVersion`).
   final int schemaVersion;
+
+  /// Stable id of this game across saves, copies and reloads — keys the
+  /// player statistics so a game is never counted twice. New games derive
+  /// it from the setup seed; older saves from their terrain
+  /// ([legacyGameId]).
+  final String gameId;
 
   /// Starts at 999; becomes 1000 at the first round (§1).
   int year;
@@ -354,6 +364,7 @@ class GameState {
   /// until a real persistent-structure need shows up.
   GameState copy() => GameState(
         schemaVersion: schemaVersion,
+        gameId: gameId,
         year: year,
         reformationYear: reformationYear,
         ottomanYear: ottomanYear,
@@ -393,6 +404,7 @@ class GameState {
 
   Map<String, dynamic> toJson() => {
         'schemaVersion': schemaVersion,
+        'gameId': gameId,
         'year': year,
         'reformationYear': reformationYear,
         'ottomanYear': ottomanYear,
@@ -436,4 +448,14 @@ class GameState {
         'aiTurnActed': aiTurnActed,
         'humanLossReason': humanLossReason,
       };
+}
+
+/// Id for a game saved before `gameId` existed: a hash of its terrain,
+/// which never changes during a game.
+String legacyGameId(WorldMap map) {
+  var h = 0x811c9dc5;
+  for (final t in map.terrain) {
+    h = ((h ^ t) * 0x01000193) & 0xFFFFFFFF;
+  }
+  return 'm${map.width}x${map.height}-${h.toRadixString(36)}';
 }

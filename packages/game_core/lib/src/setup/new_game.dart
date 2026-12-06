@@ -213,6 +213,7 @@ GameState newGame(GameSetup setup) {
   }
 
   return GameState(
+    gameId: 's${setup.seed.toRadixString(36)}',
     year: 999,
     reformationYear: setup.reformationYear,
     ottomanYear: setup.ottomanYear,

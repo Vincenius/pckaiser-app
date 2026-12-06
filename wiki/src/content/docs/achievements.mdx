@@ -1,0 +1,121 @@
+---
+title: Erfolge und Statistik
+description: Welche Erfolge es gibt, was die Statistik zählt und wann eine Partie zählt.
+summary: "Das Spiel zählt über alle Partien mit. Erfolge gibt es für Siege, Titel, Kriege und Kuriositäten."
+keywords: "Achievements, Trophäen, Statistik, Profil, Medaille, Bronze, Silber, Gold, Rekorde, Pokal"
+sources:
+  - packages/game_core/lib/src/stats/stats_tracker.dart
+  - packages/game_core/lib/src/stats/achievements.dart
+---
+
+import V from '../../components/V.astro';
+
+Du findest Erfolge und Statistik auf dem Startbildschirm unter „Erfolge“. Mit Online-Profil wählst du oben, ob du alles siehst, nur dieses Gerät oder nur Online-Partien.
+
+## Was zählt
+
+- Lokal zählt das Gerät für Spieler 1. Weitere Spieler am selben Gerät zählen nicht, das Tutorial auch nicht.
+- Online zählt der Server für dein Profil, auch in der [Weltmeisterschaft](/online/#weltmeisterschaft).
+- Das Spiel zählt nach jeder Runde. Eine Partie zählt nur einmal, auch wenn du einen Spielstand neu lädst oder kopierst.
+- Eine Partie gilt als gespielt, sobald du <V k="achMinYearsForPlayed" /> Jahre regiert hast oder sie für dich endet.
+- Sie endet für dich mit einem Sieg, einem Unentschieden, der Niederlage aller Menschen oder wenn du dein letztes Reich verlierst.
+- Eroberte und geerbte Reiche zählen mit.
+
+Siege mit Zusatzbedingung („Friedensfürst“, „Bürgerlich“ und zwei geheime) zählen nicht gegen die [KI](/ai/) „Leicht“.
+
+## Stufen
+
+Manche Erfolge haben drei Stufen: Bronze, Silber und Gold. Die Zahlen gelten über alle Partien zusammen, außer wenn „in einer Partie“ dasteht.
+
+## Erfolge
+
+### Meilensteine
+
+| Erfolg | Bedingung |
+|---|---|
+| Erster Sieg | eine Partie gewinnen |
+| Veteran | <V k="ach_veteran" i={0} /> / <V k="ach_veteran" i={1} /> / <V k="ach_veteran" i={2} /> Partien spielen |
+| Chronist | <V k="ach_chronist" i={0} /> / <V k="ach_chronist" i={1} /> / <V k="ach_chronist" i={2} /> Jahre regieren |
+| Feldherr | <V k="ach_feldherr" i={0} /> / <V k="ach_feldherr" i={1} /> / <V k="ach_feldherr" i={2} /> Mann ausheben: Rekruten, Söldner und Verstärkungen |
+| Große Armee | <V k="ach_grosseArmee" i={0} /> / <V k="ach_grosseArmee" i={1} /> / <V k="ach_grosseArmee" i={2} /> Mann zugleich unter Waffen |
+| Schatzmeister | <V k="ach_schatzmeister" i={0} /> / <V k="ach_schatzmeister" i={1} /> / <V k="ach_schatzmeister" i={2} /> Taler einnehmen |
+
+### Titel und Ämter
+
+| Erfolg | Bedingung |
+|---|---|
+| Vom Ritter zum König | König oder Kalif werden ([Titel](/titles/)) |
+| Ave Caesar | zum [Kaiser](/emperor/) gewählt werden |
+| Beherrscher der Gläubigen | Sultan werden |
+| Königsmacher | Kurfürst sein, wenn ein anderer zum Kaiser gekrönt wird |
+| Der Große | dein Kaiser oder Sultan bekommt in der Chronik einen Beinamen |
+| Ewiger Kaiser | <V k="ach_ewigerKaiser" i={0} /> Jahre Kaiser in einer Partie |
+
+### Krieg
+
+| Erfolg | Bedingung |
+|---|---|
+| Siegreich | <V k="ach_siegreich" i={0} /> / <V k="ach_siegreich" i={1} /> / <V k="ach_siegreich" i={2} /> Kriege gewinnen |
+| Eroberer | <V k="ach_eroberer" i={0} /> / <V k="ach_eroberer" i={1} /> / <V k="ach_eroberer" i={2} /> Felder erobern |
+| Blitzkrieg | einen Krieg in höchstens <V k="achBlitzMaxRounds" /> Runden gewinnen |
+| Ganz oder gar nicht | alle Festungen eines Reichs besetzen und es ganz übernehmen ([Kriegsende](/war-end/)) |
+| David gegen Goliath | einen Krieg gegen ein Heer gewinnen, das bei der Kriegserklärung mindestens <V k="achDavidOdds" />-mal so groß war wie deines |
+| Brandschatzer | <V k="ach_brandschatzer" i={0} /> / <V k="ach_brandschatzer" i={1} /> / <V k="ach_brandschatzer" i={2} />-mal [plündern](/plunder/) |
+| Kriegstreiber | <V k="ach_kriegstreiber" i={0} /> Kriege in einer Partie erklären |
+| Friedensfürst | eine Partie gewinnen, ohne einen Krieg zu erklären |
+
+Ein Krieg zählt als gewonnen, wenn du den Königssitz hältst oder nach Punkten gewinnst.
+
+### Intrige und Dynastie
+
+| Erfolg | Bedingung |
+|---|---|
+| Der lange Arm | einen fremden Herrscher ermorden lassen ([Spionage](/espionage/)) |
+| Königsmord | einen Kaiser oder Sultan ermorden lassen |
+| Spionagenetz | <V k="ach_spionagenetz" i={0} /> Spionageberichte nach Hause bringen |
+| Hausmacht | <V k="ach_hausmacht" i={0} /> Herrscher auf deinem Thron in einer Partie |
+| Heiratspolitik | <V k="ach_heiratspolitik" i={0} /> Hochzeiten mit fremden Häusern in einer Partie |
+| Bürgerlich | bürgerlich heiraten und die Partie gewinnen |
+
+### Wirtschaft und Welt
+
+| Erfolg | Bedingung |
+|---|---|
+| Neue Welt | <V k="ach_neueWelt" i={0} /> Kolonien per Schiff in einer Partie |
+| Festungsbauer | <V k="ach_festungsbauer" i={0} /> / <V k="ach_festungsbauer" i={1} /> / <V k="ach_festungsbauer" i={2} /> Burgen und Paläste zugleich besitzen |
+| Steuerparadies | <V k="ach_steuerparadies" i={0} /> Jahre einer Partie mit 0 % [Steuern](/economy/) |
+| Am Abgrund | nach einer Bankrott-Warnung aus den Schulden kommen |
+| Geliebt | <V k="ach_geliebt" i={0} /> Jahre in Folge [Beliebtheit](/popularity/) 100 |
+| Überlebender | in einer Partie ein Erdbeben im eigenen Land, eine Seuche und den Türkeneinfall erleben ([Gefahren](/disasters/)) |
+
+### Geheim
+
+Drei Erfolge zeigt das Spiel erst, wenn du sie erreichst.
+
+<details>
+<summary>Auflösung</summary>
+
+| Erfolg | Bedingung |
+|---|---|
+| Kurzes Glück | dein Herrscher stirbt im Jahr seiner Krönung zum Kaiser oder Sultan |
+| Volkszorn | ein Reich durch einen [Aufstand](/collapse/) verlieren |
+| Der letzte Ritter | eine Partie mit dem ersten Titel deiner Religion gewinnen (Ritter oder Scheich) |
+
+</details>
+
+### Große Trophäen
+
+| Trophäe | Bedingung |
+|---|---|
+| Weltmeisterschaft | Gold, Silber und Bronze für Platz 1 bis 3, jede Teilnahme mit Platz |
+| Herr des Kaiserreichs | eine [offizielle Partie](/online/#offizielle-partien) „Kaiserreich“ gewinnen |
+| Meister | auf der großen Karte mit 30 Reichen gegen die KI „Schwer“ gewinnen |
+| Klassiker | nach den [klassischen Regeln](/rulesets/) gewinnen |
+
+## Statistik
+
+- Männer ausgehoben: Rekruten, Söldner und Verstärkungen.
+- Taler eingenommen: Steuern, Tribut, Häfen, Marktverkäufe, die Kasse des Kaisers oder Sultans und Kriegsentschädigungen.
+- Gefallene: nur aus Schlachten, nicht aus Plünderungen.
+- Rekorde wie größtes Heer oder größter Schatz zählen alle deine Reiche zusammen, einmal pro Jahr in deinem Zug.
+- Siegquote: gewonnene geteilt durch beendete Partien.

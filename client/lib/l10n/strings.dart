@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:game_core/game_core.dart' as gc;
 
+import 'parts/achievements_strings.dart';
 import 'parts/events_strings.dart';
 import 'parts/game_strings.dart';
 import 'parts/menus_strings.dart';
@@ -44,6 +45,7 @@ final Map<String, Map<String, String>> _table = {
     ...uxMenusEn,
     ...uxWarEn,
     ...uxLobbyEn,
+    ...achievementsEn,
   },
   'de': {
     ..._coreDe,
@@ -62,6 +64,7 @@ final Map<String, Map<String, String>> _table = {
     ...uxMenusDe,
     ...uxWarDe,
     ...uxLobbyDe,
+    ...achievementsDe,
   },
 };
 
@@ -292,6 +295,19 @@ String applyPlurals(String template, Map<String, Object?>? params) {
 String formatDecimal(double value) {
   final text = value.toStringAsFixed(1);
   return appLocale.value == 'de' ? text.replaceAll('.', ',') : text;
+}
+
+/// [value] with thousands separators in the active locale's notation:
+/// "12.500" in German, "12,500" in English.
+String formatInt(int value) {
+  final digits = value.abs().toString();
+  final sep = appLocale.value == 'de' ? '.' : ',';
+  final out = StringBuffer(value < 0 ? '-' : '');
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) out.write(sep);
+    out.write(digits[i]);
+  }
+  return out.toString();
 }
 
 /// Server timestamps (ISO 8601, UTC) rendered in the device's timezone

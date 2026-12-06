@@ -285,6 +285,10 @@ void marry(GameState state, Person a, Person b, List<GameEvent> events,
       'b': b.name,
       'aId': a.id,
       'bId': b.id,
+      // Houses at the wedding, for player statistics.
+      'aHouse': a.dynasty,
+      'bHouse': b.dynasty,
+      if (a.commoner || b.commoner) 'commoner': true,
       if (consented) 'consented': true,
     },
   ));

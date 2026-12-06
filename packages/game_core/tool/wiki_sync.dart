@@ -69,6 +69,11 @@ Map<String, Object?> wikiData() => {
       'militarySpyCost': militarySpyCost,
       'assassinCost': assassinCost,
       'maxAgentsPerMission': maxAgentsPerMission,
+      // Player statistics and achievements (2026-12-05).
+      'achMinYearsForPlayed': minYearsForPlayed,
+      'achBlitzMaxRounds': blitzMaxRounds,
+      'achDavidOdds': davidOdds,
+      for (final a in achievements) 'ach_${a.id}': a.tiers,
       'mapSizes': [
         for (final m in MapSize.values.reversed)
           {

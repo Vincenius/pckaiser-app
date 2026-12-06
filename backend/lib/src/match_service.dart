@@ -4,6 +4,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
 
@@ -2204,6 +2205,55 @@ class MatchService {
     return match.playerByTurnOrder(humanIndex)?.playerId;
   }
 
+  /// Player statistics (since 2026-12-05): counts what is new in [state]
+  /// for every seat of [match] (`recordStats` in game_core — the same
+  /// bookkeeping the app runs for local games). Never fails the commit.
+  Future<void> _recordStats(MatchRecord match, GameState state) async {
+    final context = StatsContext(
+      mode: match.settings.championship != null
+          ? StatsMode.championship
+          : StatsMode.online,
+      roomTemplate: match.settings.template,
+    );
+    final date = _clock().toIso8601String().substring(0, 10);
+    // Room codes are reused: the game id keeps a new match apart from an
+    // old one under the same code.
+    final gameKey = '${match.id}:${state.gameId}';
+    for (final seat in match.players) {
+      try {
+        await _locked('stats:${seat.playerId}', () async {
+          final before = await _store.playerStats(seat.playerId);
+          final stats =
+              before == null ? PlayerStats() : PlayerStats.fromJson(before);
+          final after = recordStats(stats, state,
+                  gameKey: gameKey,
+                  seat: StatsSeat.human(seat.turnOrder),
+                  context: context,
+                  date: date)
+              .stats
+              .toJson();
+          if (before != null && jsonEncode(after) == jsonEncode(before)) {
+            return;
+          }
+          await _store.savePlayerStats(seat.playerId, after);
+        });
+      } catch (e) {
+        print('[stats] ${match.id}/${seat.playerId}: $e');
+      }
+    }
+  }
+
+  /// A player's statistics without the per-match bookkeeping (empty
+  /// document before the first counted turn).
+  Future<Map<String, dynamic>> playerStats(String playerId) async {
+    if (await _store.player(playerId) == null) {
+      throw ApiException(404, 'api.unknownPlayer');
+    }
+    final json = await _store.playerStats(playerId);
+    return (json == null ? PlayerStats() : PlayerStats.fromJson(json))
+        .toPublicJson();
+  }
+
   /// Writes the new state into the record, refreshes status/winner and
   /// the deadline, and sends the pushes for the new situation.
   ///
@@ -2235,6 +2285,7 @@ class MatchService {
 
     match.stateJson = state.toJson();
     match.updatedAt = _clock();
+    await _recordStats(match, state);
     if (match.settings.championship != null && previous != null) {
       await _noteChampionshipEliminations(match, previous, state);
     }

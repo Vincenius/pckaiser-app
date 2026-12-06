@@ -24,6 +24,8 @@ const Map<String, String> whatsnewDe = {
   'whatsnew.1_0_0.4':
       'Online: Krieg live auf der Karte, private Nachrichten und feste '
       'Zeit pro Zug',
+  'whatsnew.1_0_0.5':
+      'Neu: Erfolge und Statistik über alle Partien (Startbildschirm)',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
       'Neu: die PCKaiser-Weltmeisterschaft, eine Partie im Jahr für bis zu '
@@ -74,6 +76,8 @@ const Map<String, String> whatsnewEn = {
       'popularity below 20 costs you your realm',
   'whatsnew.1_0_0.4':
       'Online: wars live on the map, private messages and a fixed time per turn',
+  'whatsnew.1_0_0.5':
+      'New: achievements and statistics across all games (home screen)',
   // --- v0.3.0 --- Headlines only: the modal is a glance, not a changelog.
   'whatsnew.0_3_0.0':
       'New: the PCKaiser World Championship, one game a year for up to 16 '

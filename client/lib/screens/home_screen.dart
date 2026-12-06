@@ -21,6 +21,7 @@ import '../widgets/update_banner.dart' show showUpdateHintDialog;
 import '../widgets/war_status.dart';
 import '../widgets/whats_new_dialog.dart';
 import 'about_screen.dart';
+import 'achievements_screen.dart';
 import 'championship_screen.dart';
 import 'game_screen.dart';
 import 'online_match_screen.dart';
@@ -399,6 +400,15 @@ class _HomeScreenState extends State<HomeScreen> {
               alignment: WrapAlignment.center,
               spacing: 4,
               children: [
+                TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const AchievementsScreen(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.military_tech_outlined),
+                  label: Text(tr('ach.title')),
+                ),
                 TextButton.icon(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(

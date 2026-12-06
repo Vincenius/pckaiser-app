@@ -224,7 +224,13 @@ void resolveAssassinations(
         slot: order.sponsorSlot,
         type: 'assassinationSucceeded',
         visibility: EventVisibility.owner,
-        payload: {'victim': victim.name, 'targetSlot': targetSlot},
+        payload: {
+          'victim': victim.name,
+          'targetSlot': targetSlot,
+          // The victim's crown, for player statistics ("Königsmord").
+          if (victim.id == state.kaiserId) 'office': 'kaiser',
+          if (victim.id == state.sultanId) 'office': 'sultan',
+        },
       ));
       dyn.handleDeath(state, victim, rng, events);
     } else {

@@ -49,7 +49,7 @@ export default defineConfig({
 				group('Dynastie', 'Dynasty', ['dynasty', 'emperor']),
 				group('Politik', 'Politics', ['espionage', 'transfers']),
 				group('Gefahren', 'Dangers', ['collapse', 'disasters']),
-				group('Mitspieler', 'Players', ['ai', 'online']),
+				group('Mitspieler', 'Players', ['ai', 'online', 'achievements']),
 				group('Versionen', 'Versions', ['versions']),
 			],
 		}),

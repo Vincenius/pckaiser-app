@@ -27,6 +27,7 @@ class Api {
       ..post('/api/v1/players', _registerPlayer)
       ..patch('/api/v1/players/<id>', _updatePlayer)
       ..get('/api/v1/players/<id>/matches', _playerMatches)
+      ..get('/api/v1/players/<id>/stats', _playerStats)
       ..get('/api/v1/championship', _currentChampionship)
       ..get('/api/v1/championship/results', _championshipResults)
       ..post('/api/v1/matches', _createMatch)
@@ -105,6 +106,11 @@ class Api {
                     await _messages.unreadCount(m['id'] as String, id),
               },
           ]);
+
+  /// The player's statistics and achievements (online matches only; the
+  /// app keeps local games' statistics on the device).
+  Future<Response> _playerStats(Request request, String id) =>
+      _guard(request, () => _service.playerStats(id));
 
   /// `{championship}`: the Weltmeisterschaft open for sign-up, null
   /// outside the window (wrapped — the client's envelope parser expects an
