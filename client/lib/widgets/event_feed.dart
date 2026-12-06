@@ -156,10 +156,11 @@ String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
       {'realm': realm},
     ),
     'divorce' => tr('ev.divorce', {'a': p['a'], 'b': p['b']}),
-    'birth' => tr('ev.birth', {
+    'birth' => tr(p['twin'] != null ? 'ev.birthTwins' : 'ev.birth', {
       'realm': realm,
       'parent': p['parent'],
       'child': p['child'],
+      'twin': p['twin'],
     }),
     'personDied' => tr('ev.personDied', {
       'realm': realm,

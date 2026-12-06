@@ -2,7 +2,7 @@
 title: Dynastie
 description: Tod, Heirat, Kinder und Erbfolge.
 summary: "Ohne Erben verlierst du dein Reich. Heirate früh und bekomme Kinder."
-keywords: "Familie, Ehe, Hochzeit, Tod, Sohn, Tochter, Nachfolger, Thronfolger, Geburt"
+keywords: "Familie, Ehe, Hochzeit, Tod, Sohn, Tochter, Nachfolger, Thronfolger, Geburt, Geburtenrate, Zwillinge, Alter der Mutter"
 sources:
   - packages/game_core/lib/src/rules/dynasty.dart
   - packages/game_core/lib/src/actions/apply_action.dart
@@ -40,7 +40,20 @@ Beide müssen unverheiratet und ab 14 sein, verschiedenes Geschlecht und dieselb
 
 ## Kinder
 
-Jedes Ehepaar bekommt pro Jahr mit <V k="birthChancePercent" /> % ein Kind. Es gehört zur Dynastie des Vaters.
+Die Chance eines Ehepaars auf ein Kind im Jahr hängt vom Alter der Mutter ab. Heiratest du jung, bekommst du mehr Kinder. Ältere Mütter bekommen seltener Kinder, dafür öfter Zwillinge.
+
+| Alter der Mutter | Kind im Jahr | Zwillinge je Geburt |
+|---|---|---|
+| bis <V k="birthChanceAgeLimits" i={0} /> | <V k="birthChancePercents" i={0} /> % | <V k="twinChancePercents" i={0} /> % |
+| bis <V k="birthChanceAgeLimits" i={1} /> | <V k="birthChancePercents" i={1} /> % | <V k="twinChancePercents" i={1} /> % |
+| bis <V k="birthChanceAgeLimits" i={2} /> | <V k="birthChancePercents" i={2} /> % | <V k="twinChancePercents" i={2} /> % |
+| bis <V k="birthChanceAgeLimits" i={3} /> | <V k="birthChancePercents" i={3} /> % | <V k="twinChancePercents" i={3} /> % |
+| bis <V k="birthChanceAgeLimits" i={4} /> | <V k="birthChancePercents" i={4} /> % | <V k="twinChancePercents" i={4} /> % |
+| bis <V k="birthChanceAgeLimits" i={5} /> | <V k="birthChancePercents" i={5} /> % | <V k="twinChancePercents" i={5} /> % |
+| bis <V k="birthChanceAgeLimits" i={6} /> | <V k="birthChancePercents" i={6} /> % | <V k="twinChancePercents" i={6} /> % |
+| älter | keins | keine |
+
+Das Kind gehört zur Dynastie des Vaters.
 
 Ausnahme: Ist nur die Mutter aus einer Dynastie, die ein Mensch spielt, gehört das Kind zu ihrer Dynastie.
 

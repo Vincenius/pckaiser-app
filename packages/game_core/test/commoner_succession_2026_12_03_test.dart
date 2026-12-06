@@ -104,20 +104,17 @@ void main() {
     expect(presumptiveHeir(s, 1)?.id, old.id);
   });
 
-  test('couples have a child in 33 % of years, classic 25 %', () {
-    int births(Ruleset ruleset) {
-      var n = 0;
-      for (var seed = 0; seed < 2000; seed++) {
-        final s = _game(ruleset: ruleset);
-        _wedCommoner(s, _ruler(s));
-        final before = s.persons.length;
-        runDynastyPhase(s, 1, Rng(seed * 7919), []);
-        if (s.persons.length > before) n++;
-      }
-      return n;
+  // Modern births go by the mother's age since 2026-12-06, see
+  // birth_by_age_2026_12_06_test.dart.
+  test('classic couples have a child in 25 % of years', () {
+    var n = 0;
+    for (var seed = 0; seed < 2000; seed++) {
+      final s = _game(ruleset: Ruleset.classic);
+      _wedCommoner(s, _ruler(s));
+      final before = s.persons.length;
+      runDynastyPhase(s, 1, Rng(seed * 7919), []);
+      if (s.persons.length > before) n++;
     }
-
-    expect(births(Ruleset.modern), inInclusiveRange(590, 730));
-    expect(births(Ruleset.classic), inInclusiveRange(430, 570));
+    expect(n, inInclusiveRange(430, 570));
   });
 }

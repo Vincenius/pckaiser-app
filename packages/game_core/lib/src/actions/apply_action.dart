@@ -1317,7 +1317,14 @@ List<GameEvent> _resolveDecision(
       // with the final name, in the round the child is named — so other
       // players see the real name, a round after the birth, never both the
       // provisional name and a same-round notice.
-      if (child != null && payload.containsKey('parent')) {
+      // Twins are announced together, once the second one is named; a
+      // twin who died unnamed is left out.
+      final twin = state.persons[payload['twinId'] as int?];
+      final twinUnnamed = twin != null &&
+          state.pendingDecisions
+              .any((d) => d != decision && d.id == 'childname-${twin.id}');
+      final born = [if (child != null) child, if (twin != null) twin]..sort((a, b) => a.id.compareTo(b.id));
+      if (born.isNotEmpty && payload.containsKey('parent') && !twinUnnamed) {
         events.add(GameEvent(
           year: state.year,
           slot: decision.decidingSlot,
@@ -1326,8 +1333,9 @@ List<GameEvent> _resolveDecision(
           payload: {
             'parent': payload['parent'],
             'partner': payload['partner'],
-            'child': child.name,
-            'gender': payload['gender'],
+            'child': born.first.name,
+            'gender': born.first.gender,
+            if (born.length > 1) 'twin': born.last.name,
           },
         ));
       }

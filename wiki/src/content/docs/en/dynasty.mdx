@@ -2,7 +2,7 @@
 title: Dynasty
 description: Death, marriage, children and succession.
 summary: "Without heirs you lose your realm. Marry early and have children."
-keywords: "family, wedding, death, son, daughter, successor, birth"
+keywords: "family, wedding, death, son, daughter, successor, birth, birth rate, twins, mother's age"
 sources:
   - packages/game_core/lib/src/rules/dynasty.dart
   - packages/game_core/lib/src/actions/apply_action.dart
@@ -40,7 +40,20 @@ Both must be unmarried and 14 or older, of different gender and the same religio
 
 ## Children
 
-Each married couple has a <V k="birthChancePercent" />% chance of a child per year. It belongs to the father's dynasty.
+A married couple's chance of a child each year depends on the mother's age. Marry young and you get more children. Older mothers have children less often, but twins more often.
+
+| Mother's age | Child per year | Twins per birth |
+|---|---|---|
+| up to <V k="birthChanceAgeLimits" i={0} /> | <V k="birthChancePercents" i={0} />% | <V k="twinChancePercents" i={0} />% |
+| up to <V k="birthChanceAgeLimits" i={1} /> | <V k="birthChancePercents" i={1} />% | <V k="twinChancePercents" i={1} />% |
+| up to <V k="birthChanceAgeLimits" i={2} /> | <V k="birthChancePercents" i={2} />% | <V k="twinChancePercents" i={2} />% |
+| up to <V k="birthChanceAgeLimits" i={3} /> | <V k="birthChancePercents" i={3} />% | <V k="twinChancePercents" i={3} />% |
+| up to <V k="birthChanceAgeLimits" i={4} /> | <V k="birthChancePercents" i={4} />% | <V k="twinChancePercents" i={4} />% |
+| up to <V k="birthChanceAgeLimits" i={5} /> | <V k="birthChancePercents" i={5} />% | <V k="twinChancePercents" i={5} />% |
+| up to <V k="birthChanceAgeLimits" i={6} /> | <V k="birthChancePercents" i={6} />% | <V k="twinChancePercents" i={6} />% |
+| older | none | none |
+
+The child belongs to the father's dynasty.
 
 Exception: if only the mother's dynasty is played by a person, the child belongs to her dynasty.
 

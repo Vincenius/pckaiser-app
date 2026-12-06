@@ -64,7 +64,33 @@
   "plunderKillsPerStrength": 5,
   "bankruptcyGraceTurns": 3,
   "uprisingPopularity": 20,
-  "birthChancePercent": 33,
+  "birthChanceAgeLimits": [
+    19,
+    24,
+    29,
+    34,
+    39,
+    44,
+    49
+  ],
+  "birthChancePercents": [
+    40,
+    50,
+    48,
+    45,
+    40,
+    28,
+    12
+  ],
+  "twinChancePercents": [
+    1,
+    1,
+    2,
+    2,
+    3,
+    3,
+    3
+  ],
   "guardCap": 50,
   "guardCost": 100,
   "economySpyCost": 200,

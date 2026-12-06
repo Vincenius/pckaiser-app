@@ -18,6 +18,13 @@ const Map<String, String> miscDe = {
   'dec.warDefenseBody': '{realm} hat dir den Krieg erklärt\u00A0!',
   'dec.childBornBoy': 'Ein Junge ist geboren\u00A0! Wie soll er heißen?',
   'dec.childBornGirl': 'Ein Mädchen ist geboren\u00A0! Wie soll sie heißen?',
+  'dec.twinFirstBoy':
+      'Zwillinge\u00A0! Das erste ist ein Junge. Wie soll er heißen?',
+  'dec.twinFirstGirl':
+      'Zwillinge\u00A0! Das erste ist ein Mädchen. Wie soll sie heißen?',
+  'dec.twinSecondBoy': 'Der zweite Zwilling ist ein Junge. Wie soll er heißen?',
+  'dec.twinSecondGirl':
+      'Der zweite Zwilling ist ein Mädchen. Wie soll sie heißen?',
   'dec.electionVoteTitle': 'Kaiserwahl — deine Stimme',
   'dec.electionCandidate': '{name} (Bestechung: {amount} T)',
   'dec.coercionTitle': 'Zwang',
@@ -105,6 +112,10 @@ const Map<String, String> miscEn = {
   'dec.warDefenseBody': '{realm} has declared war on you!',
   'dec.childBornBoy': 'A boy is born! What shall he be called?',
   'dec.childBornGirl': 'A girl is born! What shall she be called?',
+  'dec.twinFirstBoy': 'Twins! The first is a boy. What shall he be called?',
+  'dec.twinFirstGirl': 'Twins! The first is a girl. What shall she be called?',
+  'dec.twinSecondBoy': 'The second twin is a boy. What shall he be called?',
+  'dec.twinSecondGirl': 'The second twin is a girl. What shall she be called?',
   'dec.electionVoteTitle': 'Kaiser election — your vote',
   'dec.electionCandidate': '{name} (bribe: {amount} T)',
   'dec.coercionTitle': 'Coercion',

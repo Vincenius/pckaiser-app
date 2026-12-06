@@ -332,6 +332,20 @@ class _ChildNameDecisionCardState extends State<ChildNameDecisionCard> {
   bool get _male =>
       _child?.isMale ?? (widget.decision.payload['gender'] as int? ?? 0) == 0;
 
+  /// Twins (2026-12-06) say which of the two is being named.
+  String get _title {
+    final p = widget.decision.payload;
+    final twinId = p['twinId'] as int?;
+    if (twinId == null) return _male ? 'dec.childBornBoy' : 'dec.childBornGirl';
+    final first = (p['childId'] as int) < twinId;
+    return switch ((first, _male)) {
+      (true, true) => 'dec.twinFirstBoy',
+      (true, false) => 'dec.twinFirstGirl',
+      (false, true) => 'dec.twinSecondBoy',
+      (false, false) => 'dec.twinSecondGirl',
+    };
+  }
+
   @override
   void initState() {
     super.initState();
@@ -384,7 +398,7 @@ class _ChildNameDecisionCardState extends State<ChildNameDecisionCard> {
     return DecisionCard(
       slot: widget.decision.decidingSlot,
       state: widget.state,
-      title: tr(_male ? 'dec.childBornBoy' : 'dec.childBornGirl'),
+      title: tr(_title),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

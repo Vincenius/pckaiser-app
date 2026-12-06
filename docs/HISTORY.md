@@ -6,6 +6,28 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-06 — Births by the mother's age, twins (user request)
+
+Modern only. The flat 33 % birth chance per couple and year became a table by
+the mother's age (`birthChanceAgeLimits`/`birthChancePercents`: 40/50/48/45/40/28/12 %
+for ≤19 … ≤49, none from 50), plus twins per birth (`twinChancePercents`:
+1/1/2/2/3/3/3 %, rising with age like real non-identical twins). AI houses
+announce twins in one `birth` event (`twin` = second name); human twins get two
+linked `childName` cards (`twinId`) and one announcement after the second name.
+Stats count a twin event as two births.
+
+Calibrated with `tool/birth_sim.dart` (180 all-AI worlds, 1000–1200): births
+927 → 1070, mother's age at birth 32.5 → 27.7, ~19 twin pairs per world (1 in
+57 births), extinct houses 24.7 → 29.0, ruler-years without heir 16.2 → 16.9 %.
+Ending births at 50 alone already costs +3.4 extinct houses (old couples were
+saving houses); steeper curves after 35 cost about 4 more, so the drop is
+gentle. Player family (`family … heir`: ruler and heir wed a commoner from age
+A, 10 000 runs, 100 years, realm lost): A=18 1.9 → 1.3 %, 25 12.8 → 10.7 %,
+30 30.3 → 35.0 %, 35 47.1 → 65.9 %, 40 61.1 → 86.3 %. Early marriage is now
+safer than before, late marriage much riskier, as intended. The commoner
+spouse's age stays ±9 around the person (§14.1 gap), so an old widower can no
+longer save his line by marrying again.
+
 ## 2026-12-05 — Achievements and player statistics (user request)
 
 Lifetime statistics and 38 achievements per player (design in

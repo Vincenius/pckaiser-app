@@ -60,6 +60,8 @@ const Map<String, String> eventsDe = {
       '{realm}: bürgerlicher Heiratsantrag von {proposer} abgelehnt',
   'ev.divorce': 'Die Ehe von {a} und {b} wird geschieden (Religion)',
   'ev.birth': '{parent} von {realm} feiert die Geburt von {child}',
+  'ev.birthTwins':
+      '{parent} von {realm} feiert die Geburt der Zwillinge {child} und {twin}',
   'ev.personDied':
       '{name} von {realm} ist im Alter von {age} Jahren verstorben ({cause})',
   'ev.succession': '{realm}: Die Weisen erwählen {heir} zum Erben',
@@ -354,6 +356,8 @@ const Map<String, String> eventsEn = {
       "{realm}: {proposer}'s proposal to a commoner was rejected",
   'ev.divorce': 'The marriage of {a} and {b} is dissolved (religion)',
   'ev.birth': '{parent} of {realm} celebrates the birth of {child}',
+  'ev.birthTwins':
+      '{parent} of {realm} celebrates the birth of the twins {child} and {twin}',
   'ev.personDied': '{name} of {realm} has died at the age of {age} ({cause})',
   'ev.succession': '{realm}: the elders choose {heir} as heir',
   'ev.titlePromoted': '{realm}: new title {title}',

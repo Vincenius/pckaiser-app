@@ -251,7 +251,10 @@ _GameEnd _countEvent(PlayerStats s, GameTracker g, GameState state, GameEvent e,
         }
       }
     case 'birth':
-      if (ownSlotOrHouse.contains(e.slot)) s.add(StatKey.births, 1);
+      // Twins come as one event.
+      if (ownSlotOrHouse.contains(e.slot)) {
+        s.add(StatKey.births, p['twin'] != null ? 2 : 1);
+      }
     case 'succession':
       if (ownSlotOrHouse.contains(e.slot)) {
         g.successions++;

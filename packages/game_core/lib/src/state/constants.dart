@@ -265,7 +265,35 @@ const int movementPopularityDivisor = 20;
 /// two sides pick their routes by the same yardstick.
 const int warSeaRouteAdvantage = 5;
 
-/// `[DESIGNED 2026-12-03]` Chance in percent per year that a married couple
-/// has a child. Raised from the original 25 when commoner spouses stopped
-/// inheriting, so that houses do not die out by bad luck.
-const int birthChancePercent = 33;
+/// `[DESIGNED 2026-12-06, user request]` Modern: chance in percent per year
+/// that a married couple has a child, by the MOTHER's age. Each band runs up
+/// to and including [birthChanceAgeLimits]; past the last limit there are
+/// no more children. Replaced the flat 33 % (2026-12-03), under which a
+/// couple of seventy still had children. Calibrated with
+/// `tool/birth_sim.dart` (180 all-AI worlds, 1000–1200): about 15 % more
+/// births, mothers 28 instead of 32 at birth, and about 4 more of ~25 houses
+/// die out per world. Most of that comes from mothers over 50 no longer
+/// having children; a steeper drop after 35 cost about 4 more.
+const List<int> birthChanceAgeLimits = [19, 24, 29, 34, 39, 44, 49];
+const List<int> birthChancePercents = [40, 50, 48, 45, 40, 28, 12];
+
+/// `[DESIGNED 2026-12-06, user request]` Modern: chance in percent that a
+/// birth brings twins, by the mother's age (same bands as
+/// [birthChanceAgeLimits]). Like real (non-identical) twins they get more
+/// likely with the mother's age.
+const List<int> twinChancePercents = [1, 1, 2, 2, 3, 3, 3];
+
+int _byMotherAge(List<int> percents, int motherAge) {
+  for (var i = 0; i < birthChanceAgeLimits.length; i++) {
+    if (motherAge <= birthChanceAgeLimits[i]) return percents[i];
+  }
+  return 0;
+}
+
+/// Modern birth chance in percent for a mother aged [motherAge].
+int birthChancePercentFor(int motherAge) =>
+    _byMotherAge(birthChancePercents, motherAge);
+
+/// Modern twin chance in percent per birth for a mother aged [motherAge].
+int twinChancePercentFor(int motherAge) =>
+    _byMotherAge(twinChancePercents, motherAge);

@@ -77,8 +77,14 @@ void runDynastyPhase(
     if (person.spouseId != null) {
       // Births fire once per couple — processed from the husband's side
       // (single-parent phantom children are handled below).
-      if (person.isMale && _birthDue(state, rng)) {
-        _birth(state, person, state.persons[person.spouseId!], rng, events);
+      if (person.isMale) {
+        final wife = state.persons[person.spouseId!];
+        if (_birthDue(state, wife, rng)) {
+          // Modern: twins, more often the older the mother.
+          final twins = !state.isClassic &&
+              rng.nextInt(100) < twinChancePercentFor(wife!.age);
+          _birth(state, person, wife, rng, events, twins: twins);
+        }
       }
       continue;
     }
@@ -140,10 +146,12 @@ bool memberOfRulingHouse(GameState state, Realm realm, Person person) {
 bool isBarredCommoner(GameState state, Person person) =>
     person.commoner && !state.isClassic;
 
-/// Classic (§15.3) keeps the original 25 %.
-bool _birthDue(GameState state, Rng rng) => state.isClassic
+/// Classic (§15.3) keeps the original flat 25 %; modern goes by the
+/// mother's age ([birthChancePercentFor]).
+bool _birthDue(GameState state, Person? mother, Rng rng) => state.isClassic
     ? rng.nextInt(4) == 0
-    : rng.nextInt(100) < birthChancePercent;
+    : mother != null &&
+        rng.nextInt(100) < birthChancePercentFor(mother.age);
 
 /// Whether [personId] sits on either side of a pending `marriageConsent`.
 /// Such a person is off the market until the answer lands: an interim
@@ -378,11 +386,13 @@ void rehomeHouse(GameState state, int slot, List<GameEvent> events) {
   }
 }
 
-/// §15.3 birth. [mother] is null for the 50% phantom birth. Children of
+/// §15.3 birth. [partner] is null for the 50% phantom birth. Children of
 /// human dynasties get a provisional table name plus a `childName` pending
-/// decision (non-blocking rename).
+/// decision (non-blocking rename). With [twins] a second child follows
+/// (own gender roll, another name); a computer house announces both in one
+/// event, a human one once both are named (see `childName`).
 void _birth(GameState state, Person parent, Person? partner, Rng rng,
-    List<GameEvent> events) {
+    List<GameEvent> events, {bool twins = false}) {
   // §14.2 is patrilineal: the child follows the father ([parent], always the
   // male — see the §14.3 loop). Under gender-equal succession a ruling queen
   // keeps her OWN line: when the couple spans a human and a non-human house,
@@ -403,22 +413,9 @@ void _birth(GameState state, Person parent, Person? partner, Rng rng,
   }
   final coParent = identical(lineParent, parent) ? partner : parent;
   final dynasty = state.dynasty(lineParent.dynasty);
-  final gender = rng.nextInt(2);
-  final muslim = dynasty.religion == Religion.moslemisch;
-  final List<String> names = muslim
-      ? (gender == 0 ? ottomanMaleNames : ottomanFemaleNames)
-      : (gender == 0 ? europeanMaleNames : europeanFemaleNames);
-  final child = Person(
-    id: state.nextPersonId++,
-    name: names[rng.nextInt(names.length)],
-    age: 0, // original left this uninitialized — deliberate fix
-    dynasty: lineParent.dynasty,
-    gender: gender,
-  );
-  state.persons[child.id] = child;
-  dynasty.memberIds.add(child.id);
-  lineParent.childrenIds.add(child.id);
-  coParent?.childrenIds.add(child.id);
+  final first = _newChild(state, lineParent, coParent, rng);
+  final second =
+      twins ? _newChild(state, lineParent, coParent, rng, twinOf: first) : null;
 
   if (dynasty.status == DynastyStatus.human) {
     // [DESIGNED] A human dynasty names its newborn before the world hears
@@ -428,18 +425,24 @@ void _birth(GameState state, Person parent, Person? partner, Rng rng,
     // same round the child is born. The parent's own notice is the naming
     // prompt itself; emitting a birth event here would both leak the
     // placeholder name to rivals and announce it a round too early.
-    state.pendingDecisions.add(PendingDecision(
-      id: 'childname-${child.id}',
-      type: 'childName',
-      decidingSlot: lineParent.dynasty,
-      payload: {
-        'childId': child.id,
-        'suggestedName': child.name,
-        'parent': lineParent.name,
-        'partner': coParent?.name,
-        'gender': gender,
-      },
-    ));
+    for (final child in [first, if (second != null) second]) {
+      final twin = identical(child, first) ? second : first;
+      state.pendingDecisions.add(PendingDecision(
+        id: 'childname-${child.id}',
+        type: 'childName',
+        decidingSlot: lineParent.dynasty,
+        payload: {
+          'childId': child.id,
+          'suggestedName': child.name,
+          'parent': lineParent.name,
+          'partner': coParent?.name,
+          'gender': child.gender,
+          // Twins point at each other: the birth is announced once, when
+          // the later of the two is named.
+          if (second != null) 'twinId': twin!.id,
+        },
+      ));
+    }
     return;
   }
   // AI dynasties have no naming step — announce the birth at once.
@@ -451,10 +454,40 @@ void _birth(GameState state, Person parent, Person? partner, Rng rng,
     payload: {
       'parent': lineParent.name,
       'partner': coParent?.name,
-      'child': child.name,
-      'gender': gender,
+      'child': first.name,
+      'gender': first.gender,
+      if (second != null) 'twin': second.name,
     },
   ));
+}
+
+/// One newborn of [lineParent]'s house, linked to both parents. A twin
+/// never gets the name of its sibling [twinOf].
+Person _newChild(
+    GameState state, Person lineParent, Person? coParent, Rng rng,
+    {Person? twinOf}) {
+  final dynasty = state.dynasty(lineParent.dynasty);
+  final gender = rng.nextInt(2);
+  final muslim = dynasty.religion == Religion.moslemisch;
+  final List<String> names = muslim
+      ? (gender == 0 ? ottomanMaleNames : ottomanFemaleNames)
+      : (gender == 0 ? europeanMaleNames : europeanFemaleNames);
+  // Twins never share a name.
+  final pool = twinOf == null
+      ? names
+      : [for (final n in names) if (n != twinOf.name) n];
+  final child = Person(
+    id: state.nextPersonId++,
+    name: pool[rng.nextInt(pool.length)],
+    age: 0, // original left this uninitialized — deliberate fix
+    dynasty: lineParent.dynasty,
+    gender: gender,
+  );
+  state.persons[child.id] = child;
+  dynasty.memberIds.add(child.id);
+  lineParent.childrenIds.add(child.id);
+  coParent?.childrenIds.add(child.id);
+  return child;
 }
 
 /// Design decision (2026-06-10, CHECKLIST resolved-questions log): when a
