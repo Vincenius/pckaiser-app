@@ -42,6 +42,9 @@ class StatsService {
 
   final _unlocks = StreamController<List<AchievementUnlock>>.broadcast();
 
+  /// The last queued write of [_file]; writes run one after another.
+  Future<void> _writing = Future.value();
+
   /// Achievement tiers reached in a local game, for the in-game notice.
   Stream<List<AchievementUnlock>> get unlocks => _unlocks.stream;
 
@@ -66,9 +69,15 @@ class StatsService {
       _stats = update.stats;
       final after = jsonEncode(_stats.toJson());
       if (after != before) {
-        final tmp = File('${_file.path}.tmp');
-        await tmp.writeAsString(after, flush: true);
-        await tmp.rename(_file.path);
+        // One write at a time: two overlapping saves shared the temp file
+        // and could rename a half-written or older document into place.
+        final write = _writing.then((_) async {
+          final tmp = File('${_file.path}.tmp');
+          await tmp.writeAsString(after, flush: true);
+          await tmp.rename(_file.path);
+        });
+        _writing = write.catchError((Object _) {});
+        await write;
       }
       if (update.unlocked.isNotEmpty) _unlocks.add(update.unlocked);
     } on Object {

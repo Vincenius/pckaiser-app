@@ -466,6 +466,27 @@ void main() {
       );
     });
 
+    testWidgets('an opponent handed to the autopilot negotiates like the '
+        'computer: its readiness for peace is shown', (tester) async {
+      await panel(tester, (s) {
+        final anna = s.realm(1).troops.single;
+        s.activeWar!
+          ..actingSlot = 2
+          ..autoSlots.add(1)
+          // Anna's army stands on its pre-war spot: the engine's §11.2
+          // rule makes a delegated attacker accept peace at round end.
+          ..snapshots[1] = [
+            gc.UnitSnapshot(
+              name: anna.name,
+              x: anna.x,
+              y: anna.y,
+              unitId: anna.id,
+            ),
+          ];
+      });
+      expect(find.text(tr('uxw.hintEnemyWantsPeace')), findsOneWidget);
+    });
+
     // Design 2026-12-04: opponent, round and clock moved from the panel
     // header into the war bar at the top.
     testWidgets('U3: the war clock runs in the war bar', (tester) async {

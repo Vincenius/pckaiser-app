@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:game_core/game_core.dart';
 
 import '../services/game_session.dart';
@@ -68,15 +69,15 @@ class DramaMemory {
       for (final p in [...?old?.shown, ...positions])
         if (p >= newFloor) p,
     }.toList()..sort();
-    _write(
-      slot,
-      _Record(
-        newFloor,
-        shown.length > _maxShown
-            ? shown.sublist(shown.length - _maxShown)
-            : shown,
-      ),
-    );
+    final kept = shown.length > _maxShown
+        ? shown.sublist(shown.length - _maxShown)
+        : shown;
+    // The online overview marks on every 10 s poll, mostly nothing new:
+    // rewriting the settings file each time was pointless disk wear.
+    if (old != null && newFloor == old.floor && listEquals(kept, old.shown)) {
+      return;
+    }
+    _write(slot, _Record(newFloor, kept));
   }
 
   /// The absolute positions of [events] in [state] (by identity).

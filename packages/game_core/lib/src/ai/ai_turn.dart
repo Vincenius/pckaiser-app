@@ -641,7 +641,9 @@ void _repositionTroops(
   final frontier = <(int, int)>[];
   for (var y = 0; y < map.height; y++) {
     for (var x = 0; x < map.width; x++) {
-      if (map.ownerAt(x, y) != slot) continue;
+      // Own LAND only: an own Hafen is a water tile, and a unit parked on
+      // it would stand at sea in peacetime.
+      if (map.ownerAt(x, y) != slot || !map.isLandAt(x, y)) continue;
       for (final (nx, ny) in map.neighborsOf(x, y)) {
         if (map.isWaterAt(nx, ny)) continue;
         if (map.ownerAt(nx, ny) != slot) {

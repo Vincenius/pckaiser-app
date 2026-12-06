@@ -6,6 +6,34 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-06 — Full-branch bug review (v1.0.0 vs main)
+
+Review of the whole codebase, branch changes first. Fixed (each with a
+regression test unless noted):
+- **Hidden info:** views carried the secret setup seed in `gameId`
+  (`newGame` derives it from the seed) — `_filterFor` now ships
+  `legacyGameId(map)`. `warDeclared` showed `attackerMen`/`defenderMen` to
+  everyone; each number now only reaches its own side.
+- **AI:** peacetime repositioning picked the own Hafen (water) as a
+  frontier tile, parking ~1 % of units at sea — land tiles only.
+- **Stats:** a conversion to Islam (reset to Scheich, class 9) counted as
+  "never left the first title" for "Der letzte Ritter" — `maxTitle` is now
+  on the Christian scale. Tribute PAID was counted as `goldEarned` (wiki
+  achievements page updated). Thresholds unchanged (tribute is ~10 % of tax).
+- **Backend:** `FileStore` refused player ids with `_` (which
+  `registerPlayer` accepts), so their stats were never saved. A refused
+  default answer in the timeout sweep no longer stalls the match (no test).
+  Admin `reset_name` on a deleted player: no 500 (no test).
+- **Client:** an offline settlement finish lost the picked loot tiles;
+  an outdated host's start/kick response dropped `update_required`;
+  `markShown` rewrote settings.json on every poll; achievement toasts at
+  turn end were wiped by the handoff clear (now held, no test); "Königssitz
+  verlegen" was enabled with no second seat and mid-war; "Truppe verlegen"
+  was enabled during war rounds; the war panel judged an autopiloted enemy's
+  peace wish as human; the field batch sheet assumed a 100 T minimum; the
+  warn line counted down a bankruptcy the first decade cannot have;
+  `stats.json` writes are serialized (no test).
+
 ## 2026-12-06 — Named family news, "Mitspieler" section (user report)
 
 "Bei den Meldungen sollen auch die Namen von Kindern und Städten angezeigt

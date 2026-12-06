@@ -233,6 +233,48 @@ void main() {
       expect(state.rngSeed, isNot(0));
     });
 
+    test('a war declaration shows each army size only to its owner '
+        '(2026-12-06)', () {
+      state.events.add(GameEvent(
+        year: 1010,
+        slot: 1,
+        type: 'warDeclared',
+        visibility: EventVisibility.public,
+        participants: const [1, 2],
+        payload: {'targetSlot': 2, 'attackerMen': 300, 'defenderMen': 120},
+      ));
+      Map<String, dynamic> payloadIn(GameState view) =>
+          view.events.lastWhere((e) => e.type == 'warDeclared').payload;
+      final attacker = payloadIn(visibleStateFor(state, 1));
+      expect(attacker['attackerMen'], 300);
+      expect(attacker.containsKey('defenderMen'), isFalse);
+      final defender = payloadIn(visibleStateFor(state, 2));
+      expect(defender['defenderMen'], 120);
+      expect(defender.containsKey('attackerMen'), isFalse);
+      final outsider = payloadIn(visibleStateForSpectator(state));
+      expect(outsider.containsKey('attackerMen'), isFalse);
+      expect(outsider.containsKey('defenderMen'), isFalse);
+      expect(outsider['targetSlot'], 2, reason: 'the declaration stays public');
+      expect(payloadIn(state)['defenderMen'], 120,
+          reason: 'the master state keeps the numbers for statistics');
+    });
+
+    test('never leaks the setup seed through the game id (2026-12-06)', () {
+      // newGame derives the id from the seed ('s' + base 36), and the seed
+      // replays newGame/startGame — the server keeps it secret for that.
+      expect(state.gameId, 's${5.toRadixString(36)}');
+      for (final view in [
+        visibleStateFor(state, 1),
+        visibleStateFor(state, 2),
+        visibleStateForSpectator(state),
+      ]) {
+        expect(view.gameId, isNot(state.gameId));
+        expect(view.gameId, legacyGameId(state.map));
+      }
+      expect(state.copy().gameId, state.gameId,
+          reason: 'the master state keeps its id');
+    });
+
     test('filters pending decisions, assassination orders and events', () {
       final view1 = visibleStateFor(state, 1);
       expect(view1.pendingDecisions, isEmpty);

@@ -163,8 +163,14 @@ class AdminApi {
           name,
           messageId: messageId as int?,
           resetName: (id) async {
-            await _matches.updatePlayer(id,
-                displayName: 'Spieler ${Random.secure().nextInt(9000) + 1000}');
+            try {
+              await _matches.updatePlayer(id,
+                  displayName:
+                      'Spieler ${Random.secure().nextInt(9000) + 1000}');
+            } on ApiException catch (e) {
+              // A deleted player has no name left to reset.
+              if (e.statusCode != 404) rethrow;
+            }
           },
         );
         if (!done) return _reply(404, {'error': 'not found'});

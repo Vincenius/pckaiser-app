@@ -75,6 +75,20 @@ void main() {
     expect(warningsFor(state, 1).first.text, startsWith('Hunger'));
   });
 
+  test('no bankruptcy countdown while the first decade protects', () {
+    final state = _game();
+    expect(gc.newPlayerProtectionActive(state), isTrue);
+    final realm = state.realm(1)
+      ..popularity = 60
+      ..population = 10;
+    realm.treasury = -gc.bankruptcyLimit(realm) - 1;
+    expect(gc.bankruptAtTurnEnd(state, 1), isFalse);
+    expect(
+      warningFor(state, 1)?.text,
+      tr('game.warnDebt', {'t': realm.treasury}),
+    );
+  });
+
   test('the last turn before the foreclosure is critical', () {
     final state = _game()..year = 1020;
     final realm = state.realm(1)

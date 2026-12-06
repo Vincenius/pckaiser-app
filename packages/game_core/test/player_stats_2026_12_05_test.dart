@@ -131,6 +131,42 @@ void main() {
     expect(stats.counter(StatKey.peacefulWins), 0);
   });
 
+  test('"Der letzte Ritter" survives no conversion to Islam (2026-12-06)', () {
+    // A King converting to Islam is reset to Scheich (9), numerically above
+    // every Christian class: it must not count as never having climbed.
+    final state = twoHumans();
+    state.realm(1).titleClass = 8;
+    var stats = track(PlayerStats(), state).stats;
+    expect(stats.counter(StatKey.topTitles), 1);
+    switchTitleLadder(state.realm(1), Religion.moslemisch);
+    expect(baseTitleClass(state.realm(1).titleClass), 9);
+    state.year += 1;
+    stats = track(stats, state).stats;
+    addEvent(state, 1, 'gameWon');
+    stats = track(stats, state).stats;
+    expect(stats.counter(StatKey.gamesWon), 1);
+    expect(stats.counter(StatKey.knightWins), 0);
+    expect(stats.counter(StatKey.topTitles), 1);
+
+    // A Scheich who never climbed still earns it.
+    final muslim = twoHumans();
+    switchTitleLadder(muslim.realm(1), Religion.moslemisch);
+    addEvent(muslim, 1, 'gameWon');
+    expect(
+        track(PlayerStats(), muslim).stats.counter(StatKey.knightWins), 1);
+  });
+
+  test('tribute paid is no income; the crown pot taken is (2026-12-06)', () {
+    final state = twoHumans();
+    var stats = track(PlayerStats(), state).stats;
+    final before = stats.counter(StatKey.goldEarned);
+    addEvent(state, 1, 'turnUpkeep',
+        {'tax': 100, 'tribute': 10, 'harborIncome': 5, 'wages': 40});
+    addEvent(state, 1, 'tributeCollected', {'amount': 300, 'office': 'kaiser'});
+    stats = track(stats, state).stats;
+    expect(stats.counter(StatKey.goldEarned) - before, 405);
+  });
+
   test('a Kaiserreich room win is a trophy', () {
     final state = twoHumans();
     addEvent(state, 1, 'gameWon');

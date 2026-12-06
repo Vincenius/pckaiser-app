@@ -315,6 +315,118 @@ void main() {
     expect(buildFamilyTree(c.state, 1).cardHeight, 72);
   });
 
+  // Review 2026-12-06: every realm starts on a Burg, which alone unlocked
+  // "Königssitz verlegen" — the map pick then offered only the current
+  // seat, which the engine rejects. Mid-war the engine refuses as well.
+  group('Königssitz verlegen', () {
+    Finder relocateRow() => find.ancestor(
+      of: find.text(tr('menus.relocateSeat')),
+      matching: find.byType(ListTile),
+    );
+
+    testWidgets('locked while the current seat is the only seat tile', (
+      tester,
+    ) async {
+      final c = await soloGame(tester);
+      c.currentRealm.treasury = 40000;
+      expect(relocationTargets(c.state, 1), isEmpty);
+      await openMenu(tester, c, showMiscMenu);
+      expect(
+        find.descendant(
+          of: relocateRow(),
+          matching: find.text(tr('menus.needSeatBuilding')),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a second seat tile unlocks it, without the current one', (
+      tester,
+    ) async {
+      final c = await soloGame(tester);
+      final state = c.state;
+      final realm = c.currentRealm;
+      realm.treasury = 40000;
+      final map = state.map;
+      final seat = map.index(realm.capitalX, realm.capitalY);
+      final other = [
+        for (var i = 0; i < map.owner.length; i++)
+          if (i != seat && map.owner[i] == 1) i,
+      ].first;
+      map.building[other] = gc.Building.burg;
+      expect(relocationTargets(state, 1), {other});
+      await openMenu(tester, c, showMiscMenu);
+      expect(
+        find.descendant(
+          of: relocateRow(),
+          matching: find.byIcon(Icons.lock_outline),
+        ),
+        findsNothing,
+      );
+    });
+
+    testWidgets('locked mid-war', (tester) async {
+      final c = await soloGame(tester);
+      final state = c.state;
+      final realm = c.currentRealm;
+      realm.treasury = 40000;
+      final map = state.map;
+      final seat = map.index(realm.capitalX, realm.capitalY);
+      final other = [
+        for (var i = 0; i < map.owner.length; i++)
+          if (i != seat && map.owner[i] == 1) i,
+      ].first;
+      map.building[other] = gc.Building.burg;
+      state.activeWar = gc.ActiveWar(attackerSlot: 2, defenderSlot: 1);
+      await openMenu(tester, c, showMiscMenu);
+      expect(
+        find.descendant(
+          of: relocateRow(),
+          matching: find.text(tr('menus.notMidWar')),
+        ),
+        findsOneWidget,
+      );
+    });
+  });
+
+  // Review 2026-12-06: MoveTroop is a mobilization action — the engine
+  // refuses it once the war rounds run, so the row says so up front.
+  testWidgets('troop sheet: moving is locked during the war rounds', (
+    tester,
+  ) async {
+    final c = await soloGame(tester);
+    final realm = c.currentRealm;
+    realm.troops.add(
+      gc.Troop(
+        id: 78,
+        name: 'Garde',
+        men: 12,
+        troopClass: gc.TroopClass.infanterie,
+        quality: gc.TroopQuality.regular,
+        garrisonCounted: true,
+        x: realm.capitalX,
+        y: realm.capitalY,
+      ),
+    );
+    c.state.activeWar = gc.ActiveWar(attackerSlot: 2, defenderSlot: 1);
+    await openMenu(
+      tester,
+      c,
+      (context, controller) =>
+          showTroopActions(context, controller, realm.troops.length - 1),
+    );
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text(tr('menus.moveTroop')),
+          matching: find.byType(ListTile),
+        ),
+        matching: find.text(tr('menus.notMidWar')),
+      ),
+      findsOneWidget,
+    );
+  });
+
   // Every action sheet at 390×844 with 200 % text: no overflow.
   group('no overflow with large text', () {
     final menus = <String, void Function(BuildContext, GameController)>{

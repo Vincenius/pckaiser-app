@@ -637,13 +637,14 @@ class _WarPanelState extends State<WarPanel> {
     final selectedTroop = selected != null && selected < realm.troops.length
         ? realm.troops[selected]
         : null;
-    final enemyHuman =
-        state.dynasty(enemySlot).status == gc.DynastyStatus.human;
+    // The engine's own test: a human side handed to the autopilot
+    // negotiates peace like a computer side at the round end.
+    final enemyLive = gc.warSideIsHuman(state, war, enemySlot);
     // §11.2 AI peace rules, surfaced: when the AI opponent would say yes,
     // tell the player that wishing for peace actually ends the war. A
     // human opponent's explicit peace wish is visible to both combatants
     // and surfaced the same way.
-    final enemyReady = enemyHuman
+    final enemyReady = enemyLive
         ? war.wantsPeace(enemySlot)
         : gc.aiWouldAcceptPeace(state, enemySlot);
     // Capital occupation decides the war at round end — but only when

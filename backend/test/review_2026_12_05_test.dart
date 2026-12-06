@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:backend/backend.dart';
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
@@ -112,5 +114,24 @@ void main() {
     final updated = await service.updatePlayer(a.id, appVersion: '1.0.0');
     expect(updated.appVersion, '1.0.0');
     expect((await store.player(a.id))!.fcmToken, 't' * 200);
+  });
+
+  test('FileStore keeps the stats of every id registerPlayer accepts',
+      () async {
+    // Player ids may contain `_` (registerPlayer's pattern); the stats file
+    // guard used to refuse them, so those players' stats were never saved.
+    final dir = Directory.systemTemp.createTempSync('pck_stats');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final files = FileStore(dir.path);
+    final fileService = MatchService(files, LogPushService());
+    final a = await fileService.registerPlayer(
+        id: 'device_1', displayName: 'Anna');
+    await files.savePlayerStats(a.id, {
+      'counters': {'gamesPlayed': 1},
+    });
+    expect((await files.playerStats(a.id))?['counters'], {'gamesPlayed': 1});
+    // Path characters stay refused.
+    await files.savePlayerStats('../x', {'counters': {}});
+    expect(await files.playerStats('../x'), isNull);
   });
 }

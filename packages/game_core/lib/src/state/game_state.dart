@@ -361,10 +361,11 @@ class GameState {
   }
 
   /// Deep copy — the working idiom for `(state, action, rng) → state`
-  /// until a real persistent-structure need shows up.
-  GameState copy() => GameState(
+  /// until a real persistent-structure need shows up. [gameId] replaces
+  /// the id in the copy (the hidden-information filter uses it).
+  GameState copy({String? gameId}) => GameState(
         schemaVersion: schemaVersion,
-        gameId: gameId,
+        gameId: gameId ?? this.gameId,
         year: year,
         reformationYear: reformationYear,
         ottomanYear: ottomanYear,

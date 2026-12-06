@@ -1907,11 +1907,18 @@ class MatchService {
         // defaults, then end the turn with no actions.
         for (final d in [...state.pendingDecisions]) {
           if (d.decidingSlot != awaitedSlot) continue;
-          state = _apply(
-              state,
-              ResolveDecision(
-                  slot: awaitedSlot, decisionId: d.id, choice: const {}),
-              ignored);
+          // A default the engine refuses must not stall the match: the
+          // sweep would hit the same refusal on every later pass.
+          try {
+            state = _apply(
+                state,
+                ResolveDecision(
+                    slot: awaitedSlot, decisionId: d.id, choice: const {}),
+                ignored);
+          } on ApiException catch (e) {
+            print('[sweep] ${match.id}: decision ${d.id} '
+                'not resolved: ${e.message}');
+          }
         }
         state = _endTurnAndAdvance(state, ignored);
       } else {

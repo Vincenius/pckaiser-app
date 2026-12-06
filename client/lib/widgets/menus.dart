@@ -1180,6 +1180,9 @@ void showTroopActions(
               title: tr('menus.moveTroop'),
               // Relocating troops is free — only building costs Züge.
               subtitle: tr('menus.moveTroopSubtitle'),
+              // A mobilization action: open before the rounds, then the
+              // engine refuses it (war moves go through the war panel).
+              disabledReason: armingBlocked ? notMidWar : null,
               onTap: () {
                 Navigator.pop(sheetContext);
                 controller.startTilePick(
@@ -1787,7 +1790,12 @@ void showMiscMenu(BuildContext context, GameController controller) {
       : tr('menus.nobodyMarriageable');
   final isKaiser = state.kaiserId != null && realm.rulerId == state.kaiserId;
   final isSultan = state.sultanId != null && realm.rulerId == state.sultanId;
-  final seatBlocked = seatCandidates(state, slot).isEmpty
+  // Engine gates of RelocateCapital, mirrored: no move mid-war, and a
+  // target other than the current seat (every realm starts on a Burg, so
+  // that tile alone used to unlock the row — and then failed on tap).
+  final seatBlocked = gc.seatChoiceBlocked(state, slot)
+      ? tr('menus.notMidWar')
+      : relocationTargets(state, slot).isEmpty
       ? tr('menus.needSeatBuilding')
       : !seatMoveFree && realm.treasury < gc.relocateCapitalCost
       ? _missing(gc.relocateCapitalCost, realm.treasury)
@@ -1963,7 +1971,7 @@ Future<void> _showRelocateCapital(
   final slot = controller.currentSlot;
   final state = controller.state;
   final free = gc.seatMoveIsFree(state, slot);
-  final candidates = seatCandidates(state, slot);
+  final candidates = relocationTargets(state, slot);
   if (candidates.isEmpty) {
     _toast(context, tr('menus.needSeatBuilding'));
     return;
@@ -1983,6 +1991,16 @@ Future<void> _showRelocateCapital(
     gc.RelocateCapital(slot: slot, x: pick.$1, y: pick.$2),
     undoable: true,
   );
+}
+
+/// Tiles "Sitz verlegen" may move [slot]'s seat to: its own Stadt/Burg/
+/// Palast tiles except the current seat, which the engine rejects
+/// (`alreadyYourSeat`).
+@visibleForTesting
+Set<int> relocationTargets(gc.GameState state, int slot) {
+  final realm = state.realm(slot);
+  return seatCandidates(state, slot)
+    ..remove(state.map.index(realm.capitalX, realm.capitalY));
 }
 
 /// Dynasty overview ("Dynastien-Info"): every living member of [slot]'s

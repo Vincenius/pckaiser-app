@@ -146,12 +146,19 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _unlocks = StatsService.instance?.unlocks.listen((reached) {
       if (!mounted) return;
+      final controller = _controller;
       for (final u in reached) {
-        _toast(
-          tr('ach.unlockedToast', {
-            'name': achievementName(u.achievement, u.tier),
-          }),
-        );
+        final text = tr('ach.unlockedToast', {
+          'name': achievementName(u.achievement, u.tier),
+        });
+        // Unlocks arrive with the turn-end auto-save, right before the
+        // handoff clears every toast: hold them for the next turn start.
+        if (controller != null &&
+            (controller.busy || controller.handoffPending)) {
+          _heldUnlocks.add(text);
+        } else {
+          _toast(text);
+        }
       }
     });
     widget.sessionFuture.then(
@@ -210,6 +217,7 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
         _handoffWasPending = controller.handoffPending;
         controller.addListener(() {
           _clearToastsOnHandoff(controller);
+          _flushHeldUnlocks(controller);
           _showNewWarSteps(controller, game);
           game.updateState(controller.visibleState);
           game.highlightTiles = controller.seatPickCandidates;
@@ -531,6 +539,19 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
     final pending = controller.handoffPending;
     if (pending && !_handoffWasPending) clearGameToasts();
     _handoffWasPending = pending;
+  }
+
+  /// Achievement notices that came in while the turn ended (see the
+  /// `_unlocks` listener); shown once the next turn has started.
+  final List<String> _heldUnlocks = [];
+
+  void _flushHeldUnlocks(GameController controller) {
+    if (_heldUnlocks.isEmpty || controller.busy || controller.handoffPending) {
+      return;
+    }
+    final held = List.of(_heldUnlocks);
+    _heldUnlocks.clear();
+    held.forEach(_toast);
   }
 
   bool _autoStartScheduled = false;

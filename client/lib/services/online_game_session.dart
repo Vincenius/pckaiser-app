@@ -156,6 +156,12 @@ class OnlineGameSession implements LiveGameSession {
   /// Sends the buffered settlement taps as one atomic batch. On rejection
   /// (desync) the local optimistic state is stale — resync before
   /// rethrowing so the UI never keeps tiles the server refused.
+  ///
+  /// Without a usable answer (offline, timeout) the taps stay buffered:
+  /// the board still shows them, and dropping them let the retried
+  /// "finish" end the settlement without the picked loot. Should the batch
+  /// have arrived after all, the server refuses the repeat, and that
+  /// rejection resyncs.
   Future<void> _flushAnnexes(int slot) async {
     if (_pendingAnnexes.isEmpty) return;
     final tiles = List.of(_pendingAnnexes);
@@ -165,6 +171,10 @@ class OnlineGameSession implements LiveGameSession {
         action: SettlementAnnexMany(slot: slot, tiles: tiles).toJson(),
       );
     } on ActionException {
+      if (_lastSubmitError?.isOffline ?? false) {
+        _pendingAnnexes.insertAll(0, tiles);
+        rethrow;
+      }
       try {
         await refresh();
       } on ApiError {
@@ -220,12 +230,16 @@ class OnlineGameSession implements LiveGameSession {
   int _submissions = 0;
   int _submitting = 0;
 
+  /// Why the latest [_submit] failed; null after a success.
+  ApiError? _lastSubmitError;
+
   Future<Map<String, dynamic>> _submit({
     Map<String, dynamic>? action,
     bool endTurn = false,
   }) async {
     _submissions++;
     _submitting++;
+    _lastSubmitError = null;
     try {
       final view = endTurn
           ? await api.endTurn(
@@ -242,6 +256,7 @@ class OnlineGameSession implements LiveGameSession {
       _ingest(view);
       return view;
     } on ApiError catch (e) {
+      _lastSubmitError = e;
       // 400/403: engine validation / wrong turn. 426: this build is out of
       // date for the match (a newer app version changed the rules). And
       // statusCode 0 / 5xx: transport failure — the action did NOT happen.

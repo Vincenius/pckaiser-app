@@ -444,6 +444,17 @@ Future<bool> showFieldBatchSheet(
   final plans = {
     for (final b in [gc.Building.kornfeld, gc.Building.weide]) b: planFor(b),
   };
+  // The cheapest field that fits a selected tile's terrain: a Weide-only
+  // box (Berg) needs the Weide's price, not the cheaper Kornfeld's.
+  final state = controller.state;
+  int? cheapest;
+  for (final b in plans.keys) {
+    final fits = selectedFields.any(
+      (i) => gc.fieldFitsTerrain(state, b, state.map.terrain[i]),
+    );
+    final cost = gc.Building.cost[b]!;
+    if (fits && (cheapest == null || cost < cheapest)) cheapest = cost;
+  }
   var built = false;
 
   if (!context.mounted) return false;
@@ -459,7 +470,7 @@ Future<bool> showFieldBatchSheet(
             icon: Icons.block,
             text: realm.movementPoints < 1
                 ? tr('game.noMovesLeft')
-                : realm.treasury < 100
+                : cheapest != null && realm.treasury < cheapest
                 ? tr('game.notEnoughTaler')
                 : tr('game.noActionHere'),
           ),

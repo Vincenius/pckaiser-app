@@ -179,8 +179,9 @@ class FileStore implements GameStore {
   File _matchFile(String id) => File('$directory/matches/$id.json');
   File _statsFile(String id) => File('$directory/stats/$id.json');
 
-  /// Player ids become file names: the same guard as for match ids.
-  static final _safeId = RegExp(r'^[0-9A-Za-z-]{1,64}$');
+  /// Player ids become file names. Exactly the ids `registerPlayer` accepts
+  /// (`_` included): a narrower set silently dropped those players' stats.
+  static final _safeId = RegExp(r'^[0-9A-Za-z_-]{1,64}$');
 
   Map<String, dynamic> _readJson(File file) => file.existsSync()
       ? (jsonDecode(file.readAsStringSync()) as Map).cast<String, dynamic>()

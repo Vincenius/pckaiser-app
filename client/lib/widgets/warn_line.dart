@@ -66,8 +66,12 @@ List<Warning> warningsFor(gc.GameState state, int slot) {
     ));
   }
   if (realm.treasury < 0 && !gc.bankruptAtTurnEnd(state, slot)) {
+    // The first decade knows no bankruptcy: the debt clock does not run,
+    // so no countdown either.
     final overLimit =
-        !state.isClassic && realm.treasury < -gc.bankruptcyLimit(realm);
+        !state.isClassic &&
+        !gc.newPlayerProtectionActive(state) &&
+        realm.treasury < -gc.bankruptcyLimit(realm);
     final turnsLeft = gc.bankruptcyGraceTurns - realm.debtTurns;
     result.add((
       icon: Icons.money_off_outlined,

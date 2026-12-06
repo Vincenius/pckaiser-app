@@ -218,4 +218,39 @@ void main() {
     expect(tileOf(tester, 'Kornfeld').enabled, isFalse);
     expect(find.textContaining('Keine Züge mehr'), findsWidgets);
   });
+
+  testWidgets('a Berg-only box names the missing Taler at the Weide price', (
+    tester,
+  ) async {
+    final c = await controllerFor(tester);
+    final map = c.state.map;
+    // A free border tile turned to Berg: only a Weide fits on it.
+    final tile = freePlain(c);
+    map.terrain[map.index(tile.$1, tile.$2)] = gc.Terrain.berg;
+    final weide = gc.Building.cost[gc.Building.weide]!;
+    // Enough for a Kornfeld, not for the Weide.
+    c.currentRealm
+      ..movementPoints = 5
+      ..treasury = weide - 1;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1080, 2400);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showFieldBatchSheet(context, c, {
+                map.index(tile.$1, tile.$2),
+              }),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('Du hast nicht genügend Taler\u00A0!'), findsOneWidget);
+  });
 }

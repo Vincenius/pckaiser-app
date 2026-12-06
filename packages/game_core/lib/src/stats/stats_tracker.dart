@@ -208,9 +208,9 @@ _GameEnd _countEvent(PlayerStats s, GameTracker g, GameState state, GameEvent e,
     case 'tileConquered':
       if (own) s.add(StatKey.tilesConquered, 1);
     case 'turnUpkeep':
-      if (own) {
-        s.add(StatKey.goldEarned, n('tax') + n('tribute') + n('harborIncome'));
-      }
+      // `tribute` is what the realm PAID into the crown pot, not income;
+      // the office holder's take arrives as `tributeCollected`.
+      if (own) s.add(StatKey.goldEarned, n('tax') + n('harborIncome'));
     case 'goodsSold':
       if (own) s.add(StatKey.goldEarned, n('proceeds'));
     case 'tributeCollected':
@@ -312,9 +312,13 @@ void _snapshot(PlayerStats s, GameTracker g, GameState state, Set<int> slots,
     if (r.popularity < minPopularity) minPopularity = r.popularity;
     if (r.taxRate != 0) allTaxFree = false;
     if (r.debtTurns > 0 || r.treasury < 0) inDebt = true;
-    final title = baseTitleClass(r.titleClass);
+    // On the Christian scale: the Muslim classes (9–12) are numerically
+    // above every Christian one, so a King converting to Islam (reset to
+    // Scheich, 9) would otherwise look like a game that never left the
+    // first title ("Der letzte Ritter").
+    final title = christianEquivalentClass(r.titleClass);
     if (title > g.maxTitle) g.maxTitle = title;
-    if ((title == 8 || title == 12) && !g.topTitleCounted) {
+    if (title == 8 && !g.topTitleCounted) {
       g.topTitleCounted = true;
       s.add(StatKey.topTitles, 1);
     }
@@ -368,6 +372,7 @@ void _finish(PlayerStats s, GameTracker g, GameState state,
   final real = state.aiDifficulty != AiDifficulty.leicht;
   if (real && g.warsDeclared == 0) s.add(StatKey.peacefulWins, 1);
   if (real && g.commonerMarried) s.add(StatKey.commonerWins, 1);
+  // 9: a Muslim first title in a tracker written before 2026-12-06.
   if (real && (g.maxTitle == 1 || g.maxTitle == 9)) {
     s.add(StatKey.knightWins, 1);
   }

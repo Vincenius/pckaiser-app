@@ -199,7 +199,8 @@ class GameTracker {
   int belovedStreak;
   int belovedBest;
 
-  /// Highest title class (gender-neutral) reached in this game.
+  /// Highest title reached in this game, gender-neutral and on the
+  /// Christian scale (`christianEquivalentClass`: Scheich = Ritter = 1).
   int maxTitle;
   bool topTitleCounted;
   bool commonerMarried;

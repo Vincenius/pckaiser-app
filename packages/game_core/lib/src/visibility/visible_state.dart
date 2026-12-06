@@ -61,9 +61,11 @@ GameState visibleStateForSpectator(GameState state) =>
     _filterFor(state, const {});
 
 GameState _filterFor(GameState state, Set<int> ownSlots) {
-  final filtered = state.copy();
-
   // Never ship the RNG seed — it would make every future roll predictable.
+  // A new game's id is derived from the setup seed (`newGame`), so it
+  // would hand out the very seed the server keeps secret: views carry the
+  // terrain-derived id instead, which the public map already gives away.
+  final filtered = state.copy(gameId: legacyGameId(state.map));
   filtered.rngSeed = 0;
 
   // Slots whose troops the viewer may see: their own realms, plus BOTH
@@ -149,6 +151,30 @@ GameState _filterFor(GameState state, Set<int> ownSlots) {
           },
         },
       );
+    }
+    // A declaration is public, but the army sizes it records (player
+    // statistics, read on the master state) are each side's own secret —
+    // the enemy learns them only through spies (2026-12-06).
+    if (event.type == 'warDeclared') {
+      final hideAttacker = !ownSlots.contains(event.slot) &&
+          event.payload.containsKey('attackerMen');
+      final hideDefender = !ownSlots.contains(event.payload['targetSlot']) &&
+          event.payload.containsKey('defenderMen');
+      if (hideAttacker || hideDefender) {
+        filtered.events[i] = GameEvent(
+          year: event.year,
+          slot: event.slot,
+          type: event.type,
+          visibility: event.visibility,
+          participants: event.participants,
+          payload: {
+            for (final e in event.payload.entries)
+              if (!(hideAttacker && e.key == 'attackerMen') &&
+                  !(hideDefender && e.key == 'defenderMen'))
+                e.key: e.value,
+          },
+        );
+      }
     }
   }
   filtered.recapBaselines.removeWhere((slot, _) => !ownSlots.contains(slot));

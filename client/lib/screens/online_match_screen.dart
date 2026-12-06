@@ -1414,7 +1414,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _view = view;
+        _view = _keepUpdateFlag(view);
         _error = null;
       });
     } on ApiError catch (e) {
@@ -1431,7 +1431,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _view = view;
+        _view = _keepUpdateFlag(view);
         _error = null;
       });
     } on ApiError catch (e) {
@@ -1439,4 +1439,13 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       setState(() => _error = e);
     }
   }
+
+  /// The start and kick answers are views the server builds without this
+  /// build's version, so their `update_required` is always false: an
+  /// outdated build saw "Zug spielen" after the start, and every action of
+  /// that turn failed with 426. The flag of the last polled view holds.
+  Map<String, dynamic> _keepUpdateFlag(Map<String, dynamic> view) => {
+    ...view,
+    'update_required': _view?['update_required'] == true,
+  };
 }
