@@ -92,7 +92,8 @@ Client build-time flags (`--dart-define`), all optional:
 ## Tests & analysis
 
 Run this before every push — keep it green (no CI for the app yet;
-Jenkins will be used for the backend later):
+`./deploy.sh --test-only` runs the game_core and backend part, e.g. in
+Jenkins):
 
 ```bash
 # Rules engine
@@ -152,6 +153,35 @@ Compose env (set in the shell or in `backend/deploy/.env`):
 (default 3000, bound to localhost; point Nginx at it), plus
 `FIREBASE_SERVICE_ACCOUNT` as above, `ADMIN_PASSWORD_HASH`,
 `ADMIN_TOTP_SECRET` and the `SMTP_` values (next section).
+
+### Deploy with deploy.sh (Jenkins)
+
+`./deploy.sh` in the repository root does the whole server + wiki deploy on
+the Docker host: game_core and backend tests (`pub get`, `analyze`, `test`;
+in `dart:stable` when the host has no Dart), then it builds both images
+and starts them only when both builds succeed. Afterwards it waits until
+`/version` reports the `appVersion` from `versioning.dart` and the wiki
+answers.
+
+```bash
+./deploy.sh                  # tests, build, deploy server + wiki
+./deploy.sh --test-only      # tests only (e.g. on every push)
+./deploy.sh --skip-tests     # build + deploy only
+./deploy.sh --only server    # or --only wiki
+```
+
+- `ENV_FILE` — server env file (default `backend/deploy/.env`). Without it
+  the script refuses to deploy the server. In Jenkins, store the file as a
+  "Secret file" credential and bind it to `ENV_FILE` (Credentials Binding).
+- `COMPOSE_PROJECT` — compose project of the server (default `deploy`, the
+  name compose derives from `backend/deploy/`). The data lives in the
+  volume `<project>_pckaiser-data`; if it is missing but another
+  `*_pckaiser-data` volume exists, the script stops instead of starting
+  with an empty one.
+- Jenkins needs Docker on the agent (user in the `docker` group) and must
+  run on the host Nginx proxies to (ports are bound to localhost). Turn off
+  concurrent builds. Deploy only by hand, see "Deploy / release flow"
+  step 6.
 
 ### Admin dashboard
 
@@ -323,7 +353,8 @@ Xcode/Transporter to TestFlight.
    deploy, players on the new build cannot play online turns; a server
    deployed earlier would send old-build players to an update that is not
    in the store yet.
-7. Rebuild and deploy the rules wiki (see "Rules wiki").
+7. Rebuild and deploy the rules wiki (see "Rules wiki"). `./deploy.sh`
+   does steps 6 and 7 together (see "Deploy with deploy.sh").
 
 ### Weltmeisterschaft (yearly, automatic)
 
@@ -430,7 +461,7 @@ Deploy, from the repository root:
 docker compose -f landing/docker-compose.yml up -d --build
 ```
 
-The container listens on `127.0.0.1:3020` (`LANDING_PORT` changes it,
+The container listens on `127.0.0.1:3033` (`LANDING_PORT` changes it,
 `LANDING_URL` the public address); point Nginx at it
 (`backend/deploy/nginx-landing.conf.example`).
 
