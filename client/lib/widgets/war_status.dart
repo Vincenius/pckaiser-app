@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:game_core/game_core.dart' show GameState;
 
 import '../l10n/labels.dart';
 import '../l10n/strings.dart';
+import '../theme/pk_theme.dart';
 import 'decisions.dart' show formatWarStartTime;
+import 'realm_shield.dart';
 
 /// One line on the running war, for players who only watch it. [war] is the
 /// raw `activeWar` JSON, or the shortened copy in the server's match list.
@@ -60,6 +63,7 @@ class WarStatusCard extends StatelessWidget {
     this.statusLine,
     this.startLine,
     this.noteLine,
+    this.state,
   });
 
   final Map war;
@@ -74,49 +78,100 @@ class WarStatusCard extends StatelessWidget {
   /// the war.
   final String? noteLine;
 
+  /// The match state, so the realms show the same arms as on the map.
+  final GameState? state;
+
   /// Name of the player ruling a realm; null for a computer realm.
   final String? Function(int slot) playerOf;
 
   @override
   Widget build(BuildContext context) {
+    final pk = context.pk;
     final theme = Theme.of(context);
     Widget side(String slotKey, String roleKey) {
       final slot = war[slotKey] as int;
       return Padding(
-        padding: const EdgeInsets.only(top: 8),
-        child: Column(
+        padding: const EdgeInsets.only(top: 12),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              '${realmName(slot)} (${playerOf(slot) ?? tr('online.warComputer')})',
-              style: theme.textTheme.titleSmall,
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: RealmShield.of(slot, state: state, width: 20),
             ),
-            // Losses stay hidden: they hint at army strength (2026-12-04).
-            Text(tr(roleKey)),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${realmName(slot)} '
+                    '(${playerOf(slot) ?? tr('online.warComputer')})',
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  // Losses stay hidden: they hint at army strength
+                  // (2026-12-04).
+                  Text(
+                    tr(roleKey),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: pk.leinenMatt,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ],
         ),
       );
     }
 
+    // Same frame as the lobby's war status card (LobbyStatusCard, kind war):
+    // flush with the cards above and below it in the match list.
     return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      color: pk.eicheHell,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: pk.zinnober.withValues(alpha: 0.4)),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              war['phase'] == 'preparation'
-                  ? tr('online.warCardPreparation')
-                  : tr('online.warCardRounds', {
-                      'round': (war['round'] as int? ?? 0) + 1,
-                      'battles': war['battles'] as int? ?? 0,
-                    }),
-              style: theme.textTheme.titleMedium,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(Icons.shield_outlined, color: pk.zinnober),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    war['phase'] == 'preparation'
+                        ? tr('online.warCardPreparation')
+                        : tr('online.warCardRounds', {
+                            'round': (war['round'] as int? ?? 0) + 1,
+                            'battles': war['battles'] as int? ?? 0,
+                          }),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: pk.leinen,
+                    ),
+                  ),
+                ),
+              ],
             ),
             for (final line in [?statusLine, ?startLine, ?noteLine])
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text(line),
+                child: Text(
+                  line,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: pk.leinenMatt,
+                  ),
+                ),
               ),
             side('attackerSlot', 'online.warAttacker'),
             side('defenderSlot', 'online.warDefender'),

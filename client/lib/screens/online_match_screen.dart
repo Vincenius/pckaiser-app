@@ -587,6 +587,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
         if (status == 'active' && warJson != null)
           WarStatusCard(
             war: warJson,
+            state: state,
             statusLine: warStatusLine(
               warJson,
               awaitedName: awaitedName,

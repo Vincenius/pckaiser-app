@@ -6,7 +6,6 @@ import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../l10n/tile_labels.dart';
 import '../state/game_controller.dart';
-import '../wiki_link.dart';
 import 'confirm_dialog.dart';
 import 'menu_sheet.dart';
 import 'menus.dart' show showTroopActions;
@@ -405,7 +404,6 @@ Future<void> showTileActionSheet(
           '${state.map.isDevastatedAt(x, y, state.year) ? tr('game.devastatedUntil', {'year': state.map.devastatedUntil[state.map.index(x, y)]}) : ''}',
       titleIsName: false,
       subtitle: tileSubtitle,
-      actions: [WikiButton.topic(WikiTopics.buildCost)],
       children: [
         // Not tappable, no ripple: nothing to do here.
         if (builds.isEmpty && actions.isEmpty)

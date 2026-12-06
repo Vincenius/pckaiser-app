@@ -6,6 +6,30 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-06 — Online match: war card flush with the other cards (user report)
+
+`WarStatusCard` ("Krieg in Vorbereitung" / rounds) used a bare `Card` (4 px
+margin all round, radius 8), so it sat indented between the status card and
+the messages row. It now uses the `LobbyStatusCard` war frame: no side margin,
+12 px below, radius 12, zinnober border, shield icon; both realms show their
+arms (`state` passed in so they match the map).
+
+## 2026-12-06 — Handel: market first, price highlighted (user request)
+
+The Handel sheet lists the Markt group (sell grain/cattle, ships) above
+Einnahmen (taxes). The sell rows render the price per unit bold in brass;
+`uxm.surplusPrice` was split into `uxm.surplus` + `uxm.unitPrice`.
+
+## 2026-12-06 — Wiki linked from the main menu only (user request)
+
+The in-game "?" buttons (menus, amount sheets, warn line, turn and war
+reports, war bar, campaign sheet, tile sheet) and the "All changes in the
+wiki" button in the What's-new modal are gone, with `WikiTopic`/`WikiTopics`,
+`WikiButton` and `test/wiki_topics_test.dart`. The only link left is the
+About screen's "Wiki — alle Regeln" (main menu → Über). This supersedes the
+A9/C2 entry below; the 1.0.0 changelog row about the "?" was dropped
+(unreleased).
+
 ## 2026-12-06 — Births by the mother's age, twins (user request)
 
 Modern only. The flat 33 % birth chance per couple and year became a table by

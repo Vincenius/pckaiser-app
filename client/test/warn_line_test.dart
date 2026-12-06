@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart' as gc;
 import 'package:pckaiser/l10n/strings.dart';
 import 'package:pckaiser/widgets/warn_line.dart';
-import 'package:pckaiser/wiki_link.dart';
 
 gc.GameState _game({gc.Ruleset ruleset = gc.Ruleset.modern}) => gc.newGame(
   gc.GameSetup(
@@ -123,7 +122,6 @@ void main() {
             body: WarnLine(
               warning: (
                 icon: Icons.local_fire_department_outlined,
-                wiki: WikiTopics.popularity,
                 level: WarnLevel.critical,
                 remedy: null,
                 fix: WarnFix.none,

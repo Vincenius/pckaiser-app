@@ -348,7 +348,9 @@ class LobbyContinueCard extends StatelessWidget {
   }
 }
 
-/// The main-menu logo: a pixel sword on an oak circle with a brass ring.
+/// The main-menu logo: the green pixel-sword app icon (same asset as the
+/// launcher icon) in a brass ring, decoded at display size instead of the
+/// full 512 px (image-cache footprint).
 class LobbyLogo extends StatelessWidget {
   const LobbyLogo({super.key, this.size = 88});
 
@@ -356,57 +358,22 @@ class LobbyLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pk = context.pk;
     return ExcludeSemantics(
       child: Container(
         width: size,
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: pk.eicheHell,
-          border: Border.all(color: pk.messing, width: 2),
+          border: Border.all(color: context.pk.messing, width: 2),
         ),
-        child: CustomPaint(
-          painter: _SwordPainter(
-            blade: pk.leinenMatt,
-            edge: pk.leinen,
-            hilt: pk.zinnober,
+        child: ClipOval(
+          child: Image.asset(
+            'assets/icon/icon_small.png',
+            fit: BoxFit.cover,
+            cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
           ),
         ),
       ),
     );
   }
-}
-
-class _SwordPainter extends CustomPainter {
-  _SwordPainter({required this.blade, required this.edge, required this.hilt});
-
-  final Color blade;
-  final Color edge;
-  final Color hilt;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final u = size.width / 100;
-    canvas
-      ..save()
-      ..translate(size.width / 2, size.height / 2)
-      // Tip to the upper left, like the launcher icon.
-      ..rotate(-0.785398);
-    Rect r(double l, double t, double w, double h) =>
-        Rect.fromLTWH(l * u, t * u, w * u, h * u);
-    canvas
-      ..drawRect(r(-7, -38, 14, 50), Paint()..color = edge)
-      ..drawRect(r(-5, -36, 10, 46), Paint()..color = blade);
-    final hiltPaint = Paint()..color = hilt;
-    canvas
-      ..drawRect(r(-14, 12, 28, 7), hiltPaint)
-      ..drawRect(r(-4, 19, 8, 12), hiltPaint)
-      ..drawRect(r(-6, 31, 12, 6), hiltPaint)
-      ..restore();
-  }
-
-  @override
-  bool shouldRepaint(_SwordPainter old) =>
-      old.blade != blade || old.edge != edge || old.hilt != hilt;
 }

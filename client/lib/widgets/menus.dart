@@ -9,7 +9,6 @@ import '../l10n/strings.dart';
 import '../l10n/tile_labels.dart' show tileLocation;
 import '../state/game_controller.dart';
 import '../theme/pk_theme.dart';
-import '../wiki_link.dart';
 import 'campaign_sheet.dart';
 import 'confirm_dialog.dart';
 import 'decisions.dart' show seatCandidates;
@@ -78,7 +77,7 @@ RealmChoice _realmChoice(
 // --- Commerce ---------------------------------------------------------
 
 /// The Handel sheet — opened directly from the bottom action bar. Groups:
-/// Einnahmen (taxes), Markt (sell, ships), Andere Reiche (gifts); the final
+/// Markt (sell, ships), Einnahmen (taxes), Andere Reiche (gifts); the final
 /// "Reich oder Land abgeben" actions sit last, after a divider.
 void showCommerceMenu(BuildContext context, GameController controller) {
   final slot = controller.currentSlot;
@@ -121,13 +120,34 @@ void showCommerceMenu(BuildContext context, GameController controller) {
           grain ? realm.soldGrainThisTurn : realm.soldCattleThisTurn,
           stock,
         );
+        // The market price is what the player weighs here: brass and bold
+        // next to the plain surplus.
+        final pk = sheetContext.pk;
+        final subStyle = Theme.of(
+          sheetContext,
+        ).textTheme.bodyMedium?.copyWith(fontSize: 14, color: pk.leinenMatt);
         return MenuRow(
           icon: grain ? Icons.grass : Icons.pets,
           title: grain ? tr('sellGrain') : tr('sellCattle'),
-          subtitle: tr('uxm.surplusPrice', {
-            'surplus': stock,
-            'price': formatDecimal(price),
-          }),
+          subtitleWidget: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: tr('uxm.surplus', {'surplus': stock})),
+                const TextSpan(text: ' · '),
+                TextSpan(
+                  text: tr('uxm.unitPrice', {'price': formatDecimal(price)}),
+                  style: TextStyle(
+                    color: pk.messing,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: pkTabular,
+                  ),
+                ),
+              ],
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: subStyle,
+          ),
           value: blocked == null
               ? tr('uxm.upTo', {'amount': (stock * price).round()})
               : null,
@@ -141,23 +161,7 @@ void showCommerceMenu(BuildContext context, GameController controller) {
         title: tr('commerce'),
         value: tr('uxm.taler', {'n': realm.treasury}),
         children: [
-          if (!state.isClassic) ...[
-            MenuGroupHeader(
-              tr('uxm.groupIncome'),
-              trailing: WikiButton.topic(WikiTopics.taxes),
-            ),
-            MenuRow(
-              icon: Icons.account_balance_outlined,
-              title: tr('taxes'),
-              subtitle: taxPreview(state, realm, realm.taxRate),
-              value: '${realm.taxRate}${tr('menus.percentSuffix')}',
-              onTap: () => next(() => _taxSheet(context, controller)),
-            ),
-          ],
-          MenuGroupHeader(
-            tr('uxm.groupMarket'),
-            trailing: WikiButton.topic(WikiTopics.market),
-          ),
+          MenuGroupHeader(tr('uxm.groupMarket')),
           sellRow(gc.MarketGood.grain),
           sellRow(gc.MarketGood.cattle),
           MenuRow(
@@ -170,6 +174,16 @@ void showCommerceMenu(BuildContext context, GameController controller) {
             disabledReason: investBlocked,
             onTap: () => next(() => _investSheet(context, controller)),
           ),
+          if (!state.isClassic) ...[
+            MenuGroupHeader(tr('uxm.groupIncome')),
+            MenuRow(
+              icon: Icons.account_balance_outlined,
+              title: tr('taxes'),
+              subtitle: taxPreview(state, realm, realm.taxRate),
+              value: '${realm.taxRate}${tr('menus.percentSuffix')}',
+              onTap: () => next(() => _taxSheet(context, controller)),
+            ),
+          ],
           MenuGroupHeader(tr('uxm.groupRealms')),
           MenuRow(
             icon: Icons.payments_outlined,
@@ -304,7 +318,6 @@ void _taxSheet(BuildContext context, GameController controller) {
         allowZero: true,
         unit: tr('menus.percentSuffix'),
         confirmLabel: (rate) => tr('menus.confirmTax', {'n': rate}),
-        wiki: WikiTopics.taxes,
         detail: (rate) => taxPreview(state, realm, rate),
         onSubmit: (rate) {
           Navigator.pop(sheetContext);
@@ -498,7 +511,6 @@ void _sellSheet(
     max: stock,
     treasury: controller.currentRealm.treasury,
     gain: (amount) => (amount * price).round(),
-    wiki: WikiTopics.market,
     confirmLabel: (n) => tr(
       good == gc.MarketGood.grain
           ? 'menus.confirmSellGrain'
@@ -575,10 +587,7 @@ void showMilitaryMenu(BuildContext context, GameController controller) {
       title: tr('military'),
       value: tr('uxm.taler', {'n': realm.treasury}),
       children: [
-        MenuGroupHeader(
-          tr('uxm.groupRecruit'),
-          trailing: WikiButton.topic(WikiTopics.troops),
-        ),
+        MenuGroupHeader(tr('uxm.groupRecruit')),
         MenuRow(
           icon: Icons.person_add_alt_1,
           title: tr('recruit'),
@@ -626,7 +635,6 @@ void showMilitaryMenu(BuildContext context, GameController controller) {
                   treasury: controller.militaryRealm.treasury,
                   cost: gc.soeldnerCost,
                   confirmLabel: (n) => tr('menus.confirmSoeldner', {'n': n}),
-                  wiki: WikiTopics.troops,
                   onSubmit: (men) => _tryAction(
                     context,
                     controller,
@@ -869,7 +877,6 @@ void _recruitSheet(
                     max: maxMen,
                     treasury: realm.treasury,
                     cost: (men) => gc.recruitCost(men, troopClass),
-                    wiki: WikiTopics.troops,
                     confirmLabel: (n) => tr('menus.confirmRecruit', {'n': n}),
                     detail: (men) => tr('uxm.newStrength', {
                       'strength': gc.previewTroopStrength(
@@ -1520,10 +1527,7 @@ void showEspionageMenu(BuildContext context, GameController controller) {
         title: tr('espionage'),
         value: tr('uxm.taler', {'n': realm.treasury}),
         children: [
-          MenuGroupHeader(
-            tr('uxm.groupMissions'),
-            trailing: WikiButton.topic(WikiTopics.espionage),
-          ),
+          MenuGroupHeader(tr('uxm.groupMissions')),
           MenuRow(
             icon: Icons.bar_chart,
             title: tr('menus.spyEconomy'),
@@ -1606,7 +1610,6 @@ void _spySheet(
     initial: 1,
     cost: (agents) => agents * costPerAgent,
     confirmLabel: (n) => tr('menus.confirmSpies', {'n': n}),
-    wiki: WikiTopics.espionage,
     onSubmit: (target, agents) async {
       // The mission resolves within the action — the dialog waits for it
       // (spinner, no button), then shows the outcome. On a failure with
@@ -1710,7 +1713,6 @@ void _assassinSheet(BuildContext context, GameController controller) {
     initial: 1,
     cost: (agents) => agents * gc.assassinCost,
     confirmLabel: (n) => tr('menus.confirmAssassins', {'n': n}),
-    wiki: WikiTopics.assassination,
     lockedSlots: already,
     lockedReason: tr('menus.assassinAlready'),
     onSubmit: (target, agents) async {
@@ -1804,10 +1806,7 @@ void showMiscMenu(BuildContext context, GameController controller) {
         title: tr('misc'),
         value: tr('uxm.taler', {'n': realm.treasury}),
         children: [
-          MenuGroupHeader(
-            tr('uxm.groupActions'),
-            trailing: WikiButton.topic(WikiTopics.marriage),
-          ),
+          MenuGroupHeader(tr('uxm.groupActions')),
           MenuRow(
             icon: Icons.favorite_border,
             title: tr('proposeMarriage'),
@@ -1947,7 +1946,6 @@ void showMiscMenu(BuildContext context, GameController controller) {
               ),
               style: TextStyle(fontSize: 14, color: sheetContext.pk.leinenMatt),
             ),
-            trailing: WikiButton.topic(WikiTopics.electors),
           ),
         ],
       );
@@ -2163,7 +2161,6 @@ void _showMarriageCandidates(
         'name': proposer.name,
         'age': proposer.age,
       }),
-      actions: [WikiButton.topic(WikiTopics.marriage)],
       children: [
         for (final p in candidates)
           MenuRow(
@@ -2573,7 +2570,6 @@ void _showChronicle(BuildContext context, GameController controller) {
           MenuEmptyState(
             icon: Icons.history_edu,
             text: '${tr('menus.noKaiserYet')} ${tr('menus.chronicleGoal')}',
-            trailing: const WikiButton('emperor'),
           ),
         if (state.kaiserChronicle.isNotEmpty) ...[
           MenuGroupHeader(tr('menus.kaiser')),
@@ -2752,7 +2748,6 @@ void _amountSheet(
   int Function(int amount)? gain,
   String? Function(int amount)? detail,
   String Function(int amount)? confirmLabel,
-  WikiTopic? wiki,
   double? initial,
   required void Function(int amount) onSubmit,
 }) {
@@ -2769,7 +2764,6 @@ void _amountSheet(
         child: _AmountSlider(
           title: title,
           confirmLabel: confirmLabel,
-          wiki: wiki,
           max: max,
           min: -allowNegative,
           treasury: treasury,
@@ -2804,7 +2798,6 @@ Future<void> _targetThenAmount(
   int? Function(int amount)? cost,
   String? Function(int amount)? detail,
   String Function(int amount)? confirmLabel,
-  WikiTopic? wiki,
   double? initial,
   Set<int> lockedSlots = const {},
   String? lockedReason,
@@ -2838,7 +2831,6 @@ Future<void> _targetThenAmount(
     cost: cost,
     detail: detail,
     confirmLabel: confirmLabel,
-    wiki: wiki,
     initial: initial,
     onSubmit: (amount) => onSubmit(target, amount),
   );
@@ -2861,16 +2853,12 @@ class _AmountSlider extends StatefulWidget {
     this.allowZero = false,
     this.unit = '',
     this.confirmLabel,
-    this.wiki,
     this.head,
     this.foot,
     required this.onSubmit,
   });
 
   final String title;
-
-  /// Wiki section for the "?" beside the title.
-  final WikiTopic? wiki;
 
   /// The confirm button's text for the chosen amount, verb + amount
   /// ("70 Korn verkaufen").
@@ -2986,14 +2974,7 @@ class _AmountSliderState extends State<_AmountSlider> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(widget.title, style: theme.textTheme.titleLarge),
-              ),
-              if (widget.wiki case final topic?) WikiButton.topic(topic),
-            ],
-          ),
+          Text(widget.title, style: theme.textTheme.titleLarge),
           if (widget.head != null) ...[
             const SizedBox(height: 12),
             widget.head!,

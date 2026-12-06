@@ -8,16 +8,13 @@
 const Map<String, String> whatsnewDe = {
   'whatsnew.title': 'Was ist neu?',
   'whatsnew.close': 'Schließen',
-  'whatsnew.wiki': 'Alle Änderungen im Wiki',
   // --- v1.0.0 --- Headlines only; the full list is in the wiki
-  // (versions.mdx), linked from the dialog.
+  // (versions.mdx).
   'whatsnew.1_0_0.0':
       'Neues Aussehen und einfachere Bedienung: alle Menüs in einer Leiste '
       'unten, Warnungen vor Hunger, Schulden und Aufstand',
-  'whatsnew.1_0_0.1':
-      'Neu: Regelwerk „Klassisch“ mit den Regeln des Originals',
-  'whatsnew.1_0_0.2':
-      'Neu: ein Wiki mit allen Regeln. Das „?“ im Spiel führt direkt hin',
+  'whatsnew.1_0_0.1': 'Neu: Regelwerk „Klassisch“ mit den Regeln des Originals',
+  'whatsnew.1_0_0.2': 'Neu: ein Wiki mit allen Regeln',
   'whatsnew.1_0_0.3':
       'Nahrung zählt mehr, Kavallerie ist schneller, und wer seine Runde mit '
       'Beliebtheit unter 20 beendet, verliert sein Reich',
@@ -62,15 +59,13 @@ const Map<String, String> whatsnewDe = {
 const Map<String, String> whatsnewEn = {
   'whatsnew.title': "What's new?",
   'whatsnew.close': 'Close',
-  'whatsnew.wiki': 'All changes in the wiki',
   // --- v1.0.0 --- Headlines only; the full list is in the wiki
-  // (versions.mdx), linked from the dialog.
+  // (versions.mdx).
   'whatsnew.1_0_0.0':
       'New look and simpler controls: every menu in one bar at the bottom, '
       'warnings about famine, debt and uprisings',
   'whatsnew.1_0_0.1': 'New: "Classic" rules from the original game',
-  'whatsnew.1_0_0.2':
-      'New: a wiki with every rule. The "?" in the game takes you there',
+  'whatsnew.1_0_0.2': 'New: a wiki with every rule',
   'whatsnew.1_0_0.3':
       'Food matters more, cavalry is faster, and ending your turn with '
       'popularity below 20 costs you your realm',

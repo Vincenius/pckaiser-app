@@ -9,7 +9,6 @@ import '../l10n/tile_labels.dart' show tileLocation;
 import '../game/war_annex.dart';
 import '../state/game_controller.dart';
 import '../theme/pk_theme.dart';
-import '../wiki_link.dart';
 import 'decisions.dart'
     show askWarStartSlots, formatWarStartTime, promptDecisionsFor;
 import 'menus.dart' show showMilitaryMenu;
@@ -2251,7 +2250,7 @@ class WarBar extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
+              padding: const EdgeInsets.fromLTRB(0, 8, 12, 8),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -2309,7 +2308,6 @@ class WarBar extends StatelessWidget {
               ),
             ),
           ),
-          WikiButton.topic(WikiTopics.warRounds),
         ],
       ),
     );
@@ -2385,79 +2383,69 @@ class WarBar extends StatelessWidget {
 
 /// The full war goal and the rules of the war rounds (behind the goal
 /// chip): goal, orders, winter, peace, plunder and the map symbols.
-Future<void> showWarGoalSheet(BuildContext context, {required bool classic}) =>
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) {
-        final pk = sheetContext.pk;
-        final theme = Theme.of(sheetContext);
-        Widget rule(IconData icon, String text) => Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, size: 18, color: pk.messing),
-              const SizedBox(width: 10),
-              Expanded(child: Text(text)),
-            ],
-          ),
-        );
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        tr('uxw.goalSheetTitle'),
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    ),
-                    WikiButton.topic(WikiTopics.warRounds),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                rule(
-                  Icons.flag,
-                  tr(
-                    classic
-                        ? 'war.objectiveBannerClassic'
-                        : 'war.objectiveBanner',
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(tr('uxw.rulesTitle'), style: theme.textTheme.labelLarge),
-                const SizedBox(height: 6),
-                rule(Icons.touch_app, tr('uxw.ruleOrders')),
-                rule(
-                  Icons.ac_unit,
-                  tr(
-                    classic
-                        ? 'war.winterRuleTooltipClassic'
-                        : 'war.winterRuleTooltip',
-                  ),
-                ),
-                rule(
-                  Icons.handshake_outlined,
-                  tr(classic ? 'war.peaceTooltipClassic' : 'war.peaceTooltip'),
-                ),
-                rule(Icons.local_fire_department, tr('war.plunderHint')),
-                const SizedBox(height: 4),
-                Text(tr('uxw.legendTitle'), style: theme.textTheme.labelLarge),
-                const SizedBox(height: 6),
-                const WarLegend(),
-              ],
-            ),
-          ),
-        );
-      },
+Future<void> showWarGoalSheet(
+  BuildContext context, {
+  required bool classic,
+}) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  builder: (sheetContext) {
+    final pk = sheetContext.pk;
+    final theme = Theme.of(sheetContext);
+    Widget rule(IconData icon, String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: pk.messing),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text)),
+        ],
+      ),
     );
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(tr('uxw.goalSheetTitle'), style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            rule(
+              Icons.flag,
+              tr(
+                classic ? 'war.objectiveBannerClassic' : 'war.objectiveBanner',
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(tr('uxw.rulesTitle'), style: theme.textTheme.labelLarge),
+            const SizedBox(height: 6),
+            rule(Icons.touch_app, tr('uxw.ruleOrders')),
+            rule(
+              Icons.ac_unit,
+              tr(
+                classic
+                    ? 'war.winterRuleTooltipClassic'
+                    : 'war.winterRuleTooltip',
+              ),
+            ),
+            rule(
+              Icons.handshake_outlined,
+              tr(classic ? 'war.peaceTooltipClassic' : 'war.peaceTooltip'),
+            ),
+            rule(Icons.local_fire_department, tr('war.plunderHint')),
+            const SizedBox(height: 4),
+            Text(tr('uxw.legendTitle'), style: theme.textTheme.labelLarge),
+            const SizedBox(height: 6),
+            const WarLegend(),
+          ],
+        ),
+      ),
+    );
+  },
+);
 
 /// The online round clock with its unit ("9:28 min", "1:05 h"); vermilion
 /// in the last minute (review 15/14).

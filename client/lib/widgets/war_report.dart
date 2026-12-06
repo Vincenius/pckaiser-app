@@ -5,7 +5,6 @@ import '../l10n/labels.dart';
 import '../l10n/strings.dart' show tr;
 import '../l10n/tile_labels.dart';
 import '../theme/pk_theme.dart';
-import '../wiki_link.dart';
 import 'report_tone.dart';
 
 /// One rendered line of the war report popup.
@@ -247,7 +246,6 @@ Future<void> showWarReport(
               ),
             ),
             actions: [
-              const WikiButton('combat'),
               FilledButton(
                 onPressed: () => Navigator.pop(context),
                 child: Text(tr('war.continueLabel')),

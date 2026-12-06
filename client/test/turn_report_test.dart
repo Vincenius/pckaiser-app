@@ -11,7 +11,6 @@ import 'package:pckaiser/state/game_controller.dart';
 import 'package:pckaiser/widgets/decisions.dart';
 import 'package:pckaiser/widgets/event_feed.dart';
 import 'package:pckaiser/widgets/turn_report.dart';
-import 'package:pckaiser/wiki_link.dart';
 
 /// Turn-start report and recap after the UX tests of 2026-12-04: one dialog
 /// for numbers and news, year-on-year deltas, own rows for ship returns and
@@ -136,12 +135,6 @@ void main() {
     expect(find.textContaining('Neuer Titel: '), findsOneWidget);
     // Enough food is no news: only a shortage gets a line.
     expect(find.textContaining('Nahrung'), findsNothing);
-    // One wiki link for the whole report, not one per row.
-    final pages = tester
-        .widgetList<WikiButton>(find.byType(WikiButton))
-        .map((b) => b.page)
-        .toList();
-    expect(pages, ['turn']);
     // The ship return and promotion are rows of the report, not repeated
     // as recap lines.
     expect(find.textContaining(tr('ev.recapOwn')), findsNothing);

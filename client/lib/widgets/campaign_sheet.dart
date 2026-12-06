@@ -5,7 +5,6 @@ import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../state/game_controller.dart';
 import '../theme/pk_theme.dart';
-import '../wiki_link.dart';
 import 'decisions.dart' show announceWarStart, promptDecisionsFor;
 import 'menus.dart' show declareWarTargets, inLawCouple;
 import 'realm_shield.dart';
@@ -128,14 +127,9 @@ class _CampaignSheetState extends State<_CampaignSheet> {
     ];
     final couple = _target == null ? null : inLawCouple(state, slot, _target!);
 
-    Widget section(String label, {WikiTopic? wiki}) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 4, 4),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: theme.textTheme.labelMedium)),
-          if (wiki != null) WikiButton.topic(wiki),
-        ],
-      ),
+    Widget section(String label) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Text(label, style: theme.textTheme.labelMedium),
     );
 
     Widget realmRow(int target, {String? blocked}) {
@@ -216,10 +210,7 @@ class _CampaignSheetState extends State<_CampaignSheet> {
                     ),
                   ),
                 if (_targetHuman) ...[
-                  section(
-                    tr('war.planCommand'),
-                    wiki: WikiTopics.warBetweenPeople,
-                  ),
+                  section(tr('war.planCommand')),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: SegmentedButton<_Command>(

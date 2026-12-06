@@ -144,7 +144,7 @@ class MenuSheet extends StatelessWidget {
 }
 
 /// Small caps line above a group of rows ("EINNAHMEN", "MARKT" …), with an
-/// optional trailing widget (the wiki "?").
+/// optional trailing widget (e.g. a chip).
 class MenuGroupHeader extends StatelessWidget {
   const MenuGroupHeader(this.label, {super.key, this.trailing});
 

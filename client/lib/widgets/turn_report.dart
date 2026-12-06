@@ -5,7 +5,6 @@ import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../state/game_controller.dart';
 import '../theme/pk_theme.dart';
-import '../wiki_link.dart';
 import 'decision_cards.dart';
 import 'event_feed.dart'
     show
@@ -371,7 +370,7 @@ class _TurnReportViewState extends State<TurnReportView> {
             'ruler': rulerLabelOf(state, slot) ?? ruler.name,
           });
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(color: pk.pergamentLinie, width: 1.5),
@@ -407,7 +406,6 @@ class _TurnReportViewState extends State<TurnReportView> {
               ],
             ),
           ),
-          const WikiButton('turn'),
         ],
       ),
     );

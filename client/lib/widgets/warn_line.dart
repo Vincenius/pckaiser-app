@@ -3,7 +3,6 @@ import 'package:game_core/game_core.dart' as gc;
 
 import '../l10n/strings.dart';
 import '../theme/pk_theme.dart';
-import '../wiki_link.dart';
 
 /// How bad a warning is. [critical] loses the realm at the end of this
 /// turn (uprising, foreclosure); the warn line then gets a heavier rim and
@@ -17,7 +16,6 @@ enum WarnFix { commerce, none }
 typedef Warning = ({
   IconData icon,
   String text,
-  WikiTopic wiki,
   WarnLevel level,
   String? remedy,
   WarnFix fix,
@@ -27,7 +25,7 @@ typedef Warning = ({
 /// would be lost at the end of this turn (uprising in the modern ruleset,
 /// foreclosure), the fields cannot feed the people, the treasury is in
 /// debt (with the turns left until the foreclosure once past the limit).
-/// Numbers instead of sentences; the rules behind them are in the wiki.
+/// Numbers instead of sentences.
 List<Warning> warningsFor(gc.GameState state, int slot) {
   final realm = state.realm(slot);
   if (realm.isVacant) return const [];
@@ -35,7 +33,6 @@ List<Warning> warningsFor(gc.GameState state, int slot) {
   if (!state.isClassic && realm.popularity < gc.uprisingPopularity) {
     result.add((
       icon: Icons.local_fire_department,
-      wiki: WikiTopics.popularity,
       level: WarnLevel.critical,
       text: tr('game.warnUprising', {
         'pop': realm.popularity,
@@ -48,7 +45,6 @@ List<Warning> warningsFor(gc.GameState state, int slot) {
   if (gc.bankruptAtTurnEnd(state, slot)) {
     result.add((
       icon: Icons.gavel,
-      wiki: WikiTopics.economy,
       level: WarnLevel.critical,
       text: tr('ux.warnBankruptNow', {'t': realm.treasury}),
       remedy: tr('ux.warnRemedyBankrupt', {'limit': gc.bankruptcyLimit(realm)}),
@@ -59,7 +55,6 @@ List<Warning> warningsFor(gc.GameState state, int slot) {
   if (missing != 0) {
     result.add((
       icon: Icons.agriculture_outlined,
-      wiki: WikiTopics.famine,
       level: WarnLevel.warning,
       text: missing == null
           ? tr('game.warnHungerArmy')
@@ -76,7 +71,6 @@ List<Warning> warningsFor(gc.GameState state, int slot) {
     final turnsLeft = gc.bankruptcyGraceTurns - realm.debtTurns;
     result.add((
       icon: Icons.money_off_outlined,
-      wiki: WikiTopics.economy,
       level: WarnLevel.warning,
       text: overLimit
           ? tr('ux.warnDebtCountdown', {'t': realm.treasury, 'n': turnsLeft})
@@ -183,7 +177,7 @@ class WarnLine extends StatelessWidget {
   }
 }
 
-/// Every warning with its cause, what helps, the wiki link and — where a
+/// Every warning with its cause, what helps and — where a
 /// menu holds the remedy — a button that opens it.
 Future<void> showWarningsSheet(
   BuildContext context,
@@ -221,18 +215,20 @@ Future<void> showWarningsSheet(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Icon(w.icon, color: pk.zinnober),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            w.text,
-                            style: theme.textTheme.titleMedium,
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: Row(
+                        children: [
+                          Icon(w.icon, color: pk.zinnober),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              w.text,
+                              style: theme.textTheme.titleMedium,
+                            ),
                           ),
-                        ),
-                        WikiButton.topic(w.wiki),
-                      ],
+                        ],
+                      ),
                     ),
                     if (w.level == WarnLevel.critical)
                       Padding(

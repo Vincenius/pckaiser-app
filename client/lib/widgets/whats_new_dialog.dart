@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
 import '../release_notes.dart';
-import '../wiki_link.dart';
 
 /// "What's new" modal shown once per app version (see `release_notes.dart`).
 /// The caller decides *whether* to show it (SettingsService tracks the
@@ -15,10 +14,7 @@ Future<void> showWhatsNewDialog(BuildContext context, ReleaseNote note) {
   return showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      icon: Icon(
-        Icons.auto_awesome,
-        color: theme.colorScheme.primary,
-      ),
+      icon: Icon(Icons.auto_awesome, color: theme.colorScheme.primary),
       title: Text(tr('whatsnew.title')),
       content: SingleChildScrollView(
         child: Column(
@@ -56,15 +52,6 @@ Future<void> showWhatsNewDialog(BuildContext context, ReleaseNote note) {
         ),
       ),
       actions: [
-        // The bullets are headlines only; the full changelog with the
-        // reasons lives on the wiki's versions page.
-        TextButton(
-          onPressed: () {
-            final topic = WikiTopics.release(note.version);
-            openWiki(topic.page, topic.anchor);
-          },
-          child: Text(tr('whatsnew.wiki')),
-        ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(tr('whatsnew.close')),
