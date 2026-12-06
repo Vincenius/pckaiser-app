@@ -1,6 +1,7 @@
 import '../data/tables.dart';
 import '../map/map_generator.dart';
 import '../rng/rng.dart';
+import '../rules/population.dart' show rollVillagePopulation;
 import '../state/ai_difficulty.dart';
 import '../state/constants.dart';
 import '../state/dynasty.dart';
@@ -208,7 +209,8 @@ GameState newGame(GameSetup setup) {
     _placeStartingCross(map, realm, rng,
         dorfName: dorfName,
         componentSize: componentSize,
-        allowIslands: setup.ruleset == Ruleset.classic);
+        allowIslands: setup.ruleset == Ruleset.classic,
+        classic: setup.ruleset == Ruleset.classic);
     realms.add(realm);
   }
 
@@ -294,6 +296,7 @@ void _placeStartingCross(
   required String dorfName,
   required List<int> componentSize,
   required bool allowIslands,
+  required bool classic,
 }) {
   var largestComponent = 0;
   for (final s in componentSize) {
@@ -362,8 +365,7 @@ void _placeStartingCross(
       claim(nx, ny, Building.dorf);
       final town = Town(
         name: dorfName,
-        population: villageFoundingPopulation +
-            rng.nextInt(villageFoundingPopulationRoll),
+        population: rollVillagePopulation(rng, classic: classic),
         troopCapacity: 25,
         garrison: 0,
         buildingType: Building.dorf,

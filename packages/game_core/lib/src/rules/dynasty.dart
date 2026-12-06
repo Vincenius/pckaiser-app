@@ -1,3 +1,4 @@
+import '../classic/classic_rules.dart' show classicMarriageAcceptOneIn;
 import '../data/tables.dart';
 import '../rng/rng.dart';
 import '../state/constants.dart';
@@ -198,17 +199,21 @@ Person? findMarriageCandidate(GameState state, Person seeker, Rng rng) {
 /// §14.1: a computer-controlled target accepts one proposal in this many.
 const int marriageAcceptOneIn = 4;
 
+/// [marriageAcceptOneIn] under [state]'s ruleset.
+int marriageAcceptOneInFor(GameState state) =>
+    state.isClassic ? classicMarriageAcceptOneIn : marriageAcceptOneIn;
+
 /// The chance in percent that [target] accepts a proposal right away, or
 /// null when a human answers it. Shown in the marriage menu.
 int? marriageAcceptPercent(GameState state, Person target) =>
     state.dynasty(target.dynasty).status == DynastyStatus.human
         ? null
-        : 100 ~/ marriageAcceptOneIn;
+        : 100 ~/ marriageAcceptOneInFor(state);
 
 /// The chance in percent that a commoner accepts: always in modern, as
 /// rarely as anybody in classic (§14.1).
 int commonerAcceptPercent(GameState state) =>
-    state.isClassic ? 100 ~/ marriageAcceptOneIn : 100;
+    state.isClassic ? 100 ~/ classicMarriageAcceptOneIn : 100;
 
 /// §14.1 acceptance: an AI-controlled target rolls 25% immediately; a
 /// human-controlled target gets a `marriageConsent` pending decision
@@ -225,7 +230,7 @@ void proposeMarriage(GameState state, Person proposer, Person target, Rng rng,
     ));
     return;
   }
-  if (rng.nextInt(marriageAcceptOneIn) == 0) {
+  if (rng.nextInt(marriageAcceptOneInFor(state)) == 0) {
     marry(state, proposer, target, events); // "Angenommen !"
   } else {
     events.add(GameEvent(

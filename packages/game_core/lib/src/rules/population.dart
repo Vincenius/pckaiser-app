@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../classic/classic_population.dart';
+import '../classic/classic_rules.dart';
 import '../rng/rng.dart';
 import '../state/constants.dart';
 import '../state/game_event.dart';
@@ -372,14 +373,22 @@ void consumeFood(Realm realm) {
 const int marktPopulation = 500;
 const int stadtPopulation = 1000;
 
+/// §8.3: the inhabitants of a new Dorf under the given ruleset.
+int rollVillagePopulation(Rng rng, {required bool classic}) => classic
+    ? classicVillageFoundingPopulation +
+        rng.nextInt(classicVillageFoundingPopulationRoll)
+    : villageFoundingPopulation + rng.nextInt(villageFoundingPopulationRoll);
+
 /// §8.3 town transitions: Marktrecht at 500, Stadtrecht at 1000, death
 /// below 5 inhabitants (tile reverts to Kornfeld/Weide by terrain).
 void runTownTransitions(GameState state, Realm realm, List<GameEvent> events) {
   final map = state.map;
+  final markt = state.isClassic ? classicMarktPopulation : marktPopulation;
+  final stadt = state.isClassic ? classicStadtPopulation : stadtPopulation;
   for (var i = realm.towns.length - 1; i >= 0; i--) {
     final town = realm.towns[i];
 
-    if (town.population >= marktPopulation &&
+    if (town.population >= markt &&
         town.buildingType < Building.markt) {
       _setTownBuilding(state, realm, town, Building.markt);
       events.add(GameEvent(
@@ -390,7 +399,7 @@ void runTownTransitions(GameState state, Realm realm, List<GameEvent> events) {
         payload: {'name': town.name, 'building': Building.markt},
       ));
     }
-    if (town.population >= stadtPopulation &&
+    if (town.population >= stadt &&
         town.buildingType < Building.stadt) {
       _setTownBuilding(state, realm, town, Building.stadt);
       events.add(GameEvent(

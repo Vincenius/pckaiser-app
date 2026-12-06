@@ -318,6 +318,26 @@ void main() {
   // Review 2026-12-06: every realm starts on a Burg, which alone unlocked
   // "Königssitz verlegen" — the map pick then offered only the current
   // seat, which the engine rejects. Mid-war the engine refuses as well.
+  testWidgets('a foreign house hides a pending proposal (2026-12-06)', (
+    tester,
+  ) async {
+    final c = await soloGame(tester);
+    final state = c.state;
+    final p = state.persons.values.firstWhere(
+      (p) => p.dynasty != 1 && p.spouseId == null && p.age >= 14,
+    );
+    state.pendingDecisions.add(
+      gc.PendingDecision(
+        id: 'marriage-test',
+        type: 'marriageConsent',
+        decidingSlot: p.dynasty,
+        payload: {'proposerId': -1, 'targetId': p.id},
+      ),
+    );
+    expect(marriageableChip(state, p, own: false), isTrue);
+    expect(marriageableChip(state, p, own: true), isFalse);
+  });
+
   group('Königssitz verlegen', () {
     Finder relocateRow() => find.ancestor(
       of: find.text(tr('menus.relocateSeat')),

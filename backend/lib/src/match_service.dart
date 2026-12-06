@@ -883,6 +883,8 @@ class MatchService {
               slot: d.decidingSlot, decisionId: d.id, choice: const {}),
           ignored);
     }
+    // Leaving or a kick ends the game for this player's statistics.
+    await _recordStats(match, state, only: seat, left: true);
     state = _mutate(state, (s, rng, ev) {
       // Control follows the ruler: every dynasty this player holds
       // (after conquests/inheritances) becomes an AI dynasty.
@@ -1559,6 +1561,7 @@ class MatchService {
     // The seat showed up and submitted — clear its idle streak (the
     // creator's kick-idle option keys off consecutive timed-out turns).
     seat.idleTurns = 0;
+    seat.lastIdleYear = 0;
 
     await _commit(match, state, notify: true, actorSlot: actorSlot);
     await _saveMatch(match);
@@ -1902,7 +1905,12 @@ class MatchService {
         final humanIndex = state.dynasty(awaitedSlot).humanPlayer;
         idleSeat =
             humanIndex == null ? null : match.playerByTurnOrder(humanIndex);
-        idleSeat?.idleTurns += 1;
+        // One count per player and year: a player with several realms
+        // must not run into the kick after a single missed year.
+        if (idleSeat != null && idleSeat.lastIdleYear != state.year) {
+          idleSeat.idleTurns += 1;
+          idleSeat.lastIdleYear = state.year;
+        }
         // Resolve the idle player's pending decisions with their
         // defaults, then end the turn with no actions.
         for (final d in [...state.pendingDecisions]) {
@@ -2215,7 +2223,11 @@ class MatchService {
   /// Player statistics (since 2026-12-05): counts what is new in [state]
   /// for every seat of [match] (`recordStats` in game_core — the same
   /// bookkeeping the app runs for local games). Never fails the commit.
-  Future<void> _recordStats(MatchRecord match, GameState state) async {
+  ///
+  /// [only] with [left]: just that seat, which leaves the game now (its
+  /// tracker is closed before the AI takes its realms).
+  Future<void> _recordStats(MatchRecord match, GameState state,
+      {MatchPlayer? only, bool left = false}) async {
     final context = StatsContext(
       mode: match.settings.championship != null
           ? StatsMode.championship
@@ -2226,7 +2238,7 @@ class MatchService {
     // Room codes are reused: the game id keeps a new match apart from an
     // old one under the same code.
     final gameKey = '${match.id}:${state.gameId}';
-    for (final seat in match.players) {
+    for (final seat in only == null ? match.players : [only]) {
       try {
         await _locked('stats:${seat.playerId}', () async {
           final before = await _store.playerStats(seat.playerId);
@@ -2236,7 +2248,8 @@ class MatchService {
                   gameKey: gameKey,
                   seat: StatsSeat.human(seat.turnOrder),
                   context: context,
-                  date: date)
+                  date: date,
+                  left: left)
               .stats
               .toJson();
           if (before != null && jsonEncode(after) == jsonEncode(before)) {

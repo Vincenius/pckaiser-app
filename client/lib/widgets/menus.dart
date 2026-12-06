@@ -2014,6 +2014,9 @@ void _showDynastyOf(BuildContext context, GameController controller, int slot) {
       if (state.persons[id] != null) state.persons[id]!,
   ];
   final heirId = gc.presumptiveHeir(state, slot)?.id;
+  // A pending proposal is hidden information: foreign houses show who is
+  // free to wed, not who is waiting on an answer.
+  final own = controller.ownedSlots.contains(slot);
   showMenuSheet<void>(
     context,
     builder: (sheetContext) => MenuSheet(
@@ -2048,7 +2051,8 @@ void _showDynastyOf(BuildContext context, GameController controller, int slot) {
             ].join(' · '),
             chips: [
               if (p.id == heirId) tr('uxm.chipHeir'),
-              if (_marriageable(state, p)) tr('uxm.chipMarriageable'),
+              if (marriageableChip(state, p, own: own))
+                tr('uxm.chipMarriageable'),
             ],
           ),
       ],
@@ -2089,10 +2093,17 @@ String _spouseLine(gc.GameState state, gc.Person p) {
 /// Unmarried, of age, and not sitting on an unanswered proposal (either
 /// side of a pending `marriageConsent` — mirrors the engine's guard).
 bool _marriageable(gc.GameState state, gc.Person p) =>
-    p.spouseId == null &&
-    p.age >= 14 &&
-    !gc.isBarredCommoner(state, p) &&
-    !gc.awaitingMarriageConsent(state, p.id);
+    _freeToWed(state, p) && !gc.awaitingMarriageConsent(state, p.id);
+
+/// Whether the Dynastie overview marks [p] "heiratsfähig". On a foreign
+/// house ([own] false) a pending proposal stays hidden.
+@visibleForTesting
+bool marriageableChip(gc.GameState state, gc.Person p, {required bool own}) =>
+    own ? _marriageable(state, p) : _freeToWed(state, p);
+
+/// Unmarried and of age, whatever proposal may be pending.
+bool _freeToWed(gc.GameState state, gc.Person p) =>
+    p.spouseId == null && p.age >= 14 && !gc.isBarredCommoner(state, p);
 
 /// The own house members who may marry now, as person rows.
 void _showProposerSheet(

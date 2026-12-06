@@ -1,3 +1,4 @@
+import '../classic/classic_rules.dart' show classicMarriageAcceptOneIn;
 import '../l10n/messages.dart';
 import '../rng/rng.dart';
 import '../rules/costs.dart';
@@ -6,6 +7,7 @@ import '../rules/dynasty.dart';
 import '../rules/events.dart'
     show closeSeatChoice, seatChoiceBlocked, seatMoveIsFree;
 import '../rules/offices.dart';
+import '../rules/population.dart' show rollVillagePopulation;
 import '../rules/realm_merge.dart';
 import '../rules/titles.dart' show regenderTitle, switchTitleLadder;
 import '../rules/troops.dart' show quarterRecruits, releaseGarrison;
@@ -274,8 +276,7 @@ List<GameEvent> _colonizeShip(
 
   final town = Town(
     name: clampName(action.townName),
-    population:
-        villageFoundingPopulation + rng.nextInt(villageFoundingPopulationRoll),
+    population: rollVillagePopulation(rng, classic: state.isClassic),
     troopCapacity: 25,
     garrison: 0,
     buildingType: Building.dorf,
@@ -378,8 +379,7 @@ List<GameEvent> _build(GameState state, Realm realm, Build action, Rng rng) {
   if (building == Building.dorf) {
     final town = Town(
       name: clampName(action.townName!),
-      population: villageFoundingPopulation +
-          rng.nextInt(villageFoundingPopulationRoll),
+      population: rollVillagePopulation(rng, classic: state.isClassic),
       troopCapacity: 25,
       garrison: 0,
       buildingType: Building.dorf,
@@ -1113,7 +1113,7 @@ List<GameEvent> _marryCommoner(
     throw ActionException(coreMessage('awaitingAnswer'));
   }
   // Classic (§14.1): a commoner accepts as rarely as anybody, 25 %.
-  if (state.isClassic && rng.nextInt(marriageAcceptOneIn) != 0) {
+  if (state.isClassic && rng.nextInt(classicMarriageAcceptOneIn) != 0) {
     return [
       GameEvent(
         year: state.year,

@@ -299,7 +299,13 @@ Xcode/Transporter to TestFlight.
    production after the round. Store texts live in `store/metadata.md`;
    screenshots still need to be taken on a device.
 5. iOS: `flutter build ipa --release` → TestFlight.
-6. Rebuild and deploy the rules wiki (see "Rules wiki").
+6. **Deploy the server as soon as the store release is live** when
+   `appVersion` changed. The server accepts online turns only from its own
+   `appVersion` (anything else gets 426 "update the app"): before the
+   deploy, players on the new build cannot play online turns; a server
+   deployed earlier would send old-build players to an update that is not
+   in the store yet.
+7. Rebuild and deploy the rules wiki (see "Rules wiki").
 
 ### Weltmeisterschaft (yearly, automatic)
 

@@ -134,6 +134,14 @@ void main() {
       expect([classicDiseaseLow, classicDiseaseHigh], [150, 250]);
       expect(classicJanissaries, 1000);
       expect(classicAiWarGate, 7);
+      expect(classicUprisingPopularity, 20);
+      expect(classicBankruptcyThresholds,
+          [10000, 15000, 20000, 30000, 40000, 50000, 75000, 100000]);
+      expect(classicMarriageAcceptOneIn, 4);
+      expect(
+          [classicVillageFoundingPopulation, classicVillageFoundingPopulationRoll],
+          [75, 50]);
+      expect([classicMarktPopulation, classicStadtPopulation], [500, 1000]);
     });
 
     test('market prices, harbours, tax and wages', () {

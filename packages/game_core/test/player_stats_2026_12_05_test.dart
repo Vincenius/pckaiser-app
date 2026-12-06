@@ -232,6 +232,34 @@ void main() {
     expect(stats.counter(StatKey.gamesWon), 0);
   });
 
+  test('leaving closes the game, lost; early leaves are not "played" '
+      '(2026-12-06)', () {
+    StatsUpdate leave(PlayerStats stats, GameState state) => recordStats(
+        stats, state,
+        gameKey: state.gameId,
+        seat: const StatsSeat.human(0),
+        date: date,
+        left: true);
+
+    final early = twoHumans();
+    var stats = track(PlayerStats(), early).stats;
+    stats = leave(stats, early).stats;
+    expect(stats.counter(StatKey.gamesFinished), 1);
+    expect(stats.counter(StatKey.gamesWon), 0);
+    expect(stats.counter(StatKey.gamesPlayed), 0,
+        reason: 'joining and leaving must not farm "Veteran"');
+    expect(leave(stats, early).stats.counter(StatKey.gamesFinished), 1,
+        reason: 'a closed game stays closed');
+
+    final late = twoHumans();
+    stats = track(PlayerStats(), late).stats;
+    late.year += minYearsForPlayed + 2;
+    stats = leave(stats, late).stats;
+    expect(stats.counter(StatKey.gamesPlayed), 1);
+    expect(stats.counter(StatKey.gamesFinished), 1);
+    expect(stats.record(RecordKey.longestGame), minYearsForPlayed + 2);
+  });
+
   test('tiers unlock in order and merge sums counters', () {
     final a = PlayerStats()..add(StatKey.menRecruited, 9000);
     final b = PlayerStats()..add(StatKey.menRecruited, 2000);

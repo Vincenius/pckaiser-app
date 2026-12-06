@@ -160,6 +160,7 @@ class MatchPlayer {
     required this.dorfName,
     this.color,
     this.idleTurns = 0,
+    this.lastIdleYear = 0,
   });
 
   factory MatchPlayer.fromJson(Map<String, dynamic> json) => MatchPlayer(
@@ -172,6 +173,7 @@ class MatchPlayer {
         // Additive field — seats from older rows keep the default color.
         color: json['color'] as int?,
         idleTurns: json['idle_turns'] as int? ?? 0,
+        lastIdleYear: json['last_idle_year'] as int? ?? 0,
       );
 
   final String playerId;
@@ -192,11 +194,16 @@ class MatchPlayer {
   /// Passed into `HumanPlayerSetup.color` when the match starts.
   final int? color;
 
-  /// Consecutive turns this seat let expire by timeout (never showed up).
-  /// Reset to 0 on any submitted action / end-turn. Once it reaches 3 the
-  /// match creator may kick the seat and hand its realm to the AI
-  /// (`POST /matches/:id/kick`).
+  /// Consecutive turns this seat let expire by timeout (never showed up),
+  /// at most one per in-game year: a player holding several realms misses
+  /// several turns a year. Reset to 0 on any submitted action / end-turn.
+  /// Once it reaches 3 the match creator may kick the seat and hand its
+  /// realm to the AI (`POST /matches/:id/kick`); in the championship the
+  /// sweep kicks it.
   int idleTurns;
+
+  /// In-game year of the last turn counted in [idleTurns] (0 = none).
+  int lastIdleYear;
 
   Map<String, dynamic> toJson() => {
         'player_id': playerId,
@@ -207,6 +214,7 @@ class MatchPlayer {
         'dorf_name': dorfName,
         if (color != null) 'color': color,
         'idle_turns': idleTurns,
+        if (lastIdleYear != 0) 'last_idle_year': lastIdleYear,
       };
 }
 

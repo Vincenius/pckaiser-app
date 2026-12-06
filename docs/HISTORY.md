@@ -6,6 +6,29 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-06 — Review follow-ups (user decisions)
+
+- **Leaving closes the game in the statistics** (yes): `recordStats(left:)`,
+  called by `_dropSeatToAi` before the AI takes the realms. Lost, finished;
+  "played" only after `minYearsForPlayed` years, so join-and-leave cannot
+  farm "Veteran".
+- **Idle turns per player and year** (yes): `MatchPlayer.lastIdleYear`
+  (additive JSON `last_idle_year`). A player with several realms missed
+  several turns a year and hit the 3-turn kick (and the championship
+  auto-kick) after about one year. Applies to the creator's kick too.
+- **Classic constants split** (yes): `classicUprisingPopularity`,
+  `classicBankruptcyThresholds`/`classicBankruptcyLimit`,
+  `classicMarriageAcceptOneIn`, `classicVillageFoundingPopulation(Roll)`,
+  `classicMarkt/StadtPopulation` in `classic_rules.dart`, pinned in
+  `classic_ruleset_test.dart`. Shared code reads them via
+  `bankruptcyLimitFor`, `marriageAcceptOneInFor`, `rollVillagePopulation`.
+  Values unchanged, same RNG draws.
+- **Foreign houses hide pending proposals** (yes): the Dynastie overview's
+  "heiratsfähig" chip ignores `awaitingMarriageConsent` on foreign houses.
+- **Troops on the own Hafen** (no): players may still station/move onto it.
+- **Client newer than server** (user: no preference): README release flow
+  now says to deploy the server as soon as the store release is live.
+
 ## 2026-12-06 — Full-branch bug review (v1.0.0 vs main)
 
 Review of the whole codebase, branch changes first. Fixed (each with a

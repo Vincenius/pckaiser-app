@@ -80,6 +80,11 @@ class StatsUpdate {
 ///
 /// [gameKey] identifies the game (local: `GameState.gameId`, online: the
 /// match id). [date] (ISO `yyyy-mm-dd`) stamps new unlocks.
+///
+/// [left]: the seat leaves the game now (online leave or kick, called
+/// before its realms pass to the AI). The game is over for it, not won,
+/// and counts as played only after [minYearsForPlayed] years, so joining
+/// and leaving does not farm "Veteran".
 StatsUpdate recordStats(
   PlayerStats stats,
   GameState state, {
@@ -87,6 +92,7 @@ StatsUpdate recordStats(
   required StatsSeat seat,
   StatsContext context = const StatsContext(),
   required String date,
+  bool left = false,
 }) {
   final next = stats.copy();
   final g = next.games.putIfAbsent(gameKey, GameTracker.new);
@@ -132,8 +138,10 @@ StatsUpdate recordStats(
 
   // The player lost every realm: the game is over for them.
   if (current.isEmpty && g.firstYear != 0) ended = true;
+  final quit = left && !ended;
+  if (left) ended = true;
 
-  if (!g.counted && (g.yearsInGame >= minYearsForPlayed || ended)) {
+  if (!g.counted && (g.yearsInGame >= minYearsForPlayed || (ended && !quit))) {
     g.counted = true;
     next.add(StatKey.gamesPlayed, 1);
   }

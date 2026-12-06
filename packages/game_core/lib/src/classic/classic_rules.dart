@@ -9,8 +9,10 @@ library;
 import 'dart:math' as math;
 
 import '../rng/rng.dart';
+import '../rules/titles.dart' show christianEquivalentClass;
 import '../state/constants.dart';
 import '../state/game_state.dart';
+import '../state/realm.dart';
 import '../state/troop.dart';
 
 /// §4/§8.4: popularity lost by a religion change, clamped at 0.
@@ -38,6 +40,39 @@ const int classicDiseaseHigh = 250;
 
 /// §18.4: men of "Die Janitscharen".
 const int classicJanissaries = 1000;
+
+/// §19.1: a realm ending its turn below this popularity collapses to the
+/// rival branch (if the house has more than three members).
+const int classicUprisingPopularity = 20;
+
+/// §19.2: debt limit per (Christian-equivalent) title class 1–8.
+const List<int> classicBankruptcyThresholds = [
+  10000,
+  15000,
+  20000,
+  30000,
+  40000,
+  50000,
+  75000,
+  100000,
+];
+
+/// §19.2: the debt [realm] may carry before the creditors foreclose.
+int classicBankruptcyLimit(Realm realm) {
+  final classIndex = christianEquivalentClass(realm.titleClass) - 1;
+  return classicBankruptcyThresholds[classIndex.clamp(0, 7)];
+}
+
+/// §14.1: a proposal (and in classic a commoner) is accepted 1 in N.
+const int classicMarriageAcceptOneIn = 4;
+
+/// §8.3: a new Dorf starts with this + `rng.nextInt(roll)` inhabitants.
+const int classicVillageFoundingPopulation = 75;
+const int classicVillageFoundingPopulationRoll = 50;
+
+/// §8.3: population for Marktrecht / Stadtrecht.
+const int classicMarktPopulation = 500;
+const int classicStadtPopulation = 1000;
 
 /// §20.8: second gate (1 in N) of an AI war declaration.
 const int classicAiWarGate = 7;

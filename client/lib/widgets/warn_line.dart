@@ -47,7 +47,9 @@ List<Warning> warningsFor(gc.GameState state, int slot) {
       icon: Icons.gavel,
       level: WarnLevel.critical,
       text: tr('ux.warnBankruptNow', {'t': realm.treasury}),
-      remedy: tr('ux.warnRemedyBankrupt', {'limit': gc.bankruptcyLimit(realm)}),
+      remedy: tr('ux.warnRemedyBankrupt', {
+        'limit': gc.bankruptcyLimitFor(state, realm),
+      }),
       fix: WarnFix.commerce,
     ));
   }
@@ -71,7 +73,7 @@ List<Warning> warningsFor(gc.GameState state, int slot) {
     final overLimit =
         !state.isClassic &&
         !gc.newPlayerProtectionActive(state) &&
-        realm.treasury < -gc.bankruptcyLimit(realm);
+        realm.treasury < -gc.bankruptcyLimitFor(state, realm);
     final turnsLeft = gc.bankruptcyGraceTurns - realm.debtTurns;
     result.add((
       icon: Icons.money_off_outlined,
@@ -79,7 +81,9 @@ List<Warning> warningsFor(gc.GameState state, int slot) {
       text: overLimit
           ? tr('ux.warnDebtCountdown', {'t': realm.treasury, 'n': turnsLeft})
           : tr('game.warnDebt', {'t': realm.treasury}),
-      remedy: tr('ux.warnRemedyDebt', {'limit': gc.bankruptcyLimit(realm)}),
+      remedy: tr('ux.warnRemedyDebt', {
+        'limit': gc.bankruptcyLimitFor(state, realm),
+      }),
       fix: WarnFix.commerce,
     ));
   }

@@ -661,6 +661,12 @@ int bankruptcyLimit(Realm realm) {
   return thresholds[classIndex.clamp(0, 7)];
 }
 
+/// The debt limit of [realm] under [state]'s ruleset ([bankruptcyLimit]
+/// in modern, the frozen §19.2 table in classic).
+int bankruptcyLimitFor(GameState state, Realm realm) => state.isClassic
+    ? classicBankruptcyLimit(realm)
+    : bankruptcyLimit(realm);
+
 /// Whether [slot] would be foreclosed (§19.2) if its turn ended now with
 /// the current treasury: below [bankruptcyLimit] and, in the modern
 /// ruleset, out of [bankruptcyGraceTurns]. A read-only query for the
@@ -668,7 +674,7 @@ int bankruptcyLimit(Realm realm) {
 bool bankruptAtTurnEnd(GameState state, int slot) {
   final realm = state.realm(slot);
   if (realm.isVacant || newPlayerProtectionActive(state)) return false;
-  if (realm.treasury >= -bankruptcyLimit(realm)) return false;
+  if (realm.treasury >= -bankruptcyLimitFor(state, realm)) return false;
   return state.isClassic || realm.debtTurns + 1 >= bankruptcyGraceTurns;
 }
 
@@ -703,7 +709,9 @@ void runEliminationChecks(
   }
 
   // §19.1 popularity crisis (classic): the realm collapses to the rival branch.
-  if (realm.popularity < uprisingPopularity && dynasty.memberIds.length > 3) {
+  if (state.isClassic &&
+      realm.popularity < classicUprisingPopularity &&
+      dynasty.memberIds.length > 3) {
     final rivals = [
       for (final id in dynasty.memberIds)
         if (id != realm.rulerId && state.persons[id] != null) id,
@@ -745,7 +753,7 @@ void runEliminationChecks(
   if (newPlayerProtectionActive(state)) return;
 
   // §19.2 bankruptcy.
-  final limit = bankruptcyLimit(realm);
+  final limit = bankruptcyLimitFor(state, realm);
   if (realm.treasury >= -limit) {
     realm.debtTurns = 0; // back above the limit — the debt clock resets
     return;

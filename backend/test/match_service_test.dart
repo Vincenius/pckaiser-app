@@ -2817,6 +2817,61 @@ void main() {
       );
     });
 
+    test('leaving closes the game in the leaver\'s statistics', () async {
+      final (a, b) = await twoPlayers();
+      final match = await service.createMatch(
+        playerId: a.id,
+        settings: MatchSettings(seed: 42),
+        setup: setupFor('Anna', 1),
+      );
+      await service.joinMatch(
+          matchId: match.id, playerId: b.id, setup: setupFor('Berta', 2));
+      await service.startMatch(matchId: match.id, playerId: a.id);
+      await service.leaveMatch(matchId: match.id, playerId: b.id);
+
+      final counters = ((await service.playerStats(b.id))['counters'] as Map)
+          .cast<String, int>();
+      expect(counters[StatKey.gamesFinished], 1);
+      expect(counters[StatKey.gamesWon], isNull);
+      expect(counters[StatKey.gamesPlayed], isNull,
+          reason: 'an early leave is no played game');
+    });
+
+    test('a player with two realms counts one idle turn per year',
+        () async {
+      var now = DateTime.utc(2026, 1, 1);
+      service = MatchService(store, LogPushService(), clock: () => now);
+      final (a, b) = await twoPlayers();
+      final match = await service.createMatch(
+        playerId: a.id,
+        settings: MatchSettings(seed: 42, turnTimeoutHours: 24),
+        setup: setupFor('Anna', 1),
+      );
+      await service.joinMatch(
+          matchId: match.id, playerId: b.id, setup: setupFor('Berta', 2));
+      await service.startMatch(matchId: match.id, playerId: a.id);
+      // Anna (turn order 0) also rules realm 3: two of her turns a year.
+      final record = (await store.match(match.id))!;
+      final state = GameState.fromJson(record.stateJson!);
+      state.dynasty(3).status = DynastyStatus.human;
+      state.dynasty(3).humanPlayer = 0;
+      record.stateJson = state.toJson();
+      await store.saveMatch(record);
+      final startYear = state.year;
+
+      // Nobody plays a whole year.
+      var guard = 0;
+      while (GameState.fromJson((await store.match(match.id))!.stateJson!)
+                  .year ==
+              startYear &&
+          guard++ < 10) {
+        now = now.add(const Duration(hours: 25));
+        await service.sweepExpired();
+      }
+      expect((await store.match(match.id))!.playerById(a.id)!.idleTurns, 1,
+          reason: 'both realms missed in one year: one idle turn, not two');
+    });
+
     test('submitting a turn resets the idle streak', () async {
       var now = DateTime.utc(2026, 1, 1);
       service = MatchService(store, LogPushService(), clock: () => now);
