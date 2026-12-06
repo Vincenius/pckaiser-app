@@ -23,6 +23,14 @@ services:
       # Admin login (README "Admin dashboard"); off without both.
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
       ADMIN_TOTP_SECRET: ${ADMIN_TOTP_SECRET:-}
+      # E-mail per new report (README "Admin dashboard"); log line without.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      REPORT_EMAIL_TO: ${REPORT_EMAIL_TO:-}
+      ADMIN_URL: ${ADMIN_URL:-}
     volumes:
       - pckaiser-data:/data
 

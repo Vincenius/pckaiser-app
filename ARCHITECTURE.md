@@ -115,7 +115,10 @@ Clients poll (button 20 s, conversation 5 s).
 
 Blocks and writing bans are in `moderation.json`, reports in `reports.json`. A
 report copies the conversation; a second one for the same player updates the
-open report. `ReportNotifier` announces new ones (placeholder: log line).
+open report. `ReportNotifier` announces new ones: `SmtpReportNotifier`
+(2026-12-06, `SMTP_*` env) mails the admin id, reason, time and a link, sent in
+the background so a slow mail server never delays the report; without
+`SMTP_HOST` a log line.
 Handled reports are deleted after 90 days, later while the player is banned.
 
 ### Admin (2026-12-03, user request)

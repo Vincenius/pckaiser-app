@@ -5,6 +5,10 @@
 ///                               push (logged stub without it)
 ///   ADMIN_PASSWORD_HASH, ADMIN_TOTP_SECRET — admin login, created by
 ///                               bin/admin_setup.dart; off without them
+///   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM,
+///   REPORT_EMAIL_TO, ADMIN_URL — e-mail per new report
+///                               (SmtpReportNotifier.fromEnv; log line
+///                               without SMTP_HOST)
 ///
 /// The timeout sweep runs once a minute (ARCHITECTURE.md "Timeouts");
 /// the retention sweep once a day and at startup (ARCHITECTURE.md
@@ -27,8 +31,10 @@ Future<void> main() async {
       FcmPushService.fromEnv(Platform.environment['FIREBASE_SERVICE_ACCOUNT']);
   if (push != null) print('FCM push enabled');
   final service = MatchService(store, push ?? LogPushService());
-  final messages =
-      MessageService(store, push ?? LogPushService(), LogReportNotifier());
+  final mail = SmtpReportNotifier.fromEnv(Platform.environment);
+  if (mail != null) print('Report e-mails enabled (to ${mail.to})');
+  final messages = MessageService(
+      store, push ?? LogPushService(), mail ?? LogReportNotifier());
   final api = Api(service, messages);
   final admin = AdminApi.fromEnv(messages, service, Platform.environment);
   if (admin != null) print('Admin area enabled');

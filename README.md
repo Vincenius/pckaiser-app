@@ -150,8 +150,8 @@ before they may take their turn.
 Compose env (set in the shell or in `backend/deploy/.env`):
 `PCKAISER_PORT` — host port the server is published on
 (default 3000, bound to localhost; point Nginx at it), plus
-`FIREBASE_SERVICE_ACCOUNT` as above, `ADMIN_PASSWORD_HASH` and
-`ADMIN_TOTP_SECRET` (next section).
+`FIREBASE_SERVICE_ACCOUNT` as above, `ADMIN_PASSWORD_HASH`,
+`ADMIN_TOTP_SECRET` and the `SMTP_` values (next section).
 
 ### Admin dashboard
 
@@ -171,9 +171,27 @@ start the container again. Nginx needs the `/admin/` blocks and the
 HTTPS only. `X-Real-IP` must be the visitor's address, because the login lock
 counts by it: behind a proxy such as Cloudflare, set up `real_ip` first.
 
-A new report does not send an e-mail yet, only a `[report]` log line:
-`LogReportNotifier` (`backend/lib/src/report_notifier.dart`) is the placeholder
-to replace in `bin/server.dart`.
+A new report sends an e-mail (report id, reason, time, link; no names or
+messages) when `SMTP_HOST` is set, otherwise only a `[report]` log line. Put
+the settings into `backend/deploy/.env`:
+
+```
+SMTP_HOST=smtp.example.com
+SMTP_PORT=465            # default; 465 = SSL, any other port = STARTTLS
+SMTP_USER=...
+SMTP_PASSWORD=...
+SMTP_FROM=...            # default SMTP_USER
+REPORT_EMAIL_TO=...      # default SMTP_FROM
+ADMIN_URL=...            # link in the mail, default https://pckaiser.com/admin/
+```
+
+Use the provider's SMTP server, not its IMAP server. Check the settings with
+one test mail:
+
+```bash
+docker compose -f backend/deploy/docker-compose.yml exec server /test_report_mail
+# or locally (env set): cd backend && dart run bin/test_report_mail.dart
+```
 
 The store is a JSON file store under `STORE_DIR` (one document per match —
 the same `GameState` JSON the client saves locally); swap in PostgreSQL
