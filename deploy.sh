@@ -8,9 +8,9 @@
 #   ./deploy.sh --only server   (or --only wiki) build + deploy just that one
 #
 # Env:
-#   ENV_FILE        server secrets (default backend/deploy/.env); required
-#                   for deploying the server. In Jenkins: a "Secret file"
-#                   credential bound to ENV_FILE.
+#   ENV_FILE        server secrets (default backend/deploy/.env). Without
+#                   the file the same variables must be set in the
+#                   environment (Jenkins: EnvInject or credentials).
 #   COMPOSE_PROJECT compose project of the server (default "deploy"); its
 #                   data volume is <project>_pckaiser-data.
 #   DART_IN_DOCKER  1 = run the tests in dart:stable even if dart is
@@ -82,10 +82,26 @@ app_version="$(sed -nE "s/^const String appVersion = '([^']+)';.*/\1/p" \
 
 server_compose=(docker compose)
 if want server; then
-  env_file="${ENV_FILE:-backend/deploy/.env}"
-  [[ -f "$env_file" ]] || die "env file '$env_file' missing. Without it the server runs without FCM, admin login and report mails. Set ENV_FILE."
   project="${COMPOSE_PROJECT:-deploy}"
-  server_compose+=(-p "$project" --env-file "$env_file" -f backend/deploy/docker-compose.yml)
+  server_compose+=(-p "$project")
+  # Secrets come from an env file or, without one, from the environment
+  # (e.g. Jenkins EnvInject / credentials); compose reads both.
+  env_file="${ENV_FILE:-backend/deploy/.env}"
+  if [[ -f "$env_file" ]]; then
+    server_compose+=(--env-file "$env_file")
+  elif [[ -n "${ENV_FILE:-}" ]]; then
+    die "env file '$ENV_FILE' (ENV_FILE) missing."
+  else
+    missing=()
+    for v in FIREBASE_SERVICE_ACCOUNT ADMIN_PASSWORD_HASH ADMIN_TOTP_SECRET \
+      SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASSWORD SMTP_FROM REPORT_EMAIL_TO; do
+      [[ -n "${!v:-}" ]] || missing+=("$v")
+    done
+    [[ ${#missing[@]} == 0 ]] ||
+      die "no env file '$env_file' and not set in the environment: ${missing[*]}. Without them the server runs without FCM, admin login or report mails. Set ENV_FILE or these variables."
+    echo "no env file, server secrets come from the environment"
+  fi
+  server_compose+=(-f backend/deploy/docker-compose.yml)
 
   # A different project name means a new, empty data volume.
   volume="${project}_pckaiser-data"

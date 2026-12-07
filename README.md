@@ -170,9 +170,14 @@ answers.
 ./deploy.sh --only server    # or --only wiki
 ```
 
-- `ENV_FILE` — server env file (default `backend/deploy/.env`). Without it
-  the script refuses to deploy the server. In Jenkins, store the file as a
-  "Secret file" credential and bind it to `ENV_FILE` (Credentials Binding).
+- `ENV_FILE` — server env file (default `backend/deploy/.env`). Without the
+  file the variables must come from the environment instead
+  (`FIREBASE_SERVICE_ACCOUNT`, `ADMIN_PASSWORD_HASH`, `ADMIN_TOTP_SECRET`,
+  `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`,
+  `REPORT_EMAIL_TO`; optional `ADMIN_URL`, `PCKAISER_PORT`); if one is
+  missing, the script refuses to deploy the server. In Jenkins, either bind a
+  "Secret file" credential to `ENV_FILE` or set the variables (EnvInject for
+  plain values, "Secret text" credentials for the secrets).
 - `COMPOSE_PROJECT` — compose project of the server (default `deploy`, the
   name compose derives from `backend/deploy/`). The data lives in the
   volume `<project>_pckaiser-data`; if it is missing but another
