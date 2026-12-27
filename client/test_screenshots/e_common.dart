@@ -1,6 +1,6 @@
 // Fork E helpers: an in-memory "server" over game_core for online shots.
 import 'package:flame/game.dart' show GameWidget;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart' as gc;
 import 'package:pckaiser/game/map_game.dart';

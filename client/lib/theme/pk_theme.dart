@@ -5,7 +5,7 @@
 // Fonts are bundled (assets/fonts, SIL OFL): the game must work offline,
 // so nothing is fetched at runtime.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Colors outside the Material 3 [ColorScheme].
 @immutable
@@ -289,6 +289,8 @@ ThemeData pkTheme() {
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: c.eiche,
       modalBackgroundColor: c.eiche,
+      // material_ui dims with 32 % by default, too little on dark wood.
+      modalBarrierColor: Colors.black54,
       surfaceTintColor: Colors.transparent,
       showDragHandle: true,
       dragHandleColor: c.fuge,
@@ -299,6 +301,7 @@ ThemeData pkTheme() {
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: c.eiche,
+      barrierColor: Colors.black54,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),

@@ -5,8 +5,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flame/game.dart' show GameWidget;
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

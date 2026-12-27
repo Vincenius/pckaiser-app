@@ -1,7 +1,7 @@
 # PCKaiser
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Flutter](https://img.shields.io/badge/Flutter-%E2%89%A53.44-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
+[![Flutter](https://img.shields.io/badge/Flutter-%E2%89%A53.50-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-pure%20rules%20engine-0175C2?logo=dart&logoColor=white)](https://dart.dev)
 [![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS%20%7C%20Linux-3DDC84?logo=flutter&logoColor=white)](#prerequisites)
 [![Flame](https://img.shields.io/badge/engine-Flame-FF6B00)](https://flame-engine.org)
@@ -45,12 +45,13 @@ device; the AI plays the rest.
 
 ## Prerequisites
 
-- **Flutter ≥ 3.44 (stable)** — includes the Dart SDK.
+- **Flutter ≥ 3.50.2 (stable)** — includes the Dart SDK.
   Install: <https://docs.flutter.dev/get-started/install>, then make sure
   `flutter/bin` is on your `PATH` (`flutter doctor` to verify).
 - For Android builds: Android SDK + platform tools (easiest via Android
   Studio; `flutter doctor` walks you through it).
-- For iOS builds: a Mac with Xcode; standard Flutter iOS setup.
+- For iOS builds: a Mac with Xcode; standard Flutter iOS setup. The app
+  needs iOS 15 or later.
 - For Linux desktop builds on Debian/Ubuntu: `clang`, `cmake`, `ninja-build`,
    `pkg-config`, `libgtk-3-dev` and `libstdc++-12-dev`.
 

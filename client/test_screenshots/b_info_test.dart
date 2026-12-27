@@ -1,5 +1,5 @@
 // Section 11: Info menu and its sub-sheets.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pckaiser/l10n/labels.dart';
 import 'package:pckaiser/l10n/strings.dart';

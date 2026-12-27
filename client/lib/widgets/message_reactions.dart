@@ -1,5 +1,5 @@
 import 'package:emoji_picker_flutter/emoji_picker_flutter.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
 import '../theme/pk_theme.dart';
@@ -197,6 +197,11 @@ class _EmojiSheetState extends State<_EmojiSheet> {
           config: Config(
             height: (size.height * 0.5).clamp(200.0, 420.0),
             locale: Locale(appLocale.value),
+            // The default is English only. The package's all-locale set
+            // would bundle every language (about 2 MB).
+            emojiSet: (locale) => locale.languageCode == 'de'
+                ? emojiSetGerman
+                : emojiSetEnglish,
             emojiViewConfig: EmojiViewConfig(
               // About 48 px per emoji on phones and tablets alike.
               columns: (size.width / 48).floor().clamp(6, 14),

@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flame/components.dart' show Vector2;
 import 'package:flutter/services.dart';
 import 'package:flame/game.dart' show GameWidget;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart' as gc;
 import 'package:pckaiser/game/map_game.dart';

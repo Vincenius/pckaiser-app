@@ -9,9 +9,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  # Material/Cupertino texts ("Zurück", text selection) in the app language.
-  flutter_localizations:
-    sdk: flutter
+  # Material widgets, plus their texts ("Zurück", text selection) in the app
+  # language. Replaces package:flutter/material.dart (deprecated in 3.50).
+  material_ui: ^1.14.0
   flame: ^1.30.0
   game_core:
     path: ../packages/game_core
@@ -22,7 +22,7 @@ dependencies:
   firebase_core: ^4.0.0
   firebase_messaging: ^16.0.0
   # Full emoji list with de/en search for message reactions.
-  emoji_picker_flutter: ^4.5.4
+  emoji_picker_flutter: ^5.0.1
 
 dev_dependencies:
   flutter_test:

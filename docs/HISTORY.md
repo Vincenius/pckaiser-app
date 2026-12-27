@@ -6,6 +6,22 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-27 — Flutter 3.50.4, emoji_picker_flutter 5
+
+- Reason: `emoji_picker_flutter` 4 triggered the Kotlin Gradle Plugin
+  warning. Version 5 fixes that and needs Flutter 3.47 or later.
+- Android: AGP 9.3.1, Gradle 9.5.0, Kotlin 2.4.20 (Flutter 3.50 rejects the
+  old AGP and Gradle). `newDsl` and `builtInKotlin` stay `false`, the
+  Flutter default.
+- iOS: deployment target 13 → 15, set by Flutter. Xcode 27 refuses 13.
+- All `flutter/material.dart` imports replaced by `material_ui`: the old
+  library is deprecated, and the emoji picker already uses the new one, so
+  it found neither theme nor localizations.
+- Dialogs and sheets keep the 54 % dimming (`pk_theme.dart`); `material_ui`
+  defaults to 32 %.
+- The picker defaults to English emoji names now, so the German and English
+  sets are passed explicitly.
+
 ## 2026-12-27 — Branch review 1.0.1: fixes
 
 - After a famine a town can hold more men than beds until the year ends. A

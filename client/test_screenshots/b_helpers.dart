@@ -1,6 +1,6 @@
 // Fork B helpers for the screenshot tour (not part of the test suite).
 import 'package:flame/game.dart' show GameWidget;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart' as gc;
 import 'package:pckaiser/game/map_game.dart';
