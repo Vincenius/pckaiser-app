@@ -32,6 +32,7 @@ const _reportTypes = {
   'warDraw',
   'winterEndsWar',
   'claimPaidOut',
+  'fieldCampBrokenUp',
   'realmOverrun',
   'peaceWish',
   'peaceDeclined',
@@ -531,6 +532,15 @@ _ReportEntry? _entryFor(
           'amount': p['amount'],
           'from': from,
         }),
+      );
+
+    case 'fieldCampBrokenUp':
+      if (event.slot != viewerSlot) return null;
+      return _ReportEntry(
+        Icons.shield,
+        EventTone.neutral,
+        tr('war.campTitle'),
+        tr('war.campBody', {'men': p['men']}),
       );
 
     case 'realmOverrun':

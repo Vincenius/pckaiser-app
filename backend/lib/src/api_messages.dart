@@ -92,6 +92,7 @@ const Map<String, Map<String, String>> _apiMessages = {
         'Du darfst gerade keine Nachrichten schreiben, weil du gegen die Regeln verstoßen hast. Weiterspielen kannst du.',
     'api.messageYouBlocked':
         'Du hast diesen Spieler blockiert. Hebe die Blockierung auf, um zu schreiben.',
+    'api.messageGone': 'Diese Nachricht gibt es nicht mehr.',
     'api.messageNotAccepted':
         'Dieser Spieler kann keine Nachrichten von dir empfangen.',
     'api.messageTooFast':
@@ -165,6 +166,7 @@ const Map<String, Map<String, String>> _apiMessages = {
         'You cannot write messages right now because you broke the rules. You can keep playing.',
     'api.messageYouBlocked':
         'You blocked this player. Unblock them to write.',
+    'api.messageGone': 'This message no longer exists.',
     'api.messageNotAccepted':
         'This player cannot receive messages from you.',
     'api.messageTooFast':

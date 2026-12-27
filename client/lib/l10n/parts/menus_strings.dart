@@ -85,7 +85,8 @@ const Map<String, String> menusDe = {
   'menus.transferTroopSubtitle': 'An ein anderes Reich übergeben',
   'menus.transferTroopConfirm': 'Truppe an {realm} übertragen?',
   'menus.transferTroopConfirmBody':
-      '„{name}" ({men} Mann) wird an {realm} übergeben.',
+      '„{name}" ({men} Mann) wird an {realm} übergeben. Wer dort kein '
+      'Quartier findet, kommt zurück.',
   'menus.reinforceTroop': 'Truppe verstärken',
   'menus.drillTroop': 'Truppe ausbilden',
   'menus.soeldnerNoDrill': 'Söldner können nicht ausgebildet werden',
@@ -339,7 +340,8 @@ const Map<String, String> menusEn = {
   'menus.transferTroopSubtitle': 'Hand over to another realm',
   'menus.transferTroopConfirm': 'Transfer troop to {realm}?',
   'menus.transferTroopConfirmBody':
-      '"{name}" ({men} men) will be handed over to {realm}.',
+      '"{name}" ({men} men) will be handed over to {realm}. Men who find no '
+      'quarters there come back.',
   'menus.reinforceTroop': 'Reinforce troops',
   'menus.drillTroop': 'Drill troops',
   'menus.soeldnerNoDrill': 'Söldner cannot be drilled',

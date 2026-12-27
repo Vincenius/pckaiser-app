@@ -75,6 +75,16 @@ const Map<String, String> eventsDe = {
   'ev.soeldnerHired': '{realm} wirbt {men} Söldner an',
   'ev.troopsTransferred': '{realm} überträgt {men} Soldaten an {target}',
   'ev.troopsReceived': '{realm} erhält {men} Soldaten von {source} ({name})',
+  'ev.troopsReceivedPart':
+      '{realm} erhält {men} Soldaten von {source} ({name}), {returned} ohne '
+      'Quartier gehen zurück',
+  'ev.troopsReturned':
+      '{men} Soldaten ({name}) kommen aus {target} zurück: keine freien '
+      'Quartiere',
+  'ev.troopsDeclined':
+      '{target} lehnt dein Geschenk ab: {men} Soldaten ({name}) kommen zurück',
+  'ev.fieldCampBrokenUp':
+      '{realm}: {men} Mann ohne Quartier gehen nach dem Krieg nach Hause',
   'ev.warDeclared': '{realm} erklärt {target} den Krieg!',
   'ev.battle':
       'Schlacht: {attackerUnit} (−{attackerLosses}) '
@@ -371,6 +381,15 @@ const Map<String, String> eventsEn = {
   'ev.troopsRecruited': '{realm} recruits {men} men',
   'ev.troopsTransferred': '{realm} transfers {men} soldiers to {target}',
   'ev.troopsReceived': '{realm} receives {men} soldiers from {source} ({name})',
+  'ev.troopsReceivedPart':
+      '{realm} receives {men} soldiers from {source} ({name}), {returned} '
+      'without quarters go back',
+  'ev.troopsReturned':
+      '{men} soldiers ({name}) come back from {target}: no free quarters',
+  'ev.troopsDeclined':
+      '{target} declines your gift: {men} soldiers ({name}) come back',
+  'ev.fieldCampBrokenUp':
+      '{realm}: {men} men without quarters go home after the war',
   'ev.soeldnerHired': '{realm} hires {men} Söldner',
   'ev.warDeclared': '{realm} declares war on {target}!',
   'ev.battle':

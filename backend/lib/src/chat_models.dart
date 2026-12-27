@@ -2,7 +2,9 @@
 library;
 
 class ChatMessage {
-  ChatMessage(this.id, this.from, this.to, this.text, this.at);
+  ChatMessage(this.id, this.from, this.to, this.text, this.at,
+      {Map<String, String>? reactions})
+      : reactions = reactions ?? {};
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
         json['id'] as int,
@@ -10,6 +12,9 @@ class ChatMessage {
         json['to'] as String,
         json['text'] as String,
         DateTime.parse(json['at'] as String),
+        reactions: {
+          ...(json['reactions'] as Map? ?? const {}).cast<String, String>(),
+        },
       );
 
   /// [to] of a message for every seat of the match ("An alle").
@@ -20,6 +25,9 @@ class ChatMessage {
   final String to;
   final String text;
   final DateTime at;
+
+  /// Player id → their one emoji on this message, oldest first.
+  final Map<String, String> reactions;
 
   bool isBetween(String a, String b) =>
       (from == a && to == b) || (from == b && to == a);
@@ -32,6 +40,7 @@ class ChatMessage {
         'to': to,
         'text': text,
         'at': at.toIso8601String(),
+        if (reactions.isNotEmpty) 'reactions': reactions,
       };
 }
 

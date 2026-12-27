@@ -70,6 +70,12 @@ void mergeRealms(GameState state, int targetSlot, int sourceSlot, Rng rng,
   // due voyage at its next turn-start (_resolveShipReturns).
   target.pendingShipReturns.addAll(source.pendingShipReturns);
   source.pendingShipReturns.clear();
+  // An open troop gift comes back to the merged realm.
+  for (final d in state.pendingDecisions) {
+    if (d.type == 'troopTransfer' && d.payload['sourceSlot'] == sourceSlot) {
+      d.payload['sourceSlot'] = targetSlot;
+    }
+  }
   target.population += source.population;
   target.troopCapacity += source.troopCapacity;
   target.grainHarvest += source.grainHarvest;

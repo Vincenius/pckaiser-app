@@ -79,6 +79,16 @@ TurnResult completeTurn(GameState state, Rng rng) {
     next.kurfuerstenIds.length,
   );
 
+  // A troop gift left open through the recipient's own turn is taken: it
+  // must not hold the sender's quarters, or park unpaid men, for years.
+  for (final gift in [
+    for (final d in next.pendingDecisions)
+      if (d.type == 'troopTransfer' && d.decidingSlot == next.currentPlayer) d,
+  ]) {
+    deliverTroopGift(next, gift, rng, events);
+    next.pendingDecisions.remove(gift);
+  }
+
   // End-of-turn for the active slot (§6.1 step 3): dynasty events,
   // pending assassinations, elimination checks.
   runDynastyPhase(next, next.currentPlayer, rng, events);
@@ -196,11 +206,12 @@ void _startRound(GameState state, Rng rng, List<GameEvent> events) {
   state.assassinationOrders
       .removeWhere((o) => state.realm(o.targetSlot).isVacant);
 
-  // A gift to a realm that has since turned AI still arrives.
+  // A gift to a realm that has since turned AI still arrives; one to a realm
+  // that is gone goes back to the sender.
   for (final d in state.pendingDecisions) {
     if (d.type == 'troopTransfer' &&
-        state.dynasty(d.decidingSlot).status != DynastyStatus.human &&
-        !state.realm(d.decidingSlot).isVacant) {
+        (state.dynasty(d.decidingSlot).status != DynastyStatus.human ||
+            state.realm(d.decidingSlot).isVacant)) {
       deliverTroopGift(state, d, rng, events);
     }
   }

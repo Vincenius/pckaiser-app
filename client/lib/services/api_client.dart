@@ -286,6 +286,19 @@ class ApiClient {
     body: {'player_id': playerId, 'text': text},
   );
 
+  /// Sets the own reaction on a message; [emoji] null takes it back.
+  Future<Map<String, dynamic>> reactToMessage({
+    required String matchId,
+    required String playerId,
+    required String ref,
+    required int messageId,
+    required String? emoji,
+  }) => _request(
+    'POST',
+    '/api/v1/matches/$matchId/messages/$ref/react',
+    body: {'player_id': playerId, 'message_id': messageId, 'emoji': emoji},
+  );
+
   Future<Map<String, dynamic>> blockPlayer({
     required String matchId,
     required String playerId,

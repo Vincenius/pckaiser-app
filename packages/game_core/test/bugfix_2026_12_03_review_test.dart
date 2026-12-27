@@ -40,10 +40,10 @@ void main() {
     final state = _game();
     state.pendingDecisions.add(_gift(state));
     startWar(state, 1, 2, Rng(1), events: []);
+    beginWarRounds(state, Rng(1));
     expect(state.pendingDecisions.map((d) => d.type),
         isNot(contains('troopTransfer')));
     expect(state.realm(2).troops.where((t) => t.name == 'G'), hasLength(1));
-    beginWarRounds(state, Rng(1));
     expect(state.activeWar!.movesLeft[2], hasLength(state.realm(2).troops.length));
   });
 

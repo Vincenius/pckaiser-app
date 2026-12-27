@@ -52,16 +52,12 @@ ActiveWar startWar(GameState state, int attackerSlot, int defenderSlot, Rng rng,
     runTurnUpkeep(state, defender, rng, events ?? <GameEvent>[]);
     defender.earlyUpkeepYear = state.year;
   }
-  // Gifts already on their way arrive now: no army grows during a war.
+  // No army grows once the rounds run, so open gifts arrive before. Between
+  // two humans they stay a choice until then ([beginWarRounds]).
   // Before the starting orders below, which a gifted unit needs as well.
-  for (final decision in [
-    for (final d in state.pendingDecisions)
-      if (d.type == 'troopTransfer' &&
-          (d.decidingSlot == attackerSlot || d.decidingSlot == defenderSlot))
-        d,
-  ]) {
-    state.pendingDecisions.remove(decision);
-    deliverTroopGift(state, decision, rng, events ?? <GameEvent>[]);
+  if (!humanDuel) {
+    _settleTroopGifts(
+        state, attackerSlot, defenderSlot, rng, events ?? <GameEvent>[]);
   }
   for (final slot in [attackerSlot, defenderSlot]) {
     final realm = state.realm(slot);
@@ -186,9 +182,27 @@ void _snapshotUnits(GameState state, ActiveWar war) {
   }
 }
 
+/// Delivers every open troop gift from or to one of the two sides: what
+/// finds quarters arrives, the rest goes back.
+void _settleTroopGifts(GameState state, int slotA, int slotB, Rng rng,
+    List<GameEvent> events) {
+  final sides = {slotA, slotB};
+  for (final gift in [
+    for (final d in state.pendingDecisions)
+      if (d.type == 'troopTransfer' &&
+          (sides.contains(d.decidingSlot) ||
+              sides.contains(d.payload['sourceSlot'])))
+        d,
+  ]) {
+    deliverTroopGift(state, gift, rng, events);
+    state.pendingDecisions.remove(gift);
+  }
+}
+
 /// Whether [slot] may mobilize: raise, train and relocate troops in the
 /// preparation window of its own war. `[DESIGNED 2026-12-03, user request]`
-/// Without it only the attacker could arm right before the war.
+/// Without it only the attacker could arm right before the war. Recruits need
+/// no quarters here, see [breakUpFieldCamp].
 bool mayMobilize(GameState state, int slot) {
   final war = state.activeWar;
   return war != null &&
@@ -200,9 +214,11 @@ bool mayMobilize(GameState state, int slot) {
 /// Ends the preparation phase: rolls the first round's movement allowance
 /// and hands the input to the first (non-delegated) human side. No-op
 /// outside the preparation phase.
-void beginWarRounds(GameState state, Rng rng) {
+void beginWarRounds(GameState state, Rng rng, {List<GameEvent>? events}) {
   final war = state.activeWar;
   if (war == null || war.phase != WarPhase.preparation) return;
+  _settleTroopGifts(state, war.attackerSlot, war.defenderSlot, rng,
+      events ?? <GameEvent>[]);
   war.phase = WarPhase.rounds;
   _snapshotUnits(state, war); // mobilization changed the armies
   war.actingSlot = _firstHumanSide(state, war);
@@ -1026,9 +1042,11 @@ const int smallRealmValue = 5000;
 /// [warClaimShareMax] %, rather than a flat share, which made every victory
 /// against a similar-sized realm pay out the same, predictable claim).
 ///
-/// SMALL REALMS: a loser worth less than [smallRealmValue] all told is
-/// taken WHOLE — the cap only shields sizeable realms, so a tiny rump state
-/// can always be finished off.
+/// SMALL REALMS: the cap only shields sizeable realms. A loser worth less
+/// than [smallRealmValue] all told is taken WHOLE once its seat has fallen,
+/// so a tiny rump state can always be finished off. On points
+/// ([onPoints], a winter end) the lead still has to pay for every tile:
+/// a narrow win must not swallow a realm.
 ///
 /// FLOOR: above that, a clear victory can still always claim at least the
 /// single cheapest loser tile bordering the winner. Against a realm ground
@@ -1037,7 +1055,8 @@ const int smallRealmValue = 5000;
 /// they fought for. The floor fixes that; the cap still keeps a sizeable
 /// realm from being swallowed whole in one war.
 int _cappedClaim(
-    GameState state, int winnerSlot, int loserSlot, int claim, Rng rng) {
+    GameState state, int winnerSlot, int loserSlot, int claim, Rng rng,
+    {bool onPoints = false}) {
   final map = state.map;
   var total = 0;
   for (var i = 0; i < map.terrain.length; i++) {
@@ -1046,10 +1065,10 @@ int _cappedClaim(
     }
   }
   // A small realm — worth less than [smallRealmValue] all told — can be
-  // taken WHOLE: the anti-swallow cap only shields sizeable realms. Below
-  // that the claim covers the loser's entire remaining territory, so a
-  // victory is never left unable to finish off a tiny rump state.
-  if (total < smallRealmValue) return total;
+  // taken WHOLE: the anti-swallow cap only shields sizeable realms.
+  if (total < smallRealmValue) {
+    return onPoints ? math.min(claim, total) : total;
+  }
   final sharePercent =
       warClaimShareMin + rng.nextInt(warClaimShareMax - warClaimShareMin + 1);
   final capped = math.min(claim, total * sharePercent ~/ 100);
@@ -1173,7 +1192,7 @@ void _endWarByCapitalOccupation(
     // popup, checkLandLoss). The defeat reason is refined to
     // 'rulerCaptured' AFTER it (checkLandLoss stamps the generic
     // 'realmOverrun') — the ruler's capture is what actually fell the realm.
-    _returnTroops(state, war, events);
+    _returnTroops(state, war, rng, events);
     _clearWar(state, war);
     if (loserWasHuman) state.humanLossReason = 'rulerCaptured';
 
@@ -1305,7 +1324,7 @@ void endWarRound(GameState state, Rng rng, List<GameEvent> events) {
       participants: [war.attackerSlot, war.defenderSlot],
       payload: {'summary': war.summary()},
     ));
-    _returnTroops(state, war, events);
+    _returnTroops(state, war, rng, events);
     _clearWar(state, war);
     return;
   }
@@ -1513,7 +1532,7 @@ void resolveWarEnd(GameState state, Rng rng, List<GameEvent> events) {
       visibility: EventVisibility.public,
       payload: {'summary': war.summary()},
     ));
-    _returnTroops(state, war, events);
+    _returnTroops(state, war, rng, events);
     _clearWar(state, war);
     return;
   }
@@ -1521,10 +1540,14 @@ void resolveWarEnd(GameState state, Rng rng, List<GameEvent> events) {
   final winnerSlot =
       scoreAttacker > scoreDefender ? war.attackerSlot : war.defenderSlot;
   final loserSlot = war.opponentOf(winnerSlot);
-  final score = math.max(scoreAttacker, scoreDefender);
+  // `[DESIGNED 2026-12-23, user request]` The winner claims the LEAD, not the
+  // whole score: a narrow win brings little, and the loser's own gains count.
+  // A captured seat still claims the full score ([_endWarByCapitalOccupation]).
   final claim = state.isClassic
-      ? score
-      : _cappedClaim(state, winnerSlot, loserSlot, score, rng);
+      ? math.max(scoreAttacker, scoreDefender)
+      : _cappedClaim(state, winnerSlot, loserSlot,
+          (scoreAttacker - scoreDefender).abs(), rng,
+          onPoints: true);
 
   events.add(GameEvent(
     year: state.year,
@@ -1545,7 +1568,7 @@ void resolveWarEnd(GameState state, Rng rng, List<GameEvent> events) {
       }
     }
     ensureRealmSeat(state, loserSlot, rng, events);
-    _returnTroops(state, war, events);
+    _returnTroops(state, war, rng, events);
     _clearWar(state, war);
     _surfaceMidTurnWin(state, winnerSlot, events);
     return;
@@ -1624,7 +1647,7 @@ void captureRulerOnArrival(GameState state, int captorSlot, int x, int y,
       !state.realms.any((r) => r.rulerId == capturedRuler.id)) {
     state.kurfuerstenIds.remove(capturedRuler.id);
   }
-  _returnTroops(state, war, events);
+  _returnTroops(state, war, rng, events);
   _clearWar(state, war);
   if (capturedRuler != null) {
     runCoercion(state, captorSlot, capturedRuler, rng, events);
@@ -1799,7 +1822,7 @@ void finishSettlement(GameState state, Rng rng, List<GameEvent> events) {
   ensureRealmSeat(state, loserSlot, rng, events);
   // Teardown: troops return home (annexed snapshot tiles fall back to
   // owned ground) and a landless loser is vacated.
-  _returnTroops(state, war, events);
+  _returnTroops(state, war, rng, events);
   _clearWar(state, war);
   _surfaceMidTurnWin(state, winnerSlot, events);
 }
@@ -1835,10 +1858,22 @@ void _surfaceMidTurnWin(
 /// landless side is vacated ([checkLandLoss]; since 2026-07-19 plunder
 /// only devastates fields instead of erasing them, so mid-war land loss
 /// can no longer happen — the check still guards the settlement paths).
-void _returnTroops(GameState state, ActiveWar war, List<GameEvent> events) {
+void _returnTroops(
+    GameState state, ActiveWar war, Rng rng, List<GameEvent> events) {
   final map = state.map;
   for (final slot in [war.attackerSlot, war.defenderSlot]) {
     final realm = state.realm(slot);
+    final sentHome =
+        state.isClassic ? 0 : breakUpFieldCamp(state, realm, rng);
+    if (sentHome > 0) {
+      events.add(GameEvent(
+        year: state.year,
+        slot: slot,
+        type: 'fieldCampBrokenUp',
+        visibility: EventVisibility.owner,
+        payload: {'men': sentHome},
+      ));
+    }
     final snapshots = war.snapshots[slot] ?? const [];
     final matched = matchedSnapshots(realm.troops, snapshots);
     int? homeX, homeY; // lazily resolved fallback for lost snapshot tiles

@@ -157,6 +157,17 @@ class _WarPanelState extends State<WarPanel> {
                 )
               else
                 _planRevision(context, war, slot),
+              // An open gift arrives by itself when the war begins; until
+              // then the player may station or decline it.
+              if (!owesPlan &&
+                  state.pendingDecisions.any(
+                    (d) => d.type == 'troopTransfer' && d.decidingSlot == slot,
+                  ))
+                TextButton.icon(
+                  icon: const Icon(Icons.redeem, size: 16),
+                  label: Text(tr('war.troopGift')),
+                  onPressed: () => promptDecisionsFor(context, controller, slot),
+                ),
               // Own units, individually selectable — same capped, scrolling
               // chip list as during the war rounds.
               Padding(

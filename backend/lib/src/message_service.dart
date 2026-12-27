@@ -21,6 +21,26 @@ String seatRef(String matchId, String playerId) => sha256
     .toString()
     .substring(0, 32);
 
+const int _emojiMaxRunes = 10;
+
+final RegExp _emoji = () {
+  const pictograph =
+      r'\p{Extended_Pictographic}(?:\u{FE0F}|\p{Emoji_Modifier})?';
+  return RegExp(
+    '^(?:$pictograph(?:\\u{200D}$pictograph)*'
+    r'|\p{Regional_Indicator}{2}'
+    r'|[0-9#*]\u{FE0F}?\u{20E3}'
+    // England, Scotland, Wales: a black flag plus invisible letters.
+    r'|\u{1F3F4}[\u{E0061}-\u{E007A}]{5}\u{E007F})$',
+    unicode: true,
+  );
+}();
+
+/// Exactly one emoji. Reactions must not become a way to send text past the
+/// message limits and writing bans.
+bool isSingleEmoji(String text) =>
+    text.runes.length <= _emojiMaxRunes && _emoji.hasMatch(text);
+
 class MessageService {
   MessageService(this._store, this._push, this._notifier,
       {DateTime Function()? clock})
@@ -153,6 +173,28 @@ class MessageService {
     };
   }
 
+  /// The reactions on [m] as [me] sees them, one entry per emoji: whether it
+  /// is (also) mine and the names of the others. [names] caches lookups.
+  Future<List<Map<String, dynamic>>> _reactions(MatchRecord match,
+      ChatMessage m, Moderation mod, String me, Map<String, String> names) async {
+    final byEmoji = <String, Map<String, dynamic>>{};
+    for (final MapEntry(key: id, value: emoji) in m.reactions.entries) {
+      if (mod.hasBlocked(me, id)) continue;
+      final entry = byEmoji[emoji] ??= {
+        'emoji': emoji,
+        'mine': false,
+        'names': <String>[],
+      };
+      if (id == me) {
+        entry['mine'] = true;
+      } else {
+        (entry['names'] as List<String>)
+            .add(names[id] ??= await _name(match, id));
+      }
+    }
+    return byEmoji.values.toList();
+  }
+
   /// "An alle": every message names its sender and realm. Only names and
   /// realms, which every seat already sees in the inbox.
   Future<Map<String, dynamic>> _groupThread(
@@ -166,6 +208,7 @@ class MessageService {
         'mine': mine,
         'text': m.text,
         'at': m.at.toIso8601String(),
+        'reactions': await _reactions(match, m, mod, me, names),
         if (!mine) ...{
           'ref': seatRef(match.id, m.from),
           'name': names[m.from] ??= await _name(match, m.from),
@@ -181,20 +224,23 @@ class MessageService {
     };
   }
 
-  Map<String, dynamic> _thread(
-          ChatRecord chat, Moderation mod, String me, String other) =>
-      {
-        'blocked': mod.hasBlocked(me, other),
-        'messages': [
-          for (final m in chat.between(me, other))
-            {
-              'id': m.id,
-              'mine': m.from == me,
-              'text': m.text,
-              'at': m.at.toIso8601String(),
-            },
-        ],
-      };
+  Future<Map<String, dynamic>> _thread(MatchRecord match, ChatRecord chat,
+      Moderation mod, String me, String other) async {
+    final names = <String, String>{};
+    return {
+      'blocked': mod.hasBlocked(me, other),
+      'messages': [
+        for (final m in chat.between(me, other))
+          {
+            'id': m.id,
+            'mine': m.from == me,
+            'text': m.text,
+            'at': m.at.toIso8601String(),
+            'reactions': await _reactions(match, m, mod, me, names),
+          },
+      ],
+    };
+  }
 
   /// The conversation with [ref]; marks it as read.
   Future<Map<String, dynamic>> thread(String matchId, String me, String ref) =>
@@ -213,7 +259,7 @@ class MessageService {
           chat.markRead(me, other);
           await _store.saveChat(match.id, chat);
         }
-        return _thread(chat, mod, me, other);
+        return _thread(match, chat, mod, me, other);
       });
 
   Future<Map<String, dynamic>> send(
@@ -234,12 +280,7 @@ class MessageService {
           return _sendToGroup(match, chat, mod, me, text, now);
         }
         final other = _resolve(match, chat, me, ref);
-        if (mod.hasBlocked(me, other)) {
-          throw ApiException(403, 'api.messageYouBlocked');
-        }
-        if (mod.hasBlocked(other, me) || match.playerById(other) == null) {
-          throw ApiException(403, 'api.messageNotAccepted');
-        }
+        _checkAccepts(match, mod, me, other);
         // One push per unread conversation, not one per message.
         final firstUnread = _unread(chat, other, mod, from: me) == 0;
         chat.add(me, other, text, now, keep: keptPerPair);
@@ -252,8 +293,56 @@ class MessageService {
           await _push.messageReceived(
               target, match, sender?.displayName ?? '?');
         }
-        return _thread(chat, mod, me, other);
+        return _thread(match, chat, mod, me, other);
       });
+
+  /// Sets [me]'s one reaction on a message, or removes it ([emoji] null).
+  /// Never unread, never a push.
+  Future<Map<String, dynamic>> react(
+          String matchId, String me, String ref, int messageId,
+          String? emoji) =>
+      _lock.run(matchId.toUpperCase(), () async {
+        if (emoji != null && !isSingleEmoji(emoji)) {
+          throw ApiException(400, 'api.badRequest');
+        }
+        final (match, chat) = await _open(matchId, me);
+        final mod = await _store.moderation();
+        final other =
+            ref == groupRef ? null : _resolve(match, chat, me, ref);
+        final message = [
+          for (final m in other == null
+              ? _groupFor(chat, mod, me)
+              : chat.between(me, other))
+            if (m.id == messageId) m,
+        ].firstOrNull;
+        if (message == null) throw ApiException(404, 'api.messageGone');
+        // Taking a reaction back is always allowed.
+        if (emoji != null) {
+          if (mod.mutedUntil(me, _clock()) != null) {
+            throw ApiException(403, 'api.messagesMuted');
+          }
+          if (other != null) _checkAccepts(match, mod, me, other);
+        }
+        if (message.reactions[me] != emoji) {
+          message.reactions.remove(me);
+          if (emoji != null) message.reactions[me] = emoji;
+          await _store.saveChat(match.id, chat);
+        }
+        return other == null
+            ? _groupThread(match, chat, mod, me)
+            : _thread(match, chat, mod, me, other);
+      });
+
+  /// Neither side blocked the other and [other] still plays.
+  void _checkAccepts(
+      MatchRecord match, Moderation mod, String me, String other) {
+    if (mod.hasBlocked(me, other)) {
+      throw ApiException(403, 'api.messageYouBlocked');
+    }
+    if (mod.hasBlocked(other, me) || match.playerById(other) == null) {
+      throw ApiException(403, 'api.messageNotAccepted');
+    }
+  }
 
   /// Private and "An alle" messages share one limit.
   void _checkRate(ChatRecord chat, String me, DateTime now) {
@@ -296,7 +385,7 @@ class MessageService {
       final mod = await _store.moderation();
       mod.setBlocked(me, other, blocked);
       await _store.saveModeration(mod);
-      return _thread(chat, mod, me, other);
+      return _thread(match, chat, mod, me, other);
     });
   }
 
@@ -328,8 +417,8 @@ class MessageService {
         : const <ChatMessage>[];
     final names = <String, String>{};
     for (final m in group) {
-      if (m.from != me && m.from != other) {
-        names[m.from] ??= await _name(match, m.from);
+      for (final id in {m.from, ...m.reactions.keys}) {
+        if (id != me && id != other) names[id] ??= await _name(match, id);
       }
     }
     await _lock.run(_moderationKey, () async {
@@ -394,6 +483,11 @@ class MessageService {
     final mod = await _store.moderation();
     final now = _clock();
     all.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    String nameIn(ReportRecord r, String id) => id == r.target
+        ? r.targetName
+        : id == r.reporter
+            ? r.reporterName
+            : r.names[id] ?? '?';
     return [
       for (final r in all)
         {
@@ -416,14 +510,14 @@ class MessageService {
               {
                 'id': m.id,
                 'by_target': m.from == r.target,
-                'by': m.from == r.target
-                    ? r.targetName
-                    : m.from == r.reporter
-                        ? r.reporterName
-                        : r.names[m.from] ?? '?',
+                'by': nameIn(r, m.from),
                 'to_all': m.toEveryone,
                 'text': m.text,
                 'at': m.at.toIso8601String(),
+                'reactions': [
+                  for (final e in m.reactions.entries)
+                    {'emoji': e.value, 'by': nameIn(r, e.key)},
+                ],
               },
           ],
           'log': r.log,

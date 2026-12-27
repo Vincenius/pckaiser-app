@@ -148,7 +148,8 @@ void main() {
               'realm, or armySize drifts from the town garrisons forever');
     });
 
-    test('cuts the men the recipient cannot house (§8.3)', () {
+    // 2026-12-27: they used to be dismissed.
+    test('sends back the men the recipient cannot house', () {
       final state = game(humanSlots: const [1, 2]);
       state.year = 1010;
       giveArmy(state, 1, 20);
@@ -180,6 +181,8 @@ void main() {
               .payload['men'],
           0,
           reason: 'the report states what actually arrived, not what was sent');
+      expect(next.realm(1).troops.single.men, 20);
+      expect(next.realm(1).armySize, garrisonSum(next.realm(1)));
     });
   });
 

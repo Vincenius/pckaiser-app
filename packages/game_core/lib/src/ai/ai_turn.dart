@@ -10,10 +10,18 @@ import '../data/tables.dart';
 import '../rng/rng.dart';
 import '../rules/costs.dart';
 import '../rules/espionage.dart';
+import '../rules/events.dart' show ensureRealmSeat;
 import '../rules/movement.dart' show warField;
 import '../rules/realm_merge.dart';
 import '../rules/troops.dart'
-    show classSurcharge, drillCost, levyLeft, recruitCostPerMan, troopStrength;
+    show
+        classSurcharge,
+        drillCost,
+        freeQuarters,
+        levyLeft,
+        recruitCostPerMan,
+        reservedQuarters,
+        troopStrength;
 import '../rules/war.dart';
 import 'ai_tuning.dart';
 import 'place_names.dart';
@@ -54,6 +62,11 @@ void _runAiTurnInPlace(
     GameState state, int slot, Rng rng, List<GameEvent> events) {
   final realm = state.realm(slot);
   if (realm.isVacant) return;
+
+  // `[FIX 2026-12-23]` A save from before the seat repairs can hold a seat on
+  // foreign land. The world phase would mend it, but the home guard march
+  // threw first, so the game never got that far (match stuck on the server).
+  ensureRealmSeat(state, slot, rng, events);
 
   // `[FIX 2026-08-13]` The tax rate (§7.1 tuning) is a PLAYER policy — the
   // AI script never touches it, so a slot that reaches AI hands carrying a
@@ -398,7 +411,7 @@ void _reinforce(GameState state, Realm realm, Rng rng, List<GameEvent> events,
     _reinforcePlanned(state, realm, rng, events, tuning);
     return;
   }
-  final free = realm.troopCapacity - realm.armySize;
+  final free = freeQuarters(state, realm);
   if (realm.troops.isEmpty) {
     if (free > 0 && realm.treasury >= recruitCostPerMan * 10) {
       // Floored at 1 man: the first unit must always be raisable — with a
@@ -424,7 +437,7 @@ void _reinforce(GameState state, Realm realm, Rng rng, List<GameEvent> events,
     return;
   }
   for (var i = 0; i < realm.troops.length; i++) {
-    final freeNow = realm.troopCapacity - realm.armySize;
+    final freeNow = freeQuarters(state, realm);
     if (freeNow <= 0) break;
     if (levyLeft(realm, ruleset: state.ruleset) <= 0) break;
     if (!realm.troops[i].garrisonCounted) continue;
@@ -451,7 +464,7 @@ void _reinforcePlanned(GameState state, Realm realm, Rng rng,
   // Clamped to the capacity so a tuning target > 1.0 can never oversize
   // the deficit past the free quarters.
   final target = math.min((realm.troopCapacity * tuning.capacityTarget).floor(),
-      realm.troopCapacity);
+      realm.troopCapacity - reservedQuarters(state, realm.slot));
   // Founding cap per new unit: ~a third of the target, at least 10 men.
   final unitCap = math.max(10, (target / 3).ceil());
   var guard = 0;
@@ -1048,7 +1061,7 @@ void fastForwardUnattendedWar(
     // the rounds first, or the loop below would spin without advancing.
     if (war.phase == WarPhase.preparation) {
       state.pendingDecisions.removeWhere((d) => d.type == 'warPlan');
-      beginWarRounds(state, rng);
+      beginWarRounds(state, rng, events: events);
       continue;
     }
     endWarRoundWithAi(state, rng, events);
@@ -1112,7 +1125,7 @@ void resolveWarPreparation(GameState state, Rng rng, List<GameEvent> events,
     return;
   }
 
-  beginWarRounds(state, rng);
+  beginWarRounds(state, rng, events: events);
   if (liveSides == 0) fastForwardUnattendedWar(state, rng, events);
 }
 

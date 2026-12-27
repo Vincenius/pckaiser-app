@@ -21,6 +21,8 @@ dependencies:
   # Firebase config files in place (README "Push notifications").
   firebase_core: ^4.0.0
   firebase_messaging: ^16.0.0
+  # Full emoji list with de/en search for message reactions.
+  emoji_picker_flutter: ^4.5.4
 
 dev_dependencies:
   flutter_test:
@@ -29,6 +31,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   # Used by tests to fake the documents directory for SettingsService.
   path_provider_platform_interface: ^2.1.3
+  # Used by tests to fake the emoji picker's recently used list.
+  shared_preferences: ^2.5.6
 
 # App icons (regenerate with: dart run flutter_launcher_icons)
 flutter_launcher_icons:

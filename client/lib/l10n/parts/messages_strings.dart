@@ -43,8 +43,12 @@ const Map<String, String> messagesDe = {
       'sind Beleidigungen, Hass, sexuelle Inhalte, Werbung und echte '
       'Drohungen gegen Menschen. Wer dagegen verstößt, darf nicht mehr '
       'schreiben. Wird eine Nachricht gemeldet, lesen wir den Verlauf.\n\n'
-      'Halte eine Nachricht gedrückt, um sie zu melden.',
+      'Halte eine Nachricht gedrückt, um zu reagieren oder sie zu melden.',
   'messages.rulesAccept': 'Einverstanden',
+  'messages.moreEmojis': 'Alle Emojis',
+  'messages.searchEmoji': 'Emoji suchen',
+  'messages.noRecentEmojis': 'Noch keine benutzt',
+  'messages.reactionYou': 'Du',
 };
 
 const Map<String, String> messagesEn = {
@@ -90,6 +94,10 @@ const Map<String, String> messagesEn = {
       'insults, hate, sexual content, advertising and real threats against '
       'people. Players who break these rules lose the right to write. If '
       'somebody reports a message, we read the conversation.\n\nPress and '
-      'hold a message to report it.',
+      'hold a message to react to it or report it.',
   'messages.rulesAccept': 'I agree',
+  'messages.moreEmojis': 'All emojis',
+  'messages.searchEmoji': 'Search emojis',
+  'messages.noRecentEmojis': 'None used yet',
+  'messages.reactionYou': 'You',
 };

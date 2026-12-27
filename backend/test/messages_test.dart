@@ -239,15 +239,114 @@ void main() {
     expect(await messages.sweepReports(), 1);
   });
 
+  group('reactions', () {
+    Future<Map<String, dynamic>> react(
+            PlayerRecord me, String to, int id, String? emoji) =>
+        messages.react(match, me.id, to, id, emoji);
+    Future<int> sent(PlayerRecord from, PlayerRecord to) async {
+      await send(from, to);
+      return (await read(from, to)).last['id'] as int;
+    }
+
+    test('one per player: set, replace, take back', () async {
+      final id = await sent(a, b);
+      await react(b, ref(a), id, '👑');
+      await react(b, ref(a), id, '⚔️');
+      expect((await read(a, b)).single['reactions'], [
+        {
+          'emoji': '⚔️',
+          'mine': false,
+          'names': ['Berta'],
+        },
+      ]);
+      await react(a, ref(b), id, '⚔️');
+      expect((await read(b, a)).single['reactions'], [
+        {
+          'emoji': '⚔️',
+          'mine': true,
+          'names': ['Anna'],
+        },
+      ]);
+      await react(b, ref(a), id, null);
+      await react(a, ref(b), id, null);
+      expect((await read(a, b)).single['reactions'], isEmpty);
+    });
+
+    test('only on messages of that conversation', () async {
+      final id = await sent(a, b);
+      await expectLater(react(c, ref(a), id, '👑'), _rejects(404));
+      await expectLater(
+          react(a, MessageService.groupRef, id, '👑'), _rejects(404));
+      await expectLater(react(outsider, ref(a), id, '👑'), _rejects(403));
+      await expectLater(react(b, ref(a), id + 1, '👑'), _rejects(404));
+    });
+
+    test('exactly one emoji, never text', () async {
+      for (final ok in [
+        '👍', '⚔️', '⚔', '❤️', '👍🏽', '🇩🇪', '1️⃣', '👩🏻‍❤️‍💋‍👩🏼', //
+        '🏴‍☠️', '🏴󠁧󠁢󠁳󠁣󠁴󠁿',
+      ]) {
+        expect(isSingleEmoji(ok), isTrue, reason: ok);
+      }
+      for (final bad in ['', ' ', 'a', '1', 'Hi 👍', '👍👍', '👍a', '👍\n', '🇩']) {
+        expect(isSingleEmoji(bad), isFalse, reason: bad);
+      }
+      final id = await sent(a, b);
+      await expectLater(react(b, ref(a), id, 'Idiot'), _rejects(400));
+    });
+
+    test('no unread count and no writing with a ban or a block', () async {
+      final id = await sent(a, b);
+      await read(b, a);
+      await react(b, ref(a), id, '👑');
+      expect(await messages.unreadCount(match, a.id), 0);
+      await messages.setBlocked(match, a.id, ref(b), true);
+      await expectLater(react(b, ref(a), id, '💀'), _rejects(403));
+      await react(b, ref(a), id, null);
+      await messages.setBlocked(match, a.id, ref(b), false);
+      await messages.report(match, a.id, ref(b), reason: 'spam');
+      await moderate((await only())['id'] as String, 'mute_1d');
+      await expectLater(react(b, ref(a), id, '💀'), _rejects(403));
+    });
+
+    test('"An alle": names without ids, hidden after a block', () async {
+      const all = MessageService.groupRef;
+      await messages.send(match, a.id, all, 'Frieden?');
+      Future<Map> first(PlayerRecord me) async =>
+          ((await messages.thread(match, me.id, all))['messages'] as List)
+              .first as Map;
+      final id = (await first(a))['id'] as int;
+      await react(b, all, id, '🤝');
+      await react(c, all, id, '🤝');
+      final seen = await first(a);
+      expect((seen['reactions'] as List).single['names'], ['Berta', 'Cora']);
+      final json = jsonEncode(seen);
+      expect(json, isNot(contains(b.id)));
+      await messages.setBlocked(match, a.id, ref(c), true);
+      expect(((await first(a))['reactions'] as List).single['names'],
+          ['Berta']);
+      await messages.report(match, b.id, ref(a),
+          reason: 'spam', messageId: id);
+      final report = await only();
+      expect((report['messages'] as List).single['reactions'], [
+        {'emoji': '🤝', 'by': 'Berta'},
+        {'emoji': '🤝', 'by': 'Cora'},
+      ]);
+      expect(jsonEncode(report), isNot(contains(c.id)));
+    });
+  });
+
   test('file store round trip; a deleted match loses its messages', () async {
     final dir = Directory.systemTemp.createTempSync('pck');
     addTearDown(() => dir.deleteSync(recursive: true));
     await init(FileStore(dir.path));
     await send(a, b, 'Grüße');
+    await messages.react(match, b.id, ref(a), 1, '👑');
     await messages.setBlocked(match, c.id, ref(a), true);
     await messages.report(match, b.id, ref(a), reason: 'other');
     store = FileStore(dir.path);
     expect((await store.chat(match)).messages.single.text, 'Grüße');
+    expect((await store.chat(match)).messages.single.reactions, {b.id: '👑'});
     expect((await store.moderation()).hasBlocked(c.id, a.id), isTrue);
     expect(await store.reports(), hasLength(1));
     await store.deleteMatch(match);

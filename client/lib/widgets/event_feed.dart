@@ -204,10 +204,26 @@ String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
       'target': realmName(p['targetSlot'] as int),
       'men': p['men'],
     }),
-    'troopsReceived' => tr('ev.troopsReceived', {
+    'troopsReceived' => tr(
+      p['returned'] == null ? 'ev.troopsReceived' : 'ev.troopsReceivedPart',
+      {
+        'realm': realm,
+        'source': realmName(p['sourceSlot'] as int),
+        'name': p['name'],
+        'men': p['men'],
+        'returned': p['returned'],
+      },
+    ),
+    'troopsReturned' => tr(
+      p['declined'] == true ? 'ev.troopsDeclined' : 'ev.troopsReturned',
+      {
+        'target': realmName(p['targetSlot'] as int),
+        'name': p['name'],
+        'men': p['men'],
+      },
+    ),
+    'fieldCampBrokenUp' => tr('ev.fieldCampBrokenUp', {
       'realm': realm,
-      'source': realmName(p['sourceSlot'] as int),
-      'name': p['name'],
       'men': p['men'],
     }),
     'warDeclared' => tr('ev.warDeclared', {
@@ -991,7 +1007,9 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
   'troopsRecruited' ||
   'soeldnerHired' ||
   'troopsTransferred' ||
-  'troopsReceived' => (Icons.shield, EventTone.neutral),
+  'troopsReceived' ||
+  'troopsReturned' ||
+  'fieldCampBrokenUp' => (Icons.shield, EventTone.neutral),
   'goodsSold' ||
   'moneySent' ||
   'shipsReturned' ||

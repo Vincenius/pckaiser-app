@@ -124,6 +124,7 @@ function card(report) {
 		if (deleted.has(message.id)) line.append(el('span', 'gelöscht', 'muted'));
 		else if (message.by_target) line.append(actionButton(report, 'delete_message', message.id));
 		item.append(line, el('div', message.text));
+		if (message.reactions?.length) item.append(el('div', message.reactions.map((r) => `${r.emoji} ${r.by}`).join(' · '), 'meta'));
 		chat.append(item);
 	}
 	box.append(report.messages.length ? chat : el('p', 'Keine Nachrichten zwischen den beiden.', 'meta'));

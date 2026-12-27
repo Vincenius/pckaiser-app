@@ -52,18 +52,22 @@ Once you have no troops left, your remaining rounds run without you. On a shared
 
 ## Winter
 
-After round 20 the higher score wins. A tie has no winner.
+After round 20 the higher score wins. The winner's [claim](#claim) is the lead. A tie has no winner.
 
 ## Claim
 
-The winner pays for tiles of the loser with the claim.
+The winner pays for tiles of the loser with the claim. Its base value depends on how the war ended:
+
+- Winter: your lead, your score minus the loser's.
+- Royal seat captured: your whole score.
 
 | All tiles of the loser are worth | Claim |
 |---|---|
-| less than <V k="smallRealmValue" /> | the full value |
-| <V k="smallRealmValue" /> or more | score, at most <V k="warClaimShareMin" /> to <V k="warClaimShareMax" />% of that value (rolled) |
+| <V k="smallRealmValue" /> or more | base value, at most <V k="warClaimShareMin" /> to <V k="warClaimShareMax" />% of the land value (rolled) |
+| less, royal seat captured | the full land value |
+| less, winter | base value, at most the full land value |
 
-If this cap is below the cheapest tile on your border, the claim covers that tile, as long as your score is enough for it.
+If the rolled cap is below the cheapest tile on your border, the claim covers that tile, as long as your base value is enough for it.
 
 Bare land costs 100, everything else its [value](/en/moves/#what-buildings-cost). A tile must touch your land. The rest of the claim is paid 1:1 in Taler, as far as the loser has them.
 
@@ -107,9 +111,9 @@ Whoever loses their last tile is out.
 
 ## Example
 
-Round 20 is over. You stand on a castle (not the royal seat) and a village, both on your border, and have won 4 battles. The enemy's land is worth 40,000, and they have fewer points.
+Round 20 is over. You stand on a castle (not the royal seat) and a village, both on your border, and have won 4 battles. The enemy's land is worth 40,000, and they have 1,000 points.
 
 1. Score: 5,000 + 1,000 + 4 × 250 = 7,000.
-2. Cap: 50 to 80% of 40,000, so 20,000 to 32,000. Your claim stays at 7,000.
-3. You take the castle for 5,000 and the village for 1,000.
-4. The remaining 1,000 is paid in Taler if the enemy has them.
+2. Lead: 7,000 − 1,000 = 6,000.
+3. Cap: 50 to 80% of 40,000, so 20,000 to 32,000. Your claim stays at 6,000.
+4. You take the castle for 5,000 and the village for 1,000.

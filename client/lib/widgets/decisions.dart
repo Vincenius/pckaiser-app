@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart' as gc;
 
@@ -298,16 +300,29 @@ Future<void> _promptDecision(
       // coordinate list can usefully offer. Skipping the pick (or owning no
       // tile at all) stations the unit at the capital, as the engine's
       // fallback does.
-      await _info(
-        context,
-        tr('dec.troopTransferTitle'),
-        tr('uxr.troopPlace'),
-        tr('dec.troopTransferBody', {
-          'source': realmName(p['sourceSlot'] as int),
-          'name': troop.name,
-          'men': troop.men,
-        }),
-      );
+      final room = troop.garrisonCounted
+          ? math.min(
+              troop.men,
+              gc.giftQuarters(state, state.realm(decision.decidingSlot)),
+            )
+          : troop.men;
+      final accept = await _askTroopGift(context, troop, {
+        'source': realmName(p['sourceSlot'] as int),
+        'name': troop.name,
+        'men': troop.men,
+        'room': room,
+        'rest': troop.men - room,
+      }, room);
+      if (accept == null) {
+        postponed.add(decision.id);
+        return;
+      }
+      if (!accept) {
+        await controller.resolveDecision(decision.id, decision.decidingSlot, {
+          'accept': false,
+        });
+        return;
+      }
       final pick = candidateIndices.isEmpty
           ? null
           : await controller.pickSeatOnMap(
@@ -682,21 +697,42 @@ Future<bool> _choose(
     false;
 
 /// A notice with one verb button that leads on (acknowledge only).
-Future<void> _info(
+/// Accept (true), decline (false) or decide later (null). Without a single
+/// free bed there is nothing to accept yet, but the player can make room.
+Future<bool?> _askTroopGift(
   BuildContext context,
-  String title,
-  String action,
-  String message,
-) => showDialog<void>(
+  gc.Troop troop,
+  Map<String, Object?> params,
+  int room,
+) => showDialog<bool>(
   context: context,
+  barrierDismissible: false,
   builder: (context) => AlertDialog(
-    title: Text(title),
-    content: Text(message),
-    actions: [
-      FilledButton(
-        onPressed: () => Navigator.pop(context),
-        child: Text(action, textAlign: TextAlign.center),
+    title: Text(tr('dec.troopTransferTitle')),
+    content: Text(
+      tr(
+        room >= troop.men
+            ? 'dec.troopTransferBody'
+            : room > 0
+            ? 'dec.troopTransferRoom'
+            : 'dec.troopTransferNoRoom',
+        params,
       ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(tr('dec.later')),
+      ),
+      TextButton(
+        onPressed: () => Navigator.pop(context, false),
+        child: Text(tr('dec.decline')),
+      ),
+      if (room > 0)
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(tr('uxr.troopPlace'), textAlign: TextAlign.center),
+        ),
     ],
   ),
 );

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../classic/classic_rules.dart' show classicMarriageAcceptOneIn;
 import '../l10n/messages.dart';
 import '../rng/rng.dart';
@@ -10,7 +12,7 @@ import '../rules/offices.dart';
 import '../rules/population.dart' show rollVillagePopulation;
 import '../rules/realm_merge.dart';
 import '../rules/titles.dart' show regenderTitle, switchTitleLadder;
-import '../rules/troops.dart' show quarterRecruits, releaseGarrison;
+import '../rules/troops.dart' show giftQuarters, quarterRecruits, releaseGarrison;
 import '../rules/victory.dart';
 import '../rules/war.dart' as war_rules;
 import '../state/constants.dart';
@@ -810,8 +812,9 @@ List<GameEvent> _investShips(
 }
 
 /// "Truppe übertragen" [DESIGNED, deviation]: hand a whole unit to another
-/// living realm. The unit leaves at once (with its quarters freed at the
-/// source); a HUMAN recipient positions it via a `troopTransfer` decision,
+/// living realm. The unit leaves at once, its quarters stay reserved
+/// ([reservedQuarters]); a HUMAN recipient takes or declines it via a
+/// `troopTransfer` decision,
 /// an AI/free realm takes delivery at its capital immediately.
 List<GameEvent> applyTransferTroop(
     GameState state, Realm realm, TransferTroop action, Rng rng) {
@@ -855,14 +858,6 @@ List<GameEvent> applyTransferTroop(
         'sourceTroop': transferred.toJson(),
       },
     ));
-  } else {
-    // Pending decisions exist for HUMAN dynasties only — the turn pipeline
-    // drops every one addressed to an AI or vacant slot, and no AI driver
-    // answers them. Routing an AI recipient through a decision therefore
-    // deleted the unit outright (it had already left the sender). An AI
-    // takes delivery at its capital on the spot instead.
-    quarterTransferredTroop(state, target, transferred,
-        x: target.capitalX, y: target.capitalY, rng: rng);
   }
   events.add(GameEvent(
     year: state.year,
@@ -872,72 +867,115 @@ List<GameEvent> applyTransferTroop(
     participants: [realm.slot, target.slot],
     payload: {'targetSlot': target.slot, 'men': sentMen},
   ));
+  // Nobody answers a decision addressed to an AI, so an AI takes delivery at
+  // its capital on the spot.
+  if (state.dynasty(target.slot).status != DynastyStatus.human) {
+    _handOver(state, realm.slot, target, transferred, rng, events);
+  }
   return events;
 }
 
-/// Puts a transferred unit into [recipient] at ([x], [y]) with full
-/// garrison bookkeeping, and returns the men that actually arrived.
+/// Puts a transferred unit into [realm] at ([x], [y]), or at the capital when
+/// that is no own tile, with full garrison bookkeeping. Returns the men that
+/// found quarters; the caller deals with the rest.
 ///
-/// `Realm.armySize` is DERIVED from the garrison-counted units and must
-/// keep matching the per-town `garrison` fields (see the invariant on
-/// `Realm.armySize`) — so a garrison-counted unit has to be QUARTERED in
-/// the recipient's towns like fresh recruits. Men the recipient cannot
-/// house are dismissed, exactly as §8.3 (`normalizeTowns`) cuts a garrison
-/// that outgrows its capacity; a unit with no room at all never arrives.
-/// Söldner carry their own wages and need no quarters.
-int quarterTransferredTroop(GameState state, Realm recipient, Troop troop,
-    {required int x, required int y, required Rng rng}) {
+/// `Realm.armySize` is DERIVED from the garrison-counted units and must keep
+/// matching the per-town `garrison` fields, so a garrison-counted unit is
+/// QUARTERED like fresh recruits. Söldner need no quarters. The levy limit
+/// does not apply: these men were raised elsewhere.
+int _stationTransferred(GameState state, Realm realm, Troop troop, Rng rng,
+    {int? x, int? y, PendingDecision? except}) {
   if (troop.garrisonCounted) {
-    var free = 0;
-    for (final town in recipient.towns) {
-      final room = town.troopCapacity - town.garrison;
-      if (room > 0) free += room;
-    }
-    if (troop.men > free) troop.men = free;
-    if (troop.men > 0) quarterRecruits(recipient, troop.men, rng);
+    troop.men =
+        math.min(troop.men, giftQuarters(state, realm, except: except));
+    if (troop.men > 0) quarterRecruits(realm, troop.men, rng);
   }
   if (troop.men <= 0) return 0;
-  troop.x = x;
-  troop.y = y;
-  recipient.troops.add(troop);
-  state.map.troopMarker[state.map.index(x, y)] = 1;
+  final own = x != null &&
+      y != null &&
+      state.map.inBounds(x, y) &&
+      state.map.ownerAt(x, y) == realm.slot;
+  troop
+    ..x = own ? x : realm.capitalX
+    ..y = own ? y : realm.capitalY
+    ..plunderedThisRound = false;
+  final war = state.activeWar;
+  if (war != null && war.isParticipant(realm.slot)) {
+    troop.stance = realm.slot == war.attackerSlot
+        ? TroopStance.attack
+        : TroopStance.holdPosition;
+    // Saves from before 2026-12-03 can hold an open gift mid-war. The war's
+    // list must stay aligned with the troops.
+    war.movesLeft[realm.slot]?.add(0);
+  }
+  realm.troops.add(troop);
+  state.map.troopMarker[state.map.index(troop.x, troop.y)] = 1;
   return troop.men;
 }
 
-/// Stations the unit of a `troopTransfer` decision at ([x], [y]), or at the
-/// capital when that is no own tile.
-void deliverTroopGift(GameState state, PendingDecision decision, Rng rng,
-    List<GameEvent> events,
-    {int? x, int? y}) {
-  final recipient = state.realm(decision.decidingSlot);
-  final position = x != null &&
-          y != null &&
-          state.map.inBounds(x, y) &&
-          state.map.ownerAt(x, y) == recipient.slot
-      ? (x, y)
-      : (recipient.capitalX, recipient.capitalY);
-  final troop = Troop.fromJson(
-      (decision.payload['sourceTroop'] as Map).cast<String, dynamic>());
-  // Quarters the unit and cuts the men the recipient cannot house —
-  // without it `armySize` would outgrow the town garrisons it is
-  // supposed to mirror (see [quarterTransferredTroop]).
-  final received = quarterTransferredTroop(state, recipient, troop,
-      x: position.$1, y: position.$2, rng: rng);
-  // Saves from before 2026-12-03 can hold an open gift mid-war. The war's
-  // list must stay aligned with the troops.
-  if (received > 0) state.activeWar?.movesLeft[recipient.slot]?.add(0);
+/// Hands [troop] from [sourceSlot] to [recipient]. `[DESIGNED 2026-12-27, user
+/// request]` Men without quarters go back to the sender instead of being
+/// lost, all of them when the recipient declines ([accept] false). They are
+/// lost only when the sender's realm is gone or its quarters shrank since.
+void _handOver(GameState state, int sourceSlot, Realm recipient, Troop troop,
+    Rng rng, List<GameEvent> events,
+    {int? x, int? y, bool accept = true, PendingDecision? decision}) {
+  final rest = troop.copy();
+  var received = 0;
+  if (accept && !recipient.isVacant) {
+    received = _stationTransferred(state, recipient, troop, rng,
+        x: x, y: y, except: decision);
+    rest.men -= received;
+    // The part that stays keeps the id; two units must not share one.
+    if (received > 0) rest.id = state.nextUnitId++;
+    events.add(GameEvent(
+      year: state.year,
+      slot: recipient.slot,
+      type: 'troopsReceived',
+      visibility: EventVisibility.owner,
+      payload: {
+        'sourceSlot': sourceSlot,
+        'men': received,
+        'name': troop.name,
+        if (rest.men > 0) 'returned': rest.men,
+      },
+    ));
+  }
+  final source = state.realm(sourceSlot);
+  if (rest.men <= 0 || source.isVacant) return;
+  final returned = _stationTransferred(state, source, rest, rng,
+      x: rest.x, y: rest.y, except: decision);
   events.add(GameEvent(
     year: state.year,
-    slot: recipient.slot,
-    type: 'troopsReceived',
+    slot: sourceSlot,
+    type: 'troopsReturned',
     visibility: EventVisibility.owner,
     payload: {
-      'sourceSlot': decision.payload['sourceSlot'],
-      'men': received,
-      'name': troop.name,
+      'targetSlot': recipient.slot,
+      'men': returned,
+      'name': rest.name,
+      if (!accept) 'declined': true,
     },
   ));
 }
+
+/// Settles a `troopTransfer` decision: stations the unit at ([x], [y]), or at
+/// the capital when that is no own tile. See [_handOver].
+void deliverTroopGift(GameState state, PendingDecision decision, Rng rng,
+        List<GameEvent> events,
+        {int? x, int? y, bool accept = true}) =>
+    _handOver(
+        state,
+        decision.payload['sourceSlot'] as int,
+        state.realm(decision.decidingSlot),
+        Troop.fromJson((decision.payload['sourceTroop'] as Map)
+            .cast<String, dynamic>()),
+        rng,
+        events,
+        x: x,
+        y: y,
+        accept: accept,
+        decision: decision);
 
 /// "Geld schicken" (§6.2): transfer Taler to another living realm.
 List<GameEvent> _sendMoney(GameState state, Realm realm, SendMoney action) {
@@ -1305,7 +1343,9 @@ List<GameEvent> _resolveDecision(
 
     case 'troopTransfer':
       deliverTroopGift(state, decision, rng, events,
-          x: choice['x'] as int?, y: choice['y'] as int?);
+          x: choice['x'] as int?,
+          y: choice['y'] as int?,
+          accept: choice['accept'] != false);
 
     case 'childName':
       final child = state.persons[payload['childId'] as int];

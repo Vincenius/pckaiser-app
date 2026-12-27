@@ -75,6 +75,22 @@ void _requireLevy(GameState state, Realm realm, int men) {
   }
 }
 
+/// Regulars need free quarters. `[DESIGNED 2026-12-27, user request]` Not
+/// while mobilizing: before a war the levy and the treasury are the limit, and
+/// the men sleep in a field camp until [breakUpFieldCamp] after the war.
+void _requireQuarters(GameState state, Realm realm, int men) {
+  if (mayMobilize(state, realm.slot)) return;
+  if (men > freeQuarters(state, realm)) {
+    throw ActionException(coreMessage('notEnoughQuarters'));
+  }
+}
+
+/// Quarters fresh recruits. Everyone raised while mobilizing camps, even with
+/// beds free, so the order of levying and accepting a gift does not matter.
+void _quarter(GameState state, Realm realm, int men, Rng rng) {
+  if (!mayMobilize(state, realm.slot)) quarterRecruits(realm, men, rng);
+}
+
 /// Bounded, so that no price or quarters check can overflow.
 bool _validMen(int men) => men > 0 && men <= 1 << 40;
 
@@ -86,9 +102,7 @@ List<GameEvent> applyRecruitTroops(
       action.troopClass > TroopClass.artillerie) {
     throw ActionException(coreMessage('unknownTroopClass'));
   }
-  if (realm.armySize + action.men > realm.troopCapacity) {
-    throw ActionException(coreMessage('notEnoughQuarters'));
-  }
+  _requireQuarters(state, realm, action.men);
   _requireLevy(state, realm, action.men);
   final cost = recruitCost(action.men, action.troopClass);
   if (realm.treasury < cost) {
@@ -98,7 +112,7 @@ List<GameEvent> applyRecruitTroops(
   realm.treasury -= cost;
   realm.recruitedThisTurn += action.men;
   _levyPopularityCost(state, realm, action.men);
-  quarterRecruits(realm, action.men, rng);
+  _quarter(state, realm, action.men, rng);
   final recruitName = clampName(action.name);
   realm.troops.add(Troop(
     id: state.nextUnitId++,
@@ -177,9 +191,7 @@ List<GameEvent> applyReinforceTroop(
   // in [reinforceCost] (keyed on garrisonCounted, never on quality — a
   // drilled regular shares the Söldner quality value).
   if (troop.garrisonCounted) {
-    if (realm.armySize + action.men > realm.troopCapacity) {
-      throw ActionException(coreMessage('notEnoughQuarters'));
-    }
+    _requireQuarters(state, realm, action.men);
     _requireLevy(state, realm, action.men);
   }
   final cost = reinforceCost(troop, action.men);
@@ -190,7 +202,7 @@ List<GameEvent> applyReinforceTroop(
   realm.treasury -= cost;
   if (troop.garrisonCounted) {
     realm.recruitedThisTurn += action.men;
-    quarterRecruits(realm, action.men, rng);
+    _quarter(state, realm, action.men, rng);
   }
   _levyPopularityCost(state, realm, action.men);
   troop.men += action.men;
@@ -1117,8 +1129,9 @@ List<GameEvent> applyStartWarNow(
   if (!canStartWarNow(state, realm.slot)) {
     throw ActionException(coreMessage('cannotStartWarNow'));
   }
-  beginWarRounds(state, rng);
-  return const [];
+  final events = <GameEvent>[];
+  beginWarRounds(state, rng, events: events);
+  return events;
 }
 
 /// `[DESIGNED 2026-08-24, user request]` Takes this side's war command back

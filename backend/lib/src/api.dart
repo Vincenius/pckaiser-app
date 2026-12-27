@@ -41,6 +41,7 @@ class Api {
       ..get('/api/v1/matches/<id>/messages', _inbox)
       ..get('/api/v1/matches/<id>/messages/<ref>', _thread)
       ..post('/api/v1/matches/<id>/messages/<ref>', _sendMessage)
+      ..post('/api/v1/matches/<id>/messages/<ref>/react', _react)
       ..post('/api/v1/matches/<id>/messages/<ref>/block', _block)
       ..post('/api/v1/matches/<id>/messages/<ref>/report', _report)
       ..get('/api/v1/matches/<id>', _getMatch)
@@ -246,6 +247,18 @@ class Api {
         final body = await _json(request);
         return _messages.send(id, _requireString(body, 'player_id'), ref,
             _requireString(body, 'text'));
+      });
+
+  Future<Response> _react(Request request, String id, String ref) =>
+      _guard(request, () async {
+        final body = await _json(request);
+        final messageId = body['message_id'];
+        final emoji = body['emoji'];
+        if (messageId is! int || (emoji != null && emoji is! String)) {
+          throw ApiException(400, 'api.badRequest');
+        }
+        return _messages.react(id, _requireString(body, 'player_id'), ref,
+            messageId, emoji as String?);
       });
 
   Future<Response> _block(Request request, String id, String ref) =>

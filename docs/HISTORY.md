@@ -6,6 +6,41 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-27 — Emoji reactions in the chat (user request)
+
+- Long press on a message: 11 quick emojis (👑 ⚔️ 🤝 🗡️ 💰 👍 😂 😱 😡 💀 🍻), "+" for
+  all of them with search. In private conversations the long press used to open
+  the report dialog directly; "Melden" is now an entry in the same menu.
+- One reaction per player and message; no unread mark, no push. Rules in
+  ARCHITECTURE.md "Messages". New dependency `emoji_picker_flutter`.
+
+## 2026-12-27 — Troop gifts without losses, field camp (user request, modern only)
+
+- Several players lost gifted men to missing quarters; in one online war a
+  gift also filled the last 56 beds, so the defender could levy nobody.
+- Gift: accept, decline or later. What finds no bed goes back. The sender's
+  beds stay reserved (`reservedQuarters`, read from the open decision, which
+  the sender's view keeps). Open gifts settle at the recipient's turn end, at
+  the first war round, or on a war against the computer at once. Gifts never
+  count toward the levy limit.
+- Field camp: while mobilizing only levy and treasury limit recruits, for both
+  sides. They hold no beds, so levy and gift do not depend on their order.
+- Rejected: gifts without quarters (allies could send any army), permanent
+  overcrowding for higher pay, half the levy limit in the camp.
+
+## 2026-12-23 — Winter claim is the lead; stuck AI turn (user request)
+
+- Player feedback: a 2,750 : 1,750 winter win paid the full 2,750. Modern
+  now claims the difference (`resolveWarEnd`). A captured seat keeps the full
+  score. Losers worth < `smallRealmValue` fall whole only with their seat;
+  on points the lead has to cover the tiles, else a 250-point lead would
+  still swallow them.
+- Open ideas, not done: show the score during the war, battle points by
+  strength destroyed, troop gifts cut by missing quarters.
+- Fix (both rulesets): the AI turn repairs its seat first. A save from before
+  the seat repairs had a realm whose seat lay on foreign land; the home guard
+  march threw on every sweep and the online match hung.
+
 ## 2026-12-06 — Review follow-ups (user decisions)
 
 - **Leaving closes the game in the statistics** (yes): `recordStats(left:)`,

@@ -9,6 +9,7 @@ import '../services/settings_service.dart';
 import '../theme/pk_theme.dart';
 import '../widgets/connection_error.dart';
 import '../widgets/message_button.dart' show UnreadBadge, UnreadMessages;
+import '../widgets/message_reactions.dart';
 
 /// `ref` of the conversation with every seat ("An alle"), as on the server.
 const String groupRef = 'all';
@@ -371,31 +372,82 @@ class _ConversationScreenState extends State<ConversationScreen> {
     }
   }
 
-  /// A message in "An alle": report its sender or hide them.
-  Future<void> _groupMessageMenu(Map<String, dynamic> message) async {
+  /// Not while blocked, and not on a server without reactions.
+  bool _canReact(Map<String, dynamic> message) =>
+      !_blocked && message['reactions'] != null;
+
+  Future<void> _react(Map<String, dynamic> message, String? emoji) async {
+    _changes++;
+    try {
+      final thread = await widget.api.reactToMessage(
+        matchId: widget.matchId,
+        playerId: widget.playerId,
+        ref: widget.ref,
+        messageId: message['id'] as int,
+        emoji: emoji,
+      );
+      _changes++;
+      _take(thread);
+    } on ApiError catch (e) {
+      _toast(e.message);
+    }
+  }
+
+  /// Long press: react to any message; report the others', and in "An alle"
+  /// block their sender.
+  Future<void> _messageMenu(Map<String, dynamic> message) async {
+    final mine = message['mine'] == true;
     final name = message['name'] as String? ?? '?';
+    final reacted = myReaction(message);
+    String? picked;
     final choice = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.flag_outlined),
-              title: Text(tr('messages.report')),
-              onTap: () => Navigator.pop(context, 'report'),
-            ),
-            ListTile(
-              leading: const Icon(Icons.block),
-              title: Text(tr('messages.blockName', {'name': name})),
-              onTap: () => Navigator.pop(context, 'block'),
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_canReact(message))
+                QuickReactions(
+                  mine: reacted,
+                  onSelected: (emoji) {
+                    picked = emoji;
+                    Navigator.pop(context, 'react');
+                  },
+                  onMore: () => Navigator.pop(context, 'more'),
+                ),
+              if (!mine)
+                ListTile(
+                  leading: const Icon(Icons.flag_outlined),
+                  title: Text(tr('messages.report')),
+                  onTap: () => Navigator.pop(context, 'report'),
+                ),
+              if (!mine && widget.group)
+                ListTile(
+                  leading: const Icon(Icons.block),
+                  title: Text(tr('messages.blockName', {'name': name})),
+                  onTap: () => Navigator.pop(context, 'block'),
+                ),
+            ],
+          ),
         ),
       ),
     );
+    if (choice == null || !mounted) return;
+    if (choice == 'more') picked = await pickEmoji(context);
+    if (choice == 'react' || choice == 'more') {
+      if (picked == null || !mounted) return;
+      // The chosen one again takes it back.
+      await _react(message, picked == reacted ? null : picked);
+      return;
+    }
+    if (!widget.group) {
+      await _report(messageId: message['id'] as int);
+      return;
+    }
     final ref = message['ref'] as String?;
-    if (ref == null || !mounted) return;
+    if (ref == null) return;
     if (choice == 'report') {
       await _report(messageId: message['id'] as int, ref: ref, name: name);
     } else if (choice == 'block') {
@@ -587,44 +639,67 @@ class _ConversationScreenState extends State<ConversationScreen> {
     final mine = message['mine'] == true;
     final colors = theme.colorScheme;
     final foreground = mine ? colors.onPrimaryContainer : colors.onSurface;
+    final reactions = [
+      for (final r in message['reactions'] as List? ?? const [])
+        (r as Map).cast<String, dynamic>(),
+    ];
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: MediaQuery.sizeOf(context).width * 0.8,
         ),
-        child: Card(
-          color: mine
-              ? colors.primaryContainer
-              : colors.surfaceContainerHighest,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onLongPress: mine
-                ? null
-                : widget.group
-                ? () => _groupMessageMenu(message)
-                : () => _report(messageId: message['id'] as int),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (widget.group && !mine)
-                    _sender(theme, message, foreground),
-                  Text(
-                    message['text'] as String,
-                    style: TextStyle(color: foreground),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: mine
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
+          children: [
+            Card(
+              color: mine
+                  ? colors.primaryContainer
+                  : colors.surfaceContainerHighest,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onLongPress: mine && !_canReact(message)
+                    ? null
+                    : () => _messageMenu(message),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
                   ),
-                  Text(
-                    formatTimestamp(message['at'] as String),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: foreground,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (widget.group && !mine)
+                        _sender(theme, message, foreground),
+                      Text(
+                        message['text'] as String,
+                        style: TextStyle(color: foreground),
+                      ),
+                      Text(
+                        formatTimestamp(message['at'] as String),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: foreground,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+            if (reactions.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: ReactionChips(
+                  reactions: reactions,
+                  onTap: _canReact(message)
+                      ? (emoji, own) => _react(message, own ? null : emoji)
+                      : null,
+                ),
+              ),
+          ],
         ),
       ),
     );

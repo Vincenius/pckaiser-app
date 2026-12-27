@@ -52,18 +52,22 @@ Hast du keine Truppen mehr, laufen deine übrigen Runden ohne dich. An einem gem
 
 ## Winter
 
-Nach Runde 20 gewinnt, wer mehr Punkte hat. Bei Gleichstand gewinnt niemand.
+Nach Runde 20 gewinnt, wer mehr Punkte hat. Sein [Anspruch](#anspruch) ist der Vorsprung. Bei Gleichstand gewinnt niemand.
 
 ## Anspruch
 
-Der Sieger bezahlt mit dem Anspruch Felder des Verlierers.
+Der Sieger bezahlt mit dem Anspruch Felder des Verlierers. Der Grundwert hängt vom Kriegsende ab:
+
+- Winter: dein Vorsprung, also deine Punkte minus die des Verlierers.
+- Königssitz erobert: alle deine Punkte.
 
 | Alle Felder des Verlierers zusammen sind wert | Anspruch |
 |---|---|
-| unter <V k="smallRealmValue" /> | der volle Wert |
-| <V k="smallRealmValue" /> oder mehr | Punkte, höchstens <V k="warClaimShareMin" /> bis <V k="warClaimShareMax" /> % des Werts (gewürfelt) |
+| <V k="smallRealmValue" /> oder mehr | Grundwert, höchstens <V k="warClaimShareMin" /> bis <V k="warClaimShareMax" /> % des Landwerts (gewürfelt) |
+| weniger, Königssitz erobert | der volle Landwert |
+| weniger, Winter | Grundwert, höchstens der volle Landwert |
 
-Ist diese Obergrenze kleiner als das billigste Feld an deiner Grenze, reicht der Anspruch für dieses Feld, sofern deine Punkte dafür genügen.
+Ist die gewürfelte Obergrenze kleiner als das billigste Feld an deiner Grenze, reicht der Anspruch für dieses Feld, sofern dein Grundwert dafür genügt.
 
 Leeres Land kostet 100, alles andere seinen [Wert](/moves/#was-ein-gebäude-kostet). Ein Feld muss an dein Land grenzen. Den Rest des Anspruchs bekommst du 1:1 in Talern, soweit der Verlierer sie hat.
 
@@ -107,9 +111,9 @@ Wer sein letztes Feld verliert, scheidet aus.
 
 ## Beispiel
 
-Runde 20 ist vorbei. Du stehst auf einer Burg (nicht dem Königssitz) und auf einem Dorf, beide an deiner Grenze, und hast 4 Kämpfe gewonnen. Das Land des Gegners ist 40.000 wert, und er hat weniger Punkte.
+Runde 20 ist vorbei. Du stehst auf einer Burg (nicht dem Königssitz) und auf einem Dorf, beide an deiner Grenze, und hast 4 Kämpfe gewonnen. Das Land des Gegners ist 40.000 wert, und er hat 1.000 Punkte.
 
 1. Punkte: 5.000 + 1.000 + 4 × 250 = 7.000.
-2. Obergrenze: 50 bis 80 % von 40.000, also 20.000 bis 32.000. Dein Anspruch bleibt bei 7.000.
-3. Du nimmst die Burg für 5.000 und das Dorf für 1.000.
-4. Den Rest von 1.000 bekommst du in Talern, falls der Gegner sie hat.
+2. Vorsprung: 7.000 − 1.000 = 6.000.
+3. Obergrenze: 50 bis 80 % von 40.000, also 20.000 bis 32.000. Dein Anspruch bleibt bei 6.000.
+4. Du nimmst die Burg für 5.000 und das Dorf für 1.000.

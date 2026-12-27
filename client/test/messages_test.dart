@@ -5,6 +5,8 @@ import 'package:pckaiser/l10n/strings.dart';
 import 'package:pckaiser/screens/messages_screen.dart';
 import 'package:pckaiser/services/api_client.dart';
 import 'package:pckaiser/widgets/message_button.dart';
+import 'package:pckaiser/widgets/message_reactions.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeApi extends ApiClient {
   _FakeApi() : super('http://localhost');
@@ -20,6 +22,7 @@ class _FakeApi extends ApiClient {
       'mine': false,
       'text': 'Hallo Anna',
       'at': '2026-12-03T10:00:00Z',
+      'reactions': <Map<String, dynamic>>[],
     },
   ];
   final List<String> reports = [];
@@ -34,8 +37,16 @@ class _FakeApi extends ApiClient {
       'ref': 'r2',
       'name': 'Cora',
       'slot': 3,
+      'reactions': [
+        {
+          'emoji': '🤝',
+          'mine': false,
+          'names': ['Berta', 'Dora'],
+        },
+      ],
     },
   ];
+  final List<String> reacted = [];
 
   Map<String, dynamic> get _thread => {
     'blocked': blocked,
@@ -111,6 +122,22 @@ class _FakeApi extends ApiClient {
       'at': '2026-12-03T10:01:00Z',
     });
     return _thread;
+  }
+
+  @override
+  Future<Map<String, dynamic>> reactToMessage({
+    required String matchId,
+    required String playerId,
+    required String ref,
+    required int messageId,
+    required String? emoji,
+  }) async {
+    reacted.add('$ref/$messageId/$emoji');
+    final list = ref == 'all' ? group : messages;
+    list.singleWhere((m) => m['id'] == messageId)['reactions'] = [
+      if (emoji != null) {'emoji': emoji, 'mine': true, 'names': <String>[]},
+    ];
+    return conversation(matchId, playerId, ref);
   }
 
   @override
@@ -280,6 +307,8 @@ void main() {
     await openConversation(tester);
     await tester.longPress(find.text('Hallo Anna'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text(tr('messages.report')));
+    await tester.pumpAndSettle();
     final send = find.widgetWithText(FilledButton, tr('messages.report'));
     expect(tester.widget<FilledButton>(send).onPressed, isNull);
     await chooseReason(tester, 'other');
@@ -359,9 +388,76 @@ void main() {
     expect(find.textContaining('echte Drohungen gegen Menschen'), findsOne);
   });
 
+  testWidgets('a long press offers quick emojis; the same one takes it back', (
+    tester,
+  ) async {
+    await openConversation(tester);
+    await tester.longPress(find.text('Hallo Anna'));
+    await tester.pumpAndSettle();
+    for (final emoji in quickReactions) {
+      expect(find.text(emoji), findsOneWidget);
+    }
+    await tester.tap(find.text('👑'));
+    await tester.pumpAndSettle();
+    expect(find.byType(QuickReactions), findsNothing);
+    expect(find.text('👑'), findsOneWidget);
+    await tester.tap(find.text('👑'));
+    await tester.pumpAndSettle();
+    expect(find.text('👑'), findsNothing);
+    expect(api.reacted, ['r1/1/👑', 'r1/1/null']);
+  });
+
+  testWidgets('"+" opens every emoji with a German search', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await openConversation(tester);
+    await tester.longPress(find.text('Hallo Anna'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(tr('messages.moreEmojis')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.search));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'drache');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('🐉'));
+    await tester.pumpAndSettle();
+    expect(api.reacted, ['r1/1/🐉']);
+    expect(find.text('Hallo Anna'), findsOneWidget);
+  });
+
+  testWidgets('"An alle" counts reactions, a tap joins in', (tester) async {
+    await openGroup(tester);
+    expect(find.text('🤝 2'), findsOneWidget);
+    expect(find.byTooltip('Berta, Dora'), findsOneWidget);
+    await tester.tap(find.text('🤝 2'));
+    await tester.pumpAndSettle();
+    expect(api.reacted, ['all/7/🤝']);
+  });
+
+  testWidgets('own messages take reactions but no report', (tester) async {
+    api.messages.first['mine'] = true;
+    await openConversation(tester);
+    await tester.longPress(find.text('Hallo Anna'));
+    await tester.pumpAndSettle();
+    expect(find.byType(QuickReactions), findsOneWidget);
+    expect(find.text(tr('messages.report')), findsNothing);
+  });
+
+  testWidgets('a server without reactions only offers the report', (
+    tester,
+  ) async {
+    api.messages.first.remove('reactions');
+    await openConversation(tester);
+    await tester.longPress(find.text('Hallo Anna'));
+    await tester.pumpAndSettle();
+    expect(find.byType(QuickReactions), findsNothing);
+    expect(find.text(tr('messages.report')), findsOneWidget);
+  });
+
   testWidgets('a long press reports that message', (tester) async {
     await openConversation(tester);
     await tester.longPress(find.text('Hallo Anna'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tr('messages.report')));
     await tester.pumpAndSettle();
     await chooseReason(tester, 'insult');
     await tester.tap(find.text(tr('messages.report')));
@@ -408,6 +504,10 @@ void main() {
     await tester.tap(find.text(tr('uxl.rulesGotIt')));
     await tester.pumpAndSettle();
     await tester.longPress(find.text('Hallo Anna'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    SharedPreferences.setMockInitialValues({});
+    await tester.tap(find.byTooltip(tr('messages.moreEmojis')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

@@ -41,9 +41,18 @@ const Map<String, String> miscDe = {
   'dec.relocateSeatMapHint':
       'Königssitz verloren: Tippe auf der Karte eine Stadt, Burg oder einen '
       'Palast. Den vorläufigen Sitz darfst du behalten',
-  'dec.troopTransferTitle': 'Truppen erhalten',
+  'dec.troopTransferTitle': 'Truppengeschenk',
   'dec.troopTransferBody':
-      '{source} hat dir {men} Soldaten ({name}) geschickt. Wähle einen Standort.',
+      '{source} schickt dir {men} Soldaten ({name}). Nimmst du an, wählst du '
+      'einen Standort.',
+  'dec.troopTransferRoom':
+      '{source} schickt dir {men} Soldaten ({name}). Du hast Quartiere für '
+      '{room}, die übrigen {rest} gehen zurück.',
+  'dec.troopTransferNoRoom':
+      '{source} schickt dir {men} Soldaten ({name}). Du hast keine freien '
+      'Quartiere. Schaffst du bis zum Ende deines Zuges keinen Platz, gehen '
+      'sie zurück.',
+  'dec.later': 'Später',
   'dec.troopTransferMapHint':
       'Tippe auf der Karte ein eigenes Feld als Standort der Truppe',
   'dec.today': 'Heute',
@@ -131,9 +140,17 @@ const Map<String, String> miscEn = {
   'dec.relocateSeatMapHint':
       'Royal seat lost: tap a town, castle or palace on the map. You may keep '
       'the provisional seat',
-  'dec.troopTransferTitle': 'Troops received',
+  'dec.troopTransferTitle': 'Troop gift',
   'dec.troopTransferBody':
-      '{source} sent you {men} soldiers ({name}). Choose a position.',
+      '{source} is sending you {men} soldiers ({name}). If you accept, you '
+      'choose a position.',
+  'dec.troopTransferRoom':
+      '{source} is sending you {men} soldiers ({name}). You have quarters for '
+      '{room}, the other {rest} go back.',
+  'dec.troopTransferNoRoom':
+      '{source} is sending you {men} soldiers ({name}). You have no free '
+      'quarters. If you make no room by the end of your turn, they go back.',
+  'dec.later': 'Later',
   'dec.troopTransferMapHint':
       'Tap one of your own tiles on the map to station the troop',
   'dec.today': 'Today',

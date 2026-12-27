@@ -545,6 +545,13 @@ void _investSheet(BuildContext context, GameController controller) {
 
 // --- Military ---------------------------------------------------------
 
+/// Regulars the quarters allow: no limit beyond the levy while mobilizing
+/// (field camp), else the free quarters.
+int _recruitRoom(gc.GameState state, gc.Realm realm, int levyLeft) =>
+    gc.mayMobilize(state, realm.slot)
+    ? math.max(1, levyLeft)
+    : gc.freeQuarters(state, realm);
+
 /// The Militär sheet — opened directly from the bottom action bar. Groups:
 /// Truppen bilden (recruit, hire), Krieg, Truppenliste (the troops
 /// themselves).
@@ -552,13 +559,13 @@ void showMilitaryMenu(BuildContext context, GameController controller) {
   final slot = controller.militarySlot;
   final realm = controller.militaryRealm;
   final state = controller.state;
-  final freeCapacity = math.max(0, realm.troopCapacity - realm.armySize);
+  final camp = gc.mayMobilize(state, slot);
+  final freeCapacity = gc.freeQuarters(state, realm);
   final levyLeft = gc.levyLeft(realm, ruleset: state.ruleset);
   // No recruiting/hiring while at war, except to mobilize before the first
   // round (engine gate, mirrored).
   final atWar =
-      (state.activeWar?.isParticipant(slot) ?? false) &&
-      !gc.mayMobilize(state, slot);
+      (state.activeWar?.isParticipant(slot) ?? false) && !camp;
 
   // The §11.1 war gates — the engine's own blocker, so the disabled
   // row shows exactly the reason a tap would fail with.
@@ -566,7 +573,7 @@ void showMilitaryMenu(BuildContext context, GameController controller) {
 
   final recruitBlocked = atWar
       ? tr('menus.notMidWar')
-      : freeCapacity <= 0
+      : !camp && freeCapacity <= 0
       ? tr('uxm.noQuarters')
       : levyLeft <= 0
       ? tr('menus.levyExhausted')
@@ -578,8 +585,9 @@ void showMilitaryMenu(BuildContext context, GameController controller) {
       : realm.treasury < gc.soeldnerCostPerMan
       ? _missing(gc.soeldnerCostPerMan, realm.treasury)
       : null;
-  // The levy limit only matters once it is tighter than the quarters.
-  final levyNote = !state.isClassic && levyLeft < freeCapacity;
+  // The levy limit only matters once it is tighter than the quarters. While
+  // mobilizing it is the only limit: recruits sleep in the field camp.
+  final levyNote = !state.isClassic && (camp || levyLeft < freeCapacity);
 
   showMenuSheet<void>(
     context,
@@ -597,7 +605,11 @@ void showMilitaryMenu(BuildContext context, GameController controller) {
                   'levy': levyLeft,
                 })
               : tr('uxm.recruitFrom', {'cost': gc.recruitCostPerMan}),
-          trailing: MenuChip(tr('uxm.freeQuarters', {'n': freeCapacity})),
+          trailing: MenuChip(
+            camp
+                ? tr('uxm.fieldCamp')
+                : tr('uxm.freeQuarters', {'n': freeCapacity}),
+          ),
           disabledReason: recruitBlocked,
           onTap: () {
             Navigator.pop(sheetContext);
@@ -762,8 +774,8 @@ void _recruitSheet(
         // 5 T per man plus the one-time class surcharge — the slider only
         // offers what the quarters, the treasury and this year's levy
         // limit can carry.
-        final capacity = realm.troopCapacity - realm.armySize;
         final levyLeft = gc.levyLeft(realm, ruleset: controller.state.ruleset);
+        final capacity = _recruitRoom(controller.state, realm, levyLeft);
         final maxMen = [
           capacity,
           levyLeft,
@@ -996,10 +1008,10 @@ void showTroopActions(
             ? gc.soeldnerCostPerMan
             : gc.recruitCostPerMan;
         final affordable = realm.treasury ~/ costPerMan;
-        final capacity = realm.troopCapacity - realm.armySize;
         // Regulars are capped by quarters AND this year's levy limit;
         // Söldner (hired abroad) by the treasury alone.
         final levyLeft = gc.levyLeft(realm, ruleset: controller.state.ruleset);
+        final capacity = _recruitRoom(controller.state, realm, levyLeft);
         final maxReinforce = soeldner
             ? affordable
             : [capacity, affordable, levyLeft].reduce(math.min);

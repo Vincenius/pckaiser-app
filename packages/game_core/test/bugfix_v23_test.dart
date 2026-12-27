@@ -195,7 +195,8 @@ void main() {
           reason: 'the remaining part is finally claimable');
     });
 
-    test('a realm worth less than [smallRealmValue] is taken whole', () {
+    // 2026-12-23: on points the lead pays for the tiles, small realm or not.
+    test('a small realm is taken whole when the lead covers it', () {
       var s = warReadyGame();
       s = applyAction(s, DeclareWar(slot: 1, targetSlot: 2), Rng(s.rngSeed))
           .state;
@@ -204,6 +205,7 @@ void main() {
           settlementTileValue(s, Building.hafen);
       expect(total, 3200);
       expect(total, lessThan(smallRealmValue));
+      s.activeWar!.attackerBattlesWon = 100;
 
       final events = <GameEvent>[];
       resolveWarEnd(s, Rng(s.rngSeed), events);

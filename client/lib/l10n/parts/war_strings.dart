@@ -58,7 +58,11 @@ const Map<String, String> warDe = {
   'war.prepHelpMobilize':
       '\n\n• Mobilmachen: Bis zum Kriegsbeginn dürfen beide Seiten Truppen '
       'ausheben, verstärken, ausbilden und auf eigenes Land verlegen. Preise '
-      'und Rekrutenlimit bleiben gleich.',
+      'und Rekrutenlimit bleiben gleich. Neue Rekruten brauchen keine '
+      'Quartiere. Wer nach dem Krieg keins findet, geht nach Hause.',
+  'war.troopGift': 'Truppengeschenk ansehen',
+  'war.campTitle': 'Feldlager aufgelöst',
+  'war.campBody': '{men} Mann ohne Quartier gehen nach Hause.',
   'war.prepHelpTooltip': 'Erklärung',
   'war.prepHelpBody':
       '• Führung: „Selbst führen" (du befiehlst jede Kriegsrunde selbst) '
@@ -95,7 +99,8 @@ const Map<String, String> warDe = {
   'war.winterRuleTooltip':
       'Nach Runde 20 beendet der Winter den Krieg. Dann entscheidet, wer '
       'mehr (und wertvolleres) feindliches Gebiet besetzt hält und wer mehr '
-      'Schlachten gewonnen hat.',
+      'Schlachten gewonnen hat. Der Vorsprung an Punkten ist der Anspruch '
+      'des Siegers.',
   'war.roundCounter': 'Runde {round}/20',
   'war.openMenuTooltip': 'Kriegsmenü öffnen',
   'war.collapse': 'Einklappen',
@@ -357,7 +362,11 @@ const Map<String, String> warEn = {
   'war.prepHelpMobilize':
       '\n\n• Mobilize: until the war begins both sides may recruit, '
       'reinforce, drill and move troops on their own land. Prices and the '
-      'levy limit stay the same.',
+      'levy limit stay the same. New recruits need no quarters. Those who '
+      'find none after the war go home.',
+  'war.troopGift': 'View troop gift',
+  'war.campTitle': 'Field camp broken up',
+  'war.campBody': '{men} {men|man|men} without quarters {men|goes|go} home.',
   'war.prepHelpTooltip': 'Explanation',
   'war.prepHelpBody':
       '• Command: "Command myself" (you give the orders every war round) or '
@@ -393,7 +402,7 @@ const Map<String, String> warEn = {
   'war.winterRuleTooltip':
       'After round 20 winter ends the war. The side that holds more (and '
       'more valuable) enemy territory and has won more battles comes out '
-      'ahead.',
+      'ahead. The lead in points is the winner\'s claim.',
   'war.roundCounter': 'Round {round}/20',
   'war.openMenuTooltip': 'Open war menu',
   'war.collapse': 'Collapse',

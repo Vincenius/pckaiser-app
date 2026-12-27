@@ -43,6 +43,7 @@ const Map<String, String> uxMenusDe = {
   'uxm.recruitFromLevy': 'ab {cost} T pro Mann · dieses Jahr noch {levy}',
   'uxm.freeQuarters': '{n} frei',
   'uxm.noQuarters': 'Keine freien Quartiere',
+  'uxm.fieldCamp': 'Feldlager',
   'uxm.noTroops':
       'Noch keine Truppen. Was du aushebst oder anwirbst, steht hier.',
   'uxm.perMan': '{cost} T/Mann',
@@ -173,6 +174,7 @@ const Map<String, String> uxMenusEn = {
   'uxm.recruitFromLevy': 'from {cost} T per man · {levy} left this year',
   'uxm.freeQuarters': '{n} free',
   'uxm.noQuarters': 'No free quarters',
+  'uxm.fieldCamp': 'Field camp',
   'uxm.noTroops': 'No troops yet. Units you raise or hire appear here.',
   'uxm.perMan': '{cost} T/man',
   'uxm.perManPlus': '{cost} T/man +{extra} T',

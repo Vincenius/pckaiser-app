@@ -128,7 +128,7 @@ void main() {
         throwsA(isA<ActionException>()));
   });
 
-  test('a gift arriving at the declaration gets the starting orders', () {
+  test('an open gift arrives when the rounds begin, with starting orders', () {
     final state = _game(currentPlayer: 1);
     state.pendingDecisions.add(PendingDecision(
       id: 'gift',
@@ -150,6 +150,9 @@ void main() {
       },
     ));
     startWar(state, 1, 2, Rng(1));
+    expect(state.pendingDecisions.map((d) => d.id), contains('gift'));
+    beginWarRounds(state, Rng(1));
+    expect(state.pendingDecisions.map((d) => d.id), isNot(contains('gift')));
     final gift = state.realm(1).troops.singleWhere((t) => t.name == 'Geschenk');
     expect(gift.stance, TroopStance.attack);
     expect(gift.plunderedThisRound, isFalse);
