@@ -142,6 +142,18 @@ void main() {
           () => _apply(sent, _recruit(3, 1)), throwsA(isA<ActionException>()));
     });
 
+    test('a town with more men than beds never drops below zero beds', () {
+      final s = _game();
+      final giver = s.realm(3);
+      // As after a famine: the beds shrank, the garrison follows at year end.
+      giver.towns.first.troopCapacity = 60;
+      giver.troopCapacity = 60;
+      final after = _send(s).realm(3);
+      expect(after.towns.first.troopCapacity, 0);
+      expect(after.towns.first.garrison, 0);
+      expect(after.troopCapacity, 0);
+    });
+
     test('passing troops back and forth gains no quarters', () {
       var s = _received();
       s = _apply(s, TransferTroop(slot: 2, unitIndex: 1, targetSlot: 3));
@@ -282,6 +294,26 @@ void main() {
               .singleWhere((e) => e.type == 'fieldCampBrokenUp')
               .payload['men'],
           97);
+    });
+
+    test('a realm that falls in the war reports no field camp', () {
+      var s = _game()..currentPlayer = 1;
+      startWar(s, 1, 2, Rng(1));
+      s = _apply(s, _recruit(2, 153));
+      s.pendingDecisions.clear();
+      beginWarRounds(s, Rng(1));
+      for (var i = 0; i < s.map.owner.length; i++) {
+        if (s.map.owner[i] == 2) {
+          transferTile(s, i % s.map.width, i ~/ s.map.width, 1, []);
+        }
+      }
+      s.activeWar!
+        ..attackerWantsPeace = true
+        ..defenderWantsPeace = true;
+      final events = <GameEvent>[];
+      endWarRound(s, Rng(1), events);
+      expect(s.realm(2).isVacant, isTrue);
+      expect(events.where((e) => e.type == 'fieldCampBrokenUp'), isEmpty);
     });
   });
 }

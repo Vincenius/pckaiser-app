@@ -180,13 +180,16 @@ void releaseGarrison(Realm realm, int men) {
 /// `[DESIGNED 2026-12-27, user request]` [men] leave as a gift and take their
 /// quarters along: the towns lose the beds, not only the sleepers. Freed beds
 /// would let two allies pass troops back and forth to outgrow their quarters.
+/// After a famine a town may hold more men than beds until the year ends
+/// (`normalizeTowns`), so the beds are capped on their own.
 void giveAwayQuarters(Realm realm, int men) {
   var left = men;
   for (final town in realm.towns) {
     final cut = math.min(town.garrison, left);
+    final beds = math.min(town.troopCapacity, cut);
     town.garrison -= cut;
-    town.troopCapacity -= cut;
-    realm.troopCapacity -= cut;
+    town.troopCapacity -= beds;
+    realm.troopCapacity -= beds;
     left -= cut;
   }
 }

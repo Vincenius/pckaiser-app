@@ -6,6 +6,16 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2026-12-27 — Branch review 1.0.1: fixes
+
+- After a famine a town can hold more men than beds until the year ends. A
+  troop gift sent in that window took a bed per man and left the town with
+  negative quarters; the next normalization then cut men from other units.
+  `giveAwayQuarters` caps the beds on their own.
+- "Field camp broken up" is no longer reported to a realm that fell in the
+  same war, and the year's recap does not repeat it after the war report
+  (`warReportEventTypes`).
+
 ## 2026-12-27 — Emoji reactions in the chat (user request)
 
 - Long press on a message: 11 quick emojis (👑 ⚔️ 🤝 🗡️ 💰 👍 😂 😱 😡 💀 🍻), "+" for

@@ -23,6 +23,7 @@ const warReportEventTypes = {
   'warDraw',
   'winterEndsWar',
   'claimPaidOut',
+  'fieldCampBrokenUp',
   'forcedMarriage',
   'forcedAbdication',
   'execution',

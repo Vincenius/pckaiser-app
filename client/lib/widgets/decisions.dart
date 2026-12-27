@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart' as gc;
 

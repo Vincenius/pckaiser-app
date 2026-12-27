@@ -1861,17 +1861,6 @@ void _returnTroops(
   final map = state.map;
   for (final slot in [war.attackerSlot, war.defenderSlot]) {
     final realm = state.realm(slot);
-    final sentHome =
-        state.isClassic ? 0 : breakUpFieldCamp(realm, rng);
-    if (sentHome > 0) {
-      events.add(GameEvent(
-        year: state.year,
-        slot: slot,
-        type: 'fieldCampBrokenUp',
-        visibility: EventVisibility.owner,
-        payload: {'men': sentHome},
-      ));
-    }
     final snapshots = war.snapshots[slot] ?? const [];
     final matched = matchedSnapshots(realm.troops, snapshots);
     int? homeX, homeY; // lazily resolved fallback for lost snapshot tiles
@@ -1909,6 +1898,17 @@ void _returnTroops(
       realm.troops[i].y = homeY!;
     }
     checkLandLoss(state, realm, events);
+    // After the land check: a realm that just fell has no camp to report.
+    final sentHome = state.isClassic ? 0 : breakUpFieldCamp(realm, rng);
+    if (sentHome > 0) {
+      events.add(GameEvent(
+        year: state.year,
+        slot: slot,
+        type: 'fieldCampBrokenUp',
+        visibility: EventVisibility.owner,
+        payload: {'men': sentHome},
+      ));
+    }
   }
   state.rebuildTroopMarkers();
 }
