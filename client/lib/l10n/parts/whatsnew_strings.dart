@@ -8,6 +8,19 @@
 const Map<String, String> whatsnewDe = {
   'whatsnew.title': 'Was ist neu?',
   'whatsnew.close': 'Schließen',
+  // --- v1.0.1 ---
+  'whatsnew.1_0_1.0':
+      'Endet ein Krieg im Winter, zählt für den Sieger nur noch sein '
+      'Vorsprung an Punkten',
+  'whatsnew.1_0_1.1':
+      'Truppengeschenke kannst du annehmen oder ablehnen, und keine Männer '
+      'gehen mehr verloren',
+  'whatsnew.1_0_1.2':
+      'Vor einem Krieg zwischen zwei Menschen brauchen neue Rekruten keine '
+      'Quartiere mehr',
+  'whatsnew.1_0_1.3':
+      'Neu im Chat: Halte eine Nachricht gedrückt, um mit einem Emoji zu '
+      'reagieren',
   // --- v1.0.0 --- Headlines only; the full list is in the wiki
   // (versions.mdx).
   'whatsnew.1_0_0.0':
@@ -59,6 +72,16 @@ const Map<String, String> whatsnewDe = {
 const Map<String, String> whatsnewEn = {
   'whatsnew.title': "What's new?",
   'whatsnew.close': 'Close',
+  // --- v1.0.1 ---
+  'whatsnew.1_0_1.0':
+      'When winter ends a war, only the winner\'s lead in points counts',
+  'whatsnew.1_0_1.1':
+      'You can accept or decline a gift of troops, and no men get lost '
+      'anymore',
+  'whatsnew.1_0_1.2':
+      'Before a war between two people, new recruits need no quarters',
+  'whatsnew.1_0_1.3':
+      'New in chat: press and hold a message to react with an emoji',
   // --- v1.0.0 --- Headlines only; the full list is in the wiki
   // (versions.mdx).
   'whatsnew.1_0_0.0':

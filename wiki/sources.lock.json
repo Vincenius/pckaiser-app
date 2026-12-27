@@ -204,7 +204,7 @@
     "packages/game_core/lib/src/setup/new_game.dart": "-5e0c2d87c782e590"
   },
   "en/versions.mdx": {
-    "packages/game_core/lib/src/state/versioning.dart": "-5de88c948a48de5f"
+    "packages/game_core/lib/src/state/versioning.dart": "-501b9789504b9db8"
   },
   "en/visibility.mdx": {
     "packages/game_core/lib/src/rules/espionage.dart": "-7f9b064a3c412668",
@@ -322,7 +322,7 @@
     "packages/game_core/lib/src/setup/new_game.dart": "-5e0c2d87c782e590"
   },
   "versions.mdx": {
-    "packages/game_core/lib/src/state/versioning.dart": "-5de88c948a48de5f"
+    "packages/game_core/lib/src/state/versioning.dart": "-501b9789504b9db8"
   },
   "visibility.mdx": {
     "packages/game_core/lib/src/rules/espionage.dart": "-7f9b064a3c412668",
