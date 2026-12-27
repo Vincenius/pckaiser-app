@@ -27,6 +27,9 @@ plays the latest rules. The deviations table lives in
   sides. They hold no beds, so levy and gift do not depend on their order.
 - Rejected: gifts without quarters (allies could send any army), permanent
   overcrowding for higher pay, half the levy limit in the camp.
+- Fix (review before the release): two open gifts going back at the same new
+  year lost the second one, because the settled first gift still reserved the
+  sender's quarters (`_startRound`).
 
 ## 2026-12-23 — Winter claim is the lead; stuck AI turn (user request)
 

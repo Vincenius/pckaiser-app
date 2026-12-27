@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:game_core/game_core.dart' as gc;
+import 'package:pckaiser/l10n/labels.dart' show realmName;
 import 'package:pckaiser/l10n/strings.dart';
 import 'package:pckaiser/services/local_game_session.dart';
 import 'package:pckaiser/services/save_service.dart';
@@ -133,6 +134,17 @@ void main() {
     await tester.tap(find.text(tr('war.troopGift')));
     await tester.pumpAndSettle();
     expect(find.text(tr('uxr.troopPlace')), findsNothing);
+    // Settled when the war begins, not at the end of a turn.
+    expect(
+      find.text(
+        tr('dec.troopTransferNoRoomWar', {
+          'source': realmName(3),
+          'name': 'Hilfe',
+          'men': 68,
+        }),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text(tr('dec.later')));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);

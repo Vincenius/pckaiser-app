@@ -208,12 +208,17 @@ void _startRound(GameState state, Rng rng, List<GameEvent> events) {
 
   // A gift to a realm that has since turned AI still arrives; one to a realm
   // that is gone goes back to the sender.
-  for (final d in state.pendingDecisions) {
-    if (d.type == 'troopTransfer' &&
-        (state.dynasty(d.decidingSlot).status != DynastyStatus.human ||
-            state.realm(d.decidingSlot).isVacant)) {
-      deliverTroopGift(state, d, rng, events);
-    }
+  // Each one is closed at once: a settled gift must not keep reserving the
+  // sender's quarters, or the men of the next one find no bed and are lost.
+  for (final gift in [
+    for (final d in state.pendingDecisions)
+      if (d.type == 'troopTransfer' &&
+          (state.dynasty(d.decidingSlot).status != DynastyStatus.human ||
+              state.realm(d.decidingSlot).isVacant))
+        d,
+  ]) {
+    deliverTroopGift(state, gift, rng, events);
+    state.pendingDecisions.remove(gift);
   }
 
   // Decisions are only created for human dynasties; one whose slot has

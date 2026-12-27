@@ -306,13 +306,19 @@ Future<void> _promptDecision(
               gc.giftQuarters(state, state.realm(decision.decidingSlot)),
             )
           : troop.men;
-      final accept = await _askTroopGift(context, troop, {
-        'source': realmName(p['sourceSlot'] as int),
-        'name': troop.name,
-        'men': troop.men,
-        'room': room,
-        'rest': troop.men - room,
-      }, room);
+      final accept = await _askTroopGift(
+        context,
+        troop,
+        {
+          'source': realmName(p['sourceSlot'] as int),
+          'name': troop.name,
+          'men': troop.men,
+          'room': room,
+          'rest': troop.men - room,
+        },
+        room,
+        beforeWar: gc.mayMobilize(state, decision.decidingSlot),
+      );
       if (accept == null) {
         postponed.add(decision.id);
         return;
@@ -696,15 +702,15 @@ Future<bool> _choose(
     ) ??
     false;
 
-/// A notice with one verb button that leads on (acknowledge only).
 /// Accept (true), decline (false) or decide later (null). Without a single
 /// free bed there is nothing to accept yet, but the player can make room.
 Future<bool?> _askTroopGift(
   BuildContext context,
   gc.Troop troop,
   Map<String, Object?> params,
-  int room,
-) => showDialog<bool>(
+  int room, {
+  required bool beforeWar,
+}) => showDialog<bool>(
   context: context,
   barrierDismissible: false,
   builder: (context) => AlertDialog(
@@ -715,6 +721,9 @@ Future<bool?> _askTroopGift(
             ? 'dec.troopTransferBody'
             : room > 0
             ? 'dec.troopTransferRoom'
+            // The first war round settles the gift, not the turn's end.
+            : beforeWar
+            ? 'dec.troopTransferNoRoomWar'
             : 'dec.troopTransferNoRoom',
         params,
       ),

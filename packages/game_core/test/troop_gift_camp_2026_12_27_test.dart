@@ -143,6 +143,23 @@ void main() {
       final next = completeTurn(s, Rng(1)).state;
       expect(next.realm(3).troops.where((t) => t.name == 'Heer3'), hasLength(1));
     });
+
+    test('two open gifts to a realm that is gone both come back', () {
+      var s = _game();
+      final sender = s.realm(3);
+      sender.troops.single.men = 34;
+      sender.troops.add(sender.troops.single.copy()
+        ..id = s.nextUnitId++
+        ..name = 'Zweites');
+      s = _send(_send(s));
+      expect(s.realm(3).troops, isEmpty);
+      s.realm(2).rulerId = null;
+      s.currentPlayer = s.realmCount;
+      final next = completeTurn(s, Rng(1)).state;
+      expect({for (final t in next.realm(3).troops) t.name: t.men},
+          {'Heer3': 34, 'Zweites': 34});
+      expect(next.realm(3).armySize, _garrison(next.realm(3)));
+    });
   });
 
   group('field camp', () {
