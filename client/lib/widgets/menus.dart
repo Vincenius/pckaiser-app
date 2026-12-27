@@ -482,11 +482,15 @@ Future<void> _transferTroopSheet(
   final sure = await confirmAction(
     context,
     title: tr('uxm.transferTroopTitle'),
-    body: tr('menus.transferTroopConfirmBody', {
-      'name': troop.name,
-      'men': troop.men,
-      'realm': realmName(target),
-    }),
+    body: [
+      tr('menus.transferTroopConfirmBody', {
+        'name': troop.name,
+        'men': troop.men,
+        'realm': realmName(target),
+      }),
+      if (troop.quarteredMen > 0)
+        tr('menus.transferTroopQuarters', {'n': troop.quarteredMen}),
+    ].join(' '),
     confirmLabel: tr('uxm.transferTroopConfirm'),
   );
   if (!sure || !context.mounted) return;

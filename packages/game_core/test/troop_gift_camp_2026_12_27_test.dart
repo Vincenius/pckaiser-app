@@ -94,7 +94,7 @@ void main() {
       expect(_garrison(realm), 316);
       expect(freeQuarters(realm), 56);
       expect(s.realm(3).troops, isEmpty);
-      expect(freeQuarters(s.realm(3)), 68);
+      expect(s.realm(3).troopCapacity, 0, reason: 'the quarters went along');
       expect(result.events.map((e) => e.type), isNot(contains('troopsReturned')));
       // All 56 beds are still there for recruits, not one more.
       expect(_apply(s, _recruit(2, 56)).realm(2).armySize, 316 + 68 + 56);
@@ -122,14 +122,37 @@ void main() {
       expect(s.realm(3).troops.single.name, 'Heer3');
       expect(s.realm(3).troops.single.ownQuarters, 0);
       expect(_garrison(s.realm(3)), 68);
+      expect(s.realm(3).troopCapacity, 68);
+      expect(s.realm(3).towns.first.troopCapacity, 68);
     });
 
-    test('declined men whose beds are taken by now still come back', () {
-      var s = _apply(_send(_game()), _recruit(3, 60));
+    test('declined men still come back when the town has shrunk', () {
+      var s = _send(_game());
+      s.realm(3).towns.first.population = 10;
       s = _apply(s, _answer(s, {'accept': false}));
-      expect(s.realm(3).armySize, 60 + 68);
-      expect(s.realm(3).troops.last.ownQuarters, 60);
-      expect(_garrison(s.realm(3)), 68);
+      expect(s.realm(3).armySize, 68);
+      expect(s.realm(3).troops.single.ownQuarters, 58);
+      expect(_garrison(s.realm(3)), 10);
+    });
+
+    test('an open or accepted gift frees no quarters for new recruits', () {
+      final sent = _send(_game());
+      expect(freeQuarters(sent.realm(3)), 0);
+      expect(
+          () => _apply(sent, _recruit(3, 1)), throwsA(isA<ActionException>()));
+    });
+
+    test('passing troops back and forth gains no quarters', () {
+      var s = _received();
+      s = _apply(s, TransferTroop(slot: 2, unitIndex: 1, targetSlot: 3));
+      final id = s.pendingDecisions
+          .singleWhere((d) => d.type == 'troopTransfer')
+          .id;
+      s = _apply(
+          s, ResolveDecision(slot: 3, decisionId: id, choice: const {}));
+      expect(s.realm(3).armySize, 68);
+      expect(freeQuarters(s.realm(3)), 0);
+      expect(freeQuarters(s.realm(2)), 56);
     });
 
     test('a gift left open arrives when the recipient ends the turn', () {
@@ -158,6 +181,7 @@ void main() {
       final passedOn =
           _apply(s, TransferTroop(slot: 2, unitIndex: 0, targetSlot: 1));
       expect(_garrison(passedOn.realm(2)), 0);
+      expect(passedOn.realm(2).troopCapacity, 56);
       s = _apply(s, DisbandTroop(slot: 2, unitIndex: 0));
       expect(_garrison(s.realm(2)), 0);
       expect(freeQuarters(s.realm(2)), 372);

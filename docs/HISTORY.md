@@ -27,7 +27,10 @@ plays the latest rules. The deviations table lives in
   never costs gifted men.
 - A first version sent men without a bed back and reserved the sender's
   quarters. The user decided against it. Known and accepted: allies can send
-  armies of any size, and passing troops back and forth frees quarters.
+  armies of any size.
+- The sender's towns lose the gifted quarters (`giveAwayQuarters`). Freed beds
+  would let two allies pass troops back and forth to outgrow their quarters.
+  A declined gift brings them back.
 - Field camp: while mobilizing only levy and treasury limit recruits, for both
   sides. They hold no beds, so levy and gift do not depend on their order.
 - Rejected: permanent overcrowding for higher pay, half the levy limit in the

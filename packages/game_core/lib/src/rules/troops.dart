@@ -177,6 +177,35 @@ void releaseGarrison(Realm realm, int men) {
   }
 }
 
+/// `[DESIGNED 2026-12-27, user request]` [men] leave as a gift and take their
+/// quarters along: the towns lose the beds, not only the sleepers. Freed beds
+/// would let two allies pass troops back and forth to outgrow their quarters.
+void giveAwayQuarters(Realm realm, int men) {
+  var left = men;
+  for (final town in realm.towns) {
+    final cut = math.min(town.garrison, left);
+    town.garrison -= cut;
+    town.troopCapacity -= cut;
+    realm.troopCapacity -= cut;
+    left -= cut;
+  }
+}
+
+/// Undoes [giveAwayQuarters] for a gift that comes back. A town holds no more
+/// quarters than people. Returns the men that found no room.
+int takeBackQuarters(Realm realm, int men) {
+  var left = men;
+  for (final town in realm.towns) {
+    final add =
+        math.min(math.max(0, town.population - town.troopCapacity), left);
+    town.garrison += add;
+    town.troopCapacity += add;
+    realm.troopCapacity += add;
+    left -= add;
+  }
+  return left;
+}
+
 /// §18.4 rework (deviation 2026-07-28): the Janissaries serve the house
 /// the Ottoman arrival installed — they never follow a new master. Call
 /// whenever [slot] passes to another house (cross-dynasty inheritance,

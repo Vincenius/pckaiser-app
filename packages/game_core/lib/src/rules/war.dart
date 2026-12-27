@@ -57,7 +57,7 @@ ActiveWar startWar(GameState state, int attackerSlot, int defenderSlot, Rng rng,
   // Before the starting orders below, which a gifted unit needs as well.
   if (!humanDuel) {
     _settleTroopGifts(
-        state, attackerSlot, defenderSlot, rng, events ?? <GameEvent>[]);
+        state, attackerSlot, defenderSlot, events ?? <GameEvent>[]);
   }
   for (final slot in [attackerSlot, defenderSlot]) {
     final realm = state.realm(slot);
@@ -183,7 +183,7 @@ void _snapshotUnits(GameState state, ActiveWar war) {
 }
 
 /// Delivers every open troop gift from or to one of the two sides.
-void _settleTroopGifts(GameState state, int slotA, int slotB, Rng rng,
+void _settleTroopGifts(GameState state, int slotA, int slotB,
     List<GameEvent> events) {
   final sides = {slotA, slotB};
   for (final gift in [
@@ -193,7 +193,7 @@ void _settleTroopGifts(GameState state, int slotA, int slotB, Rng rng,
               sides.contains(d.payload['sourceSlot'])))
         d,
   ]) {
-    deliverTroopGift(state, gift, rng, events);
+    deliverTroopGift(state, gift, events);
     state.pendingDecisions.remove(gift);
   }
 }
@@ -216,7 +216,7 @@ bool mayMobilize(GameState state, int slot) {
 void beginWarRounds(GameState state, Rng rng, {List<GameEvent>? events}) {
   final war = state.activeWar;
   if (war == null || war.phase != WarPhase.preparation) return;
-  _settleTroopGifts(state, war.attackerSlot, war.defenderSlot, rng,
+  _settleTroopGifts(state, war.attackerSlot, war.defenderSlot,
       events ?? <GameEvent>[]);
   war.phase = WarPhase.rounds;
   _snapshotUnits(state, war); // mobilization changed the armies

@@ -85,7 +85,7 @@ TurnResult completeTurn(GameState state, Rng rng) {
     for (final d in next.pendingDecisions)
       if (d.type == 'troopTransfer' && d.decidingSlot == next.currentPlayer) d,
   ]) {
-    deliverTroopGift(next, gift, rng, events);
+    deliverTroopGift(next, gift, events);
     next.pendingDecisions.remove(gift);
   }
 
@@ -215,7 +215,7 @@ void _startRound(GameState state, Rng rng, List<GameEvent> events) {
               state.realm(d.decidingSlot).isVacant))
         d,
   ]) {
-    deliverTroopGift(state, gift, rng, events);
+    deliverTroopGift(state, gift, events);
     state.pendingDecisions.remove(gift);
   }
 
