@@ -550,7 +550,7 @@ void _investSheet(BuildContext context, GameController controller) {
 int _recruitRoom(gc.GameState state, gc.Realm realm, int levyLeft) =>
     gc.mayMobilize(state, realm.slot)
     ? math.max(1, levyLeft)
-    : gc.freeQuarters(state, realm);
+    : gc.freeQuarters(realm);
 
 /// The Militär sheet — opened directly from the bottom action bar. Groups:
 /// Truppen bilden (recruit, hire), Krieg, Truppenliste (the troops
@@ -560,7 +560,7 @@ void showMilitaryMenu(BuildContext context, GameController controller) {
   final realm = controller.militaryRealm;
   final state = controller.state;
   final camp = gc.mayMobilize(state, slot);
-  final freeCapacity = gc.freeQuarters(state, realm);
+  final freeCapacity = gc.freeQuarters(realm);
   final levyLeft = gc.levyLeft(realm, ruleset: state.ruleset);
   // No recruiting/hiring while at war, except to mobilize before the first
   // round (engine gate, mirrored).

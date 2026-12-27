@@ -12,7 +12,7 @@ import '../rules/offices.dart';
 import '../rules/population.dart' show rollVillagePopulation;
 import '../rules/realm_merge.dart';
 import '../rules/titles.dart' show regenderTitle, switchTitleLadder;
-import '../rules/troops.dart' show giftQuarters, quarterRecruits, releaseGarrison;
+import '../rules/troops.dart' show freeBeds, quarterRecruits, releaseGarrison;
 import '../rules/victory.dart';
 import '../rules/war.dart' as war_rules;
 import '../state/constants.dart';
@@ -812,10 +812,10 @@ List<GameEvent> _investShips(
 }
 
 /// "Truppe übertragen" [DESIGNED, deviation]: hand a whole unit to another
-/// living realm. The unit leaves at once, its quarters stay reserved
-/// ([reservedQuarters]); a HUMAN recipient takes or declines it via a
-/// `troopTransfer` decision,
-/// an AI/free realm takes delivery at its capital immediately.
+/// living realm. The unit leaves at once and frees its quarters. A HUMAN
+/// recipient takes or declines it via a `troopTransfer` decision, an AI/free
+/// realm takes delivery at its capital immediately. It arrives complete and
+/// needs no quarters there ([Troop.ownQuarters]).
 List<GameEvent> applyTransferTroop(
     GameState state, Realm realm, TransferTroop action, Rng rng) {
   _requireModern(state);
@@ -840,10 +840,7 @@ List<GameEvent> applyTransferTroop(
   if (troop.men <= 0) throw ActionException(coreMessage('notPossible'));
   final target = state.realm(action.targetSlot);
   final transferred = troop.copy();
-  // What LEFT — the immediate delivery below may cut the men the recipient
-  // cannot house, but this event reports the dispatch.
-  final sentMen = troop.men;
-  if (troop.garrisonCounted) releaseGarrison(realm, troop.men);
+  releaseGarrison(realm, troop.quarteredMen);
   realm.troops.remove(troop);
   state.rebuildTroopMarkers();
 
@@ -865,7 +862,7 @@ List<GameEvent> applyTransferTroop(
     type: 'troopsTransferred',
     visibility: EventVisibility.participants,
     participants: [realm.slot, target.slot],
-    payload: {'targetSlot': target.slot, 'men': sentMen},
+    payload: {'targetSlot': target.slot, 'men': troop.men},
   ));
   // Nobody answers a decision addressed to an AI, so an AI takes delivery at
   // its capital on the spot.
@@ -876,21 +873,10 @@ List<GameEvent> applyTransferTroop(
 }
 
 /// Puts a transferred unit into [realm] at ([x], [y]), or at the capital when
-/// that is no own tile, with full garrison bookkeeping. Returns the men that
-/// found quarters; the caller deals with the rest.
-///
-/// `Realm.armySize` is DERIVED from the garrison-counted units and must keep
-/// matching the per-town `garrison` fields, so a garrison-counted unit is
-/// QUARTERED like fresh recruits. Söldner need no quarters. The levy limit
-/// does not apply: these men were raised elsewhere.
-int _stationTransferred(GameState state, Realm realm, Troop troop, Rng rng,
-    {int? x, int? y, PendingDecision? except}) {
-  if (troop.garrisonCounted) {
-    troop.men =
-        math.min(troop.men, giftQuarters(state, realm, except: except));
-    if (troop.men > 0) quarterRecruits(realm, troop.men, rng);
-  }
-  if (troop.men <= 0) return 0;
+/// that is no own tile. The levy limit does not apply: these men were raised
+/// elsewhere.
+void _stationTransferred(GameState state, Realm realm, Troop troop,
+    {int? x, int? y}) {
   final own = x != null &&
       y != null &&
       state.map.inBounds(x, y) &&
@@ -910,24 +896,18 @@ int _stationTransferred(GameState state, Realm realm, Troop troop, Rng rng,
   }
   realm.troops.add(troop);
   state.map.troopMarker[state.map.index(troop.x, troop.y)] = 1;
-  return troop.men;
 }
 
 /// Hands [troop] from [sourceSlot] to [recipient]. `[DESIGNED 2026-12-27, user
-/// request]` Men without quarters go back to the sender instead of being
-/// lost, all of them when the recipient declines ([accept] false). They are
-/// lost only when the sender's realm is gone or its quarters shrank since.
+/// request]` Every man arrives and brings his quarters along. When the
+/// recipient declines ([accept] false) or its realm is gone, the whole unit
+/// goes back; men whose old quarters are taken by then keep their own.
 void _handOver(GameState state, int sourceSlot, Realm recipient, Troop troop,
     Rng rng, List<GameEvent> events,
-    {int? x, int? y, bool accept = true, PendingDecision? decision}) {
-  final rest = troop.copy();
-  var received = 0;
+    {int? x, int? y, bool accept = true}) {
   if (accept && !recipient.isVacant) {
-    received = _stationTransferred(state, recipient, troop, rng,
-        x: x, y: y, except: decision);
-    rest.men -= received;
-    // The part that stays keeps the id; two units must not share one.
-    if (received > 0) rest.id = state.nextUnitId++;
+    if (troop.garrisonCounted) troop.ownQuarters = troop.men;
+    _stationTransferred(state, recipient, troop, x: x, y: y);
     events.add(GameEvent(
       year: state.year,
       slot: recipient.slot,
@@ -935,16 +915,18 @@ void _handOver(GameState state, int sourceSlot, Realm recipient, Troop troop,
       visibility: EventVisibility.owner,
       payload: {
         'sourceSlot': sourceSlot,
-        'men': received,
+        'men': troop.men,
         'name': troop.name,
-        if (rest.men > 0) 'returned': rest.men,
       },
     ));
+    return;
   }
   final source = state.realm(sourceSlot);
-  if (rest.men <= 0 || source.isVacant) return;
-  final returned = _stationTransferred(state, source, rest, rng,
-      x: rest.x, y: rest.y, except: decision);
+  if (source.isVacant) return;
+  final housed = math.min(troop.quarteredMen, freeBeds(source));
+  quarterRecruits(source, housed, rng);
+  if (troop.garrisonCounted) troop.ownQuarters = troop.men - housed;
+  _stationTransferred(state, source, troop, x: troop.x, y: troop.y);
   events.add(GameEvent(
     year: state.year,
     slot: sourceSlot,
@@ -952,8 +934,8 @@ void _handOver(GameState state, int sourceSlot, Realm recipient, Troop troop,
     visibility: EventVisibility.owner,
     payload: {
       'targetSlot': recipient.slot,
-      'men': returned,
-      'name': rest.name,
+      'men': troop.men,
+      'name': troop.name,
       if (!accept) 'declined': true,
     },
   ));
@@ -974,8 +956,7 @@ void deliverTroopGift(GameState state, PendingDecision decision, Rng rng,
         events,
         x: x,
         y: y,
-        accept: accept,
-        decision: decision);
+        accept: accept);
 
 /// "Geld schicken" (§6.2): transfer Taler to another living realm.
 List<GameEvent> _sendMoney(GameState state, Realm realm, SendMoney action) {

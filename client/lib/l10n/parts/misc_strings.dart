@@ -43,18 +43,8 @@ const Map<String, String> miscDe = {
       'Palast. Den vorläufigen Sitz darfst du behalten',
   'dec.troopTransferTitle': 'Truppengeschenk',
   'dec.troopTransferBody':
-      '{source} schickt dir {men} Soldaten ({name}). Nimmst du an, wählst du '
-      'einen Standort.',
-  'dec.troopTransferRoom':
-      '{source} schickt dir {men} Soldaten ({name}). Du hast Quartiere für '
-      '{room}, die übrigen {rest} gehen zurück.',
-  'dec.troopTransferNoRoom':
-      '{source} schickt dir {men} Soldaten ({name}). Du hast keine freien '
-      'Quartiere. Schaffst du bis zum Ende deines Zuges keinen Platz, gehen '
-      'sie zurück.',
-  'dec.troopTransferNoRoomWar':
-      '{source} schickt dir {men} Soldaten ({name}). Du hast keine freien '
-      'Quartiere. Bleibt das so, gehen sie bei Kriegsbeginn zurück.',
+      '{source} schickt dir {men} Soldaten ({name}). Quartiere '
+      'brauchen sie nicht. Nimmst du an, wählst du einen Standort.',
   'dec.later': 'Später',
   'dec.troopTransferMapHint':
       'Tippe auf der Karte ein eigenes Feld als Standort der Truppe',
@@ -145,17 +135,8 @@ const Map<String, String> miscEn = {
       'the provisional seat',
   'dec.troopTransferTitle': 'Troop gift',
   'dec.troopTransferBody':
-      '{source} is sending you {men} soldiers ({name}). If you accept, you '
-      'choose a position.',
-  'dec.troopTransferRoom':
-      '{source} is sending you {men} soldiers ({name}). You have quarters for '
-      '{room}, the other {rest} go back.',
-  'dec.troopTransferNoRoom':
-      '{source} is sending you {men} soldiers ({name}). You have no free '
-      'quarters. If you make no room by the end of your turn, they go back.',
-  'dec.troopTransferNoRoomWar':
-      '{source} is sending you {men} soldiers ({name}). You have no free '
-      'quarters. If that stays so, they go back when the war begins.',
+      '{source} is sending you {men} soldiers ({name}). They need '
+      'no quarters. If you accept, you choose a position.',
   'dec.later': 'Later',
   'dec.troopTransferMapHint':
       'Tap one of your own tiles on the map to station the troop',

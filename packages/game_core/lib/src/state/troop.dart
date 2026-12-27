@@ -49,6 +49,7 @@ class Troop {
     this.stanceTargetY,
     this.plunderedThisRound = false,
     this.janissary = false,
+    this.ownQuarters = 0,
   });
 
   factory Troop.fromJson(Map<String, dynamic> json) => Troop(
@@ -75,6 +76,8 @@ class Troop {
         // saves' original 1,000-man Janitscharen deliberately stay false:
         // whoever holds them keeps them, we only stop NEW ones migrating.
         janissary: json['janissary'] as bool? ?? false,
+        // Additive field (2026-12-27) — men of older saves hold quarters.
+        ownQuarters: json['ownQuarters'] as int? ?? 0,
       );
 
   /// Stable unit identity, unique within one game (assigned from
@@ -128,6 +131,31 @@ class Troop {
   /// owns" them.
   final bool janissary;
 
+  /// `[DESIGNED 2026-12-27, user request]` Men of this unit that came as a
+  /// gift ("Truppe übertragen"). They bring their quarters along and take
+  /// none in the realm's towns. Always 0 for Söldner, who need none anyway.
+  int ownQuarters;
+
+  /// Men that hold (or, in a field camp, still need) quarters in the towns.
+  int get quarteredMen => garrisonCounted ? men - ownQuarters : 0;
+
+  /// Removes up to [count] men, those with their own quarters first. Returns
+  /// how many of them held town quarters; the caller frees those.
+  int removeMen(int count) {
+    final cut = count < men ? count : men;
+    final own = cut < ownQuarters ? cut : ownQuarters;
+    men -= cut;
+    ownQuarters -= own;
+    return garrisonCounted ? cut - own : 0;
+  }
+
+  /// Removes up to [count] of the [quarteredMen] and returns how many.
+  int removeQuarteredMen(int count) {
+    final cut = count < quarteredMen ? count : quarteredMen;
+    men -= cut;
+    return cut;
+  }
+
   Troop copy() => Troop(
         name: name,
         men: men,
@@ -142,6 +170,7 @@ class Troop {
         stanceTargetY: stanceTargetY,
         plunderedThisRound: plunderedThisRound,
         janissary: janissary,
+        ownQuarters: ownQuarters,
       );
 
   Map<String, dynamic> toJson() => {
@@ -158,5 +187,6 @@ class Troop {
         if (stanceTargetY != null) 'stanceTargetY': stanceTargetY,
         'plunderedThisRound': plunderedThisRound,
         'janissary': janissary,
+        if (ownQuarters > 0) 'ownQuarters': ownQuarters,
       };
 }

@@ -14,22 +14,24 @@ plays the latest rules. The deviations table lives in
 - One reaction per player and message; no unread mark, no push. Rules in
   ARCHITECTURE.md "Messages". New dependency `emoji_picker_flutter`.
 
-## 2026-12-27 — Troop gifts without losses, field camp (user request, modern only)
+## 2026-12-27 — Troop gifts bring their quarters, field camp (user request, modern only)
 
 - Several players lost gifted men to missing quarters; in one online war a
   gift also filled the last 56 beds, so the defender could levy nobody.
-- Gift: accept, decline or later. What finds no bed goes back. The sender's
-  beds stay reserved (`reservedQuarters`, read from the open decision, which
-  the sender's view keeps). Open gifts settle at the recipient's turn end, at
-  the first war round, or on a war against the computer at once. Gifts never
-  count toward the levy limit.
+- Gift: accept, decline or later. Every man arrives, needs no quarters at the
+  recipient (`Troop.ownQuarters`) and does not count toward the levy limit.
+  Open gifts settle at the recipient's turn end, at the first war round, or on
+  a war against the computer at once. Declined troops go back complete.
+- `Realm.quarteredMen` replaces armySize wherever beds are counted. Losses in
+  battle and famine take a unit's gifted men first; a town that loses beds
+  never costs gifted men.
+- A first version sent men without a bed back and reserved the sender's
+  quarters. The user decided against it. Known and accepted: allies can send
+  armies of any size, and passing troops back and forth frees quarters.
 - Field camp: while mobilizing only levy and treasury limit recruits, for both
   sides. They hold no beds, so levy and gift do not depend on their order.
-- Rejected: gifts without quarters (allies could send any army), permanent
-  overcrowding for higher pay, half the levy limit in the camp.
-- Fix (review before the release): two open gifts going back at the same new
-  year lost the second one, because the settled first gift still reserved the
-  sender's quarters (`_startRound`).
+- Rejected: permanent overcrowding for higher pay, half the levy limit in the
+  camp.
 
 ## 2026-12-23 — Winter claim is the lead; stuck AI turn (user request)
 

@@ -80,13 +80,13 @@ void _requireLevy(GameState state, Realm realm, int men) {
 /// the men sleep in a field camp until [breakUpFieldCamp] after the war.
 void _requireQuarters(GameState state, Realm realm, int men) {
   if (mayMobilize(state, realm.slot)) return;
-  if (men > freeQuarters(state, realm)) {
+  if (men > freeQuarters(realm)) {
     throw ActionException(coreMessage('notEnoughQuarters'));
   }
 }
 
 /// Quarters fresh recruits. Everyone raised while mobilizing camps, even with
-/// beds free, so the order of levying and accepting a gift does not matter.
+/// beds free; [breakUpFieldCamp] sorts them out.
 void _quarter(GameState state, Realm realm, int men, Rng rng) {
   if (!mayMobilize(state, realm.slot)) quarterRecruits(realm, men, rng);
 }
@@ -402,6 +402,7 @@ List<GameEvent> applyMergeTroops(
     throw ActionException(coreMessage('onlySameKindMerge'));
   }
   to.men += from.men;
+  to.ownQuarters += from.ownQuarters;
   realm.troops.remove(from);
   state.rebuildTroopMarkers(); // the absorbed unit's marker must not linger
   return const [];
@@ -411,7 +412,7 @@ List<GameEvent> applyDisbandTroop(
     GameState state, Realm realm, DisbandTroop action) {
   _requireNotAtWar(state, realm);
   final troop = unitAt(realm, action.unitIndex);
-  if (troop.garrisonCounted) releaseGarrison(realm, troop.men);
+  releaseGarrison(realm, troop.quarteredMen);
   realm.troops.remove(troop);
   state.rebuildTroopMarkers(); // the disbanded unit's marker must not linger
   return const [];

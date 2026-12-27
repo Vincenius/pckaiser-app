@@ -20,7 +20,6 @@ import '../rules/troops.dart'
         freeQuarters,
         levyLeft,
         recruitCostPerMan,
-        reservedQuarters,
         troopStrength;
 import '../rules/war.dart';
 import 'ai_tuning.dart';
@@ -411,7 +410,7 @@ void _reinforce(GameState state, Realm realm, Rng rng, List<GameEvent> events,
     _reinforcePlanned(state, realm, rng, events, tuning);
     return;
   }
-  final free = freeQuarters(state, realm);
+  final free = freeQuarters(realm);
   if (realm.troops.isEmpty) {
     if (free > 0 && realm.treasury >= recruitCostPerMan * 10) {
       // Floored at 1 man: the first unit must always be raisable — with a
@@ -437,7 +436,7 @@ void _reinforce(GameState state, Realm realm, Rng rng, List<GameEvent> events,
     return;
   }
   for (var i = 0; i < realm.troops.length; i++) {
-    final freeNow = freeQuarters(state, realm);
+    final freeNow = freeQuarters(realm);
     if (freeNow <= 0) break;
     if (levyLeft(realm, ruleset: state.ruleset) <= 0) break;
     if (!realm.troops[i].garrisonCounted) continue;
@@ -464,7 +463,7 @@ void _reinforcePlanned(GameState state, Realm realm, Rng rng,
   // Clamped to the capacity so a tuning target > 1.0 can never oversize
   // the deficit past the free quarters.
   final target = math.min((realm.troopCapacity * tuning.capacityTarget).floor(),
-      realm.troopCapacity - reservedQuarters(state, realm.slot));
+      realm.troopCapacity);
   // Founding cap per new unit: ~a third of the target, at least 10 men.
   final unitCap = math.max(10, (target / 3).ceil());
   var guard = 0;
@@ -472,7 +471,7 @@ void _reinforcePlanned(GameState state, Realm realm, Rng rng,
     // This iteration's levy-capped step toward the target: the levy limit
     // paces the buildup, so even a rich schwer AI reaches its capacity
     // target over several years, not in one turn.
-    final step = math.min(target - realm.armySize, levyLeft(realm, ruleset: state.ruleset));
+    final step = math.min(target - realm.quarteredMen, levyLeft(realm, ruleset: state.ruleset));
     if (step <= 0 || budget < recruitCostPerMan) return;
     final regulars = [
       for (var i = 0; i < realm.troops.length; i++)

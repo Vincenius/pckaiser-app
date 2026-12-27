@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:game_core/game_core.dart' as gc;
@@ -300,25 +299,11 @@ Future<void> _promptDecision(
       // coordinate list can usefully offer. Skipping the pick (or owning no
       // tile at all) stations the unit at the capital, as the engine's
       // fallback does.
-      final room = troop.garrisonCounted
-          ? math.min(
-              troop.men,
-              gc.giftQuarters(state, state.realm(decision.decidingSlot)),
-            )
-          : troop.men;
-      final accept = await _askTroopGift(
-        context,
-        troop,
-        {
-          'source': realmName(p['sourceSlot'] as int),
-          'name': troop.name,
-          'men': troop.men,
-          'room': room,
-          'rest': troop.men - room,
-        },
-        room,
-        beforeWar: gc.mayMobilize(state, decision.decidingSlot),
-      );
+      final accept = await _askTroopGift(context, {
+        'source': realmName(p['sourceSlot'] as int),
+        'name': troop.name,
+        'men': troop.men,
+      });
       if (accept == null) {
         postponed.add(decision.id);
         return;
@@ -702,32 +687,16 @@ Future<bool> _choose(
     ) ??
     false;
 
-/// Accept (true), decline (false) or decide later (null). Without a single
-/// free bed there is nothing to accept yet, but the player can make room.
+/// Accept (true), decline (false) or decide later (null).
 Future<bool?> _askTroopGift(
   BuildContext context,
-  gc.Troop troop,
   Map<String, Object?> params,
-  int room, {
-  required bool beforeWar,
-}) => showDialog<bool>(
+) => showDialog<bool>(
   context: context,
   barrierDismissible: false,
   builder: (context) => AlertDialog(
     title: Text(tr('dec.troopTransferTitle')),
-    content: Text(
-      tr(
-        room >= troop.men
-            ? 'dec.troopTransferBody'
-            : room > 0
-            ? 'dec.troopTransferRoom'
-            // The first war round settles the gift, not the turn's end.
-            : beforeWar
-            ? 'dec.troopTransferNoRoomWar'
-            : 'dec.troopTransferNoRoom',
-        params,
-      ),
-    ),
+    content: Text(tr('dec.troopTransferBody', params)),
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
@@ -737,11 +706,10 @@ Future<bool?> _askTroopGift(
         onPressed: () => Navigator.pop(context, false),
         child: Text(tr('dec.decline')),
       ),
-      if (room > 0)
-        FilledButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(tr('uxr.troopPlace'), textAlign: TextAlign.center),
-        ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, true),
+        child: Text(tr('uxr.troopPlace'), textAlign: TextAlign.center),
+      ),
     ],
   ),
 );

@@ -80,7 +80,7 @@ TurnResult completeTurn(GameState state, Rng rng) {
   );
 
   // A troop gift left open through the recipient's own turn is taken: it
-  // must not hold the sender's quarters, or park unpaid men, for years.
+  // must not park unpaid men for years.
   for (final gift in [
     for (final d in next.pendingDecisions)
       if (d.type == 'troopTransfer' && d.decidingSlot == next.currentPlayer) d,
@@ -208,8 +208,6 @@ void _startRound(GameState state, Rng rng, List<GameEvent> events) {
 
   // A gift to a realm that has since turned AI still arrives; one to a realm
   // that is gone goes back to the sender.
-  // Each one is closed at once: a settled gift must not keep reserving the
-  // sender's quarters, or the men of the next one find no bed and are lost.
   for (final gift in [
     for (final d in state.pendingDecisions)
       if (d.type == 'troopTransfer' &&

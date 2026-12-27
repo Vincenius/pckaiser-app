@@ -105,12 +105,7 @@ GameState _filterFor(GameState state, Set<int> ownSlots) {
   // information and must surface at their next handoff — not only when the
   // deciding slot's own turn comes around.
   filtered.pendingDecisions
-      .retainWhere((d) =>
-          ownSlots.contains(d.decidingSlot) ||
-          // The sender knows its own open gift: it reserves quarters
-          // (`reservedQuarters`).
-          (d.type == 'troopTransfer' &&
-              ownSlots.contains(d.payload['sourceSlot'])));
+      .retainWhere((d) => ownSlots.contains(d.decidingSlot));
   filtered.assassinationOrders
       .retainWhere((o) => ownSlots.contains(o.sponsorSlot));
   // Hidden events are REDACTED in place, never removed: the recap

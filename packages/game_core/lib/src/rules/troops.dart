@@ -4,7 +4,6 @@ import '../classic/classic_rules.dart';
 import '../rng/rng.dart';
 import '../state/game_event.dart';
 import '../state/game_state.dart';
-import '../state/pending_decision.dart';
 import '../state/realm.dart';
 import '../state/ruleset.dart';
 import '../state/troop.dart';
@@ -93,63 +92,36 @@ int levyLeft(Realm realm, {Ruleset ruleset = Ruleset.modern}) => math.max(
         ? realm.troopCapacity - realm.armySize
         : levyLimit(realm) - realm.recruitedThisTurn);
 
-/// Quarters [slot] keeps free for units it sent as a gift that the recipient
-/// has not answered yet (`troopTransfer`): the men may come back. [except]
-/// leaves out one gift, for its own return.
-int reservedQuarters(GameState state, int slot, {PendingDecision? except}) {
-  var men = 0;
-  for (final d in state.pendingDecisions) {
-    if (d.type != 'troopTransfer' ||
-        d.id == except?.id ||
-        d.payload['sourceSlot'] != slot) {
-      continue;
-    }
-    final troop = d.payload['sourceTroop'] as Map;
-    if (troop['garrisonCounted'] != false) men += troop['men'] as int? ?? 0;
-  }
-  return men;
-}
+/// Regulars [realm] can still quarter in peace. The ONE definition for the
+/// recruit gate, the AI and the client.
+int freeQuarters(Realm realm) =>
+    math.max(0, realm.troopCapacity - realm.quarteredMen);
 
-/// Regulars [realm] can still quarter in peace: capacity minus the army and
-/// the [reservedQuarters]. The ONE definition for the recruit gate, the AI
-/// and the client.
-int freeQuarters(GameState state, Realm realm) => math.max(
-    0,
-    realm.troopCapacity -
-        realm.armySize -
-        reservedQuarters(state, realm.slot));
-
-/// Men of a troop gift [realm] can take in. Counts beds, not the army: men
-/// raised in a field camp ([mayMobilize]) hold no quarters and must not
-/// crowd out a gift.
-int giftQuarters(GameState state, Realm realm, {PendingDecision? except}) =>
-    math.max(
-        0,
-        realm.towns.fold(
-                0, (sum, t) => sum + math.max(0, t.troopCapacity - t.garrison)) -
-            reservedQuarters(state, realm.slot, except: except));
+/// Beds nobody sleeps in. Differs from [freeQuarters] while men raised in a
+/// field camp ([mayMobilize]) hold none.
+int freeBeds(Realm realm) => realm.towns
+    .fold(0, (sum, t) => sum + math.max(0, t.troopCapacity - t.garrison));
 
 /// Breaks up the field camp after a war: men raised without quarters
 /// ([mayMobilize]) move into free ones, the rest go home. The least drilled
-/// go first, the newest unit among equals. Returns the men sent home.
-int breakUpFieldCamp(GameState state, Realm realm, Rng rng) {
+/// go first, the newest unit among equals. Gifted men
+/// ([Troop.ownQuarters]) stay. Returns the men sent home.
+int breakUpFieldCamp(Realm realm, Rng rng) {
   final garrison = realm.towns.fold(0, (sum, t) => sum + t.garrison);
-  final camping = realm.armySize - garrison;
+  final camping = realm.quarteredMen - garrison;
   if (camping <= 0) return 0;
-  final housed = math.min(camping, giftQuarters(state, realm));
+  final housed = math.min(camping, freeBeds(realm));
   if (housed > 0) quarterRecruits(realm, housed, rng);
   final sentHome = camping - housed;
   var left = sentHome;
   while (left > 0) {
     Troop? pick;
     for (final t in realm.troops) {
-      if (!t.garrisonCounted) continue;
+      if (t.quarteredMen <= 0) continue;
       if (pick == null || t.quality <= pick.quality) pick = t;
     }
     if (pick == null) break;
-    final cut = math.min(pick.men, left);
-    pick.men -= cut;
-    left -= cut;
+    left -= pick.removeQuarteredMen(left);
     if (pick.men == 0) realm.troops.remove(pick);
   }
   return sentHome - left;
@@ -165,7 +137,7 @@ int classSurcharge(int troopClass) => switch (troopClass) {
 
 /// §10.2: quarter [men] recruits across the realm's towns proportionally
 /// to free capacity (capacity − garrison), leftovers one by one to random
-/// towns. Caller must have checked `armySize + men ≤ troopCapacity`.
+/// towns. Caller must have checked [freeQuarters].
 void quarterRecruits(Realm realm, int men, Rng rng) {
   final free = [
     for (final town in realm.towns)
@@ -219,7 +191,7 @@ void disbandJanissaries(GameState state, int slot, List<GameEvent> events) {
   realm.troops.removeWhere((t) {
     if (!t.janissary) return false;
     men += t.men;
-    if (t.garrisonCounted) quartered += t.men;
+    quartered += t.quarteredMen;
     return true;
   });
   if (men == 0) return;

@@ -1,7 +1,8 @@
 import 'package:game_core/game_core.dart';
 import 'package:test/test.dart';
 
-/// Troop gifts without losses and the field camp before a war (2026-12-27).
+/// Troop gifts that bring their own quarters, and the field camp before a war
+/// (2026-12-27).
 /// Humans in slots 1 to 3; slot 2 has 56 free quarters and a levy of 153, the
 /// case a player reported.
 GameState _game() {
@@ -74,66 +75,104 @@ RecruitTroops _recruit(int slot, int men) => RecruitTroops(
 
 int _garrison(Realm r) => r.towns.fold(0, (a, t) => a + t.garrison);
 
+/// Slot 2 owns the gift of 68 men, in peace.
+GameState _received() {
+  final s = _send(_game());
+  return _apply(s, _answer(s))..currentPlayer = 2;
+}
+
 void main() {
   group('gift', () {
-    test('what fits arrives, the rest returns, the levy is untouched', () {
-      var s = _send(_game());
-      final result = applyAction(s, _answer(s), Rng(1));
-      s = result.state;
-      expect(s.realm(2).armySize, 372);
-      expect(s.realm(2).troops.last.men, 56);
-      expect(s.realm(2).recruitedThisTurn, 0);
-      expect(s.realm(3).troops.single.men, 12);
-      expect(s.realm(2).troops.last.id, isNot(s.realm(3).troops.single.id));
-      for (final slot in [2, 3]) {
-        expect(s.realm(slot).armySize, _garrison(s.realm(slot)));
-      }
-      final received =
-          result.events.singleWhere((e) => e.type == 'troopsReceived');
-      expect(received.payload['men'], 56);
-      expect(received.payload['returned'], 12);
-      final returned =
-          result.events.singleWhere((e) => e.type == 'troopsReturned');
-      expect((returned.slot, returned.payload['men']), (3, 12));
+    test('every man arrives and takes neither quarters nor levy', () {
+      final sent = _send(_game());
+      final result = applyAction(sent, _answer(sent), Rng(1));
+      final s = result.state..currentPlayer = 2;
+      final realm = s.realm(2);
+      expect(realm.armySize, 316 + 68);
+      expect(realm.troops.last.men, 68);
+      expect(realm.recruitedThisTurn, 0);
+      expect(_garrison(realm), 316);
+      expect(freeQuarters(realm), 56);
+      expect(s.realm(3).troops, isEmpty);
+      expect(freeQuarters(s.realm(3)), 68);
+      expect(result.events.map((e) => e.type), isNot(contains('troopsReturned')));
+      // All 56 beds are still there for recruits, not one more.
+      expect(_apply(s, _recruit(2, 56)).realm(2).armySize, 316 + 68 + 56);
+      expect(() => _apply(s, _recruit(2, 57)), throwsA(isA<ActionException>()));
     });
 
-    test('declining sends every man back', () {
+    test('they arrive with every quarter taken', () {
+      final s = _game();
+      _army(s, 2, men: 372, capacity: 372);
+      final sent = _send(s);
+      expect(_apply(sent, _answer(sent)).realm(2).armySize, 372 + 68);
+    });
+
+    test('the own quarters survive a save', () {
+      final s = GameState.fromJson(_received().toJson());
+      expect(s.realm(2).troops.last.ownQuarters, 68);
+      expect(freeQuarters(s.realm(2)), 56);
+    });
+
+    test('declining sends every man back into his quarters', () {
       var s = _send(_game());
       s = _apply(s, _answer(s, {'accept': false}));
       expect(s.realm(2).armySize, 316);
       expect(s.realm(3).troops.single.men, 68);
       expect(s.realm(3).troops.single.name, 'Heer3');
+      expect(s.realm(3).troops.single.ownQuarters, 0);
+      expect(_garrison(s.realm(3)), 68);
     });
 
-    test('the sender keeps the quarters until the answer', () {
-      final s = _send(_game());
-      expect(freeQuarters(s, s.realm(3)), 0);
-      expect(() => _apply(s, _recruit(3, 1)), throwsA(isA<ActionException>()));
-      // Its own filtered view knows that; a bystander learns nothing.
-      final own = visibleStateFor(s, 3);
-      expect(freeQuarters(own, own.realm(3)), 0);
-      expect(
-          visibleStateFor(s, 1)
-              .pendingDecisions
-              .where((d) => d.type == 'troopTransfer'),
-          isEmpty);
+    test('declined men whose beds are taken by now still come back', () {
+      var s = _apply(_send(_game()), _recruit(3, 60));
+      s = _apply(s, _answer(s, {'accept': false}));
+      expect(s.realm(3).armySize, 60 + 68);
+      expect(s.realm(3).troops.last.ownQuarters, 60);
+      expect(_garrison(s.realm(3)), 68);
     });
 
-    test('a gift left open is settled when the recipient ends the turn', () {
+    test('a gift left open arrives when the recipient ends the turn', () {
       final s = _send(_game())..currentPlayer = 2;
       final next = completeTurn(s, Rng(1)).state;
       expect(next.pendingDecisions.where((d) => d.type == 'troopTransfer'),
           isEmpty);
-      expect(next.realm(3).troops.single.men, 12);
+      expect(next.realm(2).troops.last.men, 68);
+      expect(next.realm(3).troops, isEmpty);
     });
 
-    test('a computer realm keeps what fits', () {
+    test('a computer realm takes them all', () {
       final s = _game()..currentPlayer = 3;
       _army(s, 9, men: 90, capacity: 100);
       final next =
           _apply(s, TransferTroop(slot: 3, unitIndex: 0, targetSlot: 9));
-      expect(next.realm(9).armySize, 100);
-      expect(next.realm(3).troops.single.men, 58);
+      expect(next.realm(9).armySize, 158);
+      expect(freeQuarters(next.realm(9)), 10);
+    });
+
+    test('merged, passed on or disbanded, the beds stay right', () {
+      var s = _received();
+      s = _apply(s, MergeTroops(slot: 2, fromIndex: 1, toIndex: 0));
+      expect(s.realm(2).troops.single.men, 384);
+      expect(s.realm(2).troops.single.quarteredMen, 316);
+      final passedOn =
+          _apply(s, TransferTroop(slot: 2, unitIndex: 0, targetSlot: 1));
+      expect(_garrison(passedOn.realm(2)), 0);
+      s = _apply(s, DisbandTroop(slot: 2, unitIndex: 0));
+      expect(_garrison(s.realm(2)), 0);
+      expect(freeQuarters(s.realm(2)), 372);
+    });
+
+    test('lost quarters cost no gifted men, famine does', () {
+      final realm = _received().realm(2);
+      realm.towns.first.garrison = 0;
+      cutGarrisonTroops(realm, 316);
+      expect(realm.troops.single.men, 68);
+
+      final starving = _received().realm(2);
+      removeArmyMen(starving, 100);
+      expect(starving.armySize, 284);
+      expect(starving.quarteredMen, _garrison(starving));
     });
 
     test('a gift to a realm that is gone comes back', () {
@@ -169,6 +208,16 @@ void main() {
       expect(_apply(s, _recruit(2, 56)).realm(2).armySize, 372);
     });
 
+    test('gifted men stay when the camp breaks up', () {
+      final s = _received();
+      final realm = s.realm(2);
+      // As after a war: 60 men raised without quarters, 56 beds free.
+      realm.troops.first.men += 60;
+      expect(breakUpFieldCamp(realm, Rng(1)), 4);
+      expect(realm.troops.map((t) => t.men), [372, 68]);
+      expect(realm.quarteredMen, _garrison(realm));
+    });
+
     for (final giftFirst in [true, false]) {
       test('gift and full levy fit together, gift first: $giftFirst', () {
         var s = _send(_game())..currentPlayer = 1;
@@ -178,8 +227,8 @@ void main() {
         expect(() => _apply(s, _recruit(2, 1)), throwsA(isA<ActionException>()),
             reason: 'the yearly levy still limits');
         if (!giftFirst) s = _apply(s, _answer(s));
-        expect(s.realm(2).armySize, 525);
-        expect(s.realm(3).armySize, 12);
+        expect(s.realm(2).armySize, 316 + 68 + 153);
+        expect(s.realm(3).troops, isEmpty);
       });
     }
 

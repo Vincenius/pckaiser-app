@@ -8,6 +8,7 @@ import '../state/game_event.dart';
 import '../state/game_state.dart';
 import '../state/realm.dart';
 import '../state/town.dart';
+import 'troops.dart' show releaseGarrison;
 
 /// Largest popularity change the §8.4 food-satisfaction step may apply in a
 /// single turn (before the ±3 balance nudge), keeping the mood legible — no
@@ -442,29 +443,22 @@ void _setTownBuilding(GameState state, Realm realm, Town town, int building) {
   state.map.building[state.map.index(town.x, town.y)] = building;
 }
 
-/// Removes [count] garrisoned men from the realm: town garrisons and
+/// Removes [count] regulars from the realm: town garrisons and
 /// garrison-counted troop units shrink together (`armySize` is derived
 /// from the units); emptied units are deleted (§8.2, §10.2).
 void removeArmyMen(Realm realm, int count) {
   if (count <= 0) return;
   var left = count;
-  for (final town in realm.towns) {
-    if (left == 0) break;
-    final cut = math.min(town.garrison, left);
-    town.garrison -= cut;
-    left -= cut;
-  }
-
-  left = count;
-  for (var i = realm.troops.length - 1; i >= 0; i--) {
-    if (left == 0) break;
+  var quartered = 0;
+  for (var i = realm.troops.length - 1; i >= 0 && left > 0; i--) {
     final troop = realm.troops[i];
     if (!troop.garrisonCounted) continue;
     final cut = math.min(troop.men, left);
-    troop.men -= cut;
+    quartered += troop.removeMen(cut);
     left -= cut;
     if (troop.men == 0) realm.troops.removeAt(i);
   }
+  releaseGarrison(realm, quartered);
 }
 
 /// §8.3 normalization pass (every round, world phase): clamp every town to
@@ -488,15 +482,13 @@ void normalizeTowns(GameState state) {
 
 /// Cuts [count] men from garrison-counted troop units only (the garrisons
 /// have already been adjusted by the caller — e.g. the town holding them
-/// was destroyed, seized or conquered).
+/// was destroyed, seized or conquered). Gifted men slept elsewhere and stay.
 void cutGarrisonTroops(Realm realm, int count) {
   var left = count;
   for (var i = realm.troops.length - 1; i >= 0 && left > 0; i--) {
     final troop = realm.troops[i];
     if (!troop.garrisonCounted) continue;
-    final cut = math.min(troop.men, left);
-    troop.men -= cut;
-    left -= cut;
+    left -= troop.removeQuarteredMen(left);
     if (troop.men == 0) realm.troops.removeAt(i);
   }
 }

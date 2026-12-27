@@ -191,7 +191,7 @@ class Realm {
   /// DERIVED from the troop list — it can never drift from the units, so
   /// no mutation site has to hand-sync it and no sweep has to repair it.
   /// (The per-town `garrison` fields track where those men are QUARTERED
-  /// and sum to the same number; `quarterRecruits`/`releaseGarrison` and
+  /// and sum to [quarteredMen]; `quarterRecruits`/`releaseGarrison` and
   /// friends keep them aligned.) Söldner are not garrison-counted; their
   /// wages run via their own head count (see runEconomy).
   int get armySize {
@@ -201,6 +201,10 @@ class Realm {
     }
     return sum;
   }
+
+  /// The part of [armySize] that needs town quarters: everyone but the men
+  /// received as a gift ([Troop.ownQuarters]).
+  int get quarteredMen => troops.fold(0, (sum, t) => sum + t.quarteredMen);
 
   /// Owned-tile counters per building type, indexed 1–8; index 0 counts
   /// owned tiles without a building (claimed but empty).

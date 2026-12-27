@@ -204,16 +204,12 @@ String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
       'target': realmName(p['targetSlot'] as int),
       'men': p['men'],
     }),
-    'troopsReceived' => tr(
-      p['returned'] == null ? 'ev.troopsReceived' : 'ev.troopsReceivedPart',
-      {
-        'realm': realm,
-        'source': realmName(p['sourceSlot'] as int),
-        'name': p['name'],
-        'men': p['men'],
-        'returned': p['returned'],
-      },
-    ),
+    'troopsReceived' => tr('ev.troopsReceived', {
+      'realm': realm,
+      'source': realmName(p['sourceSlot'] as int),
+      'name': p['name'],
+      'men': p['men'],
+    }),
     'troopsReturned' => tr(
       p['declined'] == true ? 'ev.troopsDeclined' : 'ev.troopsReturned',
       {

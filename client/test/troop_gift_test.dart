@@ -12,15 +12,12 @@ import 'package:pckaiser/widgets/menus.dart' show showMilitaryMenu;
 import 'package:pckaiser/widgets/war_panel.dart';
 
 /// A troop gift during the war preparation: the panel opens it, the dialog
-/// names the free quarters, declining sends it back. Recruiting works with
+/// offers it whole even without a free quarter, declining sends it back. Recruiting works with
 /// every quarter taken.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<GameController> controller(
-    WidgetTester tester, {
-    required int room,
-  }) async {
+  Future<GameController> controller(WidgetTester tester) async {
     late LocalGameSession session;
     late Directory tmp;
     await tester.runAsync(() async {
@@ -49,12 +46,11 @@ void main() {
     for (final t in realm.towns) {
       t.garrison = t.troopCapacity;
     }
-    realm.towns.first.troopCapacity += room;
     realm.troopCapacity = realm.towns.fold(0, (a, t) => a + t.troopCapacity);
     realm.troops.add(
       gc.Troop(
         name: 'Heer',
-        men: realm.troopCapacity - room,
+        men: realm.troopCapacity,
         troopClass: 0,
         quality: 1,
         garrisonCounted: true,
@@ -109,12 +105,20 @@ void main() {
   }
 
   testWidgets('the panel opens the gift; declining removes it', (tester) async {
-    final c = await controller(tester, room: 56);
+    final c = await controller(tester);
     await host(tester, c);
     await tester.tap(find.text(tr('war.troopGift')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('56'), findsOneWidget);
-    expect(find.textContaining('12'), findsOneWidget);
+    expect(
+      find.text(
+        tr('dec.troopTransferBody', {
+          'source': realmName(3),
+          'name': 'Hilfe',
+          'men': 68,
+        }),
+      ),
+      findsOneWidget,
+    );
     expect(find.text(tr('uxr.troopPlace')), findsOneWidget);
     await tester.runAsync(() async {
       await tester.tap(find.text(tr('dec.decline')));
@@ -126,25 +130,11 @@ void main() {
     expect(find.text(tr('war.troopGift')), findsNothing);
   });
 
-  testWidgets('without room: decline or later, the gift stays open', (
-    tester,
-  ) async {
-    final c = await controller(tester, room: 0);
+  testWidgets('later leaves the gift open', (tester) async {
+    final c = await controller(tester);
     await host(tester, c);
     await tester.tap(find.text(tr('war.troopGift')));
     await tester.pumpAndSettle();
-    expect(find.text(tr('uxr.troopPlace')), findsNothing);
-    // Settled when the war begins, not at the end of a turn.
-    expect(
-      find.text(
-        tr('dec.troopTransferNoRoomWar', {
-          'source': realmName(3),
-          'name': 'Hilfe',
-          'men': 68,
-        }),
-      ),
-      findsOneWidget,
-    );
     await tester.tap(find.text(tr('dec.later')));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsNothing);
@@ -152,7 +142,7 @@ void main() {
   });
 
   testWidgets('mobilizing recruits with full quarters', (tester) async {
-    final c = await controller(tester, room: 0);
+    final c = await controller(tester);
     final context = await host(tester, c);
     showMilitaryMenu(context, c);
     await tester.pumpAndSettle();

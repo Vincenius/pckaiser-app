@@ -182,8 +182,7 @@ void _snapshotUnits(GameState state, ActiveWar war) {
   }
 }
 
-/// Delivers every open troop gift from or to one of the two sides: what
-/// finds quarters arrives, the rest goes back.
+/// Delivers every open troop gift from or to one of the two sides.
 void _settleTroopGifts(GameState state, int slotA, int slotB, Rng rng,
     List<GameEvent> events) {
   final sides = {slotA, slotB};
@@ -652,8 +651,7 @@ List<GameEvent> resolveCombat(
 void _applyLosses(GameState state, int slot, Troop troop, int losses) {
   if (losses <= 0) return;
   final realm = state.realm(slot);
-  troop.men -= losses;
-  if (troop.garrisonCounted) releaseGarrison(realm, losses);
+  releaseGarrison(realm, troop.removeMen(losses));
   if (troop.men <= 0) {
     // `movesLeft` is parallel to the troop list — drop the dead unit's
     // entry too, or every later unit would read its neighbor's budget.
@@ -1864,7 +1862,7 @@ void _returnTroops(
   for (final slot in [war.attackerSlot, war.defenderSlot]) {
     final realm = state.realm(slot);
     final sentHome =
-        state.isClassic ? 0 : breakUpFieldCamp(state, realm, rng);
+        state.isClassic ? 0 : breakUpFieldCamp(realm, rng);
     if (sentHome > 0) {
       events.add(GameEvent(
         year: state.year,

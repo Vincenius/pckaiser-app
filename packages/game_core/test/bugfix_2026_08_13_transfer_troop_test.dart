@@ -8,9 +8,10 @@ import 'package:test/test.dart';
 ///    at once but arrived through a `troopTransfer` pending decision, and
 ///    decisions exist for human dynasties only (the turn pipeline drops
 ///    every one addressed to an AI, and no AI driver answers them),
-///  - the recipient of a garrison-counted unit never QUARTERED it, so
-///    `Realm.armySize` (derived from the units) drifted away from the
-///    per-town `garrison` fields it must mirror,
+///  - the recipient of a garrison-counted unit never QUARTERED it, so the
+///    units drifted away from the per-town `garrison` fields. Since
+///    2026-12-27 gifted men bring their quarters: `Realm.quarteredMen` must
+///    match the garrisons,
 ///  - a `WarPrepPlan` submitted while the `warPlan` prompt was still open
 ///    left that decision pending, so the preparation deadline defaulted the
 ///    side to the autopilot although it had just declared itself live.
@@ -103,8 +104,7 @@ void main() {
 
       expect(next.realm(1).armySize, garrisonSum(next.realm(1)));
       final recipient = next.realm(target.slot);
-      expect(recipient.armySize, garrisonSum(recipient));
-      expect(recipient.armySize, lessThanOrEqualTo(recipient.troopCapacity));
+      expect(recipient.quarteredMen, garrisonSum(recipient));
     });
   });
 
@@ -112,7 +112,7 @@ void main() {
     PendingDecision transferOf(GameState state) => state.pendingDecisions
         .singleWhere((d) => d.type == 'troopTransfer');
 
-    test('quarters the received unit so armySize matches the garrisons', () {
+    test('the garrisons still match the men that need quarters', () {
       final state = game(humanSlots: const [1, 2]);
       state.year = 1010;
       giveArmy(state, 1, 20);
@@ -143,13 +143,11 @@ void main() {
 
       final recipient = next.realm(2);
       expect(recipient.troops.singleWhere((t) => t.name == 'Heer1').men, 20);
-      expect(recipient.armySize, garrisonSum(recipient),
-          reason: 'a garrison-counted unit must occupy quarters in its new '
-              'realm, or armySize drifts from the town garrisons forever');
+      expect(recipient.quarteredMen, garrisonSum(recipient));
     });
 
-    // 2026-12-27: they used to be dismissed.
-    test('sends back the men the recipient cannot house', () {
+    // They used to be dismissed.
+    test('arrives complete when the recipient has no quarters', () {
       final state = game(humanSlots: const [1, 2]);
       state.year = 1010;
       giveArmy(state, 1, 20);
@@ -174,15 +172,14 @@ void main() {
           .state;
 
       final recipient = next.realm(2);
-      expect(recipient.troops, isEmpty);
-      expect(recipient.armySize, garrisonSum(recipient));
+      expect(recipient.troops.single.men, 20);
+      expect(recipient.quarteredMen, garrisonSum(recipient));
       expect(
-          next.events.where((e) => e.type == 'troopsReceived').single
+          next.events
+              .singleWhere((e) => e.type == 'troopsReceived')
               .payload['men'],
-          0,
-          reason: 'the report states what actually arrived, not what was sent');
-      expect(next.realm(1).troops.single.men, 20);
-      expect(next.realm(1).armySize, garrisonSum(next.realm(1)));
+          20);
+      expect(next.realm(1).troops, isEmpty);
     });
   });
 
