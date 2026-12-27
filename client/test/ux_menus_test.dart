@@ -271,6 +271,35 @@ void main() {
     expect(find.textContaining('Version'), findsNothing);
   });
 
+  testWidgets('Info: working fields and war weariness', (tester) async {
+    final c = await soloGame(tester);
+    final realm = c.currentRealm;
+    final map = c.state.map;
+    final own = [
+      for (var i = 0; i < map.owner.length; i++)
+        if (map.owner[i] == realm.slot &&
+            map.building[i] == gc.Building.kornfeld)
+          i,
+    ];
+    final grain = realm.tileCount[gc.Building.kornfeld];
+    final pasture = realm.tileCount[gc.Building.weide];
+    expect(own, isNotEmpty);
+
+    await openMenu(tester, c, showInfoMenu);
+    expect(find.text('$grain / $pasture'), findsOneWidget);
+    expect(find.textContaining('Kriegsmüdigkeit'), findsNothing);
+    Navigator.of(tester.element(find.byType(RealmFigures))).pop();
+    await tester.pumpAndSettle();
+
+    map.devastatedUntil[own.first] = c.state.year + 2;
+    realm.recentWars = 2;
+    await openMenu(tester, c, showInfoMenu, textScale: 2);
+    expect(find.text('${grain - 1} / $pasture (1 verwüstet)'), findsOneWidget);
+    expect(find.text('Kriegsmüdigkeit 2'), findsOneWidget);
+    expect(find.textContaining('nur bis 80'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('chronicle filters wrap and explain an empty list', (
     tester,
   ) async {

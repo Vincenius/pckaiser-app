@@ -564,8 +564,7 @@ void showMilitaryMenu(BuildContext context, GameController controller) {
   final levyLeft = gc.levyLeft(realm, ruleset: state.ruleset);
   // No recruiting/hiring while at war, except to mobilize before the first
   // round (engine gate, mirrored).
-  final atWar =
-      (state.activeWar?.isParticipant(slot) ?? false) && !camp;
+  final atWar = (state.activeWar?.isParticipant(slot) ?? false) && !camp;
 
   // The §11.1 war gates — the engine's own blocker, so the disabled
   // row shows exactly the reason a tap would fail with.
@@ -2418,7 +2417,8 @@ void showInfoMenu(BuildContext context, GameController controller) {
             : '${tr('uxm.myRealm')} · $ruler',
         children: [
           // "Mein Reich" — the stats that used to crowd the HUD.
-          RealmFigures(realm: realm),
+          RealmFigures(state: state, realm: realm),
+          if (realm.recentWars > 0) _WearinessNote(realm: realm),
           MenuGroupHeader(tr('uxm.groupLookUp')),
           MenuRow(
             icon: Icons.article_outlined,
@@ -2450,11 +2450,44 @@ void showInfoMenu(BuildContext context, GameController controller) {
   );
 }
 
-/// "Mein Reich" key figures as a grid: three columns, two with large
-/// text so no value is cut.
-class RealmFigures extends StatelessWidget {
-  const RealmFigures({super.key, required this.realm});
+/// What war weariness does to the realm right now; shown only while there
+/// is any (the classic rules never raise it).
+class _WearinessNote extends StatelessWidget {
+  const _WearinessNote({required this.realm});
 
+  final gc.Realm realm;
+
+  @override
+  Widget build(BuildContext context) {
+    final pk = context.pk;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            tr('uxm.weariness', {'n': realm.recentWars}),
+            style: TextStyle(fontWeight: FontWeight.w700, color: pk.leinen),
+          ),
+          Text(
+            tr('uxm.wearinessEffect', {
+              'max': gc.warWearinessCeiling(realm),
+              'years': gc.wearinessDecayYears,
+            }),
+            style: TextStyle(color: pk.leinenMatt),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Mein Reich" key figures as a grid: three columns, two with large
+/// text so no value is cut. The fields take a full row below.
+class RealmFigures extends StatelessWidget {
+  const RealmFigures({super.key, required this.state, required this.realm});
+
+  final gc.GameState state;
   final gc.Realm realm;
 
   @override
@@ -2477,6 +2510,19 @@ class RealmFigures extends StatelessWidget {
       ),
       (tr('guards'), '${realm.guardLevel}'),
     ];
+    // Only fields that yield food, as the hunger warning counts them.
+    final fields = gc.workingFields(state, realm);
+    final devastated =
+        realm.tileCount[gc.Building.kornfeld] +
+        realm.tileCount[gc.Building.weide] -
+        fields.grain -
+        fields.livestock;
+    final fieldsLabel = tr('uxm.fields');
+    figures.add((
+      fieldsLabel,
+      '${fields.grain} / ${fields.livestock}'
+          '${devastated > 0 ? ' ${tr('uxm.fieldsDevastated', {'n': devastated})}' : ''}',
+    ));
     final scale = MediaQuery.textScalerOf(context).scale(1);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -2494,7 +2540,7 @@ class RealmFigures extends StatelessWidget {
                   label: '$label $value',
                   excludeSemantics: true,
                   child: Container(
-                    width: cell,
+                    width: label == fieldsLabel ? constraints.maxWidth : cell,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 8,

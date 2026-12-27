@@ -92,6 +92,12 @@ const Map<String, String> uxMenusDe = {
   'uxm.groupLookUp': 'Nachschlagen',
   'uxm.foodStore': 'Vorrat',
   'uxm.army': 'Armee',
+  'uxm.fields': 'Kornfelder / Weiden',
+  'uxm.fieldsDevastated': '({n} verwüstet)',
+  'uxm.weariness': 'Kriegsmüdigkeit {n}',
+  'uxm.wearinessEffect':
+      'Beliebtheit erholt sich nur bis {max}. Niedrige Steuern helfen nicht. '
+      'Sinkt um 1 nach {years} Friedensjahren in Folge.',
   'uxm.eventFeedSubtitle': 'Was in deinem Reich und im Land geschah',
   'uxm.settlementsSubtitle': 'Antippen springt zur Siedlung',
   'uxm.noSettlements':
@@ -221,6 +227,12 @@ const Map<String, String> uxMenusEn = {
   'uxm.groupLookUp': 'Look up',
   'uxm.foodStore': 'Food store',
   'uxm.army': 'Army',
+  'uxm.fields': 'Grain fields / Pastures',
+  'uxm.fieldsDevastated': '({n} devastated)',
+  'uxm.weariness': 'War weariness {n}',
+  'uxm.wearinessEffect':
+      'Popularity only recovers up to {max}. Low taxes do not help. '
+      'Drops by 1 after {years} years of peace in a row.',
   'uxm.eventFeedSubtitle': 'What happened in your realm and the land',
   'uxm.settlementsSubtitle': 'Tap to jump to a settlement',
   'uxm.noSettlements': 'No settlement yet. Villages you found appear here.',
