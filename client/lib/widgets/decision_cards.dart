@@ -42,6 +42,10 @@ bool isStaleDecision(gc.GameState state, gc.PendingDecision d) {
       state.persons[p['proposerId'] as int?] == null ||
           state.persons[p['targetId'] as int?] == null,
     'childName' => state.persons[p['childId'] as int?] == null,
+    // The Kaiser died or lost the crown before the vote was over.
+    'depositionDefense' ||
+    'depositionVote' => gc.openDeposition(state) == null,
+    'outlaw' => gc.currentLandfrieden(state) == null,
     _ => false,
   };
 }

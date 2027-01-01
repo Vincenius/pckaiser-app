@@ -57,11 +57,21 @@ const _worldTypes = {
   'crowned',
   'electionStarted',
   'electionTie',
+  'depositionDemanded',
+  'depositionFailed',
+  'kaiserDeposed',
   'interregnum',
   'newKurfuerst',
   'kurfuerstStripped',
   'officeHolderDied',
   'tributeCollected',
+  'favouritesSet',
+  'landfriedenProclaimed',
+  'landfriedenEnded',
+  'landfriedenBroken',
+  'outlawed',
+  'breachPardoned',
+  'favouritePaid',
   'bribeReceived',
   'gameWon',
   'gameDraw',
@@ -210,14 +220,12 @@ String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
       'name': p['name'],
       'men': p['men'],
     }),
-    'troopsReturned' => tr(
-      p['declined'] == true ? 'ev.troopsDeclined' : 'ev.troopsReturned',
-      {
+    'troopsReturned' =>
+      tr(p['declined'] == true ? 'ev.troopsDeclined' : 'ev.troopsReturned', {
         'target': realmName(p['targetSlot'] as int),
         'name': p['name'],
         'men': p['men'],
-      },
-    ),
+      }),
     'fieldCampBrokenUp' => tr('ev.fieldCampBrokenUp', {
       'realm': realm,
       'men': p['men'],
@@ -294,6 +302,28 @@ String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
             'office': _officeName(p['office']),
           }) +
           _votesSuffix(p),
+    'electionStarted' when p['votingYear'] != null => tr(
+      p['office'] == 'kaiser'
+          ? 'ev.electionAheadKaiser'
+          : 'ev.electionAheadSultan',
+      {
+        'year': p['votingYear'],
+        for (final (i, key) in const ['a', 'b'].indexed) ...{
+          key: (p['finalists'] as List)[i],
+          '${key}Realm': realmName((p['finalistSlots'] as List)[i] as int),
+        },
+      },
+    ),
+    'depositionDemanded' => tr('ev.depositionDemanded', {
+      'name': p['name'],
+      'realm': realm,
+      'kaiser': p['kaiser'],
+    }),
+    'depositionFailed' =>
+      tr('ev.depositionFailed', {'name': p['name']}) + _votesSuffix(p),
+    'kaiserDeposed' =>
+      tr('ev.kaiserDeposed', {'name': p['name'], 'realm': realm}) +
+          _votesSuffix(p),
     'electionStarted' => tr(
       p['office'] == 'kaiser'
           ? 'ev.electionStartedKaiser'
@@ -303,7 +333,53 @@ String describeEvent(gc.GameEvent e, {gc.GameState? state}) {
       'votes': p['votes'] == null ? '' : tr('ev.votesTie', {'n': p['votes']}),
     }),
     'interregnum' => tr('ev.interregnum'),
-    'bribeReceived' => tr('ev.bribeReceived', {
+    'bribeReceived' => tr(
+      switch (p['deposition']) {
+        'depose' => 'ev.bribeReceivedDepose',
+        'keep' => 'ev.bribeReceivedKeep',
+        _ => 'ev.bribeReceived',
+      },
+      {'name': p['name'], 'amount': p['amount']},
+    ),
+    'favouritesSet' => switch ((p['shares'] as Map).entries.toList()) {
+      [] => tr('ev.favouritesCleared', {'name': p['name']}),
+      final shares => tr('ev.favouritesSet', {
+        'name': p['name'],
+        'shares': [
+          for (final e in shares)
+            tr('ev.favouriteShare', {
+              'realm': realmName(int.parse(e.key as String)),
+              'percent': e.value,
+            }),
+        ].join(', '),
+      }),
+    },
+    'landfriedenProclaimed' => tr('ev.landfriedenProclaimed', {
+      'name': p['name'],
+      'from': p['from'],
+      'until': p['until'],
+    }),
+    'landfriedenEnded' => tr('ev.landfriedenEnded'),
+    'landfriedenBroken' => tr(
+      p['byKaiser'] == true
+          ? 'ev.landfriedenBrokenKaiser'
+          : 'ev.landfriedenBroken',
+      {
+        'name': p['name'],
+        'realm': realm,
+        'target': realmName(p['targetSlot'] as int),
+      },
+    ),
+    'outlawed' => tr('ev.outlawed', {
+      'name': p['name'],
+      'realm': realm,
+      'until': p['until'],
+    }),
+    'breachPardoned' => tr('ev.breachPardoned', {
+      'name': p['name'],
+      'realm': realm,
+    }),
+    'favouritePaid' => tr('ev.favouritePaid', {
       'name': p['name'],
       'amount': p['amount'],
     }),
@@ -874,6 +950,9 @@ bool _popupWorthy(gc.GameEvent e, int slot) => switch (e.type) {
   // reported gap: observers learned a Kaiserwahl's outcome only from the
   // dynasty screen), the winner a personal one.
   'crowned' => true,
+  // So is his fall.
+  'kaiserDeposed' => true,
+  'outlawed' => e.slot == slot,
   // Your house inherited whole realms — easy to miss as a feed line.
   'realmInherited' => e.slot == slot,
   // A human player losing their whole realm (or their ruler captured) is a
@@ -913,6 +992,12 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
   'warDraw' ||
   'peaceAgreed' ||
   'crowned' ||
+  'kaiserDeposed' ||
+  'depositionDemanded' ||
+  'depositionFailed' ||
+  'landfriedenProclaimed' ||
+  'landfriedenBroken' ||
+  'outlawed' ||
   'reformation' ||
   'ottomanInvasion' ||
   'assassination' ||
@@ -921,6 +1006,12 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
   'realmInherited' ||
   'realmTransferred' ||
   'playerKicked' => true,
+  // The finalists of the coming election, a year ahead: time to negotiate.
+  'electionStarted' => e.payload['votingYear'] != null,
+  // Only for whoever gains or loses by it.
+  'favouritesSet' =>
+    (e.payload['shares'] as Map)['$slot'] !=
+        (e.payload['before'] as Map)['$slot'],
   'realmOverrun' => e.slot == slot,
   // Caught foreign spies confessed the sponsor — big news for the realm
   // they were caught in.
@@ -958,10 +1049,18 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
   'realmOverrun' => (Icons.public_off, EventTone.danger),
   'crowned' => (Icons.emoji_events, EventTone.dignity),
   'electionStarted' ||
+  'depositionDemanded' ||
+  'depositionFailed' ||
   'electionTie' ||
   'interregnum' ||
   'newKurfuerst' ||
   'kurfuerstStripped' => (Icons.how_to_vote, EventTone.info),
+  'landfriedenProclaimed' ||
+  'landfriedenEnded' ||
+  'breachPardoned' => (Icons.handshake, EventTone.info),
+  'landfriedenBroken' || 'outlawed' => (Icons.gavel, EventTone.danger),
+  'favouritesSet' => (Icons.pie_chart_outline, EventTone.info),
+  'favouritePaid' => (Icons.payments, EventTone.gain),
   'bribeReceived' => (Icons.payments, EventTone.info),
   'reformation' ||
   'religionChanged' ||
@@ -991,7 +1090,9 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
   'marriageRejected' || 'divorce' => (Icons.heart_broken, EventTone.neutral),
   'birth' => (Icons.child_care, EventTone.gain),
   'personDied' || 'officeHolderDied' => (Icons.church, EventTone.neutral),
-  'execution' || 'forcedAbdication' => (Icons.dangerous, EventTone.danger),
+  'execution' ||
+  'forcedAbdication' ||
+  'kaiserDeposed' => (Icons.dangerous, EventTone.danger),
   'succession' ||
   'islamicSuccessionCrisis' => (Icons.account_balance, EventTone.info),
   'titlePromoted' => (Icons.military_tech, EventTone.dignity),
@@ -1090,6 +1191,28 @@ bool _isHeadline(gc.GameEvent e, int slot) => switch (e.type) {
             },
           ) +
           _votesLine(p),
+    ),
+    'kaiserDeposed' => (
+      Icons.gavel,
+      EventTone.danger,
+      tr(
+        e.slot == slot
+            ? 'ev.dramaDeposedYouTitle'
+            : 'ev.dramaDeposedOtherTitle',
+      ),
+      tr(
+            e.slot == slot
+                ? 'ev.dramaDeposedYouBody'
+                : 'ev.dramaDeposedOtherBody',
+            {'name': p['name'], 'realm': realmName(e.slot)},
+          ) +
+          _votesLine(p),
+    ),
+    'outlawed' => (
+      Icons.gavel,
+      EventTone.danger,
+      tr('ev.dramaOutlawedTitle'),
+      tr('ev.dramaOutlawedBody', {'name': p['name'], 'until': p['until']}),
     ),
     'wedding' => (
       Icons.favorite,
@@ -1455,6 +1578,7 @@ const _lossTypes = {
   'capitalLost',
   'execution',
   'forcedAbdication',
+  'kaiserDeposed',
   'disease',
   'earthquake',
 };

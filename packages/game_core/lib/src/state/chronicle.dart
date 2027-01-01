@@ -6,6 +6,7 @@ class ChronicleRecord {
     this.personId,
     this.slot,
     this.deathYear,
+    this.endYear,
     this.epithet,
   });
 
@@ -16,6 +17,8 @@ class ChronicleRecord {
         personId: json['personId'] as int?,
         slot: json['slot'] as int?,
         deathYear: json['deathYear'] as int?,
+        // Additive (2027-01-01).
+        endYear: json['endYear'] as int?,
         epithet: json['epithet'] as String?,
       );
 
@@ -34,6 +37,10 @@ class ChronicleRecord {
   /// Null while the office holder is alive / in office.
   int? deathYear;
 
+  /// Set when the reign ended without a death: deposed, forced to abdicate
+  /// or left without a realm.
+  int? endYear;
+
   /// Awarded only on death in office, 50% chance of none (§17.5).
   String? epithet;
 
@@ -43,6 +50,7 @@ class ChronicleRecord {
         personId: personId,
         slot: slot,
         deathYear: deathYear,
+        endYear: endYear,
         epithet: epithet,
       );
 
@@ -52,6 +60,7 @@ class ChronicleRecord {
         'personId': personId,
         'slot': slot,
         'deathYear': deathYear,
+        'endYear': endYear,
         'epithet': epithet,
       };
 }

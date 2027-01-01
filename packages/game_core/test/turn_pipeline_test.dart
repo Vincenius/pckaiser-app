@@ -344,7 +344,8 @@ void main() {
       expect(result.events.any((e) => e.type == 'gameDraw'), isTrue);
       // A dead world stays inert on further calls.
       final again = completeTurn(result.state, Rng(result.state.rngSeed));
-      expect(again.events.any((e) => e.type == 'gameDraw'), isTrue);
+      expect(again.events, isEmpty);
+      expect(gameEndOf(again.state)?.type, 'gameDraw');
     });
   });
 

@@ -27,6 +27,7 @@ import '../widgets/confirm_dialog.dart';
 import '../widgets/decisions.dart';
 import '../widgets/event_feed.dart' show showEventFeed;
 import '../widgets/game_end_view.dart';
+import '../widgets/height_reporter.dart';
 import '../widgets/menus.dart';
 import '../widgets/message_button.dart';
 import '../widgets/realm_shield.dart';
@@ -1285,35 +1286,40 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
                       // during a war the war bar with the same menu, and
                       // while a tile pick is active the target-mode bar
                       // (design review M07). The warn line hangs below.
+                      // Edge to edge and opaque; the map scrolls until its
+                      // first row lies below it ([MapGame.topInset]).
                       if (!controller.handoffPending && !controller.gameOver)
                         Positioned(
                           top: 0,
                           left: 0,
                           right: 0,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (controller.tilePickActive)
-                                TargetModeBar(
-                                  instruction: _pickInstruction(controller),
-                                  onCancel: !controller.tilePickCancellable
-                                      ? null
-                                      : controller.transferTargetSlot != null
-                                      ? controller.cancelTransferSelection
-                                      : controller.cancelTilePick,
-                                )
-                              else if (controller.state.activeWar == null)
-                                _hud(controller)
-                              else
-                                WarBar(
-                                  controller: controller,
-                                  offline: _liveOffline,
-                                  leading: _hudMenu(controller),
-                                ),
-                              if (controller.state.activeWar == null &&
-                                  !controller.tilePickActive)
-                                _warnLine(controller),
-                            ],
+                          child: HeightReporter(
+                            onHeight: (height) => game.topInset = height,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (controller.tilePickActive)
+                                  TargetModeBar(
+                                    instruction: _pickInstruction(controller),
+                                    onCancel: !controller.tilePickCancellable
+                                        ? null
+                                        : controller.transferTargetSlot != null
+                                        ? controller.cancelTransferSelection
+                                        : controller.cancelTilePick,
+                                  )
+                                else if (controller.state.activeWar == null)
+                                  _hud(controller)
+                                else
+                                  WarBar(
+                                    controller: controller,
+                                    offline: _liveOffline,
+                                    leading: _hudMenu(controller),
+                                  ),
+                                if (controller.state.activeWar == null &&
+                                    !controller.tilePickActive)
+                                  _warnLine(controller),
+                              ],
+                            ),
                           ),
                         ),
                       if (!controller.handoffPending && !controller.gameOver)
@@ -1749,14 +1755,11 @@ class _GameScreenState extends State<GameScreen> with WidgetsBindingObserver {
       ),
     );
 
-    return Padding(
-      padding: const EdgeInsets.all(8),
-      child: Material(
-        color: pk.eiche.withValues(alpha: 0.96),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: pk.fuge),
-        ),
+    return Material(
+      color: pk.eiche,
+      shape: Border(bottom: BorderSide(color: pk.fuge)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
         child: LayoutBuilder(
           builder: (context, box) {
             // One row when the values and the name (at 80 % at least)

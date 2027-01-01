@@ -2,10 +2,13 @@ import '../classic/classic_rules.dart' show classicMarriageAcceptOneIn;
 import '../l10n/messages.dart';
 import '../rng/rng.dart';
 import '../rules/costs.dart';
+import '../rules/deposition.dart';
 import '../rules/economy.dart';
 import '../rules/dynasty.dart';
 import '../rules/events.dart'
     show closeSeatChoice, seatChoiceBlocked, seatMoveIsFree;
+import '../rules/favourites.dart';
+import '../rules/landfrieden.dart';
 import '../rules/offices.dart';
 import '../rules/population.dart' show rollVillagePopulation;
 import '../rules/realm_merge.dart';
@@ -74,6 +77,9 @@ List<GameEvent> applyActionInPlace(
     Demolish() => _demolish(state, realm, action),
     ChangeReligion() => _changeReligion(state, realm, action),
     CollectTribute() => _collectTribute(state, realm, action),
+    ProclaimLandfrieden() => _proclaimLandfrieden(state, realm),
+    SetFavourites() => _setFavourites(state, realm, action),
+    DemandDeposition() => _demandDeposition(state, realm, action, rng),
     SellGood() => _sellGood(state, realm, action),
     InvestShips() => _investShips(state, realm, action, rng),
     SendMoney() => _sendMoney(state, realm, action),
@@ -686,7 +692,10 @@ List<GameEvent> _transferTile(GameState state, Realm realm, TransferTile action)
         coreMessage('tileGiveLimit', {'n': tileGiveAllowance(realm)}));
   }
   final events = <GameEvent>[];
+  final tileValue = war_rules.settlementTileValue(
+      state, state.map.buildingAt(action.x, action.y));
   transferTileVoluntary(state, action.targetSlot, action.x, action.y, events);
+  creditElectionGift(state, realm, state.realm(action.targetSlot), tileValue);
   realm.tilesGivenThisTurn++;
 
   // `[FIX 2026-08-13]` A voluntary handover is a cause of LAND LOSS like any
@@ -907,6 +916,8 @@ void _handOver(GameState state, int sourceSlot, Realm recipient, Troop troop,
   if (accept && !recipient.isVacant) {
     if (troop.garrisonCounted) troop.ownQuarters = troop.men;
     _stationTransferred(state, recipient, troop, x: x, y: y);
+    creditElectionGift(
+        state, state.realm(sourceSlot), recipient, troopGiftValue(troop));
     events.add(GameEvent(
       year: state.year,
       slot: recipient.slot,
@@ -970,6 +981,7 @@ List<GameEvent> _sendMoney(GameState state, Realm realm, SendMoney action) {
 
   realm.treasury -= action.amount;
   target.treasury += action.amount;
+  creditElectionGift(state, realm, target, action.amount);
 
   return [
     GameEvent(
@@ -1050,6 +1062,61 @@ List<GameEvent> _collectTribute(
     throw ActionException(coreMessage('stateTreasuryEmpty'));
   }
   return events;
+}
+
+/// Checks Taler gifts to electors: entries outside [allowed] or without an
+/// amount are dropped; more than the treasury holds is refused. A treasury
+/// in debt must still accept the empty "no gifts" answer.
+List<(int, int)> _checkedGifts(
+    Realm realm, Iterable<(int, int)> raw, Iterable<int> allowed) {
+  final affordable = realm.treasury > 0 ? realm.treasury : 0;
+  final gifts = <(int, int)>[];
+  var total = 0;
+  for (final (electorId, amount) in raw) {
+    if (amount <= 0 || !allowed.contains(electorId)) continue;
+    // Compared before adding: a huge amount would overflow the sum.
+    if (amount > affordable - total) {
+      throw ActionException(coreMessage('notEnoughTalerBribe'));
+    }
+    gifts.add((electorId, amount));
+    total += amount;
+  }
+  return gifts;
+}
+
+/// The `gifts` of a decision's answer.
+Iterable<(int, int)> _giftsOf(Map<String, dynamic> choice) => [
+      for (final gift in (choice['gifts'] as List? ?? const [])
+          .cast<Map<String, dynamic>>())
+        (gift['electorId'] as int, gift['amount'] as int),
+    ];
+
+/// "Absetzung beantragen": see `rules/deposition.dart`.
+List<GameEvent> _demandDeposition(
+    GameState state, Realm realm, DemandDeposition action, Rng rng) {
+  final blocker = depositionBlocker(state, realm.slot);
+  if (blocker != null) throw ActionException(blocker);
+  final gifts = _checkedGifts(
+      realm,
+      [for (final g in action.gifts) (g.electorId, g.amount)],
+      depositionGiftTargets(
+          state.kaiserId!, realm.rulerId, state.kurfuerstenIds));
+  final events = <GameEvent>[];
+  demandDeposition(state, realm, gifts, rng, events);
+  return events;
+}
+
+List<GameEvent> _proclaimLandfrieden(GameState state, Realm realm) {
+  final blocker = landfriedenBlocker(state, realm);
+  if (blocker != null) throw ActionException(blocker);
+  return proclaimLandfrieden(state, realm);
+}
+
+List<GameEvent> _setFavourites(
+    GameState state, Realm realm, SetFavourites action) {
+  final blocker = favouritesBlocker(state, realm, action.shares);
+  if (blocker != null) throw ActionException(blocker);
+  return setFavourites(state, realm, action.shares);
 }
 
 /// "Steuern anpassen" (§7.1 tuning): set the realm's tax rate as a
@@ -1395,58 +1462,16 @@ List<GameEvent> _resolveDecision(
         // died) — a stale answer is a no-op that consumes the decision.
         break;
       }
-      // A negative treasury (e.g. after a lost war's reparations) must still
-      // accept the empty "no bribe" submission — only reject spending more
-      // than is actually available, never the zero case, or the finalist is
-      // soft-locked in the bribe prompt with no way to confirm.
-      final affordable = realm.treasury > 0 ? realm.treasury : 0;
-      // Validate exactly the gifts that will be applied — summing raw
-      // amounts would let negative entries offset an over-spend.
-      final gifts = <(int, int)>[];
-      var total = 0;
-      for (final gift in (choice['gifts'] as List? ?? const [])
-          .cast<Map<String, dynamic>>()) {
-        final electorId = gift['electorId'] as int;
-        final amount = gift['amount'] as int;
-        if (amount <= 0 || !election.electorIds.contains(electorId)) {
-          continue;
-        }
-        // Compared before adding: a huge amount would overflow the sum.
-        if (amount > affordable - total) {
-          throw ActionException(coreMessage('notEnoughTalerBribe'));
-        }
-        gifts.add((electorId, amount));
-        total += amount;
-      }
-      // Totals per bribed human realm, as for an AI finalist: the money
-      // must not appear in their treasury unexplained.
-      final toHumans = <int, int>{};
-      for (final (electorId, amount) in gifts) {
-        realm.treasury -= amount;
-        final electorRealm = realmRuledBy(state, electorId);
-        electorRealm?.treasury += amount;
-        election.addBribe(electorId, finalistId, amount);
-        if (electorRealm != null &&
-            state.dynasty(electorRealm.slot).status == DynastyStatus.human) {
-          toHumans[electorRealm.slot] =
-              (toHumans[electorRealm.slot] ?? 0) + amount;
-        }
-      }
-      final finalist = state.persons[finalistId];
-      for (final entry in toHumans.entries) {
-        events.add(GameEvent(
-          year: state.year,
-          slot: entry.key,
-          type: 'bribeReceived',
-          visibility: EventVisibility.owner,
-          payload: {
-            'office': election.office.name,
-            'name': finalist?.name ?? '?',
-            'from': realm.slot,
-            'amount': entry.value,
-          },
-        ));
-      }
+      giveToElectors(
+        state,
+        realm,
+        _checkedGifts(realm, _giftsOf(choice), election.electorIds),
+        giverName: state.persons[finalistId]?.name ?? '?',
+        record: (electorId, amount) =>
+            election.addBribe(electorId, finalistId, amount),
+        payload: {'office': election.office.name},
+        events: events,
+      );
       election.bribesDone.add(finalistId);
       advanceElection(state, rng, events);
 
@@ -1481,6 +1506,34 @@ List<GameEvent> _resolveDecision(
       }
       election.votes[electorId] = finalistId;
       advanceElection(state, rng, events);
+
+    case 'outlaw':
+      // No answer (timeout): the law takes its course.
+      if (currentLandfrieden(state) != null &&
+          realm.rulerId == state.kaiserId) {
+        judgeBreach(state, payload['breakerSlot'] as int, events,
+            outlaw: choice['outlaw'] != false);
+      }
+
+    case 'depositionDefense':
+      if (openDeposition(state) == null) break; // the Kaiser is gone
+      defendThrone(
+          state,
+          realm,
+          _checkedGifts(realm, _giftsOf(choice),
+              (payload['electorIds'] as List).cast<int>()),
+          rng,
+          events);
+
+    case 'depositionVote':
+      final vote = openDeposition(state);
+      if (vote == null) break; // stale
+      final electorId = payload['electorId'] as int;
+      // No answer (timeout, kick, leave): vote like an AI elector.
+      vote.votes[electorId] = choice['depose'] is bool
+          ? choice['depose'] as bool
+          : defaultDepositionVote(state, vote, electorId);
+      advanceDeposition(state, rng, events);
 
     default:
       // A decision type this build does not know — written by a newer app

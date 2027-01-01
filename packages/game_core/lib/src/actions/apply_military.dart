@@ -8,6 +8,7 @@ import 'dart:math' as math;
 import '../l10n/messages.dart';
 import '../rng/rng.dart';
 import '../rules/espionage.dart';
+import '../rules/landfrieden.dart';
 import '../rules/movement.dart'
     show
         closestReachableTile,
@@ -198,24 +199,15 @@ List<GameEvent> applyReinforceTroop(
   if (realm.treasury < cost) {
     throw ActionException(coreMessage('notEnoughTaler', {'cost': cost}));
   }
-  final oldMen = troop.men;
   realm.treasury -= cost;
   if (troop.garrisonCounted) {
     realm.recruitedThisTurn += action.men;
     _quarter(state, realm, action.men, rng);
   }
   _levyPopularityCost(state, realm, action.men);
+  troop.quality =
+      reinforcedQuality(troop, action.men, ruleset: state.ruleset);
   troop.men += action.men;
-  // New recruits dilute the trained quality toward regular (1).
-  if (!state.isClassic &&
-      troop.garrisonCounted &&
-      troop.quality > TroopQuality.regular) {
-    troop.quality =
-        ((oldMen * troop.quality + action.men * TroopQuality.regular) /
-                troop.men)
-            .round()
-            .clamp(TroopQuality.regular, troop.quality);
-  }
   // Reported like a fresh levy/hire (player statistics count every man
   // raised, 2026-12-05); `reinforce` lets the feed name the unit.
   return [
@@ -500,6 +492,8 @@ List<GameEvent> applyDeclareWar(
   final blocker = declareWarBlocker(state, realm, action.targetSlot);
   if (blocker != null) throw ActionException(blocker);
   final events = <GameEvent>[];
+  final price = warPrice(state, realm, action.targetSlot);
+  final broke = breaksLandfrieden(state, realm.slot, action.targetSlot);
   startWar(state, realm.slot, action.targetSlot, rng, events: events);
   // The people resent war, and repeated aggression compounds: the penalty
   // escalates with every war this realm started without a peace year in
@@ -509,9 +503,10 @@ List<GameEvent> applyDeclareWar(
   // original had no direct war penalty at all (§8.4), wars hurt only via
   // food satisfaction.
   if (!state.isClassic) {
-    militarismPopularityCost(realm, 5 * (realm.recentWars + 1),
+    militarismPopularityCost(realm, price.popularity,
         floor: warPopularityFloor);
-    realm.recentWars++;
+    realm.recentWars += price.weariness;
+    realm.lastAttackYear = state.year;
   }
   events.add(GameEvent(
     year: state.year,
@@ -527,6 +522,7 @@ List<GameEvent> applyDeclareWar(
       'defenderMen': state.realm(action.targetSlot).armySize,
     },
   ));
+  recordLandfriedenWar(state, realm, action.targetSlot, events, broke: broke);
   return events;
 }
 

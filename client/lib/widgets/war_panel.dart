@@ -166,7 +166,8 @@ class _WarPanelState extends State<WarPanel> {
                 TextButton.icon(
                   icon: const Icon(Icons.redeem, size: 16),
                   label: Text(tr('war.troopGift')),
-                  onPressed: () => promptDecisionsFor(context, controller, slot),
+                  onPressed: () =>
+                      promptDecisionsFor(context, controller, slot),
                 ),
               // Own units, individually selectable — same capped, scrolling
               // chip list as during the war rounds.
@@ -2250,11 +2251,8 @@ class WarBar extends StatelessWidget {
         : tr('war.youMove');
     final muted = TextStyle(fontSize: 13, color: pk.leinenMatt);
     final bar = Material(
-      color: pk.eiche.withValues(alpha: 0.96),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
-        side: BorderSide(color: pk.fuge),
-      ),
+      color: pk.eiche,
+      shape: Border(bottom: BorderSide(color: pk.fuge)),
       child: Row(
         children: [
           leading,
@@ -2323,20 +2321,17 @@ class WarBar extends StatelessWidget {
         ],
       ),
     );
-    return Padding(
-      padding: const EdgeInsets.all(8),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          bar,
-          if (fighting && war.phase == gc.WarPhase.rounds)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: _goalChip(context, war, me),
-            ),
-        ],
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        bar,
+        if (fighting && war.phase == gc.WarPhase.rounds)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+            child: _goalChip(context, war, me),
+          ),
+      ],
     );
   }
 

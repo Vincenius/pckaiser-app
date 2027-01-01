@@ -104,6 +104,9 @@ ActionFeedback? describeAction(
   if (first('tributeCollected') != null) {
     return ActionFeedback(tr('game.fbTributeCollected'), delta);
   }
+  if (first('favouritesSet') != null) {
+    return ActionFeedback(tr('game.fbFavourites'));
+  }
   if (first('capitalRelocated') != null) {
     return ActionFeedback(tr('game.fbCapitalRelocated'), delta);
   }

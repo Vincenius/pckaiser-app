@@ -75,8 +75,7 @@ const Map<String, String> eventsDe = {
   'ev.soeldnerHired': '{realm} wirbt {men} Söldner an',
   'ev.troopsTransferred': '{realm} überträgt {men} Soldaten an {target}',
   'ev.troopsReceived': '{realm} erhält {men} Soldaten von {source} ({name})',
-  'ev.troopsReturned':
-      '{men} Soldaten ({name}) kommen aus {target} zurück',
+  'ev.troopsReturned': '{men} Soldaten ({name}) kommen aus {target} zurück',
   'ev.troopsDeclined':
       '{target} lehnt dein Geschenk ab: {men} Soldaten ({name}) kommen zurück',
   'ev.fieldCampBrokenUp':
@@ -132,6 +131,53 @@ const Map<String, String> eventsDe = {
   'ev.tributeCollectedSultan':
       '{realm} plündert den Sultansschatz: +{amount} T',
   'ev.tributeCollectedKaiser': '{realm} plündert den Kronschatz: +{amount} T',
+  'ev.electionAheadKaiser':
+      'Kaiserwahl Anno {year}: {a} ({aRealm}) gegen {b} ({bRealm}). Bis '
+      'dahin wird verhandelt',
+  'ev.electionAheadSultan':
+      'Sultanswahl Anno {year}: {a} ({aRealm}) gegen {b} ({bRealm}). Bis '
+      'dahin wird verhandelt',
+  'ev.bribeReceivedDepose':
+      '{name} hat dir {amount} T zugesteckt, damit du den Kaiser absetzt',
+  'ev.bribeReceivedKeep':
+      '{name} hat dir {amount} T zugesteckt, damit du zum Kaiser hältst',
+  'ev.landfriedenProclaimed':
+      'Kaiser {name} ruft den Landfrieden aus: Anno {from} bis {until}',
+  'ev.landfriedenEnded': 'Der Landfrieden ist vorbei',
+  'ev.landfriedenBroken':
+      '{name} ({realm}) bricht den Landfrieden und greift {target} an',
+  'ev.landfriedenBrokenKaiser':
+      'Kaiser {name} bricht seinen Landfrieden und greift {target} an. Der '
+      'Landfrieden endet, die Kurfürsten dürfen sofort seine Absetzung '
+      'beantragen',
+  'ev.outlawed':
+      'Kaiser {name} ächtet {realm} bis Ende Anno {until}. Ein Angriff darauf '
+      'kostet keine Beliebtheit',
+  'ev.breachPardoned':
+      'Kaiser {name} begnadigt {realm} für den Bruch des Landfriedens',
+  'ev.dramaOutlawedTitle': 'Du bist geächtet\u00A0!',
+  'ev.dramaOutlawedBody':
+      'Kaiser {name} ächtet dich bis Ende Anno {until}. Bis dahin darf dich '
+      'jeder angreifen, ohne Beliebtheit zu verlieren. Verliert er die Krone, endet '
+      'die Acht.',
+  'ev.favouritesSet':
+      'Kaiser {name} vergibt ab nächstem Jahr Anteile am Tribut: {shares}',
+  'ev.favouritesCleared':
+      'Kaiser {name} behält ab nächstem Jahr den ganzen Tribut',
+  'ev.favouriteShare': '{realm} {percent} %',
+  'ev.favouritePaid': 'Dein Anteil am Tribut von Kaiser {name}: +{amount} T',
+  'ev.depositionDemanded':
+      '{name} ({realm}) will Kaiser {kaiser} absetzen. Die Kurfürsten '
+      'stimmen ab',
+  'ev.depositionFailed': 'Kaiser {name} bleibt im Amt',
+  'ev.kaiserDeposed': 'Die Kurfürsten setzen Kaiser {name} ({realm}) ab',
+  'ev.dramaDeposedYouTitle': 'Du bist abgesetzt\u00A0!',
+  'ev.dramaDeposedYouBody':
+      'Die Kurfürsten nehmen {name} die Krone. Dein Reich behältst du, bei '
+      'der nächsten Wahl darfst du nicht antreten.',
+  'ev.dramaDeposedOtherTitle': 'Der Kaiser ist abgesetzt\u00A0!',
+  'ev.dramaDeposedOtherBody':
+      'Die Kurfürsten nehmen {name} von {realm} die Krone.',
   'ev.newKurfuerst': '{name} ({realm}) wird Kurfürst',
   'ev.kurfuerstStripped': '{name} verliert die Kurfürstenwürde',
   'ev.officeHolderDied': 'Der Amtsinhaber ist verstorben',
@@ -377,8 +423,7 @@ const Map<String, String> eventsEn = {
   'ev.troopsRecruited': '{realm} recruits {men} men',
   'ev.troopsTransferred': '{realm} transfers {men} soldiers to {target}',
   'ev.troopsReceived': '{realm} receives {men} soldiers from {source} ({name})',
-  'ev.troopsReturned':
-      '{men} soldiers ({name}) come back from {target}',
+  'ev.troopsReturned': '{men} soldiers ({name}) come back from {target}',
   'ev.troopsDeclined':
       '{target} declines your gift: {men} soldiers ({name}) come back',
   'ev.fieldCampBrokenUp':
@@ -433,6 +478,52 @@ const Map<String, String> eventsEn = {
   'ev.tributeCollectedKaiser':
       '{realm} plunders the crown treasury: '
       '+{amount} T',
+  'ev.electionAheadKaiser':
+      'Kaiser election in Anno {year}: {a} ({aRealm}) against {b} '
+      '({bRealm}). Until then they negotiate',
+  'ev.electionAheadSultan':
+      'Sultan election in Anno {year}: {a} ({aRealm}) against {b} '
+      '({bRealm}). Until then they negotiate',
+  'ev.bribeReceivedDepose':
+      '{name} slipped you {amount} T to depose the Kaiser',
+  'ev.bribeReceivedKeep':
+      '{name} slipped you {amount} T to stand by the Kaiser',
+  'ev.landfriedenProclaimed':
+      'Kaiser {name} proclaims the Imperial Peace: Anno {from} to {until}',
+  'ev.landfriedenEnded': 'The Imperial Peace is over',
+  'ev.landfriedenBroken':
+      '{name} ({realm}) breaks the Imperial Peace and attacks {target}',
+  'ev.landfriedenBrokenKaiser':
+      'Kaiser {name} breaks his own Imperial Peace and attacks {target}. The '
+      'peace ends, and the Electors may demand his deposition at once',
+  'ev.outlawed':
+      'Kaiser {name} outlaws {realm} until the end of Anno {until}. Attacking '
+      'it costs no popularity',
+  'ev.breachPardoned':
+      'Kaiser {name} pardons {realm} for breaking the Imperial Peace',
+  'ev.dramaOutlawedTitle': 'You are outlawed!',
+  'ev.dramaOutlawedBody':
+      'Kaiser {name} outlaws you until the end of Anno {until}. Until then '
+      'anyone can attack you without losing popularity. If he loses the '
+      'crown, the ban ends.',
+  'ev.favouritesSet':
+      'From next year Kaiser {name} grants shares of the tribute: {shares}',
+  'ev.favouritesCleared':
+      'From next year Kaiser {name} keeps the whole tribute',
+  'ev.favouriteShare': '{realm} {percent}%',
+  'ev.favouritePaid':
+      'Your share of the tribute from Kaiser {name}: +{amount} T',
+  'ev.depositionDemanded':
+      '{name} ({realm}) wants to depose Kaiser {kaiser}. The Electors vote',
+  'ev.depositionFailed': 'Kaiser {name} stays in office',
+  'ev.kaiserDeposed': 'The Electors depose Kaiser {name} ({realm})',
+  'ev.dramaDeposedYouTitle': 'You have been deposed!',
+  'ev.dramaDeposedYouBody':
+      'The Electors take the crown from {name}. You keep your realm but '
+      'cannot run in the next election.',
+  'ev.dramaDeposedOtherTitle': 'The Kaiser has been deposed!',
+  'ev.dramaDeposedOtherBody':
+      'The Electors take the crown from {name} of {realm}.',
   'ev.newKurfuerst': '{name} ({realm}) becomes Elector',
   'ev.kurfuerstStripped': '{name} is stripped of the electoral dignity',
   'ev.officeHolderDied': 'The office holder has died',

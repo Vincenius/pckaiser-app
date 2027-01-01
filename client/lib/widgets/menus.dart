@@ -12,6 +12,7 @@ import '../theme/pk_theme.dart';
 import 'campaign_sheet.dart';
 import 'confirm_dialog.dart';
 import 'decisions.dart' show seatCandidates;
+import 'electors_sheet.dart';
 import 'event_feed.dart';
 import 'family_tree.dart' show showFamilyTree;
 import 'menu_sheet.dart';
@@ -1231,6 +1232,26 @@ void showTroopActions(
                   max: maxReinforce,
                   treasury: realm.treasury,
                   cost: (men) => gc.reinforceCost(troop, men),
+                  detail: (men) {
+                    // Recruits dilute a drilled unit: say so, the strength
+                    // then grows by less than the men suggest.
+                    final quality = gc.reinforcedQuality(
+                      troop,
+                      men,
+                      ruleset: controller.state.ruleset,
+                    );
+                    final strength = tr('uxm.newStrengthFrom', {
+                      'from': gc.troopStrength(troop).round(),
+                      'strength': gc.previewTroopStrength(
+                        troop.men + men,
+                        troop.troopClass,
+                        quality,
+                      ),
+                    });
+                    return quality == troop.quality
+                        ? strength
+                        : '$strength\n${tr('uxm.newQuality', {'from': troop.quality, 'to': quality})}';
+                  },
                   confirmLabel: (n) => tr('menus.confirmReinforce', {'n': n}),
                   onSubmit: (men) => _tryAction(
                     context,
@@ -1951,7 +1972,7 @@ void showMiscMenu(BuildContext context, GameController controller) {
           ),
           MenuRow(
             icon: Icons.how_to_vote_outlined,
-            title: tr('menus.electors'),
+            title: tr('uxm.electorsTitle'),
             // The own ruler in bold when they hold a vote.
             subtitleWidget: Text.rich(
               TextSpan(
@@ -1969,6 +1990,7 @@ void showMiscMenu(BuildContext context, GameController controller) {
               ),
               style: TextStyle(fontSize: 14, color: sheetContext.pk.leinenMatt),
             ),
+            onTap: () => next(() => showElectors(context, controller)),
           ),
         ],
       );
@@ -2487,7 +2509,7 @@ class _WearinessNote extends StatelessWidget {
 }
 
 /// "Mein Reich" key figures as a grid: three columns, two with large
-/// text so no value is cut. The fields take a full row below.
+/// text so no value is cut. Food store and fields take a full row each.
 class RealmFigures extends StatelessWidget {
   const RealmFigures({super.key, required this.state, required this.realm});
 
@@ -2504,9 +2526,6 @@ class RealmFigures extends StatelessWidget {
     final figures = [
       (tr('treasury'), tr('uxm.taler', {'n': realm.treasury})),
       (tr('population'), '${realm.population}'),
-      // What is left after this year's meals — not the turn report's
-      // harvest-plus-store figure.
-      (tr('uxm.foodStore'), '${realm.grainHarvest + realm.livestockHarvest}'),
       (tr('popularity'), '${realm.popularity}'),
       (
         tr('uxm.army'),
@@ -2521,9 +2540,15 @@ class RealmFigures extends StatelessWidget {
         realm.tileCount[gc.Building.weide] -
         fields.grain -
         fields.livestock;
-    final fieldsLabel = tr('uxm.fields');
+    final guards = figures.length - 1;
+    // What is left after this year's meals — not the turn report's
+    // harvest-plus-store figure.
     figures.add((
-      fieldsLabel,
+      tr('uxm.foodStore'),
+      '${realm.grainHarvest} / ${realm.livestockHarvest}',
+    ));
+    figures.add((
+      tr('uxm.fields'),
       '${fields.grain} / ${fields.livestock}'
           '${devastated > 0 ? ' ${tr('uxm.fieldsDevastated', {'n': devastated})}' : ''}',
     ));
@@ -2539,12 +2564,19 @@ class RealmFigures extends StatelessWidget {
             spacing: gap,
             runSpacing: gap,
             children: [
-              for (final (label, value) in figures)
+              for (final (i, (label, value)) in figures.indexed)
                 Semantics(
                   label: '$label $value',
                   excludeSemantics: true,
                   child: Container(
-                    width: label == fieldsLabel ? constraints.maxWidth : cell,
+                    // The fifth cell fills its row, the rows below it are
+                    // full width.
+                    width: i > guards
+                        ? constraints.maxWidth
+                        : i == guards
+                        ? constraints.maxWidth -
+                              (guards % columns) * (cell + gap)
+                        : cell,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
                       vertical: 8,
@@ -2647,7 +2679,7 @@ void _showChronicle(BuildContext context, GameController controller) {
       icon: icon,
       title: '${r.name}$country',
       subtitle:
-          '${r.accessionYear}–${r.deathYear ?? ''}'
+          '${r.accessionYear}–${r.deathYear ?? r.endYear ?? ''}'
           '${r.epithet == null ? '' : ' · „${r.epithet}"'}',
     );
   }

@@ -126,6 +126,16 @@ class SettingsService {
     await _persist();
   }
 
+  /// The form of the last local game started, prefilled for the next one
+  /// (user request 2026-12-31). Written and read by the setup screen.
+  Map<String, dynamic>? get lastLocalSetup =>
+      (_data['lastLocalSetup'] as Map?)?.cast<String, dynamic>();
+
+  Future<void> rememberLocalSetup(Map<String, dynamic> setup) async {
+    _data['lastLocalSetup'] = setup;
+    await _persist();
+  }
+
   /// Whether the player agreed to the message rules (asked before the first
   /// message).
   bool get chatRulesAccepted => _data['chatRulesAccepted'] == true;

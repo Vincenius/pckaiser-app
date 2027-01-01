@@ -5,6 +5,7 @@ import '../l10n/labels.dart';
 import '../l10n/strings.dart';
 import '../state/game_controller.dart';
 import 'decision_cards.dart';
+import 'elector_gift_dialog.dart';
 import 'event_feed.dart';
 import 'toast_stack.dart' show showGameToast;
 import 'turn_report.dart';
@@ -166,7 +167,8 @@ Future<void> promptDecisionsFor(
   // asking again at once would trap the player in the dialog.
   final skip = postponed ?? <String>{};
   while (true) {
-    if (!context.mounted) return;
+    // A won game asks nothing more; the prompt would cover the victory.
+    if (!context.mounted || controller.gameOver) return;
     final decisions = controller.state.pendingDecisions
         .where(
           (d) =>
@@ -494,27 +496,85 @@ Future<void> _promptDecision(
         p['finalistId'] as int,
         (p['electorIds'] as List).cast<int>(),
       );
-      final gifts = <Map<String, dynamic>>[];
-      if (context.mounted) {
-        await showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (context) => PopScope(
-            canPop: false,
-            child: _BribeDialog(
-              controller: controller,
-              slot: decision.decidingSlot,
-              electorIds: electors,
-              rivalId: [
-                ...?state.activeElection?.finalistIds,
-              ].where((id) => id != p['finalistId']).firstOrNull,
-              onSubmit: gifts.addAll,
-            ),
-          ),
-        );
-      }
+      final rivalId = [
+        ...?state.activeElection?.finalistIds,
+      ].where((id) => id != p['finalistId']).firstOrNull;
+      final rival = state.persons[rivalId];
+      final gifts = await ElectorGiftDialog(
+        state: state,
+        slot: decision.decidingSlot,
+        electorIds: electors,
+        title: tr('dec.bribeTitle'),
+        intro: rival == null
+            ? null
+            : tr(rival.isMale ? 'dec.bribeRival' : 'dec.bribeRivalF', {
+                'name': rival.name,
+                'realm': realmName(rival.dynasty),
+              }),
+        given: {
+          for (final e in ((p['given'] as Map?) ?? const {}).entries)
+            int.parse(e.key as String): e.value as int,
+        },
+      ).show(context);
       await controller.resolveDecision(decision.id, decision.decidingSlot, {
-        'gifts': gifts,
+        'gifts': gifts ?? const [],
+      });
+
+    case 'depositionDefense':
+      final challenger = state.persons[p['challengerId'] as int];
+      final gifts = await ElectorGiftDialog(
+        state: state,
+        slot: decision.decidingSlot,
+        electorIds: (p['electorIds'] as List).cast<int>(),
+        title: tr('dec.defendTitle'),
+        intro: tr('dec.defendIntro', {'name': challenger?.name ?? '?'}),
+        noTargets: tr('uxm.depositionNoTargets'),
+        favourites: true,
+      ).show(context);
+      await controller.resolveDecision(decision.id, decision.decidingSlot, {
+        'gifts': gifts ?? const [],
+      });
+
+    case 'depositionVote':
+      final depose = await _choose(
+        context,
+        tr('dec.deposeVoteTitle'),
+        [
+          tr('dec.deposeVoteBody', {
+            'challenger': state.persons[p['challengerId'] as int]?.name ?? '?',
+            'kaiser': state.persons[p['kaiserId'] as int]?.name ?? '?',
+            'giftChallenger': p['giftChallenger'],
+            'giftKaiser': p['giftKaiser'],
+          }),
+          if ((p['favouriteTaler'] as int? ?? 0) > 0)
+            tr('dec.favouriteTaler', {
+              'years': gc.favouriteMemoryYears,
+              'n': p['favouriteTaler'],
+            }),
+        ].join('\n'),
+        no: tr('dec.deposeVoteKeep'),
+        yes: tr('dec.deposeVoteDepose'),
+      );
+      await controller.resolveDecision(decision.id, decision.decidingSlot, {
+        'depose': depose,
+      });
+
+    case 'outlaw':
+      final breaker = p['breakerSlot'] as int;
+      final outlaw = await _choose(
+        context,
+        tr('dec.outlawTitle'),
+        tr('dec.outlawBody', {
+          'name': state.person(state.realm(breaker).rulerId)?.name ?? '?',
+          'breaker': realmName(breaker),
+          'target': realmName(p['targetSlot'] as int),
+          'until': state.year + gc.outlawYears,
+        }),
+        no: tr('dec.outlawNo'),
+        yes: tr('dec.outlawYes'),
+      );
+      await controller.resolveDecision(decision.id, decision.decidingSlot, {
+        'outlaw': outlaw,
       });
 
     case 'coercion':
@@ -726,159 +786,6 @@ List<int> bribeTargets(
     for (final id in electorIds)
       if (!finalists.contains(id)) id,
   ];
-}
-
-/// Bribery dialog of a human Kaiser/Sultan finalist (§17.3): one slider
-/// amount per elector, bounded by the treasury.
-class _BribeDialog extends StatefulWidget {
-  const _BribeDialog({
-    required this.controller,
-    required this.slot,
-    required this.electorIds,
-    required this.onSubmit,
-    this.rivalId,
-  });
-
-  final GameController controller;
-
-  /// The other finalist, named so the player knows whom they run against.
-  final int? rivalId;
-
-  /// The deciding finalist's slot — whose treasury pays the bribes.
-  final int slot;
-  final List<int> electorIds;
-  final void Function(List<Map<String, dynamic>>) onSubmit;
-
-  @override
-  State<_BribeDialog> createState() => _BribeDialogState();
-}
-
-class _BribeDialogState extends State<_BribeDialog> {
-  late final Map<int, int> _amounts = {
-    for (final id in widget.electorIds) id: 0,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final treasury = widget.controller.state.realm(widget.slot).treasury;
-    // You can only ever spend what you actually have — a treasury in the red
-    // (e.g. after a lost war's reparations) affords no bribe, but the dialog
-    // must stay confirmable (with zero) so the election can proceed instead
-    // of soft-locking the finalist with a permanently disabled button.
-    final affordable = treasury > 0 ? treasury : 0;
-    final spent = _amounts.values.fold(0, (a, b) => a + b);
-    final remaining = affordable - spent;
-    final broke = affordable <= 0;
-    final rival = widget.controller.state.persons[widget.rivalId];
-    return AlertDialog(
-      title: Text(tr('dec.bribeTitle')),
-      // A per-elector slider stacked over its own row so nothing is crammed
-      // side by side (long names + six-digit amounts used to overflow narrow
-      // phones); the amount can never exceed the budget, so the confirm button
-      // is always enabled.
-      // One scrolling ListView (the budget line is its first item): a single
-      // viewport keeps the layout bounded on any screen and scrolls when many
-      // electors don't fit.
-      content: SizedBox(
-        width: double.maxFinite,
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            if (rival != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  tr(rival.isMale ? 'dec.bribeRival' : 'dec.bribeRivalF', {
-                    'name': rival.name,
-                    'realm': realmName(rival.dynasty),
-                  }),
-                  style: theme.textTheme.titleSmall,
-                ),
-              ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: Text(
-                broke
-                    ? tr('dec.bribeBroke')
-                    : tr('dec.bribeBudget', {
-                        'spent': spent,
-                        'remaining': remaining,
-                      }),
-                style: theme.textTheme.bodyMedium,
-              ),
-            ),
-            if (widget.electorIds.isEmpty)
-              Text(tr('dec.bribeNoTargets'), style: theme.textTheme.bodyMedium),
-            for (final id in widget.electorIds)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        _genderIcon(
-                          widget.controller.state.persons[id],
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            widget.controller.state.persons[id]?.name ?? '?',
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          tr('game.talerAmount', {'n': _amounts[id]}),
-                          style: theme.textTheme.titleSmall,
-                        ),
-                      ],
-                    ),
-                    Slider(
-                      value: _amounts[id]!.clamp(0, affordable).toDouble(),
-                      // Cap this elector at whatever is still unspent, so the
-                      // total can never exceed the treasury.
-                      max: broke
-                          ? 1
-                          : (_amounts[id]! + remaining)
-                                .clamp(1, affordable)
-                                .toDouble(),
-                      onChanged: broke
-                          ? null
-                          : (v) => setState(
-                              () => _amounts[id] = v
-                                  .round()
-                                  // Never exceed this elector's share of the
-                                  // remaining budget (guards the max=1 floor
-                                  // when the treasury is fully committed).
-                                  .clamp(0, _amounts[id]! + remaining),
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () {
-            widget.onSubmit([
-              for (final e in _amounts.entries)
-                if (e.value > 0) {'electorId': e.key, 'amount': e.value},
-            ]);
-            Navigator.pop(context);
-          },
-          child: Text(
-            broke || spent == 0 ? tr('dec.bribeNone') : tr('dec.confirm'),
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 /// Online: confirms [slot]'s war plan in-app. Whoever answers second

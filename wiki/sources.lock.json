@@ -1,19 +1,21 @@
 {
   "achievements.mdx": {
-    "packages/game_core/lib/src/stats/stats_tracker.dart": "-7809cfb627bbc89d",
+    "packages/game_core/lib/src/stats/stats_tracker.dart": "-47c3ecc1f030a9b2",
     "packages/game_core/lib/src/stats/achievements.dart": "4b010bed8d5cb8de"
   },
   "ai.mdx": {
     "packages/game_core/lib/src/rules/market.dart": "-16c6108d5ecb65c1",
     "packages/game_core/lib/src/ai/ai_tuning.dart": "-2c12401922664c7",
-    "packages/game_core/lib/src/ai/ai_turn.dart": "048707cfc2cb1b45",
+    "packages/game_core/lib/src/ai/ai_turn.dart": "-4681913b96d7dd78",
+    "packages/game_core/lib/src/rules/landfrieden.dart": "47f00b05f4cb36af",
+    "packages/game_core/lib/src/state/constants.dart": "1a6c559ff57f9faa",
     "packages/game_core/lib/src/state/ai_difficulty.dart": "22c508849ddd4fd5"
   },
   "calculator.mdx": {
-    "packages/game_core/lib/src/rules/war.dart": "522740df782911ff",
-    "packages/game_core/lib/src/rules/troops.dart": "-b19ce1271db4ed1",
+    "packages/game_core/lib/src/rules/war.dart": "-59e3af9c959fa514",
+    "packages/game_core/lib/src/rules/troops.dart": "3508692a85479e57",
     "packages/game_core/lib/src/rules/population.dart": "-28163e83d89708c3",
-    "packages/game_core/lib/src/rules/economy.dart": "-4fafe3d6dfdab28b"
+    "packages/game_core/lib/src/rules/economy.dart": "25af4fb7218c03d3"
   },
   "collapse.mdx": {
     "packages/game_core/lib/src/rules/events.dart": "-1301689dca937ac",
@@ -21,13 +23,13 @@
     "packages/game_core/lib/src/rules/titles.dart": "-660f98c8155f6a5c"
   },
   "combat.mdx": {
-    "packages/game_core/lib/src/rules/war.dart": "522740df782911ff",
-    "packages/game_core/lib/src/rules/troops.dart": "-b19ce1271db4ed1",
-    "packages/game_core/lib/src/state/constants.dart": "-39451cf614b908e9"
+    "packages/game_core/lib/src/rules/war.dart": "-59e3af9c959fa514",
+    "packages/game_core/lib/src/rules/troops.dart": "3508692a85479e57",
+    "packages/game_core/lib/src/state/constants.dart": "1a6c559ff57f9faa"
   },
   "disasters.mdx": {
     "packages/game_core/lib/src/rules/realm_merge.dart": "3484f404e167261f",
-    "packages/game_core/lib/src/rules/troops.dart": "-b19ce1271db4ed1",
+    "packages/game_core/lib/src/rules/troops.dart": "3508692a85479e57",
     "packages/game_core/lib/src/rules/events.dart": "-1301689dca937ac",
     "packages/game_core/lib/src/rules/protection.dart": "-69f96077cd0dda10",
     "packages/game_core/lib/src/state/troop.dart": "-2a43de54782f0285",
@@ -35,39 +37,45 @@
   },
   "dynasty.mdx": {
     "packages/game_core/lib/src/rules/dynasty.dart": "3e6d6622ecbe3d60",
-    "packages/game_core/lib/src/actions/apply_action.dart": "5ff7cc21158134af",
+    "packages/game_core/lib/src/actions/apply_action.dart": "1aac33b4128cc241",
     "packages/game_core/lib/src/setup/new_game.dart": "-5e0c2d87c782e590"
   },
   "economy.mdx": {
-    "packages/game_core/lib/src/rules/economy.dart": "-4fafe3d6dfdab28b",
+    "packages/game_core/lib/src/rules/economy.dart": "25af4fb7218c03d3",
     "packages/game_core/lib/src/rules/market.dart": "-16c6108d5ecb65c1",
     "packages/game_core/lib/src/rules/costs.dart": "-3480ad194611bf5",
-    "packages/game_core/lib/src/actions/apply_action.dart": "5ff7cc21158134af",
-    "packages/game_core/lib/src/turn/turn_pipeline.dart": "17f4300cd2a126e9",
+    "packages/game_core/lib/src/actions/apply_action.dart": "1aac33b4128cc241",
+    "packages/game_core/lib/src/turn/turn_pipeline.dart": "-10d6dd37266d2499",
     "packages/game_core/lib/src/turn/turn_upkeep.dart": "387ec3cfa1e16ac3"
   },
   "emperor.mdx": {
-    "packages/game_core/lib/src/rules/war.dart": "522740df782911ff",
+    "packages/game_core/lib/src/rules/war.dart": "-59e3af9c959fa514",
     "packages/game_core/lib/src/rules/realm_merge.dart": "3484f404e167261f",
-    "packages/game_core/lib/src/rules/offices.dart": "-7f542e4fe3a0c2b",
-    "packages/game_core/lib/src/rules/economy.dart": "-4fafe3d6dfdab28b",
+    "packages/game_core/lib/src/rules/offices.dart": "493022faee6f6546",
+    "packages/game_core/lib/src/rules/deposition.dart": "167a39f0c0fb2a4d",
+    "packages/game_core/lib/src/rules/favourites.dart": "0e2a7daa1914400a",
+    "packages/game_core/lib/src/rules/landfrieden.dart": "47f00b05f4cb36af",
+    "packages/game_core/lib/src/state/constants.dart": "1a6c559ff57f9faa",
+    "packages/game_core/lib/src/rules/economy.dart": "25af4fb7218c03d3",
     "packages/game_core/lib/src/data/tables.dart": "67773fe1931cf695"
   },
   "en/achievements.mdx": {
-    "packages/game_core/lib/src/stats/stats_tracker.dart": "-7809cfb627bbc89d",
+    "packages/game_core/lib/src/stats/stats_tracker.dart": "-47c3ecc1f030a9b2",
     "packages/game_core/lib/src/stats/achievements.dart": "4b010bed8d5cb8de"
   },
   "en/ai.mdx": {
     "packages/game_core/lib/src/rules/market.dart": "-16c6108d5ecb65c1",
     "packages/game_core/lib/src/ai/ai_tuning.dart": "-2c12401922664c7",
-    "packages/game_core/lib/src/ai/ai_turn.dart": "048707cfc2cb1b45",
+    "packages/game_core/lib/src/ai/ai_turn.dart": "-4681913b96d7dd78",
+    "packages/game_core/lib/src/rules/landfrieden.dart": "47f00b05f4cb36af",
+    "packages/game_core/lib/src/state/constants.dart": "1a6c559ff57f9faa",
     "packages/game_core/lib/src/state/ai_difficulty.dart": "22c508849ddd4fd5"
   },
   "en/calculator.mdx": {
-    "packages/game_core/lib/src/rules/war.dart": "522740df782911ff",
-    "packages/game_core/lib/src/rules/troops.dart": "-b19ce1271db4ed1",
+    "packages/game_core/lib/src/rules/war.dart": "-59e3af9c959fa514",
+    "packages/game_core/lib/src/rules/troops.dart": "3508692a85479e57",
     "packages/game_core/lib/src/rules/population.dart": "-28163e83d89708c3",
-    "packages/game_core/lib/src/rules/economy.dart": "-4fafe3d6dfdab28b"
+    "packages/game_core/lib/src/rules/economy.dart": "25af4fb7218c03d3"
   },
   "en/collapse.mdx": {
     "packages/game_core/lib/src/rules/events.dart": "-1301689dca937ac",
@@ -75,13 +83,13 @@
     "packages/game_core/lib/src/rules/titles.dart": "-660f98c8155f6a5c"
   },
   "en/combat.mdx": {
-    "packages/game_core/lib/src/rules/war.dart": "522740df782911ff",
-    "packages/game_core/lib/src/rules/troops.dart": "-b19ce1271db4ed1",
-    "packages/game_core/lib/src/state/constants.dart": "-39451cf614b908e9"
+    "packages/game_core/lib/src/rules/war.dart": "-59e3af9c959fa514",
+    "packages/game_core/lib/src/rules/troops.dart": "3508692a85479e57",
+    "packages/game_core/lib/src/state/constants.dart": "1a6c559ff57f9faa"
   },
   "en/disasters.mdx": {
     "packages/game_core/lib/src/rules/realm_merge.dart": "3484f404e167261f",
-    "packages/game_core/lib/src/rules/troops.dart": "-b19ce1271db4ed1",
+    "packages/game_core/lib/src/rules/troops.dart": "3508692a85479e57",
     "packages/game_core/lib/src/rules/events.dart": "-1301689dca937ac",
     "packages/game_core/lib/src/rules/protection.dart": "-69f96077cd0dda10",
     "packages/game_core/lib/src/state/troop.dart": "-2a43de54782f0285",
@@ -89,36 +97,40 @@
   },
   "en/dynasty.mdx": {
     "packages/game_core/lib/src/rules/dynasty.dart": "3e6d6622ecbe3d60",
-    "packages/game_core/lib/src/actions/apply_action.dart": "5ff7cc21158134af",
+    "packages/game_core/lib/src/actions/apply_action.dart": "1aac33b4128cc241",
     "packages/game_core/lib/src/setup/new_game.dart": "-5e0c2d87c782e590"
   },
   "en/economy.mdx": {
-    "packages/game_core/lib/src/rules/economy.dart": "-4fafe3d6dfdab28b",
+    "packages/game_core/lib/src/rules/economy.dart": "25af4fb7218c03d3",
     "packages/game_core/lib/src/rules/market.dart": "-16c6108d5ecb65c1",
     "packages/game_core/lib/src/rules/costs.dart": "-3480ad194611bf5",
-    "packages/game_core/lib/src/actions/apply_action.dart": "5ff7cc21158134af",
-    "packages/game_core/lib/src/turn/turn_pipeline.dart": "17f4300cd2a126e9",
+    "packages/game_core/lib/src/actions/apply_action.dart": "1aac33b4128cc241",
+    "packages/game_core/lib/src/turn/turn_pipeline.dart": "-10d6dd37266d2499",
     "packages/game_core/lib/src/turn/turn_upkeep.dart": "387ec3cfa1e16ac3"
   },
   "en/emperor.mdx": {
-    "packages/game_core/lib/src/rules/war.dart": "522740df782911ff",
+    "packages/game_core/lib/src/rules/war.dart": "-59e3af9c959fa514",
     "packages/game_core/lib/src/rules/realm_merge.dart": "3484f404e167261f",
-    "packages/game_core/lib/src/rules/offices.dart": "-7f542e4fe3a0c2b",
-    "packages/game_core/lib/src/rules/economy.dart": "-4fafe3d6dfdab28b",
+    "packages/game_core/lib/src/rules/offices.dart": "493022faee6f6546",
+    "packages/game_core/lib/src/rules/deposition.dart": "167a39f0c0fb2a4d",
+    "packages/game_core/lib/src/rules/favourites.dart": "0e2a7daa1914400a",
+    "packages/game_core/lib/src/rules/landfrieden.dart": "47f00b05f4cb36af",
+    "packages/game_core/lib/src/state/constants.dart": "1a6c559ff57f9faa",
+    "packages/game_core/lib/src/rules/economy.dart": "25af4fb7218c03d3",
     "packages/game_core/lib/src/data/tables.dart": "67773fe1931cf695"
   },
   "en/espionage.mdx": {
     "packages/game_core/lib/src/rules/espionage.dart": "-7f9b064a3c412668",
-    "packages/game_core/lib/src/actions/apply_military.dart": "-10ec01b93a130032"
+    "packages/game_core/lib/src/actions/apply_military.dart": "29c7347011b60b23"
   },
   "en/faq.mdx": {
     "packages/game_core/lib/src/rules/population.dart": "-28163e83d89708c3",
-    "packages/game_core/lib/src/rules/economy.dart": "-4fafe3d6dfdab28b",
-    "packages/game_core/lib/src/rules/war.dart": "522740df782911ff",
+    "packages/game_core/lib/src/rules/economy.dart": "25af4fb7218c03d3",
+    "packages/game_core/lib/src/rules/war.dart": "-59e3af9c959fa514",
     "packages/game_core/lib/src/rules/events.dart": "-1301689dca937ac",
     "packages/game_core/lib/src/rules/dynasty.dart": "3e6d6622ecbe3d60",
-    "packages/game_core/lib/src/actions/apply_military.dart": "-10ec01b93a130032",
-    "packages/game_core/lib/src/turn/turn_pipeline.dart": "17f4300cd2a126e9"
+    "packages/game_core/lib/src/actions/apply_military.dart": "29c7347011b60b23",
+    "packages/game_core/lib/src/turn/turn_pipeline.dart": "-10d6dd37266d2499"
   },
   "en/food.mdx": {
     "packages/game_core/lib/src/rules/population.dart": "-28163e83d89708c3"
@@ -126,42 +138,43 @@
   "en/index.mdx": {},
   "en/map.mdx": {
     "packages/game_core/lib/src/state/map_size.dart": "-41971af479b504b9",
-    "packages/game_core/lib/src/state/constants.dart": "-39451cf614b908e9",
+    "packages/game_core/lib/src/state/constants.dart": "1a6c559ff57f9faa",
     "packages/game_core/lib/src/setup/new_game.dart": "-5e0c2d87c782e590"
   },
   "en/moves.mdx": {
     "packages/game_core/lib/src/rules/movement.dart": "72cf07d97bb6c031",
     "packages/game_core/lib/src/rules/costs.dart": "-3480ad194611bf5",
-    "packages/game_core/lib/src/actions/apply_action.dart": "5ff7cc21158134af",
-    "packages/game_core/lib/src/state/constants.dart": "-39451cf614b908e9"
+    "packages/game_core/lib/src/actions/apply_action.dart": "1aac33b4128cc241",
+    "packages/game_core/lib/src/state/constants.dart": "1a6c559ff57f9faa"
   },
   "en/online.mdx": {
-    "backend/lib/src/match_service.dart": "-5abe5c94a9591079",
+    "backend/lib/src/match_service.dart": "-6d286e9e19c3f056",
     "backend/lib/src/match_templates.dart": "4ea003ac1f90510b",
     "backend/lib/src/championship.dart": "-2fb5d7a4e1e32bbe",
     "backend/lib/src/message_service.dart": "-4a26cae62bfa9f10"
   },
   "en/plunder.mdx": {
-    "packages/game_core/lib/src/ai/ai_turn.dart": "048707cfc2cb1b45",
-    "packages/game_core/lib/src/rules/war.dart": "522740df782911ff",
-    "packages/game_core/lib/src/rules/troops.dart": "-b19ce1271db4ed1",
-    "packages/game_core/lib/src/actions/apply_military.dart": "-10ec01b93a130032"
+    "packages/game_core/lib/src/ai/ai_turn.dart": "-4681913b96d7dd78",
+    "packages/game_core/lib/src/rules/war.dart": "-59e3af9c959fa514",
+    "packages/game_core/lib/src/rules/troops.dart": "3508692a85479e57",
+    "packages/game_core/lib/src/actions/apply_military.dart": "29c7347011b60b23"
   },
   "en/popularity.mdx": {
     "packages/game_core/lib/src/rules/population.dart": "-28163e83d89708c3",
-    "packages/game_core/lib/src/rules/economy.dart": "-4fafe3d6dfdab28b",
+    "packages/game_core/lib/src/rules/economy.dart": "25af4fb7218c03d3",
     "packages/game_core/lib/src/rules/events.dart": "-1301689dca937ac",
     "packages/game_core/lib/src/rules/realm_merge.dart": "3484f404e167261f",
-    "packages/game_core/lib/src/actions/apply_military.dart": "-10ec01b93a130032",
-    "packages/game_core/lib/src/actions/apply_action.dart": "5ff7cc21158134af",
-    "packages/game_core/lib/src/turn/turn_pipeline.dart": "17f4300cd2a126e9",
+    "packages/game_core/lib/src/rules/landfrieden.dart": "47f00b05f4cb36af",
+    "packages/game_core/lib/src/actions/apply_military.dart": "29c7347011b60b23",
+    "packages/game_core/lib/src/actions/apply_action.dart": "1aac33b4128cc241",
+    "packages/game_core/lib/src/turn/turn_pipeline.dart": "-10d6dd37266d2499",
     "packages/game_core/lib/src/turn/turn_upkeep.dart": "387ec3cfa1e16ac3",
-    "packages/game_core/lib/src/state/constants.dart": "-39451cf614b908e9"
+    "packages/game_core/lib/src/state/constants.dart": "1a6c559ff57f9faa"
   },
   "en/religion.mdx": {
     "backend/lib/src/match_templates.dart": "4ea003ac1f90510b",
     "packages/game_core/lib/src/rules/costs.dart": "-3480ad194611bf5",
-    "packages/game_core/lib/src/actions/apply_action.dart": "5ff7cc21158134af",
+    "packages/game_core/lib/src/actions/apply_action.dart": "1aac33b4128cc241",
     "packages/game_core/lib/src/rules/titles.dart": "-660f98c8155f6a5c",
     "packages/game_core/lib/src/setup/new_game.dart": "-5e0c2d87c782e590"
   },
@@ -172,12 +185,12 @@
     "packages/game_core/lib/src/state/ruleset.dart": "7a69d14d776e94bd"
   },
   "en/start.mdx": {
-    "packages/game_core/lib/src/turn/turn_pipeline.dart": "17f4300cd2a126e9",
+    "packages/game_core/lib/src/turn/turn_pipeline.dart": "-10d6dd37266d2499",
     "packages/game_core/lib/src/rules/protection.dart": "-69f96077cd0dda10",
     "packages/game_core/lib/src/rules/population.dart": "-28163e83d89708c3",
-    "packages/game_core/lib/src/rules/troops.dart": "-b19ce1271db4ed1",
+    "packages/game_core/lib/src/rules/troops.dart": "3508692a85479e57",
     "packages/game_core/lib/src/rules/dynasty.dart": "3e6d6622ecbe3d60",
-    "packages/game_core/lib/src/actions/apply_military.dart": "-10ec01b93a130032",
+    "packages/game_core/lib/src/actions/apply_military.dart": "29c7347011b60b23",
     "packages/game_core/lib/src/setup/new_game.dart": "-5e0c2d87c782e590"
   },
   "en/titles.mdx": {
@@ -186,57 +199,57 @@
     "packages/game_core/lib/src/data/tables.dart": "67773fe1931cf695"
   },
   "en/transfers.mdx": {
-    "packages/game_core/lib/src/rules/troops.dart": "-b19ce1271db4ed1",
+    "packages/game_core/lib/src/rules/troops.dart": "3508692a85479e57",
     "packages/game_core/lib/src/rules/realm_merge.dart": "3484f404e167261f",
-    "packages/game_core/lib/src/actions/apply_action.dart": "5ff7cc21158134af"
+    "packages/game_core/lib/src/actions/apply_action.dart": "1aac33b4128cc241"
   },
   "en/troops.mdx": {
-    "packages/game_core/lib/src/rules/troops.dart": "-b19ce1271db4ed1",
+    "packages/game_core/lib/src/rules/troops.dart": "3508692a85479e57",
     "packages/game_core/lib/src/state/troop.dart": "-2a43de54782f0285",
-    "packages/game_core/lib/src/actions/apply_military.dart": "-10ec01b93a130032"
+    "packages/game_core/lib/src/actions/apply_military.dart": "29c7347011b60b23"
   },
   "en/turn.mdx": {
     "packages/game_core/lib/src/rules/events.dart": "-1301689dca937ac",
-    "packages/game_core/lib/src/turn/turn_pipeline.dart": "17f4300cd2a126e9",
+    "packages/game_core/lib/src/turn/turn_pipeline.dart": "-10d6dd37266d2499",
     "packages/game_core/lib/src/turn/turn_upkeep.dart": "387ec3cfa1e16ac3",
     "packages/game_core/lib/src/rules/protection.dart": "-69f96077cd0dda10",
-    "packages/game_core/lib/src/rules/victory.dart": "3a884f7d730777be",
+    "packages/game_core/lib/src/rules/victory.dart": "01c7b372a4458678",
     "packages/game_core/lib/src/setup/new_game.dart": "-5e0c2d87c782e590"
   },
   "en/versions.mdx": {
-    "packages/game_core/lib/src/state/versioning.dart": "-501b9789504b9db8"
+    "packages/game_core/lib/src/state/versioning.dart": "20d1a3775d611d7b"
   },
   "en/visibility.mdx": {
     "packages/game_core/lib/src/rules/espionage.dart": "-7f9b064a3c412668",
-    "packages/game_core/lib/src/rules/offices.dart": "-7f542e4fe3a0c2b",
-    "packages/game_core/lib/src/visibility/visible_state.dart": "00fd0407ed3edae5"
+    "packages/game_core/lib/src/rules/offices.dart": "493022faee6f6546",
+    "packages/game_core/lib/src/visibility/visible_state.dart": "7d803869d27fa1d6"
   },
   "en/war-end.mdx": {
-    "packages/game_core/lib/src/ai/ai_turn.dart": "048707cfc2cb1b45",
-    "packages/game_core/lib/src/rules/war.dart": "522740df782911ff",
-    "packages/game_core/lib/src/rules/victory.dart": "3a884f7d730777be",
-    "packages/game_core/lib/src/actions/apply_military.dart": "-10ec01b93a130032",
-    "packages/game_core/lib/src/state/constants.dart": "-39451cf614b908e9"
+    "packages/game_core/lib/src/ai/ai_turn.dart": "-4681913b96d7dd78",
+    "packages/game_core/lib/src/rules/war.dart": "-59e3af9c959fa514",
+    "packages/game_core/lib/src/rules/victory.dart": "01c7b372a4458678",
+    "packages/game_core/lib/src/actions/apply_military.dart": "29c7347011b60b23",
+    "packages/game_core/lib/src/state/constants.dart": "1a6c559ff57f9faa"
   },
   "en/war.mdx": {
-    "packages/game_core/lib/src/rules/war.dart": "522740df782911ff",
+    "packages/game_core/lib/src/rules/war.dart": "-59e3af9c959fa514",
     "packages/game_core/lib/src/rules/movement.dart": "72cf07d97bb6c031",
-    "packages/game_core/lib/src/actions/apply_military.dart": "-10ec01b93a130032",
-    "packages/game_core/lib/src/ai/ai_turn.dart": "048707cfc2cb1b45",
+    "packages/game_core/lib/src/actions/apply_military.dart": "29c7347011b60b23",
+    "packages/game_core/lib/src/ai/ai_turn.dart": "-4681913b96d7dd78",
     "packages/game_core/lib/src/state/world_map.dart": "-47525db913c044ab"
   },
   "espionage.mdx": {
     "packages/game_core/lib/src/rules/espionage.dart": "-7f9b064a3c412668",
-    "packages/game_core/lib/src/actions/apply_military.dart": "-10ec01b93a130032"
+    "packages/game_core/lib/src/actions/apply_military.dart": "29c7347011b60b23"
   },
   "faq.mdx": {
     "packages/game_core/lib/src/rules/population.dart": "-28163e83d89708c3",
-    "packages/game_core/lib/src/rules/economy.dart": "-4fafe3d6dfdab28b",
-    "packages/game_core/lib/src/rules/war.dart": "522740df782911ff",
+    "packages/game_core/lib/src/rules/economy.dart": "25af4fb7218c03d3",
+    "packages/game_core/lib/src/rules/war.dart": "-59e3af9c959fa514",
     "packages/game_core/lib/src/rules/events.dart": "-1301689dca937ac",
     "packages/game_core/lib/src/rules/dynasty.dart": "3e6d6622ecbe3d60",
-    "packages/game_core/lib/src/actions/apply_military.dart": "-10ec01b93a130032",
-    "packages/game_core/lib/src/turn/turn_pipeline.dart": "17f4300cd2a126e9"
+    "packages/game_core/lib/src/actions/apply_military.dart": "29c7347011b60b23",
+    "packages/game_core/lib/src/turn/turn_pipeline.dart": "-10d6dd37266d2499"
   },
   "food.mdx": {
     "packages/game_core/lib/src/rules/population.dart": "-28163e83d89708c3"
@@ -244,42 +257,43 @@
   "index.mdx": {},
   "map.mdx": {
     "packages/game_core/lib/src/state/map_size.dart": "-41971af479b504b9",
-    "packages/game_core/lib/src/state/constants.dart": "-39451cf614b908e9",
+    "packages/game_core/lib/src/state/constants.dart": "1a6c559ff57f9faa",
     "packages/game_core/lib/src/setup/new_game.dart": "-5e0c2d87c782e590"
   },
   "moves.mdx": {
     "packages/game_core/lib/src/rules/movement.dart": "72cf07d97bb6c031",
     "packages/game_core/lib/src/rules/costs.dart": "-3480ad194611bf5",
-    "packages/game_core/lib/src/actions/apply_action.dart": "5ff7cc21158134af",
-    "packages/game_core/lib/src/state/constants.dart": "-39451cf614b908e9"
+    "packages/game_core/lib/src/actions/apply_action.dart": "1aac33b4128cc241",
+    "packages/game_core/lib/src/state/constants.dart": "1a6c559ff57f9faa"
   },
   "online.mdx": {
-    "backend/lib/src/match_service.dart": "-5abe5c94a9591079",
+    "backend/lib/src/match_service.dart": "-6d286e9e19c3f056",
     "backend/lib/src/match_templates.dart": "4ea003ac1f90510b",
     "backend/lib/src/championship.dart": "-2fb5d7a4e1e32bbe",
     "backend/lib/src/message_service.dart": "-4a26cae62bfa9f10"
   },
   "plunder.mdx": {
-    "packages/game_core/lib/src/ai/ai_turn.dart": "048707cfc2cb1b45",
-    "packages/game_core/lib/src/rules/war.dart": "522740df782911ff",
-    "packages/game_core/lib/src/rules/troops.dart": "-b19ce1271db4ed1",
-    "packages/game_core/lib/src/actions/apply_military.dart": "-10ec01b93a130032"
+    "packages/game_core/lib/src/ai/ai_turn.dart": "-4681913b96d7dd78",
+    "packages/game_core/lib/src/rules/war.dart": "-59e3af9c959fa514",
+    "packages/game_core/lib/src/rules/troops.dart": "3508692a85479e57",
+    "packages/game_core/lib/src/actions/apply_military.dart": "29c7347011b60b23"
   },
   "popularity.mdx": {
     "packages/game_core/lib/src/rules/population.dart": "-28163e83d89708c3",
-    "packages/game_core/lib/src/rules/economy.dart": "-4fafe3d6dfdab28b",
+    "packages/game_core/lib/src/rules/economy.dart": "25af4fb7218c03d3",
     "packages/game_core/lib/src/rules/events.dart": "-1301689dca937ac",
     "packages/game_core/lib/src/rules/realm_merge.dart": "3484f404e167261f",
-    "packages/game_core/lib/src/actions/apply_military.dart": "-10ec01b93a130032",
-    "packages/game_core/lib/src/actions/apply_action.dart": "5ff7cc21158134af",
-    "packages/game_core/lib/src/turn/turn_pipeline.dart": "17f4300cd2a126e9",
+    "packages/game_core/lib/src/rules/landfrieden.dart": "47f00b05f4cb36af",
+    "packages/game_core/lib/src/actions/apply_military.dart": "29c7347011b60b23",
+    "packages/game_core/lib/src/actions/apply_action.dart": "1aac33b4128cc241",
+    "packages/game_core/lib/src/turn/turn_pipeline.dart": "-10d6dd37266d2499",
     "packages/game_core/lib/src/turn/turn_upkeep.dart": "387ec3cfa1e16ac3",
-    "packages/game_core/lib/src/state/constants.dart": "-39451cf614b908e9"
+    "packages/game_core/lib/src/state/constants.dart": "1a6c559ff57f9faa"
   },
   "religion.mdx": {
     "backend/lib/src/match_templates.dart": "4ea003ac1f90510b",
     "packages/game_core/lib/src/rules/costs.dart": "-3480ad194611bf5",
-    "packages/game_core/lib/src/actions/apply_action.dart": "5ff7cc21158134af",
+    "packages/game_core/lib/src/actions/apply_action.dart": "1aac33b4128cc241",
     "packages/game_core/lib/src/rules/titles.dart": "-660f98c8155f6a5c",
     "packages/game_core/lib/src/setup/new_game.dart": "-5e0c2d87c782e590"
   },
@@ -290,12 +304,12 @@
     "packages/game_core/lib/src/state/ruleset.dart": "7a69d14d776e94bd"
   },
   "start.mdx": {
-    "packages/game_core/lib/src/turn/turn_pipeline.dart": "17f4300cd2a126e9",
+    "packages/game_core/lib/src/turn/turn_pipeline.dart": "-10d6dd37266d2499",
     "packages/game_core/lib/src/rules/protection.dart": "-69f96077cd0dda10",
     "packages/game_core/lib/src/rules/population.dart": "-28163e83d89708c3",
-    "packages/game_core/lib/src/rules/troops.dart": "-b19ce1271db4ed1",
+    "packages/game_core/lib/src/rules/troops.dart": "3508692a85479e57",
     "packages/game_core/lib/src/rules/dynasty.dart": "3e6d6622ecbe3d60",
-    "packages/game_core/lib/src/actions/apply_military.dart": "-10ec01b93a130032",
+    "packages/game_core/lib/src/actions/apply_military.dart": "29c7347011b60b23",
     "packages/game_core/lib/src/setup/new_game.dart": "-5e0c2d87c782e590"
   },
   "titles.mdx": {
@@ -304,43 +318,43 @@
     "packages/game_core/lib/src/data/tables.dart": "67773fe1931cf695"
   },
   "transfers.mdx": {
-    "packages/game_core/lib/src/rules/troops.dart": "-b19ce1271db4ed1",
+    "packages/game_core/lib/src/rules/troops.dart": "3508692a85479e57",
     "packages/game_core/lib/src/rules/realm_merge.dart": "3484f404e167261f",
-    "packages/game_core/lib/src/actions/apply_action.dart": "5ff7cc21158134af"
+    "packages/game_core/lib/src/actions/apply_action.dart": "1aac33b4128cc241"
   },
   "troops.mdx": {
-    "packages/game_core/lib/src/rules/troops.dart": "-b19ce1271db4ed1",
+    "packages/game_core/lib/src/rules/troops.dart": "3508692a85479e57",
     "packages/game_core/lib/src/state/troop.dart": "-2a43de54782f0285",
-    "packages/game_core/lib/src/actions/apply_military.dart": "-10ec01b93a130032"
+    "packages/game_core/lib/src/actions/apply_military.dart": "29c7347011b60b23"
   },
   "turn.mdx": {
     "packages/game_core/lib/src/rules/events.dart": "-1301689dca937ac",
-    "packages/game_core/lib/src/turn/turn_pipeline.dart": "17f4300cd2a126e9",
+    "packages/game_core/lib/src/turn/turn_pipeline.dart": "-10d6dd37266d2499",
     "packages/game_core/lib/src/turn/turn_upkeep.dart": "387ec3cfa1e16ac3",
     "packages/game_core/lib/src/rules/protection.dart": "-69f96077cd0dda10",
-    "packages/game_core/lib/src/rules/victory.dart": "3a884f7d730777be",
+    "packages/game_core/lib/src/rules/victory.dart": "01c7b372a4458678",
     "packages/game_core/lib/src/setup/new_game.dart": "-5e0c2d87c782e590"
   },
   "versions.mdx": {
-    "packages/game_core/lib/src/state/versioning.dart": "-501b9789504b9db8"
+    "packages/game_core/lib/src/state/versioning.dart": "20d1a3775d611d7b"
   },
   "visibility.mdx": {
     "packages/game_core/lib/src/rules/espionage.dart": "-7f9b064a3c412668",
-    "packages/game_core/lib/src/rules/offices.dart": "-7f542e4fe3a0c2b",
-    "packages/game_core/lib/src/visibility/visible_state.dart": "00fd0407ed3edae5"
+    "packages/game_core/lib/src/rules/offices.dart": "493022faee6f6546",
+    "packages/game_core/lib/src/visibility/visible_state.dart": "7d803869d27fa1d6"
   },
   "war-end.mdx": {
-    "packages/game_core/lib/src/ai/ai_turn.dart": "048707cfc2cb1b45",
-    "packages/game_core/lib/src/rules/war.dart": "522740df782911ff",
-    "packages/game_core/lib/src/rules/victory.dart": "3a884f7d730777be",
-    "packages/game_core/lib/src/actions/apply_military.dart": "-10ec01b93a130032",
-    "packages/game_core/lib/src/state/constants.dart": "-39451cf614b908e9"
+    "packages/game_core/lib/src/ai/ai_turn.dart": "-4681913b96d7dd78",
+    "packages/game_core/lib/src/rules/war.dart": "-59e3af9c959fa514",
+    "packages/game_core/lib/src/rules/victory.dart": "01c7b372a4458678",
+    "packages/game_core/lib/src/actions/apply_military.dart": "29c7347011b60b23",
+    "packages/game_core/lib/src/state/constants.dart": "1a6c559ff57f9faa"
   },
   "war.mdx": {
-    "packages/game_core/lib/src/rules/war.dart": "522740df782911ff",
+    "packages/game_core/lib/src/rules/war.dart": "-59e3af9c959fa514",
     "packages/game_core/lib/src/rules/movement.dart": "72cf07d97bb6c031",
-    "packages/game_core/lib/src/actions/apply_military.dart": "-10ec01b93a130032",
-    "packages/game_core/lib/src/ai/ai_turn.dart": "048707cfc2cb1b45",
+    "packages/game_core/lib/src/actions/apply_military.dart": "29c7347011b60b23",
+    "packages/game_core/lib/src/ai/ai_turn.dart": "-4681913b96d7dd78",
     "packages/game_core/lib/src/state/world_map.dart": "-47525db913c044ab"
   }
 }

@@ -45,6 +45,7 @@ class Realm {
     this.recentWars = 0,
     this.lastWarYear = 0,
     this.lastDefendedYear = 0,
+    this.lastAttackYear = 0,
     this.peaceYears = 0,
     this.earlyUpkeepYear = 0,
     Map<int, int>? truceUntilYear,
@@ -130,6 +131,7 @@ class Realm {
         // (year 0 is before any game year, so nothing is blocked on load).
         lastWarYear: json['lastWarYear'] as int? ?? 0,
         lastDefendedYear: json['lastDefendedYear'] as int? ?? 0,
+        lastAttackYear: json['lastAttackYear'] as int? ?? 0,
         peaceYears: json['peaceYears'] as int? ?? 0,
         earlyUpkeepYear: json['earlyUpkeepYear'] as int? ?? 0,
         truceUntilYear: {
@@ -307,6 +309,9 @@ class Realm {
   /// ("desperate") AI still ignores it. 0 = never attacked.
   int lastDefendedYear;
 
+  /// Year this realm last declared a war itself (0 = never).
+  int lastAttackYear;
+
   /// `[DESIGNED 2026-08-08, user feedback]` Truce per opponent slot: the
   /// LAST year (inclusive) in which this realm may not declare war on that
   /// slot. Written for the attacker when a war ends ([truceYears]) and
@@ -396,6 +401,7 @@ class Realm {
         recentWars: recentWars,
         lastWarYear: lastWarYear,
         lastDefendedYear: lastDefendedYear,
+        lastAttackYear: lastAttackYear,
         peaceYears: peaceYears,
         earlyUpkeepYear: earlyUpkeepYear,
         truceUntilYear: Map.of(truceUntilYear),
@@ -447,6 +453,7 @@ class Realm {
         'recentWars': recentWars,
         'lastWarYear': lastWarYear,
         'lastDefendedYear': lastDefendedYear,
+        'lastAttackYear': lastAttackYear,
         'peaceYears': peaceYears,
         'earlyUpkeepYear': earlyUpkeepYear,
         'truceUntilYear': {

@@ -19,6 +19,7 @@ import '../turn/turn_upkeep.dart';
 import 'dynasty.dart' as dyn;
 import 'events.dart' show ensureRealmSeat;
 import 'movement.dart';
+import 'offices.dart' show endReign;
 import 'population.dart' show cutGarrisonTroops;
 import 'titles.dart' show switchTitleLadder;
 import 'titles.dart' show regenderTitle;
@@ -868,6 +869,7 @@ void applyCoercion(GameState state, String option, Person victor,
       // ruler's own crown is forfeit, never a successor's.
       if (state.kaiserId != capturedRuler.id) break;
       state.kaiserId = null;
+      endReign(state.kaiserChronicle, capturedRuler.id, state.year);
       events.add(GameEvent(
         year: state.year,
         slot: capturedRuler.dynasty,

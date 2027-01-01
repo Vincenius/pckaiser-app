@@ -26,6 +26,21 @@ double troopStrength(Troop troop) => troop.men * powerPerMan(troop);
 int previewTroopStrength(int men, int troopClass, int quality) =>
     (men * powerPerManOf(troopClass, quality)).round();
 
+/// The quality of [troop] once [men] join it: new recruits dilute a drilled
+/// unit toward regular (1). Classic units and Söldner keep theirs.
+int reinforcedQuality(Troop troop, int men,
+    {Ruleset ruleset = Ruleset.modern}) {
+  if (ruleset == Ruleset.classic ||
+      !troop.garrisonCounted ||
+      troop.quality <= TroopQuality.regular) {
+    return troop.quality;
+  }
+  return ((troop.men * troop.quality + men * TroopQuality.regular) /
+          (troop.men + men))
+      .round()
+      .clamp(TroopQuality.regular, troop.quality);
+}
+
 /// Price of one regular recruit (§10.1) — the base of the recruit,
 /// reinforce, retrain and drill costs.
 const int recruitCostPerMan = 5;

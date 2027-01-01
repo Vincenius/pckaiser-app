@@ -6,6 +6,81 @@ was removed on 2026-06-23 (see that day's entry) — every game now always
 plays the latest rules. The deviations table lives in
 `PROJECT_REQUIREMENTS.md`; entries here only summarize.
 
+## 2027-01-01 — Landfrieden and Reichsacht (user request)
+
+- `rules/landfrieden.dart`, state `landfrieden`, `landfriedenAllowedFrom`,
+  `depositionUnlocked`, `Realm.lastAttackYear`; action
+  `ProclaimLandfrieden`, decision `outlaw`; events `landfriedenProclaimed`,
+  `landfriedenEnded`, `landfriedenBroken`, `outlawed`, `breachPardoned`
+  (all public). Additive, modern only.
+- Limits on the Kaiser's self-interest: fixed 3 years, no recall, 3 years'
+  pause tied to the office, blocked after an own war this or last year, −2
+  popularity per year, he is bound too and his own breach opens the
+  deposition at once, he pays the normal price against outlaws.
+- Simulated with computers and scripts only (36 all-AI games per variant to
+  1150, without → with): wars 17.0 → 19.8, conquests 282 → 322, living
+  realms at the end 17.6 → 15.6, depositions 0.1 → 0.1. 1.9 bans per game,
+  about three in four followed by an attack.
+- A scripted realm that attacks whenever it can (72 games to 1090) declared
+  0.15 wars per year inside a Landfrieden and 0.37 outside, and grew 6.8
+  instead of 9.6 tiles per year. Its final size did not change measurably
+  (3.3 ± 0.3 vs 3.5 ± 0.3 times the average): the peace held in only about a
+  quarter of the years. A warlike Kaiser was deposed as often as before
+  (1.6 → 1.7).
+- Computers never attacked outlaws at first: nearly all keep one unit and
+  are weaker. They now hire Söldner ("Reichsheer") until twice as strong, for
+  at most half the treasury. A pause of 5 years was tried too and made bans
+  rarer (1.2 per game), so it stayed at 3.
+
+## 2027-01-01 — The Kaiser's favourites, tribute 15 % (user request)
+
+- `SetFavourites` (realm slot → percent, steps of 5, sum ≤ 100), state
+  `favourites`, events `favouritesSet` (public) and `favouritePaid` (owner).
+  Additive, modern only. Shares are split off as each tribute payment comes
+  in (`reserveFavouriteShares`), so the Kaiser cannot empty the pot first,
+  and paid at the year change (`advanceFavourites`).
+- For computers the payments of 5 years count as the Kaiser's gift in a
+  deposition vote. A first design (Taler plus popularity from the pot) was
+  dropped: it bound no human, and popularity for money would undo war
+  weariness.
+- `tributeTaxPercent` 10 → 15. 30 all-AI games to 1150 per setting, first
+  years: pot taken per Kaiser turn 5,300 T at 10 % without favourites,
+  3,700 T at 10 % and 5,800 T at 15 % with two favourites at 15 %. The
+  Kaiser's rank by land, wars and conquests stay within the noise.
+
+## 2027-01-01 — Deposing the Kaiser, negotiation year (player request)
+
+- New `DepositionVote` state, `DemandDeposition` action, decisions
+  `depositionDefense` and `depositionVote`; events `depositionDemanded`,
+  `depositionFailed`, `kaiserDeposed`. All additive, modern only.
+- The popularity line is 50: in six 150-year all-AI games no AI Kaiser ever
+  fell below 40, so the computer's own demands aim at human Kaisers.
+- `runOfficePhase` (modern) finishes a running election before it starts a
+  new one, so the Sultan's election does not wait an extra year.
+- Bookkeeping, both rulesets: `ChronicleRecord.endYear` closes a reign that
+  ended without a death; the chronicle used to show it as open.
+
+## 2027-01-01 — Player feedback: lost victory, top bar, small displays
+
+- Bug: after conquering the last rival the player sat on the fallen realm and
+  the year stood still. Every "is it over" check read only the LAST event, and
+  events may follow `gameWon`: the rival's paused turn is completed after the
+  war, or a coercion decision is answered. `gameEndOf` (`rules/victory.dart`)
+  scans the log and is the one check for client, engine and server.
+  `completeTurn`/`advanceUntilHuman` do nothing after the end. Stuck saves show
+  the victory on load. A won game asks no more decisions.
+- Top bar: edge to edge and opaque. The camera used to stop at the map's edge,
+  so the top rows stayed behind the bar. `MapGame.topInset` (reported by
+  `HeightReporter`) lets it scroll until row 0 lies below. The game widget
+  keeps its size: shrinking it would move the map whenever the bar's height
+  changes (warn line, second row).
+- Reinforce sheet: strength before/after, and the quality when it drops
+  (`reinforcedQuality`, shared with the engine). Tile sheet: quarters of own
+  towns. "Mein Reich": grain and cattle apart.
+- Setup: the last started local game prefills the form, all players included
+  (`lastLocalSetup` in `settings.json`). The save name stays automatic, the
+  tutorial's end keeps its own values.
+
 ## 2026-12-27 — Flutter 3.50.4, emoji_picker_flutter 5
 
 - Reason: `emoji_picker_flutter` 4 triggered the Kotlin Gradle Plugin

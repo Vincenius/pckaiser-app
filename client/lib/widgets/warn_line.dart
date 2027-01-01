@@ -116,7 +116,7 @@ class WarnLine extends StatelessWidget {
     final pk = context.pk;
     final critical = warning.level == WarnLevel.critical;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
       child: Semantics(
         liveRegion: true,
         button: true,

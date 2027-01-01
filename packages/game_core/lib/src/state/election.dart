@@ -9,6 +9,7 @@ class ActiveElection {
     required this.office,
     required this.finalistIds,
     required this.electorIds,
+    this.votingYear = 0,
     Set<int>? bribesDone,
     Map<int, Map<int, int>>? bribes,
     Map<int, int>? votes,
@@ -20,6 +21,9 @@ class ActiveElection {
         office: Office.values.byName(json['office'] as String),
         finalistIds: (json['finalistIds'] as List).cast<int>(),
         electorIds: (json['electorIds'] as List).cast<int>(),
+        // Additive (2027-01-01): a running election of an older save votes
+        // at once.
+        votingYear: json['votingYear'] as int? ?? 0,
         bribesDone: (json['bribesDone'] as List?)?.cast<int>().toSet(),
         bribes: {
           for (final e in ((json['bribes'] as Map?) ?? {}).entries)
@@ -42,6 +46,11 @@ class ActiveElection {
   /// Snapshot of the voting persons at election start.
   final List<int> electorIds;
 
+  /// The year the electors vote in. Before it the finalists negotiate:
+  /// what they give an elector's realm counts like a bribe. 0 = no such
+  /// phase (classic, older saves).
+  int votingYear;
+
   /// Finalists whose bribery phase has finished.
   final Set<int> bribesDone;
 
@@ -63,6 +72,7 @@ class ActiveElection {
         office: office,
         finalistIds: List.of(finalistIds),
         electorIds: List.of(electorIds),
+        votingYear: votingYear,
         bribesDone: Set.of(bribesDone),
         bribes: {
           for (final e in bribes.entries) e.key: Map.of(e.value),
@@ -74,6 +84,7 @@ class ActiveElection {
         'office': office.name,
         'finalistIds': finalistIds,
         'electorIds': electorIds,
+        'votingYear': votingYear,
         'bribesDone': bribesDone.toList(),
         'bribes': {
           for (final e in bribes.entries)

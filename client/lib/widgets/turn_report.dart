@@ -740,6 +740,14 @@ class _TurnReportViewState extends State<TurnReportView> {
           tr('game.sultanPotLine', {'amount': state.sultanPot}),
           color: pk.moosAufPergament,
         ),
+      if (gc.currentFavourites(state)?.paid[realm.rulerId]?[state.year]
+          case final amount?)
+        _line(
+          context,
+          Icons.payments,
+          tr('game.favouriteLine', {'amount': amount}),
+          color: pk.moosAufPergament,
+        ),
       // The tax RATE's yearly popularity swing (§7.1 tuning): without it a
       // realm at 200 % would bleed popularity with nothing naming the cause.
       if (d.n('taxPopularity') != 0)

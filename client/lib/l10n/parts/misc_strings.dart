@@ -87,6 +87,27 @@ const Map<String, String> miscDe = {
   'dec.accept': 'Annehmen',
   'dec.decline': 'Ablehnen',
   'dec.no': 'Nein',
+  'dec.bribeGiven': 'Schon gegeben: Wert {n} T',
+  'dec.defendTitle': 'Du sollst abgesetzt werden',
+  'dec.defendIntro':
+      '{name} lässt die Kurfürsten abstimmen. Bestich sie, damit sie zu dir '
+      'halten.',
+  'dec.outlawTitle': 'Landfrieden gebrochen',
+  'dec.outlawBody':
+      '{name} ({breaker}) hat {target} angegriffen.\n\n'
+      'Ächtest du {breaker}, darf es bis Ende Anno {until} jeder andere '
+      'angreifen, ohne Beliebtheit zu verlieren. Du selbst zahlst den '
+      'normalen Preis.',
+  'dec.outlawYes': 'Ächten',
+  'dec.outlawNo': 'Begnadigen',
+  'dec.deposeVoteTitle': 'Kaiser absetzen?',
+  'dec.deposeVoteBody':
+      '{challenger} will Kaiser {kaiser} absetzen.\n\n'
+      'Von {challenger} bekommen: {giftChallenger} T\n'
+      'Von {kaiser} bekommen: {giftKaiser} T',
+  'dec.favouriteTaler': 'In {years} Jahren als Günstling bekommen: {n} T',
+  'dec.deposeVoteKeep': 'Zum Kaiser halten',
+  'dec.deposeVoteDepose': 'Absetzen',
   'dec.bribeTitle': 'Bestechung der Kurfürsten',
   'dec.bribeRival': 'Gegenkandidat: {name} ({realm})',
   'dec.bribeRivalF': 'Gegenkandidatin: {name} ({realm})',
@@ -170,6 +191,26 @@ const Map<String, String> miscEn = {
   'dec.accept': 'Accept',
   'dec.decline': 'Decline',
   'dec.no': 'No',
+  'dec.bribeGiven': 'Already given: worth {n} T',
+  'dec.defendTitle': 'They want to depose you',
+  'dec.defendIntro':
+      '{name} makes the Electors vote. Bribe them to stand by you.',
+  'dec.outlawTitle': 'Imperial Peace broken',
+  'dec.outlawBody':
+      '{name} ({breaker}) has attacked {target}.\n\n'
+      'If you outlaw {breaker}, everyone else can attack it until the end of '
+      'Anno {until} without losing popularity. You pay the normal price '
+      'yourself.',
+  'dec.outlawYes': 'Outlaw',
+  'dec.outlawNo': 'Pardon',
+  'dec.deposeVoteTitle': 'Depose the Kaiser?',
+  'dec.deposeVoteBody':
+      '{challenger} wants to depose Kaiser {kaiser}.\n\n'
+      'Received from {challenger}: {giftChallenger} T\n'
+      'Received from {kaiser}: {giftKaiser} T',
+  'dec.favouriteTaler': 'Received as a favorite in {years} years: {n} T',
+  'dec.deposeVoteKeep': 'Stand by the Kaiser',
+  'dec.deposeVoteDepose': 'Depose',
   'dec.bribeTitle': 'Bribing the Electors',
   'dec.bribeRival': 'Rival: {name} ({realm})',
   'dec.bribeRivalF': 'Rival: {name} ({realm})',

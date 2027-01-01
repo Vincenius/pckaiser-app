@@ -8,6 +8,7 @@ sources:
   - packages/game_core/lib/src/rules/economy.dart
   - packages/game_core/lib/src/rules/events.dart
   - packages/game_core/lib/src/rules/realm_merge.dart
+  - packages/game_core/lib/src/rules/landfrieden.dart
   - packages/game_core/lib/src/actions/apply_military.dart
   - packages/game_core/lib/src/actions/apply_action.dart
   - packages/game_core/lib/src/turn/turn_pipeline.dart
@@ -80,13 +81,17 @@ Niedrige Steuern helfen nicht, solange du kriegsmüde bist.
 |---|---|---|
 | Truppen ausheben, anwerben, verstärken | 1 + Mann / 200, abgerundet | <V k="militarismPopularityFloor" /> |
 | Religion wechseln | <V k="religionChangePopularityCost" /> | <V k="militarismPopularityFloor" /> |
-| Krieg erklären | 5 × (Kriegsmüdigkeit + 1) | <V k="warPopularityFloor" /> |
+| Krieg erklären | <V k="warPopularityStep" /> × (Kriegsmüdigkeit + 1) | <V k="warPopularityFloor" /> |
 
 Liegt deine Beliebtheit schon unter der Grenze, ändert sich nichts.
 
+Brichst du den [Landfrieden](/emperor/#landfrieden), zahlst du wie für zwei Kriege nacheinander: <V k="warPopularityStep" /> × (2 × Kriegsmüdigkeit + 3). Ein Angriff auf einen [Geächteten](/emperor/#ächtung) kostet nichts, außer du bist Kaiser.
+
+Den Kaiser kostet der Landfrieden <V k="landfriedenPopularityCost" /> Beliebtheit pro Jahr.
+
 ## Kriegsmüdigkeit
 
-Jeder Krieg, den du erklärst, erhöht sie um 1. Ein Angriff auf dich zählt nicht. Je <V k="wearinessDecayYears" /> Jahre ohne Krieg in Folge senken sie um 1. Ein Jahr, in dem du dich verteidigst, unterbricht die Zählung. Umsturz und neue Dynastie setzen sie auf 0.
+Jeder Krieg, den du erklärst, erhöht sie um 1, ein Bruch des Landfriedens um 2 und ein Angriff auf einen Geächteten gar nicht. Ein Angriff auf dich zählt nicht. Je <V k="wearinessDecayYears" /> Jahre ohne Krieg in Folge senken sie um 1. Ein Jahr, in dem du dich verteidigst, unterbricht die Zählung. Umsturz und neue Dynastie setzen sie auf 0.
 
 Sie begrenzt, wie weit Essen und Balance deine Beliebtheit heben:
 

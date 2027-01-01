@@ -17,6 +17,8 @@ const Map<String, String> uxMenusDe = {
   'uxm.costOf': 'kostet {cost} T von {treasury} T',
   'uxm.gainAfter': 'bringt {gain} T · Kasse danach {after} T',
   'uxm.newStrength': 'Stärke danach: {strength}',
+  'uxm.newStrengthFrom': 'Stärke: {from} → {strength}',
+  'uxm.newQuality': 'Qualität: {from} → {to}',
   // --- Handel ---
   'uxm.groupIncome': 'Einnahmen',
   'uxm.groupMarket': 'Markt',
@@ -85,12 +87,70 @@ const Map<String, String> uxMenusDe = {
   'uxm.potEmpty': 'Der Schatz ist leer',
   'uxm.religionPopularity': '−{pop} Beliebtheit',
   'uxm.religionTitle': 'Religion wechseln: {religion}',
+  'uxm.electorsTitle': 'Kaiser und Kurfürsten',
+  'uxm.electorSeats': 'Kurfürsten ({n} von {cap})',
+  'uxm.chipYou': 'Du',
+  'uxm.nameOfRealm': '{name} ({realm})',
+  'uxm.throneEmpty': 'Der Thron ist leer',
+  'uxm.negotiationKaiser': 'Kaiserwahl Anno {year}: {a} gegen {b}.',
+  'uxm.negotiationSultan': 'Sultanswahl Anno {year}: {a} gegen {b}.',
+  'uxm.negotiationYou':
+      'Du stehst zur Wahl. Geld, Felder und Truppen, die du Wählern bis '
+      'dahin gibst, zählen als Bestechung.',
+  'uxm.depositionRunning': 'Die Kurfürsten stimmen über seine Absetzung ab.',
+  'uxm.favourites': 'Günstlinge',
+  'uxm.favouritesEdit': 'Günstlinge wählen',
+  'uxm.favouritesEditSubtitle': 'Anteile am Tribut vergeben',
+  'uxm.favouritesNone': 'Der Kaiser behält den ganzen Tribut',
+  'uxm.favouritesIntro':
+      'Günstlinge bekommen jedes Jahr einen Teil des Tributs, solange du '
+      'Kaiser bist. Alle sehen die Anteile.',
+  'uxm.favouritesWhen': 'Gilt ab Anno {from}, erste Zahlung Anno {paid}.',
+  'uxm.favouritesKeep': 'Du behältst {percent} %',
+  'uxm.favouritesKeepTaler': 'Du behältst {percent} %, etwa {n} T im Jahr',
+  'uxm.favouriteShare': '{percent} %',
+  'uxm.favouriteShareTaler': '{percent} % · etwa {n} T',
+  'uxm.favouriteShareChange': '{before} % → {percent} %',
+  'uxm.favouriteFrom': 'neuer Anteil ab Anno {year}',
+  'uxm.favouriteReceived': 'In {years} Jahren bekommen: {n} T',
+  'uxm.favouriteElectors': 'Kurfürsten',
+  'uxm.otherRealms': 'Andere Reiche',
+  'uxm.favouritesSave': 'Festlegen',
+  'uxm.landfrieden': 'Landfrieden',
+  'uxm.landfriedenNone': 'Zurzeit gilt kein Landfrieden.',
+  'uxm.landfriedenAhead': 'Landfrieden ab Anno {from}, bis Ende Anno {until}.',
+  'uxm.landfriedenNow':
+      'Landfrieden bis Ende Anno {until}. Wer unter Christen Krieg beginnt, '
+      'zahlt Beliebtheit wie für zwei Kriege und kann geächtet werden.',
+  'uxm.landfriedenProclaim': 'Landfrieden ausrufen',
+  'uxm.landfriedenProclaimSubtitle':
+      '{years} Jahre, −{pop} Beliebtheit pro Jahr',
+  'uxm.landfriedenConfirm':
+      'Von Anno {from} bis Ende Anno {until} zahlt jeder Christ, der einen '
+      'Christen angreift, Beliebtheit wie für zwei Kriege. Du darfst ihn '
+      'ächten.\n\n'
+      'Du zahlst {pop} Beliebtheit pro Jahr und kannst den Landfrieden nicht '
+      'zurücknehmen. Brichst du ihn selbst, endet er, und die Kurfürsten '
+      'dürfen sofort deine Absetzung beantragen.\n\n'
+      'Der nächste ist erst ab Anno {next} möglich.',
+  'uxm.outlawUntil': 'Geächtet bis Ende Anno {year}',
+  'uxm.demandDeposition': 'Absetzung beantragen',
+  'uxm.demandDepositionSubtitle': 'Die Kurfürsten stimmen ab',
+  'uxm.depositionIntro':
+      'Mehr Ja als Nein, und Kaiser {name} verliert die Krone. Du stimmst '
+      'mit Ja. Scheitert es, ist erst in {years} Jahren wieder ein Antrag '
+      'möglich.',
+  'uxm.depositionNoTargets':
+      'Es gibt keinen weiteren Kurfürsten, den du bestechen kannst.',
+  'uxm.demandConfirm': 'Bestechen und beantragen',
+  'uxm.demandConfirmNoGifts': 'Ohne Bestechung beantragen',
+  'uxm.demandSent': 'Antrag gestellt. Es fehlen noch Stimmen',
   'uxm.chipHeir': 'Erbe',
   'uxm.chipMarriageable': 'heiratsfähig',
   // --- Info ---
   'uxm.myRealm': 'Mein Reich',
   'uxm.groupLookUp': 'Nachschlagen',
-  'uxm.foodStore': 'Vorrat',
+  'uxm.foodStore': 'Vorrat Korn / Vieh',
   'uxm.army': 'Armee',
   'uxm.fields': 'Kornfelder / Weiden',
   'uxm.fieldsDevastated': '({n} verwüstet)',
@@ -155,6 +215,8 @@ const Map<String, String> uxMenusEn = {
   'uxm.costOf': 'costs {cost} T of {treasury} T',
   'uxm.gainAfter': 'brings {gain} T · treasury then {after} T',
   'uxm.newStrength': 'Strength then: {strength}',
+  'uxm.newStrengthFrom': 'Strength: {from} → {strength}',
+  'uxm.newQuality': 'Quality: {from} → {to}',
   // --- Commerce ---
   'uxm.groupIncome': 'Income',
   'uxm.groupMarket': 'Market',
@@ -220,12 +282,70 @@ const Map<String, String> uxMenusEn = {
   'uxm.potEmpty': 'The treasure is empty',
   'uxm.religionPopularity': '−{pop} popularity',
   'uxm.religionTitle': 'Change religion: {religion}',
+  'uxm.electorsTitle': 'Kaiser and Electors',
+  'uxm.electorSeats': 'Electors ({n} of {cap})',
+  'uxm.chipYou': 'You',
+  'uxm.nameOfRealm': '{name} ({realm})',
+  'uxm.throneEmpty': 'The throne is empty',
+  'uxm.negotiationKaiser': 'Kaiser election in Anno {year}: {a} against {b}.',
+  'uxm.negotiationSultan': 'Sultan election in Anno {year}: {a} against {b}.',
+  'uxm.negotiationYou':
+      'You are running. Money, tiles and troops you give to voters until '
+      'then count as bribes.',
+  'uxm.depositionRunning': 'The Electors are voting on his deposition.',
+  'uxm.favourites': 'Favorites',
+  'uxm.favouritesEdit': 'Choose favorites',
+  'uxm.favouritesEditSubtitle': 'Grant shares of the tribute',
+  'uxm.favouritesNone': 'The Kaiser keeps the whole tribute',
+  'uxm.favouritesIntro':
+      'Favorites get part of the tribute every year for as long as you are '
+      'Kaiser. Everyone sees the shares.',
+  'uxm.favouritesWhen':
+      'Applies from Anno {from}, first payment in Anno {paid}.',
+  'uxm.favouritesKeep': 'You keep {percent}%',
+  'uxm.favouritesKeepTaler': 'You keep {percent}%, about {n} T a year',
+  'uxm.favouriteShare': '{percent}%',
+  'uxm.favouriteShareTaler': '{percent}% · about {n} T',
+  'uxm.favouriteShareChange': '{before}% → {percent}%',
+  'uxm.favouriteFrom': 'new share from Anno {year}',
+  'uxm.favouriteReceived': 'Received in {years} years: {n} T',
+  'uxm.favouriteElectors': 'Electors',
+  'uxm.otherRealms': 'Other realms',
+  'uxm.favouritesSave': 'Confirm',
+  'uxm.landfrieden': 'Imperial Peace',
+  'uxm.landfriedenNone': 'There is no Imperial Peace at the moment.',
+  'uxm.landfriedenAhead':
+      'Imperial Peace from Anno {from} until the end of Anno {until}.',
+  'uxm.landfriedenNow':
+      'Imperial Peace until the end of Anno {until}. Whoever starts a war '
+      'among Christians pays popularity as if for two wars and can be '
+      'outlawed.',
+  'uxm.landfriedenProclaim': 'Proclaim Imperial Peace',
+  'uxm.landfriedenProclaimSubtitle': '{years} years, −{pop} popularity a year',
+  'uxm.landfriedenConfirm':
+      'From Anno {from} until the end of Anno {until} every Christian who '
+      'attacks a Christian pays popularity as if for two wars. You may outlaw '
+      'them.\n\n'
+      'You pay {pop} popularity a year and cannot take the peace back. If you '
+      'break it yourself, it ends and the Electors may demand your deposition '
+      'at once.\n\n'
+      'The next one is not possible before Anno {next}.',
+  'uxm.outlawUntil': 'Outlawed until the end of Anno {year}',
+  'uxm.demandDeposition': 'Demand deposition',
+  'uxm.demandDepositionSubtitle': 'The Electors vote on it',
+  'uxm.depositionIntro':
+      'More yes than no votes, and Kaiser {name} loses the crown. You vote '
+      'yes. If it fails, no one can demand it again for {years} years.',
+  'uxm.depositionNoTargets': 'There is no other Elector you can bribe.',
+  'uxm.demandConfirm': 'Bribe and demand',
+  'uxm.demandConfirmNoGifts': 'Demand without bribes',
+  'uxm.demandSent': 'Demand made. Some votes are still missing',
   'uxm.chipHeir': 'Heir',
   'uxm.chipMarriageable': 'can marry',
   // --- Info ---
   'uxm.myRealm': 'My realm',
   'uxm.groupLookUp': 'Look up',
-  'uxm.foodStore': 'Food store',
+  'uxm.foodStore': 'Stored grain / cattle',
   'uxm.army': 'Army',
   'uxm.fields': 'Grain fields / Pastures',
   'uxm.fieldsDevastated': '({n} devastated)',

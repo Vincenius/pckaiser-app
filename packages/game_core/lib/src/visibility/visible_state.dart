@@ -189,6 +189,9 @@ GameState _filterFor(GameState state, Set<int> ownSlots) {
     election.bribes.clear();
     election.votes.clear();
   }
+  filtered.depositionVote
+    ?..gifts.clear()
+    ..votes.clear();
 
   // A war's unit snapshots and movement budgets reveal troop names,
   // counts and positions — visible to the two combatants only.

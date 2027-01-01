@@ -27,6 +27,9 @@ sealed class PlayerAction {
         Demolish.kind => Demolish.fromJson(json),
         ChangeReligion.kind => ChangeReligion.fromJson(json),
         CollectTribute.kind => CollectTribute.fromJson(json),
+        ProclaimLandfrieden.kind => ProclaimLandfrieden.fromJson(json),
+        SetFavourites.kind => SetFavourites.fromJson(json),
+        DemandDeposition.kind => DemandDeposition.fromJson(json),
         SellGood.kind => SellGood.fromJson(json),
         InvestShips.kind => InvestShips.fromJson(json),
         SendMoney.kind => SendMoney.fromJson(json),
@@ -607,6 +610,87 @@ class CollectTribute extends PlayerAction {
 
   @override
   Map<String, dynamic> toJson() => {'type': kind, 'slot': slot};
+}
+
+/// "Absetzung beantragen" `[DESIGNED 2027-01-01, player request]`: a Kurfürst
+/// makes the electors vote on deposing the Kaiser. [gifts] are the Taler
+/// they hand other electors along with it. Costs no Zug.
+class DemandDeposition extends PlayerAction {
+  DemandDeposition({required super.slot, this.gifts = const []});
+
+  factory DemandDeposition.fromJson(Map<String, dynamic> json) =>
+      DemandDeposition(
+        slot: json['slot'] as int,
+        gifts: [
+          for (final g in (json['gifts'] as List? ?? const []))
+            (
+              electorId: (g as Map)['electorId'] as int,
+              amount: g['amount'] as int
+            ),
+        ],
+      );
+
+  static const kind = 'demandDeposition';
+
+  final List<({int electorId, int amount})> gifts;
+
+  @override
+  String get type => kind;
+
+  @override
+  Map<String, dynamic> toJson() => {
+        'type': kind,
+        'slot': slot,
+        'gifts': [
+          for (final g in gifts) {'electorId': g.electorId, 'amount': g.amount},
+        ],
+      };
+}
+
+/// "Landfrieden ausrufen" `[DESIGNED 2027-01-01, user request]`: in force
+/// from the next year, cannot be taken back. Costs no Zug.
+class ProclaimLandfrieden extends PlayerAction {
+  ProclaimLandfrieden({required super.slot});
+
+  factory ProclaimLandfrieden.fromJson(Map<String, dynamic> json) =>
+      ProclaimLandfrieden(slot: json['slot'] as int);
+
+  static const kind = 'proclaimLandfrieden';
+
+  @override
+  String get type => kind;
+
+  @override
+  Map<String, dynamic> toJson() => {'type': kind, 'slot': slot};
+}
+
+/// "Günstlinge" `[DESIGNED 2027-01-01, user request]`: the Kaiser grants
+/// realms a share of the tribute, realm slot → percent. Replaces the former
+/// grants and applies from the next year. Costs no Zug.
+class SetFavourites extends PlayerAction {
+  SetFavourites({required super.slot, required this.shares});
+
+  factory SetFavourites.fromJson(Map<String, dynamic> json) => SetFavourites(
+        slot: json['slot'] as int,
+        shares: {
+          for (final e in ((json['shares'] as Map?) ?? const {}).entries)
+            int.parse(e.key as String): e.value as int,
+        },
+      );
+
+  static const kind = 'setFavourites';
+
+  final Map<int, int> shares;
+
+  @override
+  String get type => kind;
+
+  @override
+  Map<String, dynamic> toJson() => {
+        'type': kind,
+        'slot': slot,
+        'shares': {for (final e in shares.entries) '${e.key}': e.value},
+      };
 }
 
 /// "Steuern anpassen" `[DESIGNED 2026-08-13, user request]`: set the

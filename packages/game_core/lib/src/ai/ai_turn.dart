@@ -11,16 +11,23 @@ import '../rng/rng.dart';
 import '../rules/costs.dart';
 import '../rules/espionage.dart';
 import '../rules/events.dart' show ensureRealmSeat;
+import '../rules/favourites.dart';
+import '../rules/landfrieden.dart';
 import '../rules/movement.dart' show warField;
 import '../rules/realm_merge.dart';
+import '../rules/deposition.dart';
+import '../rules/offices.dart' show drawAiGifts;
 import '../rules/troops.dart'
     show
+        powerPerManOf,
+        soeldnerCost,
         classSurcharge,
         drillCost,
         freeQuarters,
         levyLeft,
         recruitCostPerMan,
         troopStrength;
+import '../rules/victory.dart';
 import '../rules/war.dart';
 import 'ai_tuning.dart';
 import 'place_names.dart';
@@ -90,6 +97,19 @@ void _runAiTurnInPlace(
           (holdsSultan && state.sultanPot > 0))) {
     _act(state, CollectTribute(slot: slot), rng, events);
   }
+  if (!state.isClassic && holdsKaiser) {
+    if (aiFavourites(state, rng) case final shares?) {
+      _act(state, SetFavourites(slot: slot, shares: shares), rng, events);
+    }
+  }
+
+  if (!state.isClassic &&
+      holdsKaiser &&
+      aiProclaimsLandfrieden(state, realm, rng)) {
+    _act(state, ProclaimLandfrieden(slot: slot), rng, events);
+  }
+
+  if (!state.isClassic) _dismissCampaignUnits(state, realm, rng, events);
 
   // §20.2 Sell harvests once the price clears the tuning threshold
   // (mittel: the upper ~40% of each range); never stockpiles.
@@ -135,6 +155,26 @@ void _runAiTurnInPlace(
     _act(state, action, rng, events);
   }
 
+  // An unpopular Kaiser is challenged by the computer's electors.
+  if (!state.isClassic &&
+      depositionBlocker(state, slot) == null &&
+      kaiserIsUnpopular(state) &&
+      // A favourite would vote away its own income.
+      !decidedShares(state).containsKey(slot) &&
+      rng.nextInt(depositionAiOneIn) == 0) {
+    final targets = depositionGiftTargets(
+        state.kaiserId!, realm.rulerId, state.kurfuerstenIds);
+    _act(
+        state,
+        DemandDeposition(slot: slot, gifts: [
+          for (final (id, amount)
+              in drawAiGifts(realm.treasury ~/ 2, targets, rng))
+            (electorId: id, amount: amount),
+        ]),
+        rng,
+        events);
+  }
+
   // §20.5 Reinforce, drill (schwer only), guards, ships.
   _reinforce(state, realm, rng, events, tuning);
   if (state.isClassic && classicAiBuildUpYears.contains(state.year)) {
@@ -170,6 +210,22 @@ void _runAiTurnInPlace(
   // see assassinateEarly above.)
   if (!tuning.assassinateEarly) {
     _maybeAssassinate(state, realm, rng, events, tuning);
+  }
+
+  // An outlaw next door costs nothing to attack. Most computers keep a
+  // single unit, too few to march out, so they hire for this campaign.
+  if (!state.isClassic) {
+    final outlaw = _outlawTarget(state, realm);
+    if (outlaw != null && rng.nextInt(aiOutlawWarOneIn) == 0) {
+      final men = _campaignMen(state, realm, outlaw);
+      if (men > 0) {
+        _act(state, HireSoeldner(slot: slot, men: men, name: _campaignUnit),
+            rng, events);
+      }
+      _act(state, DeclareWar(slot: slot, targetSlot: outlaw), rng, events);
+      fastForwardUnattendedWar(state, rng, events);
+      return;
+    }
   }
 
   // §20.8 War. Declaring war costs the aggressor popularity, so a
@@ -573,6 +629,72 @@ void _investInShips(
   _act(state, InvestShips(slot: realm.slot, amount: amount), rng, events);
 }
 
+/// The same cushion as `warMoodOk`, for the price of this very target. A
+/// computer Kaiser never breaks his own Landfrieden.
+bool _acceptsWarPrice(GameState state, Realm realm, int target) =>
+    state.isClassic ||
+    realm.popularity - warPrice(state, realm, target).popularity >= 45 &&
+        !(realm.rulerId == state.kaiserId &&
+            breaksLandfrieden(state, realm.slot, target));
+
+/// Name of the Söldner a computer hires against an outlaw. It dismisses
+/// them once no neighbour is outlawed any more.
+const _campaignUnit = 'Reichsheer';
+
+/// How many Söldner [realm] needs on top of its army to march against
+/// [outlaw] with an edge: 0 when it is strong enough and can leave a unit at
+/// home.
+int _campaignMen(GameState state, Realm realm, int outlaw) {
+  final missing = aiOutlawWarAdvantage * _armyStrength(state.realm(outlaw)) -
+      _armyStrength(realm);
+  final men = missing <= 0
+      ? 0
+      : (missing / powerPerManOf(TroopClass.infanterie, TroopQuality.soeldner))
+          .ceil();
+  return realm.troops.length < 2 ? math.max(men, 10) : men;
+}
+
+/// The weakest outlawed neighbour the realm of a computer can afford to
+/// attack, or null. Each one is attacked once a year at most.
+int? _outlawTarget(GameState state, Realm realm) {
+  if ((currentLandfrieden(state)?.outlaws ?? const {}).isEmpty ||
+      realm.troops.isEmpty) {
+    return null;
+  }
+  int? best;
+  for (final other in state.map.realmNeighbors(realm.slot)) {
+    if (outlawedUntil(state, other) == null ||
+        state.realm(other).lastDefendedYear >= state.year ||
+        declareWarBlocker(state, realm, other) != null ||
+        !_acceptsWarPrice(state, realm, other) ||
+        soeldnerCost(_campaignMen(state, realm, other)) > realm.treasury ~/ 2) {
+      continue;
+    }
+    if (best == null ||
+        _armyStrength(state.realm(other)) < _armyStrength(state.realm(best))) {
+      best = other;
+    }
+  }
+  return best;
+}
+
+/// Sends the [_campaignUnit] home when no neighbour is outlawed any more.
+void _dismissCampaignUnits(
+    GameState state, Realm realm, Rng rng, List<GameEvent> events) {
+  if (state.activeWar?.isParticipant(realm.slot) ?? false) return;
+  bool hired(Troop t) => !t.garrisonCounted && t.name == _campaignUnit;
+  if (!realm.troops.any(hired) ||
+      state.map
+          .realmNeighbors(realm.slot)
+          .any((s) => outlawedUntil(state, s) != null)) {
+    return;
+  }
+  for (var i = realm.troops.length - 1; i >= 0; i--) {
+    if (!hired(realm.troops[i])) continue;
+    _act(state, DisbandTroop(slot: realm.slot, unitIndex: i), rng, events);
+  }
+}
+
 /// §20.8: a random adjacent realm of a different religion, falling back
 /// to any adjacent realm. Adjacency = any tile of A orthogonally touching
 /// a tile of B. With [AiTuning.warStrengthAdvantage] > 0 (schwer) the pick
@@ -590,7 +712,9 @@ int? _pickWarTarget(GameState state, int slot, Rng rng, AiTuning tuning,
   // (declareWarBlocker), so a pick can never be rejected on apply.
   final adjacent = [
     for (final other in state.map.realmNeighbors(slot))
-      if (declareWarBlocker(state, realm, other) == null) other,
+      if (declareWarBlocker(state, realm, other) == null &&
+          _acceptsWarPrice(state, realm, other))
+        other,
   ];
   // `[DESIGNED 2026-08-08, user feedback]` Recovery grace: leave a realm
   // that was ATTACKED this year or last year alone. The truce only binds
@@ -1148,11 +1272,7 @@ TurnResult advanceUntilHuman(GameState state, Rng rng) {
       (r) => !r.isVacant && s.dynasty(r.slot).status == DynastyStatus.human);
 
   while (guard++ < 2000) {
-    if (current.events.isNotEmpty &&
-        (current.events.last.type == 'gameWon' ||
-            current.events.last.type == 'gameDraw')) {
-      break;
-    }
+    if (gameEndOf(current) != null) break;
     if (!humanSeated(current)) {
       final defeat = GameEvent(
         year: current.year,

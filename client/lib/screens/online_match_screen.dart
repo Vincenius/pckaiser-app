@@ -165,6 +165,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     // showDramaPopupsFor; listing them here just feeds the candidates.
     const strong = {
       'crowned',
+      'kaiserDeposed',
       'realmOverrun',
       'rulerCaptured',
       'playerKicked',

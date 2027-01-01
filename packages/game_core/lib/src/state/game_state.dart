@@ -1,10 +1,13 @@
 import 'ai_difficulty.dart';
 import 'chronicle.dart';
 import 'constants.dart';
+import 'deposition.dart';
 import 'dynasty.dart';
+import 'favourites.dart';
 import 'election.dart';
 import 'game_event.dart';
 import 'pending_decision.dart';
+import 'landfrieden.dart';
 import 'person.dart';
 import 'realm.dart';
 import 'ruleset.dart';
@@ -45,6 +48,15 @@ class GameState {
     required this.dynasties,
     required this.rngSeed,
     this.activeElection,
+    this.depositionVote,
+    this.lastDepositionYear = 0,
+    this.deposedKaiserId,
+    this.favourites,
+    this.landfrieden,
+    this.landfriedenAllowedFrom = 0,
+    this.depositionUnlocked = false,
+    this.tributeThisYear = 0,
+    this.tributeLastYear = 0,
     this.activeWar,
     List<PendingDecision>? pendingDecisions,
     List<GameEvent>? events,
@@ -123,6 +135,25 @@ class GameState {
             ? null
             : ActiveElection.fromJson(
                 (json['activeElection'] as Map).cast<String, dynamic>()),
+        // Additive (2027-01-01).
+        depositionVote: json['depositionVote'] == null
+            ? null
+            : DepositionVote.fromJson(
+                (json['depositionVote'] as Map).cast<String, dynamic>()),
+        lastDepositionYear: json['lastDepositionYear'] as int? ?? 0,
+        deposedKaiserId: json['deposedKaiserId'] as int?,
+        favourites: json['favourites'] == null
+            ? null
+            : Favourites.fromJson(
+                (json['favourites'] as Map).cast<String, dynamic>()),
+        landfrieden: json['landfrieden'] == null
+            ? null
+            : Landfrieden.fromJson(
+                (json['landfrieden'] as Map).cast<String, dynamic>()),
+        landfriedenAllowedFrom: json['landfriedenAllowedFrom'] as int? ?? 0,
+        depositionUnlocked: json['depositionUnlocked'] as bool? ?? false,
+        tributeThisYear: json['tributeThisYear'] as int? ?? 0,
+        tributeLastYear: json['tributeLastYear'] as int? ?? 0,
         activeWar: json['activeWar'] == null
             ? null
             : ActiveWar.fromJson(
@@ -272,6 +303,35 @@ class GameState {
   /// (§17.3); null when no election is running.
   ActiveElection? activeElection;
 
+  /// Running vote of the Kurfürsten on deposing the Kaiser.
+  DepositionVote? depositionVote;
+
+  /// Year of the last such vote (0 = never) — the next one has to wait.
+  int lastDepositionYear;
+
+  /// The Kaiser the electors deposed: barred from the next election, cleared
+  /// by the next coronation.
+  int? deposedKaiserId;
+
+  /// Who gets a yearly share of the tribute; null = nobody ever did under
+  /// this Kaiser. Read it through `currentFavourites`.
+  Favourites? favourites;
+
+  /// Read it through `currentLandfrieden`.
+  Landfrieden? landfrieden;
+
+  /// First year in which a Kaiser, whoever it is, may proclaim the next one.
+  int landfriedenAllowedFrom;
+
+  /// The Kaiser broke his own Landfrieden: the electors need not wait for
+  /// the pause between two votes. Cleared by the vote and by a coronation.
+  bool depositionUnlocked;
+
+  /// All tribute paid to the Kaiser since the last year change, and in the
+  /// year before: what a percentage of it is worth. Public, like the pots.
+  int tributeThisYear;
+  int tributeLastYear;
+
   /// Ongoing war (§11); at most one at a time, as in the original (wars
   /// run synchronously inside the declaring player's turn).
   ActiveWar? activeWar;
@@ -392,6 +452,15 @@ class GameState {
         dynasties: [for (final d in dynasties) d.copy()],
         rngSeed: rngSeed,
         activeElection: activeElection?.copy(),
+        depositionVote: depositionVote?.copy(),
+        lastDepositionYear: lastDepositionYear,
+        deposedKaiserId: deposedKaiserId,
+        favourites: favourites?.copy(),
+        landfrieden: landfrieden?.copy(),
+        landfriedenAllowedFrom: landfriedenAllowedFrom,
+        depositionUnlocked: depositionUnlocked,
+        tributeThisYear: tributeThisYear,
+        tributeLastYear: tributeLastYear,
         activeWar: activeWar?.copy(),
         pendingDecisions: [for (final d in pendingDecisions) d.copy()],
         events: List.of(events),
@@ -435,6 +504,15 @@ class GameState {
         'dynasties': [for (final d in dynasties) d.toJson()],
         'rngSeed': rngSeed,
         'activeElection': activeElection?.toJson(),
+        'depositionVote': depositionVote?.toJson(),
+        'lastDepositionYear': lastDepositionYear,
+        'deposedKaiserId': deposedKaiserId,
+        'favourites': favourites?.toJson(),
+        'landfrieden': landfrieden?.toJson(),
+        'landfriedenAllowedFrom': landfriedenAllowedFrom,
+        'depositionUnlocked': depositionUnlocked,
+        'tributeThisYear': tributeThisYear,
+        'tributeLastYear': tributeLastYear,
         'activeWar': activeWar?.toJson(),
         'pendingDecisions': [for (final d in pendingDecisions) d.toJson()],
         'events': [for (final e in events) e.toJson()],

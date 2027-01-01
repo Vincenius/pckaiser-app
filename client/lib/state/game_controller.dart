@@ -471,20 +471,8 @@ class GameController extends ChangeNotifier {
   /// False online: the server never takes an action back.
   bool get supportsUndo => _session.canUndo;
 
-  /// The game-ending event, when the game is over. The scan skips the
-  /// `redacted` placeholders an online (filtered) state keeps in place of
-  /// events hidden from this seat — the game end itself is always public.
-  GameEvent? get gameEndEvent {
-    for (var i = state.events.length - 1; i >= 0; i--) {
-      final event = state.events[i];
-      if (event.type == 'redacted') continue;
-      return switch (event.type) {
-        'gameWon' || 'gameDraw' || 'humansDefeated' => event,
-        _ => null,
-      };
-    }
-    return null;
-  }
+  /// The game-ending event, when the game is over.
+  GameEvent? get gameEndEvent => gameEndOf(state);
 
   bool get gameOver => gameEndEvent != null;
 
@@ -720,7 +708,9 @@ class GameController extends ChangeNotifier {
     // During the own war's rounds only the war was reported: the other
     // news stays owed for the next recap.
     final war = state.activeWar;
-    if (war != null && war.phase == WarPhase.rounds && war.isParticipant(slot)) {
+    if (war != null &&
+        war.phase == WarPhase.rounds &&
+        war.isParticipant(slot)) {
       markRecapAfterWarRound(state, slot);
     } else {
       markRecapCaughtUp(state, slot);
@@ -1033,6 +1023,7 @@ class GameController extends ChangeNotifier {
     // A war that interrupted AI processing leaves the AI attacker's turn
     // half-finished — the session completes it and advances.
     final pausedAiTurn =
+        !gameOver &&
         !_session.isOnline &&
         state.dynasty(state.currentPlayer).status != DynastyStatus.human;
     await _saveTolerant(_session.resumeAfterWar);

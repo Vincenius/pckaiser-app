@@ -3,6 +3,8 @@ import '../actions/apply_action.dart' show deliverTroopGift;
 import '../rules/dynasty.dart';
 import '../rules/espionage.dart';
 import '../rules/events.dart';
+import '../rules/favourites.dart';
+import '../rules/landfrieden.dart';
 import '../rules/market.dart';
 import '../rules/offices.dart';
 import '../rules/population.dart';
@@ -69,6 +71,8 @@ TurnResult completeTurn(GameState state, Rng rng) {
         'completeTurn: a war is still active — it must end (or its '
         'settlement finish) before the turn can complete');
   }
+  // Nothing happens after the end of the game.
+  if (gameEndOf(state) != null) return TurnResult(state, []);
   final next = state.copy();
   final events = <GameEvent>[];
   // Whatever AI action phase was parked on this turn is over now.
@@ -179,7 +183,9 @@ void _startRound(GameState state, Rng rng, List<GameEvent> events) {
   // bankruptcy seizure); humans may then choose another one
   // with a `relocateCapital` decision.
   reseatLostCapitals(state, rng, events);
+  advanceFavourites(state, events);
   runOfficePhase(state, rng, events); // Kurfürsten + elections (§17)
+  advanceLandfrieden(state, events);
 
   for (final realm in state.realms) {
     // War weariness fades — but slowly: [wearinessDecayYears] consecutive

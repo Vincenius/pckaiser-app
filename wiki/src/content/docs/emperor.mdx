@@ -1,12 +1,16 @@
 ---
 title: Kaiser und Sultan
-description: Kurfürsten, Wahl und Vorteile.
-summary: "Sieben Kurfürsten wählen den Kaiser. Er bekommt den Tribut der anderen Christen."
-keywords: "Krone, Wahl, Bestechung, Amt, Thron"
+description: Kurfürsten, Wahl, Landfrieden, Absetzung und Vorteile.
+summary: "Sieben Kurfürsten wählen den Kaiser. Er bekommt den Tribut der anderen Christen, bis er stirbt oder sie ihn absetzen."
+keywords: "Krone, Wahl, Bestechung, Amt, Thron, Absetzung, absetzen, stürzen, Verhandlung, Günstlinge, Gunst, Anteil, Landfrieden, Reichsacht, ächten, geächtet, Bann"
 sources:
   - packages/game_core/lib/src/rules/war.dart
   - packages/game_core/lib/src/rules/realm_merge.dart
   - packages/game_core/lib/src/rules/offices.dart
+  - packages/game_core/lib/src/rules/deposition.dart
+  - packages/game_core/lib/src/rules/favourites.dart
+  - packages/game_core/lib/src/rules/landfrieden.dart
+  - packages/game_core/lib/src/state/constants.dart
   - packages/game_core/lib/src/rules/economy.dart
   - packages/game_core/lib/src/data/tables.dart
 ---
@@ -22,20 +26,91 @@ Es gibt 7 Sitze. Jedes Jahr füllt das Spiel freie Sitze mit dem Herrscher, der 
 Ab <V k="firstWarYear" year />, wenn der Thron leer ist:
 
 1. Die zwei Kandidaten mit dem höchsten Titel kommen ins Finale, bei Gleichstand per Los. Kandidaten sind Kurfürsten mit Reich und alle, die Kurfürst werden könnten. Gibt es nur einen, wird er sofort Kaiser.
-2. Beide dürfen Kurfürsten Geld schenken. Ein Computer gibt höchstens die Hälfte seiner Taler aus.
-3. Die Kurfürsten stimmen ab. Finalisten, die selbst Kurfürst sind, wählen sich selbst. Ein Computer wählt, wer ihm mehr gab, sonst per Los. Das gilt auch für einen Menschen, dessen Zeit abläuft.
-4. Wer mehr Stimmen hat, gewinnt. Bei Gleichstand bleibt der Thron ein Jahr leer.
+2. Bis zum nächsten Jahr [verhandeln](#verhandlungsjahr) beide mit den Kurfürsten.
+3. Im Jahr der Wahl dürfen beide noch einmal Geld schenken. Ein Computer gibt höchstens die Hälfte seiner Taler aus.
+4. Die Kurfürsten stimmen ab. Finalisten, die selbst Kurfürst sind, wählen sich selbst. Ein Computer wählt, wer ihm mehr gab, sonst per Los. Das gilt auch für einen Menschen, dessen Zeit abläuft.
+5. Wer mehr Stimmen hat, gewinnt. Bei Gleichstand bleibt der Thron ein Jahr leer.
+
+### Verhandlungsjahr
+
+Der Jahresbericht nennt beide Finalisten ein Jahr vor der Wahl. Was ein Finalist in dieser Zeit einem Kurfürsten [gibt](/transfers/), zählt als Bestechung:
+
+| Geschenk | Wert |
+|---|---|
+| Geld | der Betrag |
+| Feld | wie beim [Anspruch](/war-end/#anspruch) nach einem Krieg |
+| reguläre Truppe | <V k="recruitCostPerMan" /> Taler × Mann × Qualität |
+| Söldner | <V k="soeldnerCostPerMan" /> Taler je Mann |
+
+Eine Truppe zählt, sobald der Kurfürst sie annimmt. Verliert ein Finalist vor der Wahl sein Reich oder stirbt er, bekommt der andere den Thron ohne Abstimmung.
+
+## Günstlinge
+
+Als Kaiser kannst du christlichen Reichen einen Anteil am [Tribut](/economy/#tribut) geben, unter Dynastie, „Kaiser und Kurfürsten“. Das kostet keinen Zug.
+
+- Anteile gehen in Schritten von <V k="favouriteShareStep" /> %, zusammen höchstens 100 %. Den Rest behältst du.
+- Deine Wahl gilt ab dem nächsten Jahr. Das Spiel legt die Anteile zurück, sobald Tribut eingeht, und zahlt sie zum Jahreswechsel aus.
+- [Geächtete](#ächtung) Reiche können keine Günstlinge sein.
+- Alle sehen Günstlinge, Anteile und Zahlungen.
+- Stirbst du oder verlierst du die Krone, enden die Anteile. Was schon zurückliegt, bekommen die Günstlinge noch.
+
+Beispiel: Bei 8.000 Taler Tribut im Jahr bringt ein Anteil von 20 % dem Günstling 1.600 Taler.
+
+Stimmen die Kurfürsten über deine [Absetzung](#kaiser-absetzen) ab, zählt ein Computer die Zahlungen der letzten <V k="favouriteMemoryYears" /> Jahre als Geschenk von dir. Wer ihn umstimmen will, muss mehr bieten.
+
+Ein Computer gibt als Kaiser <V k="aiFavouriteCount" /> Kurfürsten je <V k="aiFavouriteShare" /> %.
+
+## Landfrieden
+
+Als Kaiser kannst du unter Dynastie, „Kaiser und Kurfürsten“ den Landfrieden ausrufen. Das kostet keinen Zug. Er beginnt im nächsten Jahr, gilt <V k="landfriedenYears" /> Jahre und lässt sich nicht zurücknehmen.
+
+- Greift ein Christ einen Christen an, bricht er den Landfrieden. Er zahlt [Beliebtheit](/popularity/#entscheidungen) und Kriegsmüdigkeit wie für zwei Kriege, beim ersten Krieg also 15 statt 5 Beliebtheit.
+- Für Kriege von und gegen Muslime gilt der normale Preis. Der Kaiser ist immer gebunden und geschützt, auch als Muslim.
+- Hat dich jemand im Landfrieden angegriffen, darfst du ihn zum normalen Preis angreifen.
+- Den Kaiser kostet jedes Jahr Landfrieden <V k="landfriedenPopularityCost" /> Beliebtheit, höchstens bis <V k="militarismPopularityFloor" />.
+
+Hast du in diesem oder im letzten Jahr einen Krieg erklärt, kannst du keinen Landfrieden ausrufen. Nach jedem Landfrieden folgen <V k="landfriedenPauseYears" /> Jahre Pause, auch für einen neuen Kaiser.
+
+Stirbt der Kaiser oder verliert er die Krone, enden Landfrieden und Ächtungen sofort.
+
+### Ächtung
+
+Bricht jemand den Landfrieden, entscheidet der Kaiser: ächten oder begnadigen. Antwortet er nicht, wird der Angreifer geächtet. Das gilt für den Rest des Jahres und <V k="outlawYears" /> weitere Jahre, auch wenn der Landfrieden vorher endet.
+
+Wer einen Geächteten angreift, verliert keine Beliebtheit und wird nicht kriegsmüde. Nur der Kaiser zahlt den normalen Preis.
+
+### Der Kaiser bricht den Landfrieden
+
+Greift der Kaiser selbst einen Christen an, zahlt auch er wie für zwei Kriege. Landfrieden und Ächtungen enden, und die Kurfürsten dürfen sofort seine [Absetzung](#kaiser-absetzen) beantragen. Geächtete darf er angreifen, ohne den Landfrieden zu brechen.
+
+### Computer als Kaiser
+
+Ab Beliebtheit <V k="aiLandfriedenPopularity" /> ruft er den Landfrieden mit einer Chance von 1 zu <V k="aiLandfriedenOneIn" /> pro Zug aus. Er bricht ihn nie. Er ächtet jeden Angreifer außer seinen Günstlingen.
+
+## Kaiser absetzen
+
+Bist du Kurfürst, kannst du unter Dynastie, „Kaiser und Kurfürsten“ die Absetzung beantragen. Das kostet keinen Zug.
+
+1. Du stimmst mit Ja und darfst andere Kurfürsten bestechen.
+2. Der Kaiser darf sie ebenfalls bestechen. Ist er Kurfürst, stimmt er mit Nein.
+3. Die übrigen Kurfürsten stimmen ab. Ein Computer folgt dem, der ihm mehr gab, Zahlungen an [Günstlinge](#günstlinge) eingerechnet. Bei gleichen Beträgen hält er zum Kaiser, außer dessen Beliebtheit liegt unter <V k="depositionPopularity" />. Das gilt auch für einen Menschen, dessen Zeit abläuft.
+4. Gibt es mehr Ja als Nein, verliert der Kaiser die Krone. Sein Reich behält er. Bei der nächsten Wahl darf er nur antreten, wenn es keinen anderen Kandidaten gibt.
+
+Ein neuer Kaiser ist <V k="depositionPauseYears" /> Jahre sicher. Nach jedem Antrag vergehen ebenso viele Jahre bis zum nächsten. Beides entfällt, wenn der Kaiser seinen eigenen [Landfrieden bricht](#der-kaiser-bricht-den-landfrieden).
+
+Liegt die Beliebtheit des Kaisers unter <V k="depositionPopularity" />, stellt auch ein Computer den Antrag: jeder Kurfürst mit einer Chance von 1 zu <V k="depositionAiOneIn" /> pro Zug, außer er ist Günstling.
 
 ## Sultan
 
-Die Wahl läuft genauso. Wählen und antreten dürfen muslimische Herrscher, die Männer und ab 14 sind. Bei genau zwei wählt jeder sich selbst, der Thron bleibt leer.
+Die Wahl läuft genauso. Wählen und antreten dürfen muslimische Herrscher, die Männer und ab 14 sind. Bei genau zwei wählt jeder sich selbst, der Thron bleibt leer. Einen Sultan kann niemand absetzen.
 
 ## Vorteile
 
 - Die Staatskasse gehört dir. Du leerst sie selbst, das kostet keinen Zug.
+- Als Kaiser kannst du [Günstlinge](#günstlinge) wählen und den [Landfrieden](#landfrieden) ausrufen.
 - Du zahlst keinen [Tribut](/economy/#tribut) in deine eigene Kasse.
 
-Beide Ämter gelten auf Lebenszeit. Wer kein Reich mehr hat, verliert sein Amt. Ein Kaiser kann seins auch im [Krieg](/war-end/#gefangener-herrscher) verlieren.
+Beide Ämter gelten auf Lebenszeit. Wer kein Reich mehr hat, verliert sein Amt. Ein Kaiser kann seins auch durch [Absetzung](#kaiser-absetzen) oder im [Krieg](/war-end/#gefangener-herrscher) verlieren.
 
 ## Beiname
 

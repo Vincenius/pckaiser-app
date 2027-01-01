@@ -60,9 +60,13 @@ void main() {
         state = completeTurn(state, Rng(state.rngSeed)).state;
       }
       expect(state.year, 1010);
+      expect(state.activeElection?.votingYear, 1011, reason: 'negotiation');
+      while (state.year < 1011) {
+        state = completeTurn(state, Rng(state.rngSeed)).state;
+      }
       expect(state.kaiserId, isNotNull, reason: 'Kaiser elected at wrap');
       expect(state.kaiserChronicle, hasLength(1));
-      expect(state.kaiserChronicle.single.accessionYear, 1010);
+      expect(state.kaiserChronicle.single.accessionYear, 1011);
       expect(state.kaiserChronicle.single.deathYear, isNull);
       expect(state.activeElection, isNull);
       expect(state.events.any((e) => e.type == 'crowned'), isTrue);

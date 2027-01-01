@@ -4,6 +4,7 @@ import '../state/constants.dart';
 import '../state/game_event.dart';
 import '../state/game_state.dart';
 import '../state/realm.dart';
+import 'favourites.dart';
 import 'population.dart';
 
 /// What the economy upkeep did this turn — feeds the §21.1 status report.
@@ -93,7 +94,7 @@ EconomyReport runEconomy(GameState state, Realm realm, Rng rng,
       if (muslim) {
         state.sultanPot += report.tribute;
       } else {
-        state.kaiserPot += report.tribute;
+        state.kaiserPot += reserveFavouriteShares(state, report.tribute);
       }
     }
   }

@@ -479,7 +479,7 @@ void main() {
       'your_turn': true,
       'your_slot': 5,
       'update_required': true,
-      'server_app_version': '1.0.1',
+      'server_app_version': '1.0.2',
       'awaited_player_id': 'p1',
       'awaited_slot': 5,
       'creator_id': 'p1',

@@ -220,11 +220,16 @@ class MapGame extends FlameGame with ScaleDetector {
     }
   }
 
-  bool isTileVisible(int x, int y) =>
-      isMounted &&
-      camera.visibleWorldRect.contains(
-        Offset((x + 0.5) * tileSize, (y + 0.5) * tileSize),
-      );
+  bool isTileVisible(int x, int y) {
+    if (!isMounted) return false;
+    final view = camera.visibleWorldRect;
+    return Rect.fromLTRB(
+      view.left,
+      view.top + _topInset / zoom,
+      view.right,
+      view.bottom,
+    ).contains(Offset((x + 0.5) * tileSize, (y + 0.5) * tileSize));
+  }
 
   /// Screen angle from the center of the view to tile [x],[y].
   double directionTo(int x, int y) {
@@ -378,6 +383,29 @@ class MapGame extends FlameGame with ScaleDetector {
     _clampCamera();
   }
 
+  /// Height (logical px) of the bar covering the view's top edge. The map
+  /// starts below it: the camera may scroll past the map's top by this much
+  /// and centers on the free part (user report 2026-12-29: the top rows
+  /// could not be reached). Not done by shrinking the game widget, so a bar
+  /// that grows or shrinks never moves the map under the finger.
+  double get topInset => _topInset;
+  double _topInset = 0;
+  set topInset(double value) {
+    if (value == _topInset) return;
+    _topInset = value;
+    if (size.x <= 0 || size.y <= 0) return;
+    final tile = _centeredTile;
+    // Centered before the bar's height was known: keep the tile free of it.
+    if (tile != null && !isTileVisible(tile.$1, tile.$2)) {
+      centerOnTile(tile.$1, tile.$2);
+    } else {
+      _clampCamera();
+    }
+  }
+
+  /// The tile the camera was last centered on, until the player pans.
+  (int, int)? _centeredTile;
+
   /// Current camera zoom — the screen remembers it per seat across turns.
   double get zoom => camera.viewfinder.zoom;
 
@@ -408,9 +436,10 @@ class MapGame extends FlameGame with ScaleDetector {
   void centerOnTile(int x, int y) {
     // No isMounted guard: the first call comes from onLoad, before the game
     // is mounted, and must still place the camera on the royal seat.
+    _centeredTile = (x, y);
     camera.viewfinder.position = Vector2(
       (x + 0.5) * tileSize,
-      (y + 0.5) * tileSize,
+      (y + 0.5) * tileSize - _topInset / (2 * zoom),
     );
     if (size.x > 0 && size.y > 0) _clampCamera();
   }
@@ -426,11 +455,7 @@ class MapGame extends FlameGame with ScaleDetector {
     if (camera.viewfinder.zoom < minZoom) {
       camera.viewfinder.zoom = minZoom;
     }
-    camera.viewfinder.position = Vector2(
-      (x + 0.5) * tileSize,
-      (y + 0.5) * tileSize,
-    );
-    _clampCamera();
+    centerOnTile(x, y);
   }
 
   void _rebuild() {
@@ -928,6 +953,7 @@ class MapGame extends FlameGame with ScaleDetector {
       );
     }
     final delta = info.delta.global;
+    _centeredTile = null;
     camera.viewfinder.position -=
         Vector2(delta.x, delta.y) / camera.viewfinder.zoom;
     _clampCamera();
@@ -948,19 +974,22 @@ class MapGame extends FlameGame with ScaleDetector {
 
   /// Keeps the visible area inside the map: the camera center may not get
   /// closer to an edge than half the viewport (in world units). When the
-  /// whole map fits on one axis, that axis is centered instead.
+  /// whole map fits on one axis, that axis is centered instead. The top
+  /// edge ends below the bar ([topInset]), not behind it.
   void _clampCamera() {
     final zoom = camera.viewfinder.zoom;
     final halfW = size.x / (2 * zoom);
     final halfH = size.y / (2 * zoom);
     final mapW = _state.map.width * tileSize;
     final mapH = _state.map.height * tileSize;
-    double axis(double value, double half, double max) =>
-        2 * half >= max ? max / 2 : value.clamp(half, max - half);
+    double axis(double value, double half, double max, [double inset = 0]) =>
+        2 * half - inset >= max
+        ? (max - inset) / 2
+        : value.clamp(half - inset, max - half);
     final p = camera.viewfinder.position;
     camera.viewfinder.position = Vector2(
       axis(p.x, halfW, mapW),
-      axis(p.y, halfH, mapH),
+      axis(p.y, halfH, mapH, _topInset / zoom),
     );
   }
 }

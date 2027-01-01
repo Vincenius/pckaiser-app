@@ -4,6 +4,7 @@ import 'package:game_core/game_core.dart' hide World;
 import '../l10n/strings.dart';
 import '../services/local_game_session.dart';
 import '../services/save_service.dart';
+import '../services/settings_service.dart';
 import '../theme/pk_theme.dart';
 import '../widgets/advanced_options.dart';
 import '../widgets/confirm_dialog.dart';
@@ -105,9 +106,103 @@ class _SetupScreenState extends State<SetupScreen> {
   @override
   void initState() {
     super.initState();
+    // The tutorial's end brings its own realm and founder.
+    if (widget.initialRealm == null && widget.initialName == null) {
+      _restoreLastSetup();
+    }
     _pristine = _snapshot();
     _slotName.addListener(_checkSlotName);
     _suggestSlotName();
+  }
+
+  /// Prefills everything but the save name with the last local game
+  /// started. Values this build does not know fall back to the defaults.
+  void _restoreLastSetup() {
+    final last = SettingsService.instance?.lastLocalSetup;
+    if (last == null) return;
+    try {
+      final mapSize = MapSize.values.asNameMap()[last['mapSize']] ?? _mapSize;
+      final realmCount = (last['realmCount'] as int).clamp(
+        mapSize.minRealmCount,
+        mapSize.maxRealmCount,
+      );
+      final usedSlots = <int>{};
+      final players = [
+        for (final p in (last['players'] as List).cast<Map>().take(
+          realmCount < 16 ? realmCount : 16,
+        ))
+          () {
+            final slot = p['countrySlot'] as int?;
+            final valid =
+                slot != null &&
+                slot >= 1 &&
+                slot <= realmCount &&
+                usedSlots.add(slot);
+            return (
+              name: p['name'] as String,
+              dorf: p['dorf'] as String,
+              slot: valid ? slot : null,
+              gender: p['gender'] == 1 ? 1 : 0,
+              color: p['color'] as int?,
+            );
+          }(),
+      ];
+      final reformation = last['reformation'] as String;
+      final ottoman = last['ottoman'] as String;
+      final warStart = last['warStart'] as String;
+      if (players.isEmpty) return;
+      // Everything parsed: only now touch the form.
+      _mapSize = mapSize;
+      _realmCount = realmCount;
+      _ruleset = Ruleset.values.asNameMap()[last['ruleset']] ?? _ruleset;
+      _aiDifficulty =
+          AiDifficulty.values.asNameMap()[last['aiDifficulty']] ??
+          _aiDifficulty;
+      _suggestChildNames = last['suggestChildNames'] != false;
+      _reformation.text = reformation;
+      _ottoman.text = ottoman;
+      _warStart.text = warStart;
+      _removedPlayers.addAll(_players);
+      _players
+        ..clear()
+        ..addAll([
+          for (final p in players)
+            _PlayerDraft(p.slot ?? 1, name: p.name)
+              ..dorf.text = p.dorf
+              ..countrySlot = p.slot
+              ..gender = p.gender
+              ..color = p.color,
+        ]);
+    } on Object {
+      // Unreadable entry: keep the defaults.
+    }
+  }
+
+  Future<void> _rememberSetup() async {
+    try {
+      await SettingsService.instance?.rememberLocalSetup({
+        'mapSize': _mapSize.name,
+        'realmCount': _realmCount,
+        'ruleset': _ruleset.name,
+        'aiDifficulty': _aiDifficulty.name,
+        'suggestChildNames': _suggestChildNames,
+        'reformation': _reformation.text,
+        'ottoman': _ottoman.text,
+        'warStart': _warStart.text,
+        'players': [
+          for (final p in _players)
+            {
+              'name': p.name.text.trim(),
+              'dorf': p.dorf.text.trim(),
+              'countrySlot': p.countrySlot,
+              'gender': p.gender,
+              'color': p.color,
+            },
+        ],
+      });
+    } on Object {
+      // Only a convenience: a failed write must not stop the start.
+    }
   }
 
   /// Pre-fills the first free "Partie N", so the second game is not named
@@ -350,6 +445,7 @@ class _SetupScreenState extends State<SetupScreen> {
       _toast(tr('game.loadFailed', {'error': e}));
       return;
     }
+    await _rememberSetup();
     if (!mounted) return;
     // push + pop (not pushReplacement): replacing this route would resolve
     // the home screen's await immediately, so its save list would refresh

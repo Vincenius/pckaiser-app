@@ -160,6 +160,56 @@ const int wearinessDecayYears = 2;
 /// The floor only guards against a single declaration zeroing the stat.
 const int warPopularityFloor = 10;
 
+/// A declaration costs this × (war weariness + 1) popularity.
+const int warPopularityStep = 5;
+
+/// `[DESIGNED 2027-01-01, user request]` Landfrieden: how long it lasts, how
+/// long no Kaiser may proclaim the next one, and what every year of it costs
+/// the Kaiser in popularity.
+const int landfriedenYears = 3;
+const int landfriedenPauseYears = 3;
+const int landfriedenPopularityCost = 2;
+
+/// Who breaks it can be outlawed for the rest of the year and this many more.
+const int outlawYears = 3;
+
+/// The computer as Kaiser proclaims it at this popularity or more, with a
+/// chance of 1 in [aiLandfriedenOneIn] per turn.
+const int aiLandfriedenPopularity = 70;
+const int aiLandfriedenOneIn = 3;
+
+/// A computer next to an outlaw attacks with a chance of 1 in this per turn,
+/// unless the outlaw was attacked this year already.
+const int aiOutlawWarOneIn = 3;
+
+/// It hires Söldner until its army is this many times as strong.
+const double aiOutlawWarAdvantage = 2;
+
+/// `[DESIGNED 2027-01-01, player request]` Years between two votes on
+/// deposing the Kaiser; a new Kaiser is safe for as long after the
+/// coronation. Without it a rich elector could keep the throne empty.
+const int depositionPauseYears = 5;
+
+/// Below this popularity of the Kaiser the computer's electors turn on him:
+/// they vote against him unpaid and demand the vote themselves, each with a
+/// chance of 1 in [depositionAiOneIn] per turn.
+const int depositionPopularity = 50;
+const int depositionAiOneIn = 4;
+
+/// `[DESIGNED 2027-01-01, user request]` The Kaiser grants shares of the
+/// tribute in steps of this many percent, which is also the smallest share:
+/// 1% for everyone would keep the computer's electors loyal for next to
+/// nothing.
+const int favouriteShareStep = 5;
+
+/// For so many years a favourite's share counts as the Kaiser's gift when
+/// the computer's electors vote on deposing him.
+const int favouriteMemoryYears = 5;
+
+/// The computer as Kaiser grants this many electors this share each.
+const int aiFavouriteCount = 2;
+const int aiFavouriteShare = 15;
+
 /// §7.1 tax-rate tuning `[DESIGNED 2026-08-13, user request]`. The tax
 /// rate is a percentage of the realm's base tax yield: 100 is the original
 /// formula `[pop, 2×pop)` and the DEFAULT — existing games and foreign
@@ -176,7 +226,10 @@ const int taxRateStep = 10;
 /// this share of each turn's TAX income goes into the crown pot. It used
 /// to be 5% of the treasury, which anyone who spent their money before
 /// ending the turn dodged, so the Kaiser's pot stayed nearly empty.
-const int tributeTaxPercent = 10;
+/// 15 instead of 10 since 2027-01-01: after two favourites at 15% each the
+/// Kaiser keeps about what he had before, and a share is worth having on
+/// the smaller maps, too.
+const int tributeTaxPercent = 15;
 
 /// The per-turn popularity reaction to a tax rate deviating from the
 /// default. GOODWILL (low taxes): every [taxPopularityStep] points of rate

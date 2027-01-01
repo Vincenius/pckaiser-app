@@ -18,75 +18,69 @@ class TargetModeBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final pk = context.pk;
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(8),
-      child: Material(
-        color: pk.eiche.withValues(alpha: 0.97),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: pk.messing, width: 1.5),
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 56),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 48,
-                child: onCancel == null
-                    ? Icon(Icons.touch_app, color: pk.messing)
-                    : IconButton(
-                        tooltip: tr('cancel'),
-                        onPressed: onCancel,
-                        icon: const Icon(Icons.close),
+    return Material(
+      color: pk.eiche,
+      shape: Border(bottom: BorderSide(color: pk.messing, width: 1.5)),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 48,
+              child: onCancel == null
+                  ? Icon(Icons.touch_app, color: pk.messing)
+                  : IconButton(
+                      tooltip: tr('cancel'),
+                      onPressed: onCancel,
+                      icon: const Icon(Icons.close),
+                    ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr('ux.targetTitle'),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: pk.messing,
                       ),
+                    ),
+                    Text(
+                      instruction,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: pk.leinen,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        tr('ux.targetTitle'),
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: pk.messing,
-                        ),
-                      ),
-                      Text(
-                        instruction,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: pk.leinen,
-                        ),
+            ),
+            SizedBox(
+              width: 48,
+              child: IconButton(
+                tooltip: tr('ux.targetHelp'),
+                icon: const Icon(Icons.help_outline),
+                onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: Text(tr('ux.targetTitle')),
+                    content: SingleChildScrollView(child: Text(instruction)),
+                    actions: [
+                      FilledButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(tr('ux.understood')),
                       ),
                     ],
                   ),
                 ),
               ),
-              SizedBox(
-                width: 48,
-                child: IconButton(
-                  tooltip: tr('ux.targetHelp'),
-                  icon: const Icon(Icons.help_outline),
-                  onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      title: Text(tr('ux.targetTitle')),
-                      content: SingleChildScrollView(child: Text(instruction)),
-                      actions: [
-                        FilledButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: Text(tr('ux.understood')),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

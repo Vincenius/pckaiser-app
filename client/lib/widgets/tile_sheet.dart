@@ -374,7 +374,8 @@ Future<void> showTileActionSheet(
   });
   if (town.isNotEmpty && owner == slot) {
     tileSubtitle +=
-        ' · ${tr('game.townPopulation', {'pop': town.first.population})}';
+        ' · ${tr('game.townPopulation', {'pop': town.first.population})}'
+        ' · ${tr('game.townQuarters', {'garrison': town.first.garrison, 'cap': town.first.troopCapacity})}';
   }
 
   // The concrete reason when the tile offers nothing at all.

@@ -1,12 +1,16 @@
 ---
 title: Kaiser and Sultan
-description: Electors, election and benefits.
-summary: "Seven Electors choose the Kaiser. He gets the tribute of the other Christians."
-keywords: "emperor, crown, bribe, throne, office"
+description: Electors, election, Imperial Peace, deposition and benefits.
+summary: "Seven Electors choose the Kaiser. He gets the tribute of the other Christians until he dies or they depose him."
+keywords: "emperor, crown, bribe, throne, office, depose, deposition, overthrow, negotiation, favorites, favor, share, Imperial Peace, Landfrieden, outlaw, ban, truce"
 sources:
   - packages/game_core/lib/src/rules/war.dart
   - packages/game_core/lib/src/rules/realm_merge.dart
   - packages/game_core/lib/src/rules/offices.dart
+  - packages/game_core/lib/src/rules/deposition.dart
+  - packages/game_core/lib/src/rules/favourites.dart
+  - packages/game_core/lib/src/rules/landfrieden.dart
+  - packages/game_core/lib/src/state/constants.dart
   - packages/game_core/lib/src/rules/economy.dart
   - packages/game_core/lib/src/data/tables.dart
 ---
@@ -22,20 +26,91 @@ There are 7 seats. Each year the game fills free seats with the ruler who has th
 From <V k="firstWarYear" year />, when the throne is empty:
 
 1. The two candidates with the highest title reach the final, ties are drawn by lot. Candidates are Electors with a realm and everyone who could become an Elector. If there is only one, he becomes Kaiser at once.
-2. Both may give money to Electors. A computer spends at most half its Taler.
-3. The Electors vote. Finalists who are Electors vote for themselves. A computer votes for whoever gave it more, otherwise by lot. This also applies to a person whose time runs out.
-4. The higher number of votes wins. On a tie the throne stays empty for a year.
+2. Until the next year both [negotiate](#negotiation-year) with the Electors.
+3. In the year of the election both may give money once more. A computer spends at most half its Taler.
+4. The Electors vote. Finalists who are Electors vote for themselves. A computer votes for whoever gave it more, otherwise by lot. This also applies to a person whose time runs out.
+5. The higher number of votes wins. On a tie the throne stays empty for a year.
+
+### Negotiation year
+
+The yearly report names both finalists a year before the election. Anything a finalist [gives](/en/transfers/) an Elector in that time counts as a bribe:
+
+| Gift | Value |
+|---|---|
+| Money | the amount |
+| Tile | as in the [claim](/en/war-end/#claim) after a war |
+| Regular troop | <V k="recruitCostPerMan" /> Taler × men × quality |
+| Mercenaries | <V k="soeldnerCostPerMan" /> Taler per man |
+
+A troop counts once the Elector accepts it. If a finalist dies or loses his realm before the election, the other gets the throne without a vote.
+
+## Favorites
+
+As Kaiser you can give Christian realms a share of the [tribute](/en/economy/#tribute), under Dynasty, "Kaiser and Electors". It costs no move.
+
+- Shares go in steps of <V k="favouriteShareStep" />%, 100% in total at most. You keep the rest.
+- Your choice applies from the next year. The game sets the shares aside as tribute comes in and pays them out at the turn of the year.
+- [Outlawed](#outlawry) realms cannot be favorites.
+- Everyone sees favorites, shares and payments.
+- If you die or lose the crown, the shares end. Favorites still get what was set aside.
+
+Example: with 8,000 Taler of tribute a year, a share of 20% brings the favorite 1,600 Taler.
+
+When the Electors vote on your [deposition](#deposing-the-kaiser), a computer counts the payments of the last <V k="favouriteMemoryYears" /> years as your gift. Anyone who wants to win it over must offer more.
+
+A computer Kaiser gives <V k="aiFavouriteCount" /> Electors <V k="aiFavouriteShare" />% each.
+
+## Imperial Peace
+
+As Kaiser you can proclaim the Imperial Peace under Dynasty, "Kaiser and Electors". It costs no move. It starts next year, lasts <V k="landfriedenYears" /> years and cannot be taken back.
+
+- A Christian who attacks a Christian breaks the peace. He pays [popularity](/en/popularity/#decisions) and war weariness as for two wars, so a first war costs 15 popularity instead of 5.
+- Wars by and against Muslims cost the normal price. The Kaiser is always bound and protected, even as a Muslim.
+- If someone attacked you during the peace, you may attack them at the normal price.
+- Each year of peace costs the Kaiser <V k="landfriedenPopularityCost" /> popularity, down to <V k="militarismPopularityFloor" /> at most.
+
+If you declared a war this year or last year, you cannot proclaim the peace. Each peace is followed by a break of <V k="landfriedenPauseYears" /> years, for a new Kaiser too.
+
+If the Kaiser dies or loses the crown, the peace and all bans end at once.
+
+### Outlawry
+
+When someone breaks the peace, the Kaiser decides: outlaw or pardon. If he does not answer, the attacker is outlawed. The ban lasts for the rest of the year and <V k="outlawYears" /> more years, even if the peace ends earlier.
+
+Attacking an outlaw costs no popularity and adds no war weariness. Only the Kaiser pays the normal price.
+
+### The Kaiser breaks the peace
+
+If the Kaiser himself attacks a Christian, he also pays as for two wars. The peace and all bans end, and the Electors may demand his [deposition](#deposing-the-kaiser) at once. He may attack outlaws without breaking the peace.
+
+### Computer as Kaiser
+
+From popularity <V k="aiLandfriedenPopularity" /> it proclaims the peace with a chance of 1 in <V k="aiLandfriedenOneIn" /> per turn. It never breaks it. It outlaws each attacker except its favorites.
+
+## Deposing the Kaiser
+
+As an Elector you can demand the deposition under Dynasty, "Kaiser and Electors". It costs no move.
+
+1. You vote yes and may bribe other Electors.
+2. The Kaiser may bribe them too. If he is an Elector, he votes no.
+3. The remaining Electors vote. A computer follows whoever gave it more, payments to [favorites](#favorites) included. On equal amounts it stands by the Kaiser unless his popularity is below <V k="depositionPopularity" />. This also applies to a person whose time runs out.
+4. With more yes than no votes the Kaiser loses the crown. He keeps his realm. He may run in the next election only if there is no other candidate.
+
+A new Kaiser is safe for <V k="depositionPauseYears" /> years. After each demand the same number of years must pass before the next. Neither applies once the Kaiser [breaks his own peace](#the-kaiser-breaks-the-peace).
+
+If the Kaiser's popularity is below <V k="depositionPopularity" />, computers demand it too: each Elector with a chance of 1 in <V k="depositionAiOneIn" /> per turn, unless it is a favorite.
 
 ## Sultan
 
-The election works the same way. Muslim rulers who are men and 14 or older vote and run. With exactly two, each votes for himself and the throne stays empty.
+The election works the same way. Muslim rulers who are men and 14 or older vote and run. With exactly two, each votes for himself and the throne stays empty. Nobody can depose a Sultan.
 
 ## Benefits
 
 - The state treasury is yours. You empty it yourself, at no cost in moves.
+- As Kaiser you can choose [favorites](#favorites) and proclaim the [Imperial Peace](#imperial-peace).
 - You pay no [tribute](/en/economy/#tribute) into your own treasury.
 
-Both offices last for life. A holder without a realm loses the office. A Kaiser can also lose his in [war](/en/war-end/#captured-ruler).
+Both offices last for life. A holder without a realm loses the office. A Kaiser can also lose his through [deposition](#deposing-the-kaiser) or in [war](/en/war-end/#captured-ruler).
 
 ## Epithet
 

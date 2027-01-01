@@ -110,6 +110,32 @@ class _CampaignSheetState extends State<_CampaignSheet> {
     }
   }
 
+  /// What the declaration costs, and whether it breaks the Landfrieden.
+  Widget _priceNote(ThemeData theme, int slot, int target) {
+    final state = _controller.state;
+    final realm = state.realm(slot);
+    final pop = gc.warPrice(state, realm, target).popularity;
+    final breaks = gc.breaksLandfrieden(state, slot, target);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Text(
+        tr(
+          breaks
+              ? realm.rulerId == state.kaiserId
+                    ? 'menus.warBreaksKaiser'
+                    : 'menus.warBreaks'
+              : pop == 0
+              ? 'menus.warPriceOutlaw'
+              : 'menus.warPrice',
+          {'pop': pop, 'realm': realmName(target)},
+        ),
+        style: breaks
+            ? theme.textTheme.bodyMedium?.copyWith(color: context.pk.zinnober)
+            : theme.textTheme.bodyMedium,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -135,6 +161,7 @@ class _CampaignSheetState extends State<_CampaignSheet> {
     Widget realmRow(int target, {String? blocked}) {
       final realm = state.realm(target);
       final selected = _target == target;
+      final until = gc.outlawedUntil(state, target);
       return ListTile(
         enabled: blocked == null,
         selected: selected,
@@ -143,7 +170,10 @@ class _CampaignSheetState extends State<_CampaignSheet> {
         leading: RealmShield.of(target, state: state),
         title: Text(realmName(target)),
         subtitle: Text(
-          blocked ?? state.person(realm.rulerId)?.name ?? tr('menus.unknown'),
+          blocked ??
+              (until == null
+                  ? state.person(realm.rulerId)?.name ?? tr('menus.unknown')
+                  : tr('uxm.outlawUntil', {'year': until})),
         ),
         trailing: selected ? Icon(Icons.check, color: pk.messing) : null,
         onTap: () => setState(() => _target = target),
@@ -197,6 +227,9 @@ class _CampaignSheetState extends State<_CampaignSheet> {
                   ),
                 if (_showFar)
                   for (final (t, blocked) in far) realmRow(t, blocked: blocked),
+                if (_target case final target?
+                    when !_controller.state.isClassic)
+                  _priceNote(theme, slot, target),
                 // A reminder only: marriage ties carry no rule effect.
                 if (couple != null)
                   Padding(

@@ -109,6 +109,16 @@ const Map<String, String> menusDe = {
   'menus.noSharedBorder':
       'Du hast keine gemeinsame Grenze mit einem anderen Reich\u00A0!',
   'menus.unknown': 'unbekannt',
+  'menus.warPrice': 'Die Kriegserklärung kostet {pop} Beliebtheit.',
+  'menus.warPriceOutlaw':
+      '{realm} ist geächtet. Der Angriff kostet keine Beliebtheit.',
+  'menus.warBreaks':
+      'Das bricht den Landfrieden: −{pop} Beliebtheit, und der Kaiser kann '
+      'dich ächten. Dann darf dich jeder angreifen, ohne Beliebtheit zu '
+      'verlieren.',
+  'menus.warBreaksKaiser':
+      'Du brichst deinen eigenen Landfrieden: −{pop} Beliebtheit, er endet, '
+      'und die Kurfürsten dürfen sofort deine Absetzung beantragen.',
   'menus.declareWarInLaws':
       '{a} ist mit {b} verheiratet. Du ziehst gegen Verwandte in den Krieg.',
   // --- Espionage ---
@@ -167,7 +177,6 @@ const Map<String, String> menusDe = {
       'Kostet {cost} T und {pop} Beliebtheit. Unpassende Ehen enden, und du '
       'kannst die Kurwürde verlieren.',
   'menus.change': 'Wechseln',
-  'menus.electors': 'Kurfürsten',
   'menus.free': 'gratis',
   'menus.needSeatBuilding':
       'Du brauchst eine eigene Stadt, Burg oder einen Palast\u00A0!',
@@ -364,6 +373,15 @@ const Map<String, String> menusEn = {
   'menus.retrainDetail': 'costs {cost} T — new strength {strength}',
   'menus.noSharedBorder': 'You share no border with another realm!',
   'menus.unknown': 'unknown',
+  'menus.warPrice': 'Declaring war costs {pop} popularity.',
+  'menus.warPriceOutlaw':
+      '{realm} is outlawed. Attacking it costs no popularity.',
+  'menus.warBreaks':
+      'This breaks the Imperial Peace: −{pop} popularity, and the Kaiser can '
+      'outlaw you. Then anyone can attack you without losing popularity.',
+  'menus.warBreaksKaiser':
+      'You break your own Imperial Peace: −{pop} popularity, it ends, and the '
+      'Electors may demand your deposition at once.',
   'menus.declareWarInLaws':
       '{a} is married to {b}. You are going to war against relatives.',
   // --- Espionage ---
@@ -419,7 +437,6 @@ const Map<String, String> menusEn = {
       'Costs {cost} T and {pop} popularity. Mismatched marriages end, and '
       'you may lose the Elector seat.',
   'menus.change': 'Convert',
-  'menus.electors': 'Electors',
   'menus.free': 'free',
   'menus.needSeatBuilding': 'You need a town, castle or palace of your own!',
   'menus.dynastyOf': 'Dynasty of {realm}',

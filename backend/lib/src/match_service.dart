@@ -574,9 +574,9 @@ class MatchService {
   /// out to the first — and stores the ranking for good (the match itself
   /// is deleted by the retention sweep a month later).
   Future<void> _finishChampionship(MatchRecord match, GameState state) async {
-    final last = state.events.isEmpty ? null : state.events.last;
-    final winnerOrder = last?.type == 'gameWon'
-        ? state.dynasty(last!.slot).humanPlayer
+    final end = gameEndOf(state);
+    final winnerOrder = end?.type == 'gameWon'
+        ? state.dynasty(end!.slot).humanPlayer
         : null;
     final remaining = [
       for (final seat in match.players)
@@ -2038,10 +2038,7 @@ class MatchService {
     return _endTurnAndAdvance(state, emitted);
   }
 
-  bool _gameOver(GameState state) =>
-      state.events.isNotEmpty &&
-      const {'gameWon', 'gameDraw', 'humansDefeated'}
-          .contains(state.events.last.type);
+  bool _gameOver(GameState state) => gameEndOf(state) != null;
 
   /// True when an active war has a HUMAN on both sides (a live duel that runs
   /// on the short war clock). A human-vs-AI war instead uses the normal turn
@@ -2310,12 +2307,11 @@ class MatchService {
       await _noteChampionshipEliminations(match, previous, state);
     }
 
-    if (_gameOver(state)) {
+    if (gameEndOf(state) case final end?) {
       match.status = MatchStatus.finished;
       match.turnDeadline = null;
-      final last = state.events.last;
-      if (last.type == 'gameWon') {
-        final humanIndex = state.dynasty(last.slot).humanPlayer;
+      if (end.type == 'gameWon') {
+        final humanIndex = state.dynasty(end.slot).humanPlayer;
         final winner =
             humanIndex == null ? null : match.playerByTurnOrder(humanIndex);
         if (winner != null) match.winnerPlayerId = winner.playerId;

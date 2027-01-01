@@ -222,6 +222,7 @@ _GameEnd _countEvent(PlayerStats s, GameTracker g, GameState state, GameEvent e,
     case 'goodsSold':
       if (own) s.add(StatKey.goldEarned, n('proceeds'));
     case 'tributeCollected':
+    case 'favouritePaid':
       if (own) s.add(StatKey.goldEarned, n('amount'));
     case 'claimPaidOut':
       if (own) s.add(StatKey.goldEarned, n('amount'));

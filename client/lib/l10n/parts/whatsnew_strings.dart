@@ -8,6 +8,20 @@
 const Map<String, String> whatsnewDe = {
   'whatsnew.title': 'Was ist neu?',
   'whatsnew.close': 'Schließen',
+  // --- v1.0.2 ---
+  'whatsnew.1_0_2.0':
+      'Kurfürsten können den Kaiser absetzen, und die Finalisten einer '
+      'Wahl stehen ein Jahr vorher fest',
+  'whatsnew.1_0_2.1':
+      'Der Kaiser kann Günstlinge am Tribut beteiligen. Der Tribut steigt '
+      'von 10 auf 15 %',
+  'whatsnew.1_0_2.2':
+      'Der Kaiser kann den Landfrieden ausrufen und ächten, wer ihn bricht',
+  'whatsnew.1_0_2.3':
+      'Du siehst vorher, was eine Kriegserklärung kostet und wie '
+      'Verstärkungen eine Truppe verändern',
+  'whatsnew.1_0_2.4':
+      'Behoben: Nach dem Sieg über das letzte Reich endet das Spiel',
   // --- v1.0.1 ---
   'whatsnew.1_0_1.0':
       'Endet ein Krieg im Winter, zählt für den Sieger nur noch sein '
@@ -72,6 +86,20 @@ const Map<String, String> whatsnewDe = {
 const Map<String, String> whatsnewEn = {
   'whatsnew.title': "What's new?",
   'whatsnew.close': 'Close',
+  // --- v1.0.2 ---
+  'whatsnew.1_0_2.0':
+      'Electors can depose the Kaiser, and you learn the finalists of an '
+      'election a year ahead',
+  'whatsnew.1_0_2.1':
+      'The Kaiser can give favorites a share of the tribute. Tribute rises '
+      'from 10 to 15%',
+  'whatsnew.1_0_2.2':
+      'The Kaiser can proclaim an Imperial Peace and outlaw whoever breaks it',
+  'whatsnew.1_0_2.3':
+      'You see what declaring war costs and how reinforcements change a unit '
+      'before you decide',
+  'whatsnew.1_0_2.4':
+      'Fixed: the game ends once you defeat the last realm',
   // --- v1.0.1 ---
   'whatsnew.1_0_1.0':
       'When winter ends a war, only the winner\'s lead in points counts',

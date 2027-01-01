@@ -8,6 +8,7 @@ sources:
   - packages/game_core/lib/src/rules/economy.dart
   - packages/game_core/lib/src/rules/events.dart
   - packages/game_core/lib/src/rules/realm_merge.dart
+  - packages/game_core/lib/src/rules/landfrieden.dart
   - packages/game_core/lib/src/actions/apply_military.dart
   - packages/game_core/lib/src/actions/apply_action.dart
   - packages/game_core/lib/src/turn/turn_pipeline.dart
@@ -80,13 +81,17 @@ Low taxes do not help while you are war-weary.
 |---|---|---|
 | Recruit, hire or reinforce troops | 1 + men / 200, rounded down | <V k="militarismPopularityFloor" /> |
 | Change religion | <V k="religionChangePopularityCost" /> | <V k="militarismPopularityFloor" /> |
-| Declare war | 5 × (war weariness + 1) | <V k="warPopularityFloor" /> |
+| Declare war | <V k="warPopularityStep" /> × (war weariness + 1) | <V k="warPopularityFloor" /> |
 
 If your popularity is already below the limit, nothing changes.
 
+If you break the [Imperial Peace](/en/emperor/#imperial-peace), you pay as for two wars in a row: <V k="warPopularityStep" /> × (2 × war weariness + 3). Attacking an [outlaw](/en/emperor/#outlawry) costs nothing unless you are the Kaiser.
+
+The peace costs the Kaiser <V k="landfriedenPopularityCost" /> popularity per year.
+
 ## War weariness
 
-Each war you declare raises it by 1. Being attacked does not count. Each <V k="wearinessDecayYears" /> years in a row without war lower it by 1. A year in which you defend yourself restarts the count. An uprising or new dynasty sets it to 0.
+Each war you declare raises it by 1, breaking the Imperial Peace by 2 and attacking an outlaw not at all. Being attacked does not count. Each <V k="wearinessDecayYears" /> years in a row without war lower it by 1. A year in which you defend yourself restarts the count. An uprising or new dynasty sets it to 0.
 
 It limits how far food and balance can lift your popularity:
 
